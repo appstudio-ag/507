@@ -240,7 +240,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:32px}
 .cal button.busy{background:var(--acc-l);border-color:var(--pale2);color:var(--acc-h)}
 .cmp{grid-template-columns:1fr}.cmp .li{margin:0}
 @media (min-width:430px){.cmp{grid-template-columns:1fr 1fr}}
-#mc,#payc,#agw,#dw,#rw,#car{touch-action:pan-y}
+#mc,#payc,#agw,#dw,#rw,#impw,#car{touch-action:pan-y}
 .tip{min-width:160px;box-shadow:0 8px 20px rgba(21,32,43,.25)}.tip .kv{padding:1px 0;font-size:12px}
 /* V18b */
 .ibtn.pg{width:36px;height:44px;margin:0;font-size:20px;flex:none}
@@ -961,6 +961,9 @@ function simulate() {
   // #110 : l'ARE reçue (tuile France Travail) remplace l'estimation
   // #118 prélèvement à la source sur l'ARE : base = ARE nette imposable du mois ; taux transmis à France Travail = taux perso, sinon grille du taux non personnalisé (sans abattement)
   const k = areImpK(info.R0 && info.R0.csg);
+  // #163 taux réellement appliqué par France Travail = celui du dernier avis saisi (impôt / net imposable) ; sinon taux supposé
+  const avisRates = Object.keys(S.pay).filter(key => key.endsWith('|France Travail')).map(key => [key.slice(0, 7), S.pay[key]]).filter(([, q]) => has(q.avisN) && has(q.avisP) && (num(q.avisN) + num(q.avisP)) > 0).map(([m, q]) => [m, num(q.avisP) / ((num(q.avisN) + num(q.avisP)) * k)]).sort((a, b) => a[0] < b[0] ? -1 : 1);
+  const ftRate = (ym, base) => { if (!avisRates.length) return areRate(ym, base); const prev = avisRates.filter(r => r[0] <= ym); return (prev.length ? prev[prev.length - 1] : avisRates[0])[1]; };
   for (const [ym, x] of Object.entries(acc.out)) {
     const p = S.pay[ym + '|France Travail'];
     let pasReel = null;
@@ -974,8 +977,8 @@ function simulate() {
       pasReel = has(p.avisP) ? r2(num(p.avisP)) : 0; x.are = r2(R + pasReel);
       x.areReal = true; x.areRecv = R;
     }
-    x.areNetImp = r2(x.are * k); x.arePas = pasReel != null ? pasReel : r2(x.areNetImp * areRate(ym, x.areNetImp));
-    const e = x.areEst = x.areReal ? x.areEst0 : x.are; x.areEstNet = r2(e - r2(e * k) * areRate(ym, e * k));
+    x.areNetImp = r2(x.are * k); x.arePas = pasReel != null ? pasReel : r2(x.areNetImp * ftRate(ym, x.areNetImp));
+    const e = x.areEst = x.areReal ? x.areEst0 : x.are; x.areEstNet = r2(e - r2(e * k) * ftRate(ym, e * k));
   }
   // #86 : les ARE s'arrêtent à la fin du droit en cours, le prochain droit n'entre pas dans les revenus
   return {sim: acc.out, ms: acc.ms, info};
@@ -1269,6 +1272,7 @@ function afterPage() {
   setTimeout(pcArrows, 0);
   if (U.page === 'home') { fitCarousel(); bindSwipe('#mc', d => monthGo('home', d)); bindSwipe('#payc', d => monthGo('pay', d)); }
   if (U.page === 'agenda') { bindSwipe('#agw', d => monthGo('ag', d)); if (U.agHi && !U.agHiDone) { U.agHiDone = true; setTimeout(() => { const e = document.querySelector('.ev.hi'); if (e) e.scrollIntoView({behavior:'smooth', block:'center'}); }, 250); } }
+  if (U.page === 'revenus' && S.p.revTab === 'imp') bindSwipe('#impw', d => monthGo('imp', d)); // #165
   if (U.page === 'droits') { bindSwipe('#dw', d => droitsGo(d)); slideSeg(); }
 }
 
@@ -1318,7 +1322,7 @@ const HELP = {
   home: ['Accueil', '<p><b>Carte du mois</b> : ce que tu as gagné ce mois-ci (salaires et allocation), tes jours indemnisés et tes heures travaillées. Glisse à gauche ou à droite pour changer de mois, ou touche le mois pour en choisir un.</p><p><b>Carrousel</b> : ta déclaration mensuelle, tes 507 heures et tes impôts. Glisse pour passer de l\'un à l\'autre.</p><p><b>Virements reçus</b> : une tuile par employeur. Touche une tuile pour saisir le virement reçu. La couleur te dit où tu en es : gris, virement à saisir ; ambre, bulletin à compléter ; rouge, le montant reçu ne correspond pas ; vert, tout est bon. En pointillé : une partie sera payée avec les contrats du mois suivant. Si elle n\'est pas arrivée en même temps que leur paye (à la fin du mois d\'après), la tuile passe en rouge.</p><p><b>Plus bas</b> : tes heures sur l\'année et l\'évolution de tes droits.</p>'],
   agenda: ['Agenda', '<p>Tous tes contrats du mois, du premier au dernier jour. Glisse à gauche ou à droite pour changer de mois, ou touche le mois pour en choisir un.</p><p>Touche un contrat pour l\'ouvrir ou le modifier. <b>Dupliquer</b> crée un contrat identique, pratique pour un employeur régulier.</p><p>Trait bleu foncé : contrat passé. Bleu clair : contrat à venir.</p><p>La carte <b>France Travail</b>, en haut du mois, sert à recopier ton avis de paiement : jours indemnisés, ARE nette versée et impôt prélevé. Ces chiffres remplacent l\'estimation de l\'appli. Elle est grisée les mois sans indemnité estimée, mais tu peux quand même la remplir.</p>'],
   revenus: ['Revenus', '<p>Ce que tu as gagné, mois par mois ou année par année : salaires, allocations, congés spectacles et impôt.</p><p><b>Montants après impôt</b> : active l\'interrupteur pour voir tes revenus une fois le prélèvement à la source retiré.</p><p><b>Mois / Années</b> : choisis le détail mois par mois ou année par année.</p><p>Touche une barre du graphique pour voir le détail du mois. Le tableau par employeur t\'aide pour ta déclaration d\'impôts. Le bouton <b>Colonnes</b> choisit les infos affichées.</p>'],
-  impots: ['Impôts', '<p>Le détail de ton impôt prélevé à la source, bulletin par bulletin, rangé au mois du contrat.</p><p><b>Prélevé</b> (en vert) : l\'impôt retenu sur ton bulletin. <b>Non prélevé</b> (en rouge) : l\'impôt qui aurait dû être retenu, à ton taux. Il sera à payer au solde de ton impôt l\'année suivante.</p><p>Un bulletin pas encore saisi ne compte pas : saisis-le dans le contrat pour avoir le montant exact.</p><p>Coche chaque ligne une fois vérifiée sur ton bulletin.</p>'],
+  impots: ['Impôts', '<p>Le détail de ton impôt prélevé à la source, bulletin par bulletin, rangé au mois du contrat. Un mois s\'affiche à la fois : glisse à gauche ou à droite pour changer de mois, ou touche le mois pour en choisir un. La carte du haut fait le total de l\'année.</p><p><b>Prélevé</b> (en vert) : l\'impôt retenu sur ton bulletin. <b>Non prélevé</b> (en rouge) : l\'impôt qui aurait dû être retenu, à ton taux. Il sera à payer au solde de ton impôt l\'année suivante.</p><p>Un bulletin pas encore saisi ne compte pas : saisis-le dans le contrat pour avoir le montant exact.</p><p>Coche chaque ligne une fois vérifiée sur ton bulletin.</p>'],
   statut: ['Statut', '<p>Pour renouveler tes droits, il te faut 507 heures sur 12 mois. La barre montre où tu en es : en noir les heures déjà faites, en bleu clair celles prévues. Le trait orange marque les 507 heures.</p><p>Tu vois aussi ton prochain droit : montant par jour, date de début et date de fin.</p><p>Dans Admin, la carte Franchises montre les jours de franchise déjà passés et ceux qu\'il reste : pendant ces jours, France Travail ne te verse rien.</p>'],
   simu: ['Simulation', '<p>Pour savoir quand demander ton renouvellement. Compare deux choix : attendre ta date anniversaire, ou demander maintenant avec les heures déjà faites (examen anticipé). Pour chacun, tu vois le montant par jour et la date de début.</p><p>Les curseurs te permettent de tester un autre nombre d\'heures ou un autre salaire.</p>'],
   admin: ['Administration', '<p>Saisis ici les informations de tes documents officiels : tes notifications de droits France Travail, tes attestations de congés spectacles et ton taux d\'impôt. L\'appli s\'en sert pour calculer tes droits et tes revenus.</p><p><b>Congés Spectacles</b> : pour chaque session, ajoute tes bulletins avec leur date. Chacun compte dans tes revenus au mois de sa date et crée une tuile dans Virements reçus pour noter le virement.</p><p><b>Taux transmis ou taux neutre</b> : indique le choix que tu as fait sur impots.gouv.fr. Il vaut pour tes employeurs comme pour France Travail. Tu le retrouves aussi sur tes bulletins de salaire. Il sert à estimer ton salaire net et tes ARE après impôt.</p>'],
@@ -1339,7 +1343,7 @@ PAGES.home = function () {
   const {sim, ms, info} = calc();
   const ym = U.homeYm || CURYM;
   const m = ms[ym] || {}, sm = sim[ym] || {};
-  const sal = m.net || 0, are = (sm.areReal ? sm.areRecv : sm.are) || 0, tot = sal + are;
+  const sal = m.net || 0, are = (sm.areReal ? sm.areRecv : (sm.areEstNet ?? sm.are)) || 0, tot = sal + are;
   const nd = ymDays(ym), ind = sm.jours || 0;
   const h = m.heures || 0;
   let avg = 0; for (let k = 1; k <= 12; k++) avg += (ms[ymAdd(ym, -k)] || {}).heures || 0; avg /= 12;
@@ -1350,7 +1354,7 @@ PAGES.home = function () {
   if (instBanner()) o += '<div class="instb"><div class="sp"><b>Installe 507</b><span>sur ton écran d\'accueil</span></div><button class="go" data-a="instHow">Comment ?</button><button class="x" data-a="instHide" aria-label="Masquer">×</button></div>';
   // carte du mois
   o += '<div class="card dark mc" id="mc" style="position:relative">' + monthHdr('home', ym, true);
-  o += '<div class="cols" data-anim><div><div class="k">Revenu net</div><div class="v n">' + fE(tot) + '</div><div class="mb">' + (tot ? '<b style="width:' + (sal / tot * 100) + '%;background:#A9B8EE"></b><b style="left:' + (sal / tot * 100) + '%;width:' + (are / tot * 100) + '%;background:var(--vio)"></b>' : '') + '</div><div class="d">salaire ' + fE(sal) + '<br>ARE ' + fE(are) + '</div></div>';
+  o += '<div class="cols" data-anim><div><div class="k">Revenu net payé</div><div class="v n">' + fE(tot) + '</div><div class="mb">' + (tot ? '<b style="width:' + (sal / tot * 100) + '%;background:#A9B8EE"></b><b style="left:' + (sal / tot * 100) + '%;width:' + (are / tot * 100) + '%;background:var(--vio)"></b>' : '') + '</div><div class="d">salaire ' + fE(sal) + '<br>ARE ' + fE(are) + '</div></div>';
   o += '<div><div class="k">Jours</div><div class="v n">' + nd + ' j</div><div class="mb hatch"><b style="width:' + (ind / nd * 100) + '%;background:var(--vio)"></b></div><div class="d">' + ind + ' indemnisé' + (ind > 1 ? 's' : '') + '<br>' + (nd - ind) + ' sans ARE</div></div>';
   o += '<div><div class="k">Heures</div><div class="v n">' + fN(h) + ' h</div><div class="mb" style="overflow:visible"><b style="width:' + (h / scale * 100) + '%;background:var(--tq)"></b>' + (avg ? '<i class="mk" style="left:' + (avg / scale * 100) + '%"></i>' : '') + '</div><div class="d">' + (avg ? '<b style="color:#fff">' + (dv >= 0 ? '+' : '−') + fN(Math.abs(dv) * 100) + ' %</b> vs<br>moy. ' + fN(avg) + ' h' : 'pas de<br>moyenne') + '</div></div></div>';
   o += '<a class="lnk" style="color:#A9B8EE;margin-top:10px" data-a="go" data-p="revenus">Voir les revenus ›</a>' + (U.mpick === 'home' ? pickerH(ym) : '') + '</div>';
@@ -1631,15 +1635,15 @@ function evH(a) {
     const N = nets(a);
     if (a.cat === 'rg') chips.push('<span class="pill">régime général</span>'); else if (N.ae) chips.push('<span class="pill">auto-entrepreneur</span>');
     if (N.ae) ; else if (N.zero) chips.push('<span class="pill">net sur un autre bulletin</span>');
-    else if (N.brut) chips.push('<span class="pill">net ' + (N.est ? '~' : '') + fE(N.netai) + '</span>');
+    else if (N.brut) chips.push(!plan && has(a.reglement) ? '<span class="pill ok">net payé ' + (N.est ? '~' : '') + fE(N.netai) + ' ✓</span>' : '<span class="pill">net ' + (N.est ? '~' : '') + fE(N.netai) + '</span>'); // #166 payé : une seule pastille verte
     { const ii = impInfo(a); if (ii) chips.push('<span class="pill ' + (ii.prel ? 'ok' : 'red') + '">impôt ' + (ii.prel ? 'prélevé' : 'non prélevé') + ' · ' + fE(ii.amt, 2) + '</span>'); } // #153
     if (!plan) {
       for (const al of alerts(a).filter(x => !x.startsWith('AEM'))) chips.push('<span class="pill ' + (/impayée?$/.test(al) ? 'red' : 'amb') + '">' + al + '</span>');
-      if (has(a.reglement)) chips.push('<span class="pill ok">payé ✓</span>');
+      if (has(a.reglement) && !(N.brut && !N.ae && !N.zero)) chips.push('<span class="pill ok">payé ✓</span>');
     }
   }
   const arm = U.delArm === a.id;
-  return '<div class="card ev' + (plan ? ' plan' : '') + (hi ? ' hi' : '') + '" data-a="open" data-id="' + a.id + '">' + (() => { const l = dayList(a), r0 = groupRuns(l)[0]; return dcolH(r0[0], r0[1]); })() + '<div class="vb"></div><div style="min-width:0"><div class="tt"><span>' + esc(title) + (a.type === 'emploi' && has(a.prod) ? '<span class="prd"> · ' + esc(a.prod) + '</span>' : '') + '</span>' + (brutOf(a) ? '<span class="n">' + fE(brutOf(a)) + '</span>' : '') + '</div><div class="ds">' + esc(parts.join(' · ')) + '</div><div class="chips" style="gap:6px">' + chips.join('') + '</div>' +
+  return '<div class="card ev' + (plan ? ' plan' : '') + (hi ? ' hi' : '') + '" data-a="open" data-id="' + a.id + '">' + (() => { const l = dayList(a), r0 = groupRuns(l)[0]; return dcolH(r0[0], r0[1]); })() + '<div class="vb"></div><div style="min-width:0"><div class="tt"><span>' + esc(title) + (a.type === 'emploi' && has(a.prod) ? '<span class="prd"> · ' + esc(a.prod) + '</span>' : '') + '</span>' + (brutOf(a) ? '<span class="n">' + fE(brutOf(a)) + ' <small style="font:500 12px var(--txt);color:var(--t2)">' + (isAE(a) ? 'facturé' : 'brut') + '</small></span>' : '') + '</div><div class="ds">' + esc(parts.join(' · ')) + '</div><div class="chips" style="gap:6px">' + chips.join('') + '</div>' +
     '<div class="acts"><button data-a="dup" data-id="' + a.id + '" aria-label="Dupliquer">' + I.copy + 'Dupliquer</button><button data-a="del" data-id="' + a.id + '" class="' + (arm ? 'conf' : '') + '" aria-label="Supprimer">' + I.trash + (arm ? 'Confirmer' : '') + '</button></div></div></div>';
 }
 const rangeList = (s, e) => { const o = []; for (let d = s; d <= e; d++) o.push(d); return o; };
@@ -2006,7 +2010,7 @@ PAGES.revenus = function () {
   let o = '<div class="revh"><div class="row" style="margin:4px 0 12px"><h1 class="pt sp" style="margin:0">Revenus</h1>' + pageInfo(tab === 'imp' ? 'impots' : 'revenus') + '</div>';
   o += '<div style="margin-bottom:12px">' + segH('revTab', [['rev', 'Revenus'], ['imp', 'Impôts']], tab, 'data-a="pset"') + '</div>';
   const years = dataYears(ms, sim);
-  if (tab === 'imp') { const y = impYear(years); o += '<div class="row" style="gap:8px;margin-bottom:12px">' + selPill('impY', years.slice().reverse().map(x => [String(x), 'Année ' + x]), y) + '</div></div>'; return o + impPage(y, sim); }
+  if (tab === 'imp') { const ym = U.impYm || ymAdd(CURYM, -1); o += '<div style="position:relative;margin-bottom:12px">' + monthHdr('imp', ym) + (U.mpick === 'imp' ? pickerH(ym) : '') + '</div></div>'; return o + '<div id="impw" data-anim>' + impPage(+ym.slice(0, 4), sim, ym) + '</div>'; } // #165 un mois à la fois
   const ai = S.p.revAI === 'apres' ? 'apres' : 'avant';
   let sel;
   if (view === 'm') { const cur = revCur(years, info); sel = selPill('revYear', (info.R0 ? [['droit', 'Période du droit']] : []).concat(years.slice().reverse().map(y => [String(y), 'Année ' + y])), cur); }
@@ -2344,7 +2348,7 @@ function impData(y, sim) {
   return M;
 }
 function impAlert(k, w, ym) { return '<div class="impal"><b>' + plural(k, 'bulletin pas encore saisi', 'bulletins pas encore saisis') + '</b> : ' + (k > 1 ? 'saisis-les' : 'saisis-le') + ' pour connaître l\'impôt exact' + w + '. <a class="lnk" style="font-size:13px" data-a="impMiss" data-m="' + ym + '">Voir ' + (k > 1 ? 'les contrats' : 'le contrat') + ' ›</a></div>'; }
-function impPage(y, sim) {
+function impPage(y, sim, only) {
   const M = impData(y, sim), chk = S.p.impChk || {};
   let TP = 0, TN = 0, TI = 0, TM = 0, firstMiss = null;
   for (const ym of Object.keys(M).sort()) for (const L of Object.values(M[ym])) for (const r of L) { if (r.miss) { TM++; if (!firstMiss) firstMiss = ym; } else { TP += r.pr; TN += r.np; TI += r.ni; } }
@@ -2352,8 +2356,8 @@ function impPage(y, sim) {
   let o = '<div class="card wide"><div class="ct"><span>Impôt ' + y + '</span>' + (t ? '<span class="pill" style="font-size:12px">taux ' + fN(t * 100, 1) + ' %</span>' : '') + '</div>';
   o += '<div class="ig2"><div><div class="sub">Prélevé</div><b class="n" style="font-size:22px;color:var(--ok)">' + fE(TP, 2) + '</b></div><div><div class="sub">Non prélevé</div><b class="n" style="font-size:22px;color:' + (TN ? 'var(--red)' : 'var(--ink)') + '">' + fE(TN, 2) + '</b></div></div>';
   o += '<div class="sub" style="margin-top:8px">Net imposable ' + fE(TI, 2) + (TN ? ' · le non prélevé sera à payer au solde de l\'impôt.' : '') + '</div>' + (TM ? impAlert(TM, ' de l\'année', firstMiss) : '') + '</div>';
-  const yms = Object.keys(M).sort().reverse();
-  if (!yms.length) o += '<div class="card wide"><div class="sub">Aucun bulletin pour ' + y + '.</div></div>';
+  const yms = Object.keys(M).sort().reverse().filter(k => !only || k === only);
+  if (!yms.length) o += '<div class="card wide"><div class="sub">' + (only ? 'Aucun bulletin pour ' + monthName(only) + ' ' + only.slice(0, 4) + '.' : 'Aucun bulletin pour ' + y + '.') + '</div></div>';
   const G = 'color:var(--ok)', R = 'color:var(--red);font-weight:600';
   for (const ym of yms) {
     const m = M[ym]; let mp = 0, mn = 0, miss = 0, nb = 0, ck = 0;
@@ -2433,7 +2437,7 @@ function settingsH() {
   if (ek.length) { const q = sugNorm(U.empQ || ''); b += '<div class="card"><h3>Employeurs</h3><div class="srch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input class="inp" data-q="emp" autocomplete="off" placeholder="Rechercher un employeur" aria-label="Rechercher un employeur" value="' + esc(U.empQ || '') + '"></div>'; for (const e of ek) { const x = S.emps[e] || {}; b += '<button class="li" data-a="empEdit" data-n="' + esc(sugNorm(e)) + '" data-e="' + esc(e) + '"' + (q && !sugNorm(e).includes(q) ? ' hidden' : '') + '><div class="sp"><b>' + esc(e) + '</b><span>' + (x.conv ? CONV_DEF[x.conv].name : 'aucune convention') + ' · base ' + fH(num(x.baseH) || (x.conv && num(convRules(x.conv, DS(TODAY)).baseH)) || 8) + ' h' + (num(x.baseS) ? ' · ' + fE(num(x.baseS), 2) + '/j' : num(x.rate) ? ' · ' + fE(num(x.rate), 2) + '/h' : '') + '</span></div>' + I.right + '</button>'; } b += '<div class="sub" id="empNone"' + (q && !ek.some(e => sugNorm(e).includes(q)) ? '' : ' hidden') + '>Aucun employeur ne correspond.</div></div>'; }
   }
   b += '</div>';
-  b += '<div class="foot" style="margin:4px">Outil indicatif, non lié à France Travail : seule ta notification fait foi.<br>507 · version V18zu</div>';
+  b += '<div class="foot" style="margin:4px">Outil indicatif, non lié à France Travail : seule ta notification fait foi.<br>507 · version V18zv</div>';
   return sheet({title: 'Réglages', body: b, back: true});
 }
 function settingsInput(L, el, ev) {
@@ -2805,7 +2809,7 @@ function globalAct(n, el, e) {
     case 'tileGo': { const t = findTile(d.k); return go('agenda', {agYm: ymOf(t.acts.slice().sort((a, b) => a.start < b.start ? -1 : 1)[0].start), agHi: t.acts.map(a => a.id)}); }
     case 'mpick': U.mpick = U.mpick === d.w ? null : d.w; U.mpY = null; return renderPage();
     case 'mpY': { U.mpY = (U.mpY || +pickCur(U.mpick).slice(0,4)) + (+d.d); return renderPage(); }
-    case 'mpM': { const w = U.mpick, cur = pickCur(w); U.mpick = null; if (w === 'tax') { U.taxYm = d.m; return renderPage(); } if (w === 'home') U.homeYm = d.m; else if (w === 'ag') { U.agYm = d.m; U.agHi = null; } else U.payYm = d.m; U.anim = d.m > cur ? 'R' : 'L'; U.animW = w; renderPage(); return runAnim(); }
+    case 'mpM': { const w = U.mpick, cur = pickCur(w); U.mpick = null; if (w === 'tax') { U.taxYm = d.m; return renderPage(); } if (w === 'imp') U.impYm = d.m; else if (w === 'home') U.homeYm = d.m; else if (w === 'ag') { U.agYm = d.m; U.agHi = null; } else U.payYm = d.m; U.anim = d.m > cur ? 'R' : 'L'; U.animW = w; renderPage(); return runAnim(); }
     case 'help': return openHelp(d.k);
     case 'demoHome': loadDemo(); changed(); return toast('Données d\'exemple chargées');
     case 'taxPrep': return openTax(String(d.y));
@@ -2829,7 +2833,7 @@ function globalAct(n, el, e) {
     case 'simReset': U.simH = null; U.simSR = null; U.simAnn = null; U.simKeep = false; return renderPage();
     case 'revBar': U.revSel = U.revSel === d.m ? null : d.m; return renderPage();
     case 'revMonth': return go('agenda', {agYm: d.k, agHi: null});
-    case 'impGo': S.p.revTab = 'imp'; S.p.impY = (U.taxYm || ymAdd(CURYM, -1)).slice(0, 4); return go('revenus');
+    case 'impGo': S.p.revTab = 'imp'; U.impYm = U.taxYm || ymAdd(CURYM, -1); return go('revenus');
     case 'impChk': { const c = S.p.impChk = S.p.impChk || {}; if (c[d.k]) delete c[d.k]; else c[d.k] = 1; return changed(true), renderPage(); }
     case 'impMiss': return go('agenda', {agYm: d.m});
     case 'revYearBar': { const y = +d.y; U.revYSel = U.revYSel === y ? null : y; return renderPage(); }
@@ -3034,9 +3038,9 @@ function boot() {
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('./sw.js', {scope: './'}).catch(() => {});
   cloudInit();
 }
-function monthGo(w, d) { if (w === 'home') U.homeYm = ymAdd(U.homeYm || CURYM, d); else if (w === 'ag') { U.agYm = ymAdd(U.agYm || CURYM, d); U.agHi = null; } else { U.payYm = ymAdd(U.payYm || ymAdd(CURYM, -1), d); U.tileOpen = null; } U.anim = d > 0 ? 'R' : 'L'; U.animW = w; renderPage(); runAnim(); }
-function runAnim() { const box = document.querySelector(U.animW === 'home' ? '#mc' : U.animW === 'ag' ? '#agw' : U.animW === 'droits' ? '#dw' : U.animW === 'reg' ? '#rw' : '#payc'); if (box) (box.matches('[data-anim]') ? [box] : box.querySelectorAll('[data-anim]')).forEach(e => { e.classList.remove('anR', 'anL'); void e.offsetWidth; e.classList.add(U.anim === 'R' ? 'anR' : 'anL'); }); U.anim = null; }
-const pickCur = w => w === 'tax' ? (U.taxYm || ymAdd(CURYM, -1)) : w === 'home' ? (U.homeYm || CURYM) : w === 'ag' ? (U.agYm || CURYM) : (U.payYm || ymAdd(CURYM, -1));
+function monthGo(w, d) { if (w === 'imp') U.impYm = ymAdd(U.impYm || ymAdd(CURYM, -1), d); else if (w === 'home') U.homeYm = ymAdd(U.homeYm || CURYM, d); else if (w === 'ag') { U.agYm = ymAdd(U.agYm || CURYM, d); U.agHi = null; } else { U.payYm = ymAdd(U.payYm || ymAdd(CURYM, -1), d); U.tileOpen = null; } U.anim = d > 0 ? 'R' : 'L'; U.animW = w; renderPage(); runAnim(); }
+function runAnim() { const box = document.querySelector(U.animW === 'home' ? '#mc' : U.animW === 'ag' ? '#agw' : U.animW === 'droits' ? '#dw' : U.animW === 'reg' ? '#rw' : U.animW === 'imp' ? '#impw' : '#payc'); if (box) (box.matches('[data-anim]') ? [box] : box.querySelectorAll('[data-anim]')).forEach(e => { e.classList.remove('anR', 'anL'); void e.offsetWidth; e.classList.add(U.anim === 'R' ? 'anR' : 'anL'); }); U.anim = null; }
+const pickCur = w => w === 'imp' ? (U.impYm || ymAdd(CURYM, -1)) : w === 'tax' ? (U.taxYm || ymAdd(CURYM, -1)) : w === 'home' ? (U.homeYm || CURYM) : w === 'ag' ? (U.agYm || CURYM) : (U.payYm || ymAdd(CURYM, -1));
 // glissement : le contenu suit le doigt, puis part vers le mois voisin (ou revient en place)
 function bindSwipe(sel, fn) {
   const c = document.querySelector(sel); if (!c || c.dataset.sw) return; c.dataset.sw = 1;
@@ -3182,7 +3186,7 @@ function openFtAvis(ym) {
   const L = {html: () => {
     const x = calc().sim[ym] || {}, on = (x.areEst0 || 0) > 0;
     const f = (k, l, im) => '<div class="fld" style="margin:0"><label for="fa-' + k + '">' + l + '</label><input id="fa-' + k + '" class="inp" inputmode="' + im + '" data-f="' + k + '" value="' + esc(v[k]) + '"></div>';
-    let b = '<div class="card" style="margin-bottom:10px"><b>Estimation de l\'appli</b>' + (on ? '<div class="row" style="font-size:14px;margin-top:6px"><span class="sp" style="color:var(--t2)">Jours indemnisés</span><b class="n">' + Math.round(x.joursEst || 0) + ' j</b></div><div class="row" style="font-size:14px;margin-top:6px"><span class="sp" style="color:var(--t2)">ARE nette estimée</span><b class="n">~' + fE(x.areEstNet || 0, 2) + '</b></div>' : '<div class="small" style="color:var(--t2);margin-top:4px">Aucune indemnité estimée ce mois-ci.</div>') + '</div>';
+    let b = '<div class="card" style="margin-bottom:10px"><b>Estimation de l\'appli</b>' + (on ? '<div class="row" style="font-size:14px;margin-top:6px"><span class="sp" style="color:var(--t2)">Jours indemnisés</span><b class="n">' + Math.round(x.joursEst || 0) + ' j</b></div><div class="row" style="font-size:14px;margin-top:6px"><span class="sp" style="color:var(--t2)">ARE nette payée (estimée)</span><b class="n">~' + fE(x.areEstNet || 0, 2) + '</b></div>' : '<div class="small" style="color:var(--t2);margin-top:4px">Aucune indemnité estimée ce mois-ci.</div>') + '</div>';
     b += '<div class="card"><b>Mon avis de paiement</b><div class="small" style="margin:2px 0 10px;color:var(--t2)">Recopie ces 3 lignes de ta feuille France Travail. Ce que tu saisis remplace l\'estimation.</div>';
     b += '<div class="g2">' + f('j', 'Jours indemnisés', 'numeric') + f('n', 'ARE nette versée (€)', 'decimal') + '</div><div class="g2" style="margin-top:8px">' + f('p', 'Impôt prélevé (€)', 'decimal') + '<div></div></div>';
     b += '<div id="ftr">' + resH() + '</div></div>';
