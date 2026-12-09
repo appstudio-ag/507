@@ -315,6 +315,28 @@ input[type=range]{width:100%;accent-color:var(--acc);height:32px}
 .tiles .tile:not(.big){height:auto;min-height:86px}.tiles .tile:not(.big)>.s{white-space:normal;overflow:visible}.tile .e span:first-child{white-space:normal;overflow-wrap:anywhere}
 .simrst{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 11px;border-radius:999px;background:var(--acc-l);color:var(--acc-h);font:600 12px var(--txt);white-space:nowrap;flex:none}.simrst svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 .sug{position:absolute;left:0;right:0;top:100%;margin-top:4px;z-index:30;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px rgba(21,32,43,.14);max-height:232px;overflow-y:auto;padding:4px}.sug button{display:block;width:100%;text-align:left;padding:11px 12px;border-radius:10px;font:500 15px var(--txt);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sug button:active,.sug button:hover{background:var(--acc-l)}
+
+.sug button.on{background:var(--acc-l)}
+/* #103 version PC : menu à gauche + 2 colonnes */
+.pcl,.pclogo{display:none}
+@media (min-width:1000px){
+  nav.bar{top:0;bottom:0;right:auto;width:232px;height:auto;padding:24px 14px 20px;border-top:0;border-right:1px solid var(--line);flex-direction:column;justify-content:flex-start}
+  .pclogo{display:block;width:44px;height:44px;border-radius:12px;background:#15202B;color:#fff;font:700 17px/44px Sora,var(--txt);text-align:center;margin:0 0 18px 8px;position:relative}
+  .pclogo::after{content:"";position:absolute;left:10px;bottom:8px;width:16px;height:3px;border-radius:2px;background:var(--amb)}
+  nav.bar .in{flex-direction:column;align-items:stretch;justify-content:flex-start;gap:4px;max-width:none}
+  nav.bar button{flex-direction:row;justify-content:flex-start;gap:12px;font-size:15px;min-height:46px;padding:0 14px;border-radius:12px}
+  nav.bar button.on{background:var(--acc-l)}
+  nav.bar button.plus{order:-1;width:auto;height:46px;min-height:46px;margin:0 0 14px;justify-content:center;font-weight:600;gap:10px}
+  nav.bar button.plus svg{width:22px;height:22px}
+  .pcl{display:inline}
+  #app{max-width:none!important;margin-left:232px;padding:28px 36px 40px}
+  #page{max-width:1120px;column-count:2;column-gap:24px}
+  #page>*,#page .card,#dw>*{break-inside:avoid}
+  #page>.row:first-child,#page>#dseg,#page>#dseg+div{column-span:all}
+  #page[data-p=agenda]{column-count:1;max-width:760px;margin:0 auto}
+  #page[data-p=droits]{column-count:1}#page[data-p=droits] #dw{column-count:2;column-gap:24px}
+  .sheet .hd,.sheet .bd>.in{max-width:560px}
+}
 </style>
 </head>
 <body>
@@ -873,7 +895,8 @@ function tilesForMonth(ym) {
       const rk = tileKey(ymAdd(om, 1), t.emp, om);
       const rp = payOf(rk);
       // mois d'affichage de la tuile reste : mois suivant, ou reportée jusqu'à 6 mois tant qu'elle n'est pas reçue
-      const showAt = rp.recv ? (rp.m || ymAdd(om, 1)) : (ymCmp(CURYM, ymAdd(om, 1)) > 0 ? (ymCmp(CURYM, ymAdd(om, 6)) > 0 ? ymAdd(om, 6) : CURYM) : ymAdd(om, 1));
+      // #105 : la tuile reste s'affiche au mois suivant seulement (un reste ne se décale que d'un mois)
+      const showAt = rp.recv ? (rp.m || ymAdd(om, 1)) : ymAdd(om, 1);
       if (showAt !== ym) continue;
       tiles.push(evalTile(ym, t.emp, t.resteActs, om, rk));
     }
@@ -906,7 +929,8 @@ function evalTile(ym, emp, acts, resteFrom, rk) {
       const rk2 = tileKey(ymAdd(ym, 1), emp, ym), rp = payOf(rk2);
       const rRecv = r2((rp.amts || []).reduce((s, x) => s + num(x), 0));
       if (rp.recv && Math.round(rRecv * 100) === Math.round(t.resteAmt * 100)) { t.status = 'solde'; t.color = 'vert'; t.label = 'soldé en ' + monthName(rp.m || ymAdd(ym, 1)) + ' ✓'; t.soldeIn = rp.m || ymAdd(ym, 1); }
-      else { t.status = 'reste'; t.color = 'ambre'; t.label = 'reste ' + fE(t.resteAmt) + ' → ' + MOISC[+ymAdd(ym,1).slice(5,7)-1]; }
+      else if (!rp.recv && ymCmp(CURYM, ymAdd(ym, 1)) > 0) { delete t.resteActs; t.status = 'ecart'; t.color = 'rouge'; t.label = 'écart −' + fE(exp - recv, 2); }
+      else { t.status = 'reste'; t.color = 'ambre'; t.label = 'reste ' + fE(t.resteAmt, 2) + ' → ' + MOISC[+ymAdd(ym,1).slice(5,7)-1]; }
     } else { t.status = 'ecart'; t.color = 'rouge'; t.label = 'écart ' + (recv - exp > 0 ? '+' : '−') + fE(Math.abs(recv - exp), 2); }
   }
   else { t.status = 'ecart'; t.color = 'rouge'; t.label = 'écart ' + (recv - exp > 0 ? '+' : '−') + fE(Math.abs(recv - exp), 2); }
@@ -1075,9 +1099,9 @@ const PAGES = {};
 function go(p, extra) { if (!(extra && extra.agHi)) U.agHi = null; U.agHiDone = false; U.mpick = null; U.page = p; Object.assign(U, extra || {}); while (LAYERS.length) { const L = LAYERS.pop(); L.el.remove(); } document.body.style.overflow = ''; renderPage(); window.scrollTo(0, 0); }
 function renderNav() {
   const it = (p, ic, l) => '<button data-a="go" data-p="' + p + '" class="' + (U.page === p ? 'on' : '') + '">' + ic + '<span>' + l + '</span></button>';
-  $('#nav').innerHTML = '<div class="in">' + it('home', I.home, 'Accueil') + it('agenda', I.cal, 'Agenda') + '<button class="plus" data-a="new" aria-label="Nouvelle activité">' + I.plus + '</button>' + it('revenus', I.bars, 'Revenus') + it('droits', I.shield, 'Droits') + '</div>';
+  $('#nav').innerHTML = '<div class="pclogo" aria-hidden="true">507</div><div class="in">' + it('home', I.home, 'Accueil') + it('agenda', I.cal, 'Agenda') + '<button class="plus" data-a="new" aria-label="Nouvelle activité">' + I.plus + '<span class="pcl">Nouveau contrat</span></button>' + it('revenus', I.bars, 'Revenus') + it('droits', I.shield, 'Droits') + '</div>';
 }
-function renderPage() { renderNav(); $('#page').innerHTML = (PAGES[U.page] || PAGES.home)(); afterPage(); }
+function renderPage() { renderNav(); $('#page').dataset.p = U.page; $('#page').innerHTML = (PAGES[U.page] || PAGES.home)(); afterPage(); }
 function afterPage() {
   if (U.page === 'home') { fitCarousel(); bindSwipe('#mc', d => monthGo('home', d)); bindSwipe('#payc', d => monthGo('pay', d)); }
   if (U.page === 'agenda') { bindSwipe('#agw', d => monthGo('ag', d)); if (U.agHi && !U.agHiDone) { U.agHiDone = true; setTimeout(() => { const e = document.querySelector('.ev.hi'); if (e) e.scrollIntoView({behavior:'smooth', block:'center'}); }, 250); } }
@@ -1127,7 +1151,7 @@ const segH = (key, opts, val, attr='data-a="seg"') => '<div class="seg">' + opts
 const pageInfo = k => '<button class="ibtn pg" data-a="help" data-k="' + k + '" aria-label="Explications de la page">i</button>';
 const infoBtn = k => '<button class="ibtn" data-a="help" data-k="' + k + '" aria-label="Explications">i</button>';
 const HELP = {
-  home: ['Accueil', '<p><b>Carte du mois</b> : ce que tu as gagné ce mois-ci (salaires et allocation), tes jours indemnisés et tes heures travaillées. Glisse à gauche ou à droite pour changer de mois, ou touche le mois pour en choisir un.</p><p><b>Carrousel</b> : ta déclaration mensuelle, tes 507 heures et tes impôts. Glisse pour passer de l\'un à l\'autre.</p><p><b>Virements reçus</b> : une tuile par employeur. Touche une tuile pour saisir le virement reçu. La couleur te dit où tu en es : gris, virement à saisir ; ambre, bulletin à compléter ; rouge, le montant reçu ne correspond pas ; vert, tout est bon. En pointillé : une partie sera payée le mois suivant.</p><p><b>Plus bas</b> : tes heures sur l\'année et l\'évolution de tes droits.</p>'],
+  home: ['Accueil', '<p><b>Carte du mois</b> : ce que tu as gagné ce mois-ci (salaires et allocation), tes jours indemnisés et tes heures travaillées. Glisse à gauche ou à droite pour changer de mois, ou touche le mois pour en choisir un.</p><p><b>Carrousel</b> : ta déclaration mensuelle, tes 507 heures et tes impôts. Glisse pour passer de l\'un à l\'autre.</p><p><b>Virements reçus</b> : une tuile par employeur. Touche une tuile pour saisir le virement reçu. La couleur te dit où tu en es : gris, virement à saisir ; ambre, bulletin à compléter ; rouge, le montant reçu ne correspond pas ; vert, tout est bon. En pointillé : une partie sera payée le mois suivant. Si elle n\'est pas arrivée à la fin de ce mois-là, la tuile passe en rouge.</p><p><b>Plus bas</b> : tes heures sur l\'année et l\'évolution de tes droits.</p>'],
   agenda: ['Agenda', '<p>Tous tes contrats du mois, du premier au dernier jour. Glisse à gauche ou à droite pour changer de mois, ou touche le mois pour en choisir un.</p><p>Touche un contrat pour l\'ouvrir ou le modifier. <b>Dupliquer</b> crée un contrat identique, pratique pour un employeur régulier.</p><p>Trait bleu foncé : contrat passé. Bleu clair : contrat à venir.</p>'],
   revenus: ['Revenus', '<p>Ce que tu as gagné, mois par mois ou année par année : salaires, allocations, congés spectacles et impôt.</p><p><b>Avant / Après impôt</b> : affiche tes revenus avec ou sans le prélèvement à la source.</p><p>Touche une barre du graphique pour voir le détail du mois. Le tableau par employeur t\'aide pour ta déclaration d\'impôts. Le bouton <b>Colonnes</b> choisit les infos affichées.</p>'],
   statut: ['Statut', '<p>Pour renouveler tes droits, il te faut 507 heures sur 12 mois. La barre montre où tu en es : en noir les heures déjà faites, en bleu clair celles prévues. Le trait orange marque les 507 heures.</p><p>Tu vois aussi ton prochain droit : montant par jour, date de début et date de fin.</p>'],
@@ -1296,12 +1320,12 @@ function pickerH(ym) {
 function tileH(t) {
   const n = t.acts.length;
   let l2;
-  if (t.recv) l2 = fE(t.recv) + ' <span>/ ' + (t.missing ? '~' : '') + fE(t.exp) + '</span>';
-  else l2 = (t.missing ? '~' : '') + fE(t.exp) + ' <span>attendus</span>';
+  if (t.recv) l2 = fE(t.recv, 2) + ' <span>/ ' + (t.missing ? '~' : '') + fE(t.exp, 2) + '</span>';
+  else l2 = (t.missing ? '~' : '') + fE(t.exp, 2) + ' <span>attendus</span>';
   let s = '';
   if (['saisir', 'montant', 'bulletin', 'reste', 'ecart', 'solde', 'ok'].includes(t.status)) s = t.label;
-  if (t.status === 'reste' && t.recv) s = fE(t.recv) + ' reçus en ' + mShort(t.ym) + ' · ' + t.label;
-  if (t.status === 'solde') s = fE(t.exp) + ' reçus en 2 fois · ' + t.label;
+  if (t.status === 'reste' && t.recv) s = fE(t.recv, 2) + ' reçus en ' + mShort(t.ym) + ' · ' + t.label;
+  if (t.status === 'solde') s = fE(t.exp, 2) + ' reçus en 2 fois · ' + t.label;
   if (t.reste) s = 'reste ' + mShort(t.resteFrom) + (t.status === 'saisir' ? ' · virement à saisir' : t.status === 'ok' ? ' · reçu ✓' : ' · ' + t.label);
   return '<button class="tile c-' + t.color + (t.reste ? ' reste' : '') + '" data-a="tile" data-k="' + esc(t.key) + '"><div class="e"><span>' + esc(t.emp) + '</span>' + I.doc.replace('class="ic"', 'class="ic" style="width:14px;height:14px"') + '<small>' + n + '</small></div><div class="m">' + l2 + '</div>' + (s ? '<div class="s">' + esc(s) + '</div>' : '') + '</button>';
 }
@@ -2000,8 +2024,14 @@ function droitsAdmin(info) {
 // ===================================================================
 function openSettings() {
   const L = {kind: 'settings', html: settingsH, act: (n, el) => settingsAct(L, n, el), input: (el, ev) => settingsInput(L, el, ev)};
-  L.after = () => { regSeg(U.regFrom); U.regFrom = null; };
+  L.after = () => { regSeg(U.regFrom); U.regFrom = null; bindSwipe('#rw', d => regGo(L, d)); if (U.animW === 'reg' && U.anim) { runAnim(); U.anim = null; U.animW = null; } };
   openLayer(L);
+}
+function regGo(L, d, v) {
+  const i = Math.max(0, RTABS.findIndex(x => x[0] === (U.regTab || 'compte'))), j = v ? RTABS.findIndex(x => x[0] === v) : Math.max(0, Math.min(RTABS.length - 1, i + d));
+  if (j === i || j < 0) { const r = document.querySelector('#rw'); if (r) { r.style.transform = ''; r.style.opacity = ''; } return; }
+  U.regFrom = i; U.regTab = RTABS[j][0]; U.anim = j > i ? 'R' : 'L'; U.animW = 'reg';
+  drawLayer(L); const bd = L.el.querySelector('.bd'); if (bd) bd.scrollTop = 0;
 }
 const RTABS = [['compte', 'Compte'], ['calc', 'Calculs'], ['conv', 'Conventions']];
 function regSeg(from) {
@@ -2013,11 +2043,11 @@ function regSeg(from) {
 }
 function settingsH() {
   const p = S.p, rt = RTABS.some(x => x[0] === U.regTab) ? U.regTab : 'compte';
-  let b = '<div class="seg sego" id="rseg"><i class="ind"></i>' + RTABS.map(([v, l]) => '<button data-a="rtab" data-v="' + v + '" class="' + (v === rt ? 'on' : '') + '">' + l + '</button>').join('') + '</div><div style="height:12px"></div>';
+  let b = '<div class="seg sego" id="rseg"><i class="ind"></i>' + RTABS.map(([v, l]) => '<button data-a="rtab" data-v="' + v + '" class="' + (v === rt ? 'on' : '') + '">' + l + '</button>').join('') + '</div><div style="height:12px"></div><div id="rw" data-anim>';
   if (rt === 'compte') {
   b += '<div class="card"><h3>Compte et sauvegarde</h3>' + cloudH();
   b += '<div class="fld" style="margin-top:10px"><label>Prénom (accueil)</label><input class="inp" data-p="prenom" value="' + esc(p.prenom) + '"></div>';
-  b += '<div class="g2" style="margin-top:4px"><button class="btn s" data-a="bkCopy">Exporter</button><button class="btn s" data-a="bkRestore">Restaurer…</button><button class="btn s" data-a="orlaim">Import Orlaim</button><button class="btn s d" data-a="wipe">' + (U.delArm === 'wipe' ? 'Toucher encore' : 'Tout effacer') + '</button></div>';
+  b += '<div class="g2" style="margin-top:4px"><button class="btn s" data-a="bkCopy">Exporter</button><button class="btn s" data-a="bkRestore">Import</button><button class="btn s d" data-a="wipe">' + (U.delArm === 'wipe' ? 'Toucher encore' : 'Tout effacer') + '</button></div>';
   if (!S.acts.length) b += '<button class="btn s w o" style="margin-top:10px" data-a="demo">Charger des données d\'exemple</button>';
   b += '</div>';
   }
@@ -2033,7 +2063,8 @@ function settingsH() {
   const ek = Object.keys(knownEmps()).sort((x, y) => x.localeCompare(y, 'fr'));
   if (ek.length) { const q = sugNorm(U.empQ || ''); b += '<div class="card"><h3>Employeurs</h3><div class="srch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input class="inp" data-q="emp" autocomplete="off" placeholder="Rechercher un employeur" aria-label="Rechercher un employeur" value="' + esc(U.empQ || '') + '"></div>'; for (const e of ek) { const x = S.emps[e] || {}; b += '<button class="li" data-a="empEdit" data-n="' + esc(sugNorm(e)) + '" data-e="' + esc(e) + '"' + (q && !sugNorm(e).includes(q) ? ' hidden' : '') + '><div class="sp"><b>' + esc(e) + '</b><span>' + (x.conv ? CONV_DEF[x.conv].name : 'aucune convention') + ' · base ' + fH(num(x.baseH) || (x.conv && num(convRules(x.conv, DS(TODAY)).baseH)) || 8) + ' h' + (num(x.baseS) ? ' · ' + fE(num(x.baseS), 2) + '/j' : num(x.rate) ? ' · ' + fE(num(x.rate), 2) + '/h' : '') + '</span></div>' + I.right + '</button>'; } b += '<div class="sub" id="empNone"' + (q && !ek.some(e => sugNorm(e).includes(q)) ? '' : ' hidden') + '>Aucun employeur ne correspond.</div></div>'; }
   }
-  b += '<div class="foot" style="margin:4px">Outil indicatif, non lié à France Travail : seule ta notification fait foi.<br>507 · version V18za</div>';
+  b += '</div>';
+  b += '<div class="foot" style="margin:4px">Outil indicatif, non lié à France Travail : seule ta notification fait foi.<br>507 · version V18zb</div>';
   return sheet({title: 'Réglages', body: b, back: true});
 }
 function settingsInput(L, el, ev) {
@@ -2044,11 +2075,11 @@ function settingsInput(L, el, ev) {
 }
 function settingsAct(L, n, el) {
   if (n === 'bkCopy') { copyText(JSON.stringify(serialize())).then(ok => toast(ok ? 'Sauvegarde copiée (' + S.acts.length + ' activités)' : 'Copie impossible')); return; }
-  if (n === 'bkRestore') { openTextDlg('Restaurer une sauvegarde', 'Colle ici le texte copié avec « Exporter ». Tes données actuelles seront remplacées.', 'Restaurer', txt => { try { const o = JSON.parse(txt); if (!o || !Array.isArray(o.acts)) throw 0; adopt(o); changed(); toast('Sauvegarde restaurée : ' + S.acts.length + ' activités'); return true; } catch (e) { toast('Texte non reconnu'); return false; } }); return; }
+  if (n === 'bkRestore') { openTextDlg('Importer une sauvegarde', 'Colle ici le texte copié avec « Exporter ». Tes données actuelles seront remplacées.', 'Importer', txt => { try { const o = JSON.parse(txt); if (!o || !Array.isArray(o.acts)) throw 0; adopt(o); changed(); toast('Sauvegarde importée : ' + S.acts.length + ' activités'); return true; } catch (e) { toast('Texte non reconnu'); return false; } }); return; }
   if (n === 'orlaim') { openTextDlg('Importer depuis Orlaim', 'Colle l\'export texte d\'Orlaim (colonnes séparées par des tabulations, en-tête « du au type employeur heures brut… »). Les doublons sont ignorés.', 'Importer', txt => { const l = parseOrlaim(txt); const keys = new Set(S.acts.map(dupKey)); let n2 = 0; for (const a of l) { if (keys.has(dupKey(a))) continue; keys.add(dupKey(a)); S.acts.push(a); n2++; } changed(); toast(n2 + ' activité(s) importée(s), ' + (l.length - n2) + ' doublon(s) ignoré(s)', 3500); return true; }); return; }
   if (n === 'wipe') { if (U.delArm !== 'wipe') { U.delArm = 'wipe'; drawLayer(L); setTimeout(() => { if (U.delArm === 'wipe') { U.delArm = null; if (LAYERS.includes(L)) drawLayer(L); } }, 3500); return; } U.delArm = null; const pr = S.p.prenom; S = blankS(); S.p.prenom = pr; changed(); toast('Toutes les données ont été effacées'); return; }
   if (n === 'demo') { loadDemo(); changed(); toast('Données d\'exemple chargées'); return; }
-  if (n === 'rtab') { const from = RTABS.findIndex(x => x[0] === (U.regTab || 'compte')); U.regFrom = from; U.regTab = el.dataset.v; drawLayer(L); const bd = L.el.querySelector('.bd'); if (bd) bd.scrollTop = 0; return; }
+  if (n === 'rtab') return regGo(L, 0, el.dataset.v);
   if (n === 'convEdit') return openConv(el.dataset.k);
   if (n === 'empEdit') return openEmp(el.dataset.e, () => drawLayer(L));
   if (n === 'pset') { S.p[el.dataset.k] = el.dataset.v; changed(); return; }
@@ -2540,11 +2571,30 @@ function sugShow(inp) {
   });
   box.addEventListener('mousedown', e => e.preventDefault());
 }
+// #104 touche Entrée = valider la saisie
+document.addEventListener('keydown', e => {
+  const t = e.target;
+  if (!t || t.tagName !== 'INPUT' || e.isComposing) return;
+  const box = t.parentElement && t.parentElement.querySelector('.sug');
+  if (box && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+    const bs = [...box.querySelectorAll('button')], i = bs.findIndex(b => b.classList.contains('on'));
+    const j = e.key === 'ArrowDown' ? Math.min(bs.length - 1, i + 1) : Math.max(0, i - 1);
+    bs.forEach((b, k) => b.classList.toggle('on', k === j)); if (bs[j]) bs[j].scrollIntoView({block: 'nearest'}); e.preventDefault(); return;
+  }
+  if (e.key === 'Escape' && box) { sugClose(); return; }
+  if (e.key !== 'Enter' || ['checkbox', 'radio', 'button', 'submit'].includes(t.type)) return;
+  e.preventDefault();
+  if (box) { const on = box.querySelector('button.on'); sugClose(); if (on) { t.value = on.dataset.v; t.dispatchEvent(new Event('input', {bubbles: true})); t.dispatchEvent(new Event('change', {bubbles: true})); return; } }
+  const tile = t.closest('.tile'), lay = t.closest('[data-layer]');
+  const btn = (tile && tile.querySelector('[data-a=tileOk]')) || (lay && lay.querySelector('.ft .btn.p:not([disabled])'));
+  t.blur();
+  if (btn) setTimeout(() => btn.click(), 0);
+});
 document.addEventListener('focusin', e => { const t = e.target; if (t && t.dataset && t.dataset.sug) sugShow(t); });
 document.addEventListener('input', e => { const t = e.target; if (t && t.dataset && t.dataset.sug && document.activeElement === t) sugShow(t); });
 document.addEventListener('focusout', e => { const t = e.target; if (t && t.dataset && t.dataset.sug) setTimeout(() => { if (document.activeElement !== t) sugClose(); }, 120); });
 // #82 mise en page proportionnelle à la largeur de l'écran (référence 390 px)
-function fitZoom() { const z = Math.max(.82, Math.min(1.08, (window.innerWidth || 390) / 390)); document.body.style.zoom = String(Math.round(z * 1000) / 1000); }
+function fitZoom() { const w = window.innerWidth || 390, z = w >= 1000 ? 1 : Math.max(.82, Math.min(1.08, w / 390)); document.body.style.zoom = String(Math.round(z * 1000) / 1000); }
 function boot() {
   fitZoom();
   let raw = null;
@@ -2561,7 +2611,7 @@ function boot() {
   cloudInit();
 }
 function monthGo(w, d) { if (w === 'home') U.homeYm = ymAdd(U.homeYm || CURYM, d); else if (w === 'ag') { U.agYm = ymAdd(U.agYm || CURYM, d); U.agHi = null; } else { U.payYm = ymAdd(U.payYm || ymAdd(CURYM, -1), d); U.tileOpen = null; } U.anim = d > 0 ? 'R' : 'L'; U.animW = w; renderPage(); runAnim(); }
-function runAnim() { const box = document.querySelector(U.animW === 'home' ? '#mc' : U.animW === 'ag' ? '#agw' : U.animW === 'droits' ? '#dw' : '#payc'); if (box) (box.matches('[data-anim]') ? [box] : box.querySelectorAll('[data-anim]')).forEach(e => { e.classList.remove('anR', 'anL'); void e.offsetWidth; e.classList.add(U.anim === 'R' ? 'anR' : 'anL'); }); U.anim = null; }
+function runAnim() { const box = document.querySelector(U.animW === 'home' ? '#mc' : U.animW === 'ag' ? '#agw' : U.animW === 'droits' ? '#dw' : U.animW === 'reg' ? '#rw' : '#payc'); if (box) (box.matches('[data-anim]') ? [box] : box.querySelectorAll('[data-anim]')).forEach(e => { e.classList.remove('anR', 'anL'); void e.offsetWidth; e.classList.add(U.anim === 'R' ? 'anR' : 'anL'); }); U.anim = null; }
 const pickCur = w => w === 'home' ? (U.homeYm || CURYM) : w === 'ag' ? (U.agYm || CURYM) : (U.payYm || ymAdd(CURYM, -1));
 // glissement : le contenu suit le doigt, puis part vers le mois voisin (ou revient en place)
 function bindSwipe(sel, fn) {
