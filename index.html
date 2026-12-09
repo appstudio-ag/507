@@ -417,7 +417,7 @@ const copyMoney = n => r2(n).toFixed(2).replace('.', ',');
 const pct = (n, d=0) => fN(n * 100, d) + ' %';
 
 // ---------- état ----------
-const DEF_P = {ajmin:'31,96', smic:'12,31', pmss:'4005', seuil:'62', csg:'plein', midiDeb:'12:00', midiFin:'14:00', midiDur:'1', soirDeb:'19:00', soirFin:'21:00', soirDur:'1', revView:'m', revYears:'toutes', revAI:'avant', revYear:'', prenom:'', pas:'neutre', pasAre:'perso'};
+const DEF_P = {ajmin:'31,96', smic:'12,31', pmss:'4005', seuil:'62', csg:'plein', midiDeb:'12:00', midiFin:'14:00', midiDur:'1', soirDeb:'19:00', soirFin:'21:00', soirDur:'1', revView:'m', revYears:'toutes', revAI:'avant', revYear:'', prenom:'', pas:'neutre'};
 const blankS = () => ({acts:[], emps:{}, convs:{}, convV:{}, pay:{}, actu:{}, actuChk:{}, rights:[], cs:[], taux:[], csgs:[], p:{...DEF_P}, updatedAt:0});
 let S = blankS();
 const setS = x => { S = x; };
@@ -445,7 +445,7 @@ function blankAct(type='emploi') {
   return {id:newId(), type, cat:'technicien', per:'', emp:'', start:'', end:'', jours:'', days:[], hdeb:'', hfin:'', pmidi:'', psoir:'',
     heures:'', cachets:'', hAuto:true, nuit:'', baseh:'', bases:'', taux:'', voy:'', prime:'', brut:'', brutc:'', auto:true, nbul:'',
     netai:'', frais:'', netimp:'', netpaye:'', reglement:'', regAuto:false, km:'', docs:{bulletin:false, aem:false}, aem:'initiale', coffre:'', note:'',
-    remun:false, susp:false, ptp:false, metier:'technicien', carence:'', ald:false, fincontrat:false, aeNat:''};
+    remun:false, susp:false, ptp:false, metier:'technicien', carence:'', ald:false, fincontrat:false, aeNat:'', prod:''};
 }
 const ACT_DEF = blankAct();
 function compactAct(a) {
@@ -880,7 +880,8 @@ function frLeftAt(endDay) {
 }
 // #118 rapport ARE nette imposable / ARE nette (CSG déductible 3,8 % ; non déductibles : CSG 2,4 % + CRDS 0,5 % au taux plein, CRDS 0,5 % au taux réduit)
 function areImpK(csg) { const c = csg || curCSG(); return c === 'exo' ? 1 : (1 - .038 * .9825) / (1 - (c === 'reduit' ? .043 : .067) * .9825); }
-const areRate = (ym, baseM) => S.p.pasAre === 'neutre' || !S.taux.length ? neutreRate(baseM, DS(ymLast(ym))) : persoRate(ym);
+// #118/#123 taux transmis → ton taux personnel ; non transmis → grille du taux neutre sur le montant imposable du mois (France Travail paie au mois)
+const areRate = (ym, baseM) => S.p.pas !== 'perso' || !S.taux.length ? neutreRate(baseM, DS(ymLast(ym))) : persoRate(ym);
 function simulate() {
   const info = rightsInfo();
   const acc = {out:{}, ms: monthStats()};
@@ -1234,7 +1235,7 @@ const HELP = {
   revenus: ['Revenus', '<p>Ce que tu as gagné, mois par mois ou année par année : salaires, allocations, congés spectacles et impôt.</p><p><b>Avant / Après impôt</b> : affiche tes revenus avec ou sans le prélèvement à la source.</p><p>Touche une barre du graphique pour voir le détail du mois. Le tableau par employeur t\'aide pour ta déclaration d\'impôts. Le bouton <b>Colonnes</b> choisit les infos affichées.</p>'],
   statut: ['Statut', '<p>Pour renouveler tes droits, il te faut 507 heures sur 12 mois. La barre montre où tu en es : en noir les heures déjà faites, en bleu clair celles prévues. Le trait orange marque les 507 heures.</p><p>Tu vois aussi ton prochain droit : montant par jour, date de début et date de fin.</p><p>Dans Droits, la carte Franchises montre les jours de franchise déjà passés et ceux qu\'il reste : pendant ces jours, France Travail ne te verse rien.</p>'],
   simu: ['Simulation', '<p>Pour savoir quand demander ton renouvellement. Compare deux choix : attendre ta date anniversaire, ou demander maintenant avec les heures déjà faites (examen anticipé). Pour chacun, tu vois le montant par jour et la date de début.</p><p>Les curseurs te permettent de tester un autre nombre d\'heures ou un autre salaire.</p>'],
-  admin: ['Administration', '<p>Saisis ici les informations de tes documents officiels : tes notifications de droits France Travail, tes attestations de congés spectacles et ton taux d\'impôt. L\'appli s\'en sert pour calculer tes droits et tes revenus.</p><p>Indique la date de paiement des congés spectacles pour qu\'ils comptent dans tes revenus.</p><p><b>Taux transmis ou taux neutre</b> : choisis celui qui figure sur tes bulletins de salaire. Il sert à estimer ton salaire net.</p><p>Fais de même pour tes ARE : la nature du taux appliqué par France Travail est indiquée dans ton espace France Travail, rubrique « Mon prélèvement à la source ».</p>'],
+  admin: ['Administration', '<p>Saisis ici les informations de tes documents officiels : tes notifications de droits France Travail, tes attestations de congés spectacles et ton taux d\'impôt. L\'appli s\'en sert pour calculer tes droits et tes revenus.</p><p>Indique la date de paiement des congés spectacles pour qu\'ils comptent dans tes revenus.</p><p><b>Taux transmis ou taux neutre</b> : indique le choix que tu as fait sur impots.gouv.fr. Il vaut pour tes employeurs comme pour France Travail. Tu le retrouves aussi sur tes bulletins de salaire. Il sert à estimer ton salaire net et tes ARE après impôt.</p>'],
   decl: ['Déclaration mensuelle', '<p>Chaque mois, du 28 au 15 du mois suivant, tu dois actualiser ta situation sur France Travail.</p><p>Touche Déclarer : tes contrats du mois s\'affichent. Touche un nom ou un montant pour le copier, puis colle-le sur le site de France Travail. Coche chaque contrat une fois saisi, puis valide. Tu peux revenir modifier ta déclaration tant que la période est ouverte.</p>'],
   taxp: ['Préparer ta déclaration', '<p>Pour chaque employeur, le salaire imposable qu\'il t\'a versé dans l\'année. Compare chaque ligne avec ta déclaration pré-remplie et coche-la quand elle correspond. Touche un montant pour le copier.</p><p><b>Allocations chômage</b> : elles se déclarent à part, case 1AP. Vérifie le montant avec l\'attestation envoyée par France Travail.</p><p><b>Total incomplet</b> : il manque un bulletin de salaire, le total est donc estimé. Remplis le bulletin pour avoir le montant exact.</p>'],
   frise: ['Tes droits dans le temps', () => {
@@ -1377,7 +1378,7 @@ function tileOpenH(t) {
   const am = U.tileAmts && U.tileAmts.length ? U.tileAmts : [''], neu = t.status === 'saisir';
   let o = '<div class="tile big tx c-' + t.color + (t.reste ? ' reste' : '') + '" data-k="' + esc(t.key) + '" style="cursor:default"><div class="e"><span>' + esc(t.emp) + '</span><button data-a="tileClose" aria-label="Fermer" style="color:var(--t2);font-size:18px;line-height:1">×</button></div>';
   o += '<div class="s">' + esc(t.label) + '</div>';
-  if (t.ft) { o += '<div class="sub2">ARE de ' + monthName(t.ym) + ' · ' + plural(Math.round(t.jours || 0), 'jour indemnisé', 'jours indemnisés') + '</div><div class="dl2 t"><span>ARE estimée</span><b>~' + fE(t.exp, 2) + '</b></div>' + (t.pay.recv && t.recv ? '<div class="dl2"><span>Écart avec l\'estimation</span><b>' + (t.recv - t.exp >= 0 ? '+' : '−') + fE(Math.abs(t.recv - t.exp), 2) + '</b></div>' : '') + '<div class="sub2" style="margin-top:0">Le montant reçu remplace l\'estimation dans tes revenus.</div>'; }
+  if (t.ft) { o += '<div class="sub2">ARE de ' + monthName(t.ym) + ' · ' + plural(Math.round(t.jours || 0), 'jour indemnisé', 'jours indemnisés') + '</div><div class="dl2 t"><span>ARE estimée après impôt</span><b>~' + fE(t.exp, 2) + '</b></div>' + (t.pay.recv && t.recv ? '<div class="dl2"><span>Écart avec l\'estimation</span><b>' + (t.recv - t.exp >= 0 ? '+' : '−') + fE(Math.abs(t.recv - t.exp), 2) + '</b></div>' : '') + '<div class="sub2" style="margin-top:0">Le montant reçu remplace l\'estimation dans tes revenus.</div>'; }
   else {
   o += '<div class="sub2">' + (t.reste ? 'Reste des contrats de ' + monthName(t.resteFrom) : 'Contrats de ' + monthName(t.ym)) + '</div>';
   for (const a of t.acts) { const N = nets(a); o += '<a class="dl2" data-a="tileAct" data-id="' + a.id + '"><span>' + datesPhrase(dayList(a), ymOf(a.start), true, true) + '</span><b>' + (N.zero ? 'inclus' : (has(a.netpaye) ? '' : '~') + fE(N.netpaye, 2)) + '</b></a>'; }
@@ -1492,6 +1493,7 @@ function evH(a) {
   let title = a.type === 'emploi' ? (a.emp || 'Employeur ?') : TYPES[a.type] + (a.emp ? ' · ' + a.emp : '');
   const parts = [];
   if (a.type === 'emploi') {
+    if (has(a.prod)) parts.push(esc(a.prod));
     parts.push(plural(list.length, 'jour'));
     parts.push(fH(heuresCumul(a)) + ' h');
     if (list.length > 1) parts.push(datesPhrase(list, ymOf(a.start)));
@@ -1636,6 +1638,7 @@ function ficheEmploi(F) {
   const a = F.a, emp = (a.emp || '').trim(), e = S.emps[emp] || {};
   const {bh, bs} = base(a);
   let o = '<div class="card"><div class="fld"><label for="f-emp">' + (isAE(a) ? 'Client' : 'Employeur') + '</label><input id="f-emp" class="inp big" data-f="emp" data-sug="emps" autocomplete="off" value="' + esc(a.emp) + '" placeholder="' + (isAE(a) ? 'Nom du client' : 'Nom de l\'employeur') + '"></div>';
+  o += '<div class="fld" style="margin-top:-4px"><label for="f-prod">' + (isAE(a) ? 'Projet' : 'Tournage / production') + ' <span class="mut" style="font-weight:400">(facultatif)</span></label><input id="f-prod" class="inp" data-f="prod" autocomplete="off" value="' + esc(a.prod || '') + '" placeholder="Nom du tournage"></div>';
   SUGS.emps = Object.keys(knownEmps()).sort((x, y) => x.localeCompare(y, 'fr'));
   if (emp && !isAE(a)) {
     const lbl = e.conv ? 'Convention : ' + convLabel(e.conv) + ' · base ' + fH(bh) + '\u00a0h' : 'Aucune convention (taux simple)' + (bs ? ' · base ' + fH(bh) + '\u00a0h' : '');
@@ -1742,7 +1745,10 @@ function ficheInput(L, F, el, ev) {
     const d = a.days[+i] = a.days[+i] || {};
     if (!d.date) d.date = DS(list[+i]);
     d[kk] = v; if (kk === 'pmidi') d.mpmidi = true; if (kk === 'psoir') d.mpsoir = true;
-    syncAuto(a); return drawLayer(L);
+    syncAuto(a);
+    // #124 heure tapée au clavier : on attend la sortie du champ pour redessiner (sinon la 2e chiffre des minutes est perdue)
+    if (el.type === 'time' && ev.type === 'change' && document.activeElement === el) { el.dataset.dirty = '1'; return; }
+    return drawLayer(L);
   }
   if (k === 'heures') { a.heures = v; a.hAuto = !has(v); syncAuto(a); }
   else if (k === 'brut') { a.brut = v; a.auto = !has(v); syncAuto(a); }
@@ -1758,7 +1764,7 @@ function ficheInput(L, F, el, ev) {
   }
   else if (k === 'start' || k === 'end') { a[k] = v; if (k === 'start' && (!a.end || a.end < v)) a.end = v; if (F.isNew || a.per === ymOf(F.origStart || '')) a.per = v ? ymOf(a.start) : ''; a.jours = ''; a.days = []; }
   else { a[k] = v; if (['hdeb', 'hfin', 'pmidi', 'psoir', 'cachets', 'nuit', 'prime', 'voy'].includes(k)) syncAuto(a); }
-  if (el.tagName === 'TEXTAREA' || (k === 'emp' && ev.type === 'input') || k === 'coffre') return; // pas de redessin pendant la frappe libre
+  if (el.tagName === 'TEXTAREA' || (k === 'emp' && ev.type === 'input') || k === 'coffre' || k === 'prod') return; // pas de redessin pendant la frappe libre
   drawLayer(L);
 }
 function ficheAct(L, F, n, el, ev) {
@@ -2119,10 +2125,8 @@ function droitsAdmin(info) {
   o += '</div><div class="card"><div class="ct"><span>Taux d\'imposition</span><button class="btn s o" data-a="tauxEdit">+ Taux</button></div>';
   for (const t of [...S.taux].sort((a, b) => a.d < b.d ? 1 : -1)) o += '<button class="li" data-a="tauxEdit" data-id="' + t.id + '"><div class="sp">depuis le ' + fD(t.d) + '</div><span class="v">' + fN(num(t.t), 1) + ' %</span></button>';
   if (!S.taux.length) o += '<div class="sub">Aucun taux saisi.</div>';
-  o += '<div class="lbl" style="margin:12px 0 6px">Taux appliqué par tes employeurs (prélèvement à la source)</div>' + segH('pas', [['perso', 'Taux transmis'], ['neutre', 'Taux neutre']], S.p.pas === 'perso' ? 'perso' : 'neutre', 'data-a="pset"');
-  o += '<div class="sub" style="margin-top:8px">' + (S.p.pas === 'perso' ? 'Taux transmis : le net payé estimé applique ton taux personnel au net imposable' + (S.taux.length ? '.' : ' (aucun taux saisi : grille neutre en attendant).') : 'Taux neutre : le net payé estimé suit la grille par défaut (abattement de 766 € pour les contrats courts).') + ' Ton taux personnel sert aussi au revenu après impôt (<a href="https://www.impots.gouv.fr" target="_blank" rel="noopener">impots.gouv.fr</a>).</div>';
-  o += '<div class="lbl" style="margin:14px 0 6px">Taux appliqué par France Travail sur tes ARE</div>' + segH('pasAre', [['perso', 'Taux transmis'], ['neutre', 'Taux neutre']], S.p.pasAre === 'neutre' ? 'neutre' : 'perso', 'data-a="pset"');
-  o += '<div class="sub" style="margin-top:8px">' + (S.p.pasAre !== 'neutre' && S.taux.length ? 'Taux transmis : France Travail retient ton taux personnel sur le montant imposable de tes ARE.' : 'Taux neutre : France Travail applique la grille par défaut au montant imposable de tes ARE du mois' + (S.p.pasAre !== 'neutre' ? ' (aucun taux saisi pour l\'instant)' : '') + '. La différence avec ton vrai taux s\'ajoute au solde d\'impôt.') + ' Regarde « Mon prélèvement à la source » dans ton espace France Travail.</div></div>';
+  o += '<div class="lbl" style="margin:12px 0 6px">Prélèvement à la source (employeurs et France Travail)</div>' + segH('pas', [['perso', 'Taux transmis'], ['neutre', 'Taux neutre']], S.p.pas === 'perso' ? 'perso' : 'neutre', 'data-a="pset"');
+  o += '<div class="sub" style="margin-top:8px">' + (S.p.pas === 'perso' ? 'Taux transmis : tes employeurs et France Travail retiennent ton taux personnel' + (S.taux.length ? '.' : ' (aucun taux saisi : grille du taux neutre en attendant).') : 'Taux neutre : tes employeurs et France Travail appliquent la grille par défaut. La différence avec ton taux personnel s\'ajoute au solde d\'impôt.') + ' Ce choix se fait sur <a href="https://www.impots.gouv.fr" target="_blank" rel="noopener">impots.gouv.fr</a> et vaut pour tous.</div></div>';
   o += '<div class="card"><div class="ct"><span>Taux de CSG</span><button class="btn s o" data-a="csgEdit">+ Taux</button></div>';
   if (!S.csgs.length) o += '<div class="row sub"><span class="sp">Par défaut (Réglages)</span><span>taux ' + ({plein:'plein', reduit:'réduit', exo:'exonéré'}[S.p.csg] || 'plein') + '</span></div>';
   for (const t of [...S.csgs].sort((a, b) => a.d < b.d ? 1 : -1)) o += '<button class="li" data-a="csgEdit" data-id="' + t.id + '"><div class="sp">depuis le ' + fD(t.d) + '</div><span class="v" style="font-size:14px">' + ({plein:'taux plein', reduit:'taux réduit', exo:'exonéré'}[t.t] || t.t) + '</span></button>';
@@ -2174,7 +2178,7 @@ function settingsH() {
   if (ek.length) { const q = sugNorm(U.empQ || ''); b += '<div class="card"><h3>Employeurs</h3><div class="srch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input class="inp" data-q="emp" autocomplete="off" placeholder="Rechercher un employeur" aria-label="Rechercher un employeur" value="' + esc(U.empQ || '') + '"></div>'; for (const e of ek) { const x = S.emps[e] || {}; b += '<button class="li" data-a="empEdit" data-n="' + esc(sugNorm(e)) + '" data-e="' + esc(e) + '"' + (q && !sugNorm(e).includes(q) ? ' hidden' : '') + '><div class="sp"><b>' + esc(e) + '</b><span>' + (x.conv ? CONV_DEF[x.conv].name : 'aucune convention') + ' · base ' + fH(num(x.baseH) || (x.conv && num(convRules(x.conv, DS(TODAY)).baseH)) || 8) + ' h' + (num(x.baseS) ? ' · ' + fE(num(x.baseS), 2) + '/j' : num(x.rate) ? ' · ' + fE(num(x.rate), 2) + '/h' : '') + '</span></div>' + I.right + '</button>'; } b += '<div class="sub" id="empNone"' + (q && !ek.some(e => sugNorm(e).includes(q)) ? '' : ' hidden') + '>Aucun employeur ne correspond.</div></div>'; }
   }
   b += '</div>';
-  b += '<div class="foot" style="margin:4px">Outil indicatif, non lié à France Travail : seule ta notification fait foi.<br>507 · version V18zg</div>';
+  b += '<div class="foot" style="margin:4px">Outil indicatif, non lié à France Travail : seule ta notification fait foi.<br>507 · version V18zk</div>';
   return sheet({title: 'Réglages', body: b, back: true});
 }
 function settingsInput(L, el, ev) {
@@ -2465,6 +2469,14 @@ document.addEventListener('change', e => {
   if (el.dataset.a === 'recv' && L) { L.act('recv', el, e); return; }
   if (el.dataset.a2) return pageInput(el, e);
   if (L && (el.dataset.f || el.dataset.p) && L.input) return L.input(el, e);
+});
+// #124 champ heure : redessiner à la sortie du champ (sauf si on touche un bouton, qui redessine lui-même)
+document.addEventListener('focusout', e => {
+  const el = e.target; if (!el.dataset || !el.dataset.dirty) return;
+  delete el.dataset.dirty; const L = layerOf(el);
+  const r = e.relatedTarget;
+  if (r && r.matches && r.matches('input,select,textarea')) { r.dataset.dirty = '1'; return; } // on passe au champ suivant : on redessinera en le quittant
+  if (L && !(r && r.closest && r.closest('button,[data-a]'))) drawLayer(L);
 });
 document.addEventListener('input', e => {
   const el = e.target, L = layerOf(el);
