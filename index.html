@@ -321,6 +321,17 @@ input[type=range]{width:100%;accent-color:var(--acc);height:32px}
 .sug button.on{background:var(--acc-l)}
 /* #110 */
 .ftb{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:16px;padding:0 3px;border-radius:4px;background:#EEE9FB;color:#5B43B8;font:700 9px var(--txt);flex:none}
+/* #136 bannière d'installation + étapes */
+.instb{display:flex;align-items:center;gap:10px;background:var(--ink);color:#fff;border-radius:18px;padding:12px 12px 12px 16px;margin-bottom:12px}
+.instb .sp{min-width:0;display:flex;flex-direction:column;gap:2px}.instb b{font:600 15px var(--txt)}.instb span{font-size:13px;color:#B8C0CC}
+.instb .go{flex:none;background:var(--amb);color:var(--ink);font:700 13px var(--txt);border-radius:12px;padding:9px 12px;white-space:nowrap}
+.instb .x{flex:none;color:#8C95A3;font-size:20px;line-height:1;padding:4px 6px}
+.inst-st{display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line,#EEF0F4);font-size:14px;line-height:1.4}.inst-st:first-of-type{border-top:0}
+.inst-st .n{flex:none;width:24px;height:24px;border-radius:50%;background:var(--acc-l);color:var(--acc-h);font:700 12px var(--txt);display:flex;align-items:center;justify-content:center}
+.inst-st .ii{flex:none;width:32px;height:32px;border-radius:10px;background:var(--bg);display:flex;align-items:center;justify-content:center}.inst-st .ii .ic{width:17px;height:17px}
+.inst-st .sp{min-width:0}
+/* #135 l'Agenda capte le swipe sur toute la hauteur, même sous les cartes */
+#agw{min-height:calc(100vh - 230px);min-height:calc(100dvh - 230px)}
 /* #103 version PC : menu à gauche + 2 colonnes */
 .pcl,.pclogo{display:none}
 .pcaw{display:inline-flex;align-items:center;gap:8px}
@@ -481,6 +492,17 @@ function expandAct(o) {
 }
 const actDur = a => a.start && a.end ? D(a.end) - D(a.start) + 1 : (a.start ? 1 : 0);
 const nJours = a => num(a.jours) || actDur(a);
+// #144 autres contrats (emploi) qui ont au moins un jour en commun avec ce contrat
+function overlaps(a, sel) {
+  if (a.type !== 'emploi' || !sel || !sel.length) return [];
+  const set = new Set(sel), out = [];
+  for (const o of S.acts) {
+    if (o.id === a.id || o.type !== 'emploi' || !o.start) continue;
+    const n = dayList(o).filter(d => set.has(d)).length; if (!n) continue;
+    out.push({a: o, n, same: (o.emp || '').trim().toLowerCase() === (a.emp || '').trim().toLowerCase() && n === sel.length && n === dayList(o).length});
+  }
+  return out.sort((x, y) => y.n - x.n);
+}
 function dayList(a) {
   if (!a.start) return [];
   const s = D(a.start), e = D(a.end || a.start), n = Math.max(1, Math.min(nJours(a), e - s + 1));
@@ -1273,6 +1295,8 @@ PAGES.home = function () {
   const dv = avg ? h / avg - 1 : 0, scale = Math.max(h, avg) * 1.12 || 1;
   const pren = (S.p.prenom || '').trim();
   let o = '<div class="hello"><div class="logo" aria-label="507"><b>507</b><i></i></div><div class="sp"><div class="sub" style="font-size:13px">' + longDate(TODAY) + '</div><div style="font:700 19px var(--txt)">Bonjour' + (pren ? ' ' + esc(pren) : '') + '</div></div>' + pageInfo('home') + '<button class="ib" data-a="settings" aria-label="Réglages">' + I.sliders + '</button></div>';
+  // #136 bannière « Installer 507 » (téléphone, appli pas encore installée)
+  if (instBanner()) o += '<div class="instb"><div class="sp"><b>Installe 507</b><span>sur ton écran d\'accueil</span></div><button class="go" data-a="instHow">Comment ?</button><button class="x" data-a="instHide" aria-label="Masquer">×</button></div>';
   // carte du mois
   o += '<div class="card dark mc" id="mc" style="position:relative">' + monthHdr('home', ym, true);
   o += '<div class="cols" data-anim><div><div class="k">Revenu net</div><div class="v n">' + fE(tot) + '</div><div class="mb">' + (tot ? '<b style="width:' + (sal / tot * 100) + '%;background:#A9B8EE"></b><b style="left:' + (sal / tot * 100) + '%;width:' + (are / tot * 100) + '%;background:var(--vio)"></b>' : '') + '</div><div class="d">salaire ' + fE(sal) + '<br>ARE ' + fE(are) + '</div></div>';
@@ -1402,9 +1426,27 @@ function tileOpenH(t) {
   o += '<div class="sub2" style="margin-top:6px">' + (am.length > 1 ? 'Virements reçus' : 'Virement reçu') + (t.reste ? ' en ' + monthName(t.ym) : '') + '</div>';
   am.forEach((v, i) => { o += '<div class="row" style="margin-top:4px"><input class="inp sp tin" inputmode="decimal" placeholder="Montant reçu (€)" data-amt="' + i + '" value="' + esc(v) + '">' + (am.length > 1 ? '<button class="ib" data-a="tileDel" data-i="' + i + '" aria-label="Supprimer ce montant">' + I.trash + '</button>' : '') + '</div>'; });
   o += '<a class="lnk" style="font-size:13px" data-a="tileAdd">+ Ajouter un virement</a>';
+  if (t.ft) o += avisH(t);
   o += '<div class="row" style="margin-top:8px;gap:8px">' + (neu ? '' : '<button class="btn o s" style="height:40px" data-a="tileUnrecv" data-k="' + esc(t.key) + '">Pas encore reçu</button>') + '<span class="sp"></span><button class="btn p s" style="height:40px" data-a="tileOk" data-k="' + esc(t.key) + '">' + (neu ? 'Valider' : 'Enregistrer') + '</button></div>';
   o += (t.ft ? '' : '<a class="lnk" style="font-size:13px;margin-top:2px" data-a="tileGo" data-k="' + esc(t.key) + '">Voir les contrats dans l\'agenda ›</a>') + '</div>';
   return o;
+}
+// #138 comparer la tuile France Travail avec l'avis de paiement (jours payés, montant brut)
+function avisH(t) {
+  const x = calc().sim[t.ym] || {}, av = U.tileAvis || {}, aj = Math.round(x.jours || 0), ajb = x.ajb || 0;
+  let o = '<div style="margin-top:10px;padding-top:8px;border-top:1px solid rgba(21,32,43,.12)"><div class="sub2" style="margin-top:0;font-weight:600;color:var(--ink)">Comparer avec mon avis de paiement</div>';
+  o += '<div class="row" style="margin-top:6px;gap:8px"><input class="inp tin" style="width:96px;flex:none" inputmode="numeric" placeholder="Jours payés" aria-label="Jours payés sur l\'avis" data-avis="j" value="' + esc(av.j || '') + '"><input class="inp sp tin" inputmode="decimal" placeholder="Brut de l\'avis (€)" aria-label="Montant brut de l\'avis" data-avis="b" value="' + esc(av.b || '') + '"></div>';
+  if (has(av.j)) {
+    const d = num(av.j) - aj;
+    o += '<div class="dl2" style="margin-top:6px"><span>Jours payés · appli / avis</span><b>' + aj + ' j / ' + fN(num(av.j)) + ' j</b></div>';
+    const db = has(av.b) && ajb ? num(av.b) - aj * ajb : d * ajb;
+    if (!d && (!has(av.b) || Math.abs(db) < 1)) o += '<div class="dl2"><span>Écart</span><b style="color:var(--ok)">conforme ✓</b></div>';
+    else {
+      o += '<div class="dl2"><span>Écart</span><b style="color:var(--red)">' + (d ? (d > 0 ? '+' : '−') + plural(Math.abs(d), 'j', 'j') + ' · ' : '') + (db >= 0 ? '+' : '−') + fE(Math.abs(db), 2) + ' brut</b></div>';
+      o += '<div class="sub2" style="margin-top:4px">' + (d < 0 ? 'Explication probable : des jours de franchise (congés payés, salaires) ou de délai d\'attente reportés d\'un autre mois, ou une activité déclarée à l\'actualisation qui manque dans l\'appli.' : d > 0 ? 'Explication probable : une franchise déjà écoulée, ou un contrat saisi dans l\'appli mais pas déclaré à l\'actualisation.' : 'Même nombre de jours : l\'allocation journalière de l\'avis est différente de celle saisie dans Droits › Administration.') + '</div>';
+    }
+  }
+  return o + '</div>';
 }
 function pickerH(ym) {
   const y = U.mpY || +ym.slice(0,4);
@@ -1441,6 +1483,17 @@ function hours12H(info) {
   o += '<div class="legend"><span><i style="background:var(--ink)"></i>effectuées</span><span><i style="background:var(--pale)"></i>prévues</span></div></div>';
   return o;
 }
+// #139 projection : date à laquelle les 507 h seront réunies au rythme des 12 derniers mois
+function projH(have, from, end) {
+  const need = 507 - have;
+  if (need <= 0) return '<div style="margin-top:6px"><span class="pill ok">507 h réunies ✓</span></div>';
+  const rate = exam(TODAY).done / 12;
+  if (rate < 1) return '<div class="sub" style="font-size:12px;margin-top:4px">Pas assez de contrats sur les 12 derniers mois pour estimer quand tu atteindras 507 h.</div>';
+  const base = Math.max(TODAY, from), at = Math.round(base + need / rate * 30.44), ym = ymOf(DS(at)), r = '~' + fN(Math.round(rate)) + ' h par mois';
+  if (at <= end) return '<div style="margin-top:6px"><span class="pill ok">507 h vers ' + (monthName(ym) + ' ' + ym.slice(0, 4)) + ' ✓</span></div><div class="sub" style="font-size:12px;margin-top:4px">à ton rythme (' + r + '), avant ton examen.</div>';
+  const miss = Math.ceil(need - rate * Math.max(0, end - base) / 30.44);
+  return '<div style="margin-top:6px"><span class="pill amb">il manquerait ~' + fN(miss) + ' h</span></div><div class="sub" style="font-size:12px;margin-top:4px">à ton rythme (' + r + '), 507 h vers ' + monthName(ym) + ' ' + ym.slice(0, 4) + ', après ton examen. Il te faudrait environ ' + fN(Math.ceil(miss / 12)) + ' cachets ou ' + fN(miss) + ' h de plus d\'ici là.</div>';
+}
 function friseH(info) {
   const R0 = info.R0, N = info.next;
   let o = '<div class="tl">';
@@ -1451,7 +1504,7 @@ function friseH(info) {
     const txt = st === 'acquis' ? '<span style="color:var(--ok)">acquis · ' + fN(ex.total) + ' h retenues pour 507 demandées</span>' : st === 'prevu' ? '<span style="color:var(--acc)">acquis si tes prévisions se réalisent · ' + fN(ex.total) + ' h sur 507</span>' : '<span style="color:var(--amb-t)">pas encore : il manque ' + fN(507 - ex.total) + ' h</span>';
     o += '<div class="st">' + dot + '<span class="ln" style="background:repeating-linear-gradient(to bottom,#C5CCD6 0 4px,transparent 4px 8px)"></span><div class="t"><span>Renouvellement</span><span>le ' + fD(N.debut) + '</span></div><div class="x">' + txt + '</div></div>';
     const af = info.after;
-    o += '<div class="st"><span class="dot" style="border:2px solid #C5CCD6;background:#fff"></span><div class="t"><span>Examen suivant</span><span>le ' + fD(N.end) + '</span></div><div class="x">' + fN(af ? af.ex.total : 0) + ' h sur 507 à réunir à partir du ' + fDn(D(N.fct) + 1) + ((info.ann ? info.ann : D(N.debut) - 1) >= TODAY ? '<br><span style="color:var(--t3)">date provisoire</span>' : '') + '</div></div>';
+    o += '<div class="st"><span class="dot" style="border:2px solid #C5CCD6;background:#fff"></span><div class="t"><span>Examen suivant</span><span>le ' + fD(N.end) + '</span></div><div class="x">' + fN(af ? af.ex.total : 0) + ' h sur 507 à réunir à partir du ' + fDn(D(N.fct) + 1) + ((info.ann ? info.ann : D(N.debut) - 1) >= TODAY ? '<br><span style="color:var(--t3)">date provisoire</span>' : '') + projH(af ? af.ex.total : 0, D(N.fct) + 1, D(N.end)) + '</div></div>';
   }
   return o + '</div>';
 }
@@ -1641,7 +1694,15 @@ function ficheH(F) {
   if (!F.isNew) hd += '<span class="fnav"><button class="ib" data-a="ficheNav" data-d="-1" aria-label="Activité précédente">' + I.left + '</button><button class="ib" data-a="ficheNav" data-d="1" aria-label="Activité suivante">' + I.right + '</button></span>';
   hd += '<span class="typesel"><span class="pill acc" style="font-size:13px;padding:6px 12px;">' + tls + ' ▾</span><select data-f="__type" aria-label="Type d\'activité">' + TYPE_OPTS.filter(([v]) => v.startsWith('emploi|') || v === tv).map(([v, l]) => '<option value="' + v + '"' + (v === tv ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></span></div>';
   let b = '';
-  if (t === 'emploi') b = ficheEmploi(F);
+  if (t === 'emploi') {
+    b = ficheEmploi(F);
+    // #144 contrat en double ou qui chevauche un autre contrat (jours en commun)
+    const ov = overlaps(a, F.sel);
+    if (ov.length) {
+      const o0 = ov[0], w = '<div class="tx-w"><span class="ic-w">⚠</span><div class="sp"><b>' + (o0.same ? 'Contrat en double' : 'Contrat qui chevauche') + '</b> « ' + esc(o0.a.emp || '—') + ' · ' + datesPhrase(dayList(o0.a), ymOf(o0.a.start), false, true) + ' » : ' + plural(o0.n, 'jour', 'jours') + ' en commun. S\'il s\'agit du même contrat, ses heures seraient comptées deux fois.' + (ov.length > 1 ? ' (et ' + plural(ov.length - 1, 'autre contrat', 'autres contrats') + ')' : '') + ' <a class="lnk" data-a="ovOpen" data-id="' + o0.a.id + '" style="margin:0;display:inline;white-space:nowrap">Voir ›</a></div></div>';
+      const i = b.indexOf('<div class="card', 5); b = i > 0 ? b.slice(0, i) + w + b.slice(i) : w + b;
+    }
+  }
   else b = ficheAutre(F);
   b += '<div class="card"><h3>Commentaire</h3><textarea class="inp" rows="3" data-f="note" aria-label="Commentaire">' + esc(a.note) + '</textarea></div>';
   if (!F.isNew) b += '<button class="btn d w" data-a="ficheDel">' + I.trash + (U.delArm === 'fiche' ? 'Toucher encore pour supprimer' : 'Supprimer l\'activité') + '</button>';
@@ -1784,6 +1845,7 @@ function ficheInput(L, F, el, ev) {
 function ficheAct(L, F, n, el, ev) {
   const a = F.a;
   if (n === 'calDay') { calTap(F, +el.dataset.d); return drawLayer(L); }
+  if (n === 'ovOpen') { const o = S.acts.find(x => x.id === el.dataset.id); if (o) openFiche(o); return; }
   if (n === 'calYm') { F.calYm = ymAdd(F.calYm, +el.dataset.d); return drawLayer(L); }
   if (n === 'calOk') { applySel(F); F.calOpen = false; return drawLayer(L); }
   if (n === 'calEdit') { F.calOpen = true; F.sel = dayList(a); F.calYm = a.start ? ymOf(a.start) : F.calYm; return drawLayer(L); }
@@ -1890,8 +1952,47 @@ PAGES.revenus = function () {
   }
   o += '<div style="margin-bottom:8px">' + sel + '</div><div style="margin-bottom:12px">' + segH('revAI', [['avant', 'Avant impôt'], ['apres', 'Après impôt']], ai, 'data-a="pset"') + '</div>';
   if (S.p.revAI === 'apres') { const t = persoRate(CURYM); o += '<div class="sub" style="margin:-6px 4px 10px">Taux utilisé : ' + (t ? fN(t * 100, 1) + ' % (ton taux personnel, mois par mois)' : 'aucun taux saisi (Droits › Administration)') + '</div>'; }
-  return o + (view === 'm' ? revMonths(sim, ms, info, years) : revYearsH(sim, ms, years));
+  // #142 récapitulatif annuel (PDF / tableur) en bas de la page
+  const ry = view === 'm' ? (/^\d{4}$/.test(revCur(years, info)) ? revCur(years, info) : CURYM.slice(0, 4)) : CURYM.slice(0, 4);
+  const rc = '<div class="card"><div class="ct"><span>Récapitulatif ' + ry + '</span><span class="pill acc">PDF · tableur</span></div><div class="sub" style="margin:-6px 0 10px">Contrats, heures, revenus et ARE de l\'année, pour un comptable, une banque ou un dossier de logement.</div><div class="g2"><button class="btn s p" data-a="recap" data-y="' + ry + '" data-f="pdf">Télécharger le PDF</button><button class="btn s" data-a="recap" data-y="' + ry + '" data-f="csv">Tableur (CSV)</button></div></div>';
+  return o + (view === 'm' ? revMonths(sim, ms, info, years) : revYearsH(sim, ms, years)) + rc;
 };
+// données du récapitulatif : 12 mois (avant impôt) + liste des contrats de l'année
+function recapData(y) {
+  const {sim, ms} = calc(), keep = S.p.revAI; S.p.revAI = 'avant';
+  const rows = Array.from({length: 12}, (_, k) => revRow(y + '-' + String(k + 1).padStart(2, '0'), sim, ms));
+  S.p.revAI = keep;
+  const acts = S.acts.filter(a => a.type === 'emploi' && a.start && a.start.slice(0, 4) === String(y)).sort((a, b) => a.start < b.start ? -1 : 1);
+  return {rows, acts};
+}
+function recapExport(y, f) {
+  const {rows, acts} = recapData(y), T = k => r2(sumRows(rows, k)), n2 = v => (Math.round((v || 0) * 100) / 100).toFixed(2).replace('.', ',');
+  const catL = a => a.cat === 'artiste' ? 'Artiste' : a.cat === 'rg' ? 'Régime général' : a.cat === 'ae' ? 'Auto-entrepreneur' : 'Technicien';
+  if (f === 'csv') {
+    const q = v => { const t = String(v == null ? '' : v); return /[;"\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+    const L = [['507 · Récapitulatif ' + y], [], ['Mois', 'Heures', 'Brut', 'Net salaires', 'Congés Spectacles', 'Net imposable', 'Impôt prélevé', 'Jours ARE', 'ARE nette', 'Revenu net']];
+    for (const r of rows) L.push([monthCap(r.ym), n2(r.h), n2(r.brut), n2(r.net), n2(r.cs), n2(r.netimp), n2(r.impot), Math.round(r.areJ), n2(r.are), n2(r.rev)]);
+    L.push(['Total', n2(T('h')), n2(T('brut')), n2(T('net')), n2(T('cs')), n2(T('netimp')), n2(T('impot')), Math.round(T('areJ')), n2(T('are')), n2(T('rev'))]);
+    L.push([], ['Contrats'], ['Du', 'Au', 'Jours', 'Employeur', 'Production', 'Statut', 'Heures', 'Brut', 'Net payé']);
+    for (const a of acts) { const N = nets(a); L.push([fD(a.start), fD(a.end || a.start), dayList(a).length, a.emp || '', a.prod || '', catL(a), n2(heuresCumul(a)), n2(N.brut), n2(N.netpaye)]); }
+    return saveFile('507-recapitulatif-' + y + '.csv', '\ufeff' + L.map(r => r.map(q).join(';')).join('\r\n'), 'text/csv');
+  }
+  const td = (v, b) => '<td' + (b ? ' class="b"' : '') + '>' + v + '</td>';
+  let h = '<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>507 · Récapitulatif ' + y + '</title><style>body{font:11px/1.4 -apple-system,Segoe UI,Roboto,Inter,sans-serif;color:#15202B;margin:24px}h1{font-size:20px;margin:0 0 2px}h2{font-size:13px;margin:18px 0 6px}.s{color:#5B6675;margin-bottom:12px}.k{display:flex;gap:18px;margin:10px 0 4px}.k div{background:#F3F4F7;border-radius:8px;padding:8px 12px}.k b{display:block;font-size:15px}table{width:100%;border-collapse:collapse}th,td{padding:4px 6px;border-bottom:1px solid #E6E9EF;text-align:right;white-space:nowrap}th{color:#5B6675;font-weight:600}th:first-child,td:first-child{text-align:left}td.l{text-align:left;white-space:normal}tr.t td{font-weight:700;border-top:1.5px solid #15202B}@page{margin:14mm}</style></head><body>';
+  h += '<h1>507 · Récapitulatif ' + y + '</h1><div class="s">' + esc((S.p.prenom || '').trim()) + (S.p.prenom ? ' · ' : '') + 'édité le ' + fD(DS(TODAY)) + ' · montants avant impôt</div>';
+  h += '<div class="k"><div>Revenu net<b>' + fE(T('rev')) + '</b></div><div>Salaires<b>' + fE(T('net') + T('cs')) + '</b></div><div>ARE<b>' + fE(T('are')) + '</b></div><div>Heures<b>' + fN(T('h')) + ' h</b></div><div>Contrats<b>' + acts.length + '</b></div></div>';
+  h += '<h2>Mois par mois</h2><table><tr><th>Mois</th><th>Heures</th><th>Brut</th><th>Net salaires</th><th>Net imposable</th><th>Impôt prélevé</th><th>Jours ARE</th><th>ARE</th><th>Revenu net</th></tr>';
+  for (const r of rows) h += '<tr>' + td(monthCap(r.ym)) + td(fN(r.h)) + td(fE(r.brut)) + td(fE(r.net + r.cs)) + td(fE(r.netimp)) + td(fE(r.impot)) + td(Math.round(r.areJ)) + td(fE(r.are)) + td(fE(r.rev)) + '</tr>';
+  h += '<tr class="t">' + td('Total') + td(fN(T('h'))) + td(fE(T('brut'))) + td(fE(T('net') + T('cs'))) + td(fE(T('netimp'))) + td(fE(T('impot'))) + td(Math.round(T('areJ'))) + td(fE(T('are'))) + td(fE(T('rev'))) + '</tr></table>';
+  h += '<h2>Contrats</h2><table><tr><th>Dates</th><th style="text-align:left">Employeur</th><th>Heures</th><th>Brut</th><th>Net payé</th></tr>';
+  for (const a of acts) { const N = nets(a); h += '<tr>' + td(datesPhrase(dayList(a), ymOf(a.start), false, true)) + '<td class="l">' + esc(a.emp || '—') + (has(a.prod) ? ' · ' + esc(a.prod) : '') + (a.cat === 'ae' || a.cat === 'rg' ? ' (' + catL(a) + ')' : '') + '</td>' + td(fN(heuresCumul(a))) + td(fE(N.brut, 2)) + td((has(a.netpaye) || N.ae ? '' : '~') + fE(N.netpaye, 2)) + '</tr>'; }
+  h += '</table><div class="s" style="margin-top:14px">Document indicatif établi avec l\'appli 507, non lié à France Travail.</div></body></html>';
+  // impression → « Enregistrer en PDF »
+  const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0'; document.body.appendChild(fr);
+  const dd = fr.contentWindow.document; dd.open(); dd.write(h); dd.close();
+  setTimeout(() => { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { toast('Impression impossible'); } setTimeout(() => fr.remove(), 60000); }, 300);
+  toast('Choisis « Enregistrer en PDF » dans la fenêtre d\'impression');
+}
 function revCur(years, info) { const c = S.p.revYear || CURYM.slice(0,4); if (c === 'droit' && info.R0) return 'droit'; return years.includes(+c) ? String(c) : String(years.includes(+CURYM.slice(0,4)) ? CURYM.slice(0,4) : years[years.length - 1]); }
 function barTip(x) { return '<div class="tip"><b>' + monthYear(x.ym) + '</b><div class="kv" style="color:#fff"><span style="color:#C5CCD6">revenu net</span><b>' + fE(x.rev) + '</b></div><div class="kv"><span style="color:#C5CCD6">salaires</span><span>' + fE(x.net) + '</span></div>' + (x.cs ? '<div class="kv"><span style="color:#C5CCD6">congés spect.</span><span>' + fE(x.cs) + '</span></div>' : '') + '<div class="kv"><span style="color:#C5CCD6">ARE</span><span>' + fE(x.are) + '</span></div><div class="kv"><span style="color:#C5CCD6">heures</span><span>' + fN(x.h) + ' h</span></div></div>'; }
 function revMonths(sim, ms, info, years) {
@@ -2173,10 +2274,14 @@ function settingsH() {
   const p = S.p, rt = RTABS.some(x => x[0] === U.regTab) ? U.regTab : 'compte';
   let b = '<div class="seg sego" id="rseg"><i class="ind"></i>' + RTABS.map(([v, l]) => '<button data-a="rtab" data-v="' + v + '" class="' + (v === rt ? 'on' : '') + '">' + l + '</button>').join('') + '</div><div style="height:12px"></div><div id="rw" data-anim>';
   if (rt === 'compte') {
-  b += '<div class="card"><h3>Compte et sauvegarde</h3>' + cloudH();
+  // #145 sauvegarde en fichier
+  const lf = p.lastFile, lfd = lf ? Math.round(TODAY - D(lf)) : null;
+  b += '<div class="card"><div class="ct"><span>Sauvegarde</span>' + (lf ? '<span class="pill ' + (lfd > 30 ? 'amb' : 'ok') + '">' + (lfd < 1 ? 'faite aujourd\'hui' : 'il y a ' + plural(lfd, 'jour', 'jours')) + '</span>' : '<span class="pill amb">jamais faite</span>') + '</div><div class="sub" style="margin:-6px 0 10px">Un fichier avec toutes tes données : contrats, virements, droits et réglages.</div><button class="btn p w" data-a="bkFile">Télécharger la sauvegarde</button><div class="sub" style="text-align:center;margin:6px 0 8px;font-size:12px">' + bkName() + '</div><button class="btn o w" data-a="bkOpen">Restaurer depuis un fichier</button></div>';
+  b += '<div class="card"><h3>Compte</h3>' + cloudH();
   b += '<div class="fld" style="margin-top:10px"><label>Prénom (accueil)</label><input class="inp" data-p="prenom" value="' + esc(p.prenom) + '"></div>';
-  b += '<div class="g2" style="margin-top:4px"><button class="btn s" data-a="bkCopy">Exporter</button><button class="btn s" data-a="bkRestore">Import</button><button class="btn s" data-a="orlaim">Importer CSV</button><button class="btn s d" data-a="wipe">' + (U.delArm === 'wipe' ? 'Toucher encore' : 'Tout effacer') + '</button></div>';
+  b += '<div class="g2" style="margin-top:4px"><button class="btn s" data-a="orlaim">Importer CSV</button><button class="btn s d" data-a="wipe">' + (U.delArm === 'wipe' ? 'Toucher encore' : 'Tout effacer') + '</button></div>';
   if (!S.acts.length) b += '<button class="btn s w o" style="margin-top:10px" data-a="demo">Charger des données d\'exemple</button>';
+  b += '<button class="li" data-a="instHow" style="margin-top:8px"><div class="sp"><b>Installer l\'appli sur mon téléphone</b><span>' + (instState().standalone ? 'déjà installée ✓' : 'en 3 gestes, depuis ton navigateur') + '</span></div>' + I.right + '</button>';
   b += '</div>';
   }
   if (rt === 'calc') {
@@ -2186,7 +2291,7 @@ function settingsH() {
   const sl = smicList().filter(x => x[0] >= '2026-01-01');
   b += '<div class="lbl" style="margin:4px 0 6px">SMIC horaire brut</div><div class="bl">' + sl.map(([d, v]) => '<div class="kv"><span>depuis le ' + fD(d) + '</span><b class="n">' + fE(v, 2) + '</b></div>').join('') + '</div>';
   b += '<div class="g2" style="margin-top:8px">' + f('smic', 'Nouveau SMIC (€)') + '<div class="fld"><label>à partir du</label><input class="inp" type="date" data-p="smicD" value="' + esc(p.smicD) + '"></div></div>';
-  b += '<div class="sub" style="margin:-2px 0 10px">Chaque mois est calculé avec le SMIC en vigueur ce mois-là. Ajoute ici une revalorisation qui n\'est pas encore dans la liste.</div>';
+  b += '<div class="sub" style="margin:-2px 0 10px">Le SMIC horaire sert à convertir tes factures en heures. L\'appli connaît déjà les montants officiels. Quand le SMIC augmente, ajoute ici le nouveau montant et sa date de début.</div>';
   b += '<div class="lbl" style="margin-bottom:6px">CSG sur l\'allocation</div>' + segH('csg', [['plein', 'Taux plein'], ['reduit', 'Réduit'], ['exo', 'Exonéré']], p.csg, 'data-a="pset"') + '</div>';
   // #131 cotisations URSSAF du micro-entrepreneur
   b += '<div class="card"><h3>Auto-entrepreneur · cotisations URSSAF</h3><div class="g2">' + f('aeTv', 'Vente (%)') + f('aeTb', 'Services BIC (%)') + f('aeTn', 'BNC (%)') + '</div><div class="sub">Pourcentage du montant facturé. Il est retiré de tes revenus pour afficher ce qu\'il te reste vraiment.</div></div>';
@@ -2199,7 +2304,7 @@ function settingsH() {
   if (ek.length) { const q = sugNorm(U.empQ || ''); b += '<div class="card"><h3>Employeurs</h3><div class="srch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input class="inp" data-q="emp" autocomplete="off" placeholder="Rechercher un employeur" aria-label="Rechercher un employeur" value="' + esc(U.empQ || '') + '"></div>'; for (const e of ek) { const x = S.emps[e] || {}; b += '<button class="li" data-a="empEdit" data-n="' + esc(sugNorm(e)) + '" data-e="' + esc(e) + '"' + (q && !sugNorm(e).includes(q) ? ' hidden' : '') + '><div class="sp"><b>' + esc(e) + '</b><span>' + (x.conv ? CONV_DEF[x.conv].name : 'aucune convention') + ' · base ' + fH(num(x.baseH) || (x.conv && num(convRules(x.conv, DS(TODAY)).baseH)) || 8) + ' h' + (num(x.baseS) ? ' · ' + fE(num(x.baseS), 2) + '/j' : num(x.rate) ? ' · ' + fE(num(x.rate), 2) + '/h' : '') + '</span></div>' + I.right + '</button>'; } b += '<div class="sub" id="empNone"' + (q && !ek.some(e => sugNorm(e).includes(q)) ? '' : ' hidden') + '>Aucun employeur ne correspond.</div></div>'; }
   }
   b += '</div>';
-  b += '<div class="foot" style="margin:4px">Outil indicatif, non lié à France Travail : seule ta notification fait foi.<br>507 · version V18zm</div>';
+  b += '<div class="foot" style="margin:4px">Outil indicatif, non lié à France Travail : seule ta notification fait foi.<br>507 · version V18zn</div>';
   return sheet({title: 'Réglages', body: b, back: true});
 }
 function settingsInput(L, el, ev) {
@@ -2209,6 +2314,9 @@ function settingsInput(L, el, ev) {
   if (ev.type === 'change') renderPage();
 }
 function settingsAct(L, n, el) {
+  if (n === 'bkFile') { saveFile(bkName(), JSON.stringify(serialize()), 'application/json').then(ok => { if (!ok) return; S.p.lastFile = DS(TODAY); changed(true); drawLayer(L); toast('Sauvegarde enregistrée (' + plural(S.acts.length, 'activité', 'activités') + ')'); }); return; }
+  if (n === 'bkOpen') { pickFile('.json,application/json', txt => { try { const o = JSON.parse(txt); if (!o || !Array.isArray(o.acts)) throw 0; adopt(o); changed(); toast('Sauvegarde restaurée : ' + plural(S.acts.length, 'activité', 'activités')); } catch (e) { toast('Fichier non reconnu'); } }); return; }
+  if (n === 'instHow') return openInstall();
   if (n === 'bkCopy') { copyText(JSON.stringify(serialize())).then(ok => toast(ok ? 'Sauvegarde copiée (' + S.acts.length + ' activités)' : 'Copie impossible')); return; }
   if (n === 'bkRestore') { openTextDlg('Importer une sauvegarde', 'Colle ici le texte copié avec « Exporter ». Tes données actuelles seront remplacées.', 'Importer', txt => { try { const o = JSON.parse(txt); if (!o || !Array.isArray(o.acts)) throw 0; adopt(o); changed(); toast('Sauvegarde importée : ' + S.acts.length + ' activités'); return true; } catch (e) { toast('Texte non reconnu'); return false; } }); return; }
   if (n === 'orlaim') { openTextDlg('Importer CSV', 'Choisis un fichier CSV ou colle le tableau (colonnes séparées par des points-virgules, virgules ou tabulations ; première ligne = en-têtes « du, au, type, employeur, heures, brut, cachets, net… »). Les contrats déjà présents sont ignorés.', 'Importer', txt => { const l = parseOrlaim(txt); const keys = new Set(S.acts.map(dupKey)); let n2 = 0; for (const a of l) { if (keys.has(dupKey(a))) continue; keys.add(dupKey(a)); S.acts.push(a); n2++; } changed(); toast(n2 + ' activité(s) importée(s), ' + (l.length - n2) + ' doublon(s) ignoré(s)', 3500); return true; }, true); return; }
@@ -2554,12 +2662,15 @@ function globalAct(n, el, e) {
     case 'homeYm': return monthGo('home', +d.d);
     case 'payYm': return monthGo('pay', +d.d);
     case 'payOpen': return payToggle();
-    case 'tile': { const t = findTile(d.k); if (!t) return; U.tileOpen = d.k; const ex = (t.pay.amts || []).filter(has); U.tileAmts = ex.length ? ex.slice() : ['']; flipRender(renderPage); if (t.status === 'saisir') setTimeout(() => { const i = document.querySelector('[data-amt="0"]'); if (i) i.focus({preventScroll:true}); }, 380); return; }
+    case 'instHow': return openInstall();
+    case 'instHide': try { localStorage.setItem('507-inst-hide', '1'); } catch (e) {} return renderPage();
+    case 'recap': return recapExport(d.y, d.f);
+    case 'tile': { const t = findTile(d.k); if (!t) return; U.tileOpen = d.k; const ex = (t.pay.amts || []).filter(has); U.tileAmts = ex.length ? ex.slice() : ['']; U.tileAvis = {j: t.pay.avisJ || '', b: t.pay.avisB || ''}; flipRender(renderPage); if (t.status === 'saisir') setTimeout(() => { const i = document.querySelector('[data-amt="0"]'); if (i) i.focus({preventScroll:true}); }, 380); return; }
     case 'tileAct': { const a = S.acts.find(x => x.id === d.id); if (a) openFiche(a); return; }
     case 'tileClose': U.tileOpen = null; return flipRender(renderPage);
     case 'tileAdd': { U.tileAmts = [...(U.tileAmts || ['']), '']; renderPage(); const i = document.querySelector('[data-amt="' + (U.tileAmts.length - 1) + '"]'); if (i) i.focus({preventScroll:true}); return; }
     case 'tileDel': { U.tileAmts = (U.tileAmts || []).filter((x, i) => i !== +d.i); if (!U.tileAmts.length) U.tileAmts = ['']; return renderPage(); }
-    case 'tileOk': { const t = findTile(d.k); const amts = (U.tileAmts || []).filter(has); if (!amts.length) return toast('Saisis le montant reçu'); const was = t.status; setTileRecv(t, true); S.pay[d.k] = {...S.pay[d.k], recv: true, amts}; U.tileOpen = null; changed(true); CACHE = null; flipRender(renderPage); return toast(was === 'saisir' ? 'Virement enregistré' : 'Virement modifié'); }
+    case 'tileOk': { const t = findTile(d.k); const amts = (U.tileAmts || []).filter(has); if (!amts.length) return toast('Saisis le montant reçu'); const was = t.status; setTileRecv(t, true); S.pay[d.k] = {...S.pay[d.k], recv: true, amts}; if (t.ft && U.tileAvis) { const P2 = S.pay[d.k]; if (has(U.tileAvis.j)) P2.avisJ = U.tileAvis.j; else delete P2.avisJ; if (has(U.tileAvis.b)) P2.avisB = U.tileAvis.b; else delete P2.avisB; } U.tileOpen = null; changed(true); CACHE = null; flipRender(renderPage); return toast(was === 'saisir' ? 'Virement enregistré' : 'Virement modifié'); }
     case 'tileUnrecv': { const t = findTile(d.k); setTileRecv(t, false); S.pay[d.k] = {...S.pay[d.k], recv: false, amts: []}; U.tileOpen = null; changed(true); CACHE = null; flipRender(renderPage); return toast('Virement remis à saisir'); }
     case 'tileGo': { const t = findTile(d.k); return go('agenda', {agYm: ymOf(t.acts.slice().sort((a, b) => a.start < b.start ? -1 : 1)[0].start), agHi: t.acts.map(a => a.id)}); }
     case 'mpick': U.mpick = U.mpick === d.w ? null : d.w; U.mpY = null; return renderPage();
@@ -2813,7 +2924,9 @@ function bindSwipe(sel, fn) {
 }
 let SWIPED = 0;
 document.addEventListener('click', e => { if (Date.now() - SWIPED < 300) { e.stopPropagation(); e.preventDefault(); } }, true);
-document.addEventListener('input', e => { const i = e.target.dataset && e.target.dataset.amt; if (i != null) { U.tileAmts[+i] = e.target.value; } });
+document.addEventListener('input', e => { const i = e.target.dataset && e.target.dataset.amt; if (i != null) { U.tileAmts[+i] = e.target.value; } const v = e.target.dataset && e.target.dataset.avis; if (v) { U.tileAvis = {...(U.tileAvis || {}), [v]: e.target.value}; } });
+// #138 la comparaison avec l'avis se met à jour en quittant le champ
+document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.avis && !LAYERS.length) renderPage(); });
 function setCar(i) { U.car = i; const c = document.querySelector('#car'); if (!c) return renderPage(); c.querySelector('.tr').style.transform = 'translateX(' + (-i * 100) + '%)'; c.parentNode.querySelectorAll('.dots button:not(.pcarw)').forEach((b, k) => b.classList.toggle('on', k === i)); const sl = c.querySelectorAll('.sl')[i]; if (sl) c.style.height = sl.offsetHeight + 'px'; }
 function flipRender(fn) {
   const before = {}; document.querySelectorAll('.tile').forEach(t => before[t.dataset.k] = t.getBoundingClientRect());
@@ -2823,6 +2936,64 @@ function flipRender(fn) {
 }
 window.__app = {get S() { return S; }, setToday: s => { setToday(s); CACHE = null; renderAll(); }, toggleChk, render: () => { CACHE = null; renderAll(); }, alerts, isPlanned, calcBrut, blankAct, tilesForMonth};
 boot();
+
+// ---------- #145 fichiers : enregistrer / ouvrir ----------
+function bkName() { return '507-sauvegarde-' + DS(TODAY) + '.json'; }
+async function saveFile(name, data, type) {
+  const blob = new Blob([data], {type});
+  // sur téléphone : menu Partager (Fichiers, Drive, mail…) ; sinon téléchargement
+  try { const f = new File([blob], name, {type}); if (instState().mobile && navigator.canShare && navigator.canShare({files: [f]})) { await navigator.share({files: [f], title: name}); return true; } }
+  catch (e) { if (e && e.name === 'AbortError') return false; }
+  const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000); return true;
+}
+function pickFile(accept, onText) {
+  const i = document.createElement('input'); i.type = 'file'; i.accept = accept; i.style.display = 'none';
+  i.onchange = () => { const f = i.files && i.files[0]; i.remove(); if (!f) return; const r = new FileReader(); r.onload = () => onText(String(r.result || '')); r.readAsText(f); };
+  document.body.appendChild(i); i.click();
+}
+// ---------- #136 installer l'appli (bannière d'accueil + page d'aide selon le navigateur) ----------
+let INSTP = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); INSTP = e; if (U.page === 'home' && !LAYERS.length) renderPage(); for (const L of LAYERS) if (L.inst) drawLayer(L); });
+window.addEventListener('appinstalled', () => { INSTP = null; try { localStorage.setItem('507-inst-hide', '1'); } catch (e) {} renderPage(); });
+function instState() {
+  const ua = navigator.userAgent || '', ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), android = /Android/i.test(ua);
+  const standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  let br = 'autre';
+  if (ios) br = /CriOS|FxiOS|EdgiOS|OPiOS/.test(ua) ? 'ios-autre' : 'safari';
+  else if (android) br = /SamsungBrowser/.test(ua) ? 'samsung' : /Firefox/.test(ua) ? 'firefox' : /EdgA|OPR|YaBrowser/.test(ua) ? 'android-autre' : /Chrome/.test(ua) ? 'chrome' : 'android-autre';
+  let hide = false; try { hide = localStorage.getItem('507-inst-hide') === '1'; } catch (e) {}
+  return {ios, android, mobile: ios || android, standalone, br, hide};
+}
+function instBanner() { const s = instState(); return s.mobile && !s.standalone && !s.hide; }
+const SHARE_I = '<svg viewBox="0 0 24 24" class="ic"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v8h14v-8"/></svg>', DOTS_I = '<svg viewBox="0 0 24 24" class="ic"><circle cx="12" cy="5" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="19" r="1.4"/></svg>', ADD_I = '<svg viewBox="0 0 24 24" class="ic"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg>';
+const INST_STEPS = {
+  safari: ['Dans Safari', [[SHARE_I, 'Touche le bouton <b>Partager</b> en bas de l\'écran (carré avec une flèche vers le haut).'], [ADD_I, 'Fais défiler et choisis <b>« Sur l\'écran d\'accueil »</b>.'], [I.check, 'Touche <b>« Ajouter »</b> en haut à droite : 507 apparaît avec tes applis.']]],
+  'ios-autre': ['Sur iPhone', [[SHARE_I, 'Touche le bouton <b>Partager</b> (carré avec une flèche vers le haut), dans la barre d\'adresse ou le menu.'], [ADD_I, 'Choisis <b>« Sur l\'écran d\'accueil »</b>.'], [I.check, 'Touche <b>« Ajouter »</b> : 507 apparaît avec tes applis.']]],
+  chrome: ['Dans Chrome', [[DOTS_I, 'Touche le menu <b>⋮</b> en haut à droite.'], [ADD_I, 'Choisis <b>« Installer l\'application »</b> ou <b>« Ajouter à l\'écran d\'accueil »</b>.'], [I.check, 'Touche <b>« Installer »</b> : 507 apparaît avec tes applis.']]],
+  samsung: ['Dans Samsung Internet', [[DOTS_I, 'Touche le menu <b>≡</b> en bas à droite.'], [ADD_I, 'Choisis <b>« Ajouter la page à »</b> puis <b>« Écran d\'accueil »</b>.'], [I.check, 'Touche <b>« Ajouter »</b> : 507 apparaît avec tes applis.']]],
+  firefox: ['Dans Firefox', [[DOTS_I, 'Touche le menu <b>⋮</b>.'], [ADD_I, 'Choisis <b>« Installer »</b> ou <b>« Ajouter à l\'écran d\'accueil »</b>.'], [I.check, 'Confirme : 507 apparaît avec tes applis.']]],
+  'android-autre': ['Dans ton navigateur', [[DOTS_I, 'Ouvre le menu du navigateur.'], [ADD_I, 'Choisis <b>« Ajouter à l\'écran d\'accueil »</b> ou <b>« Installer »</b>.'], [I.check, 'Confirme : 507 apparaît avec tes applis.']]],
+};
+function instStepsH(k) { const [t, st] = INST_STEPS[k]; return '<div class="card"><h3>' + t + '</h3>' + st.map(([ic, x], i) => '<div class="inst-st"><span class="n">' + (i + 1) + '</span><span class="ii">' + ic + '</span><span class="sp">' + x + '</span></div>').join('') + '</div>'; }
+function installH() {
+  const s = instState();
+  let b = '';
+  if (s.standalone) b += '<div class="card"><div class="kv"><span>507 est déjà installée sur ce téléphone</span><span class="pill ok">✓</span></div></div>';
+  if (INSTP && !s.standalone) b += '<div class="card"><h3>En un geste</h3><div class="sub" style="margin-bottom:10px">Ton navigateur peut installer 507 directement.</div><button class="btn p w" data-a="instGo">Installer 507</button></div>';
+  if (s.br === 'autre') b += '<div class="sub" style="margin:0 4px 10px">Ton navigateur n\'a pas été reconnu : voici les deux façons de faire.</div>' + instStepsH('safari') + instStepsH('chrome');
+  else if (!INSTP || s.br !== 'chrome') b += instStepsH(s.br);
+  else b += '<a class="lnk" data-a="instMan" style="display:block;text-align:center;margin:4px 0 12px">Le bouton ne marche pas ? Voir les étapes ›</a>' + (U.instMan ? instStepsH('chrome') : '');
+  b += '<div class="sub" style="margin:4px 4px 0">Une fois installée, 507 s\'ouvre comme une vraie appli, en plein écran, même sans réseau.</div>';
+  return sheet({title: 'Installer 507', sub: 'sur ton écran d\'accueil', back: true, body: b});
+}
+function openInstall() {
+  U.instMan = false;
+  const L = {inst: true, html: installH, act: async (n) => {
+    if (n === 'instGo' && INSTP) { const p = INSTP; INSTP = null; p.prompt(); try { const r = await p.userChoice; if (r && r.outcome === 'accepted') { try { localStorage.setItem('507-inst-hide', '1'); } catch (e) {} closeLayer(L); toast('507 est installée'); renderPage(); return; } } catch (e) {} drawLayer(L); return; }
+    if (n === 'instMan') { U.instMan = !U.instMan; drawLayer(L); return; }
+  }, input: () => {}};
+  openLayer(L);
+}
 </script>
 </body>
 </html>
