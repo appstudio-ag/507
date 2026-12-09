@@ -1424,29 +1424,30 @@ function tileOpenH(t) {
   if (t.status === 'reste' || t.status === 'solde') { const rk = tileKey(ymAdd(t.ym, 1), t.emp, t.ym), rp = payOf(rk), rr = (rp.amts || []).reduce((s, x) => s + num(x), 0); o += '<div class="dl2 t"><span>Reste reçu en ' + monthName(ymAdd(t.ym, 1)) + '</span><b>' + (rp.recv ? fE(rr, 2) : '—') + '</b></div>'; }
   }
   o += '<div class="sub2" style="margin-top:6px">' + (am.length > 1 ? 'Virements reçus' : 'Virement reçu') + (t.reste ? ' en ' + monthName(t.ym) : '') + '</div>';
-  am.forEach((v, i) => { o += '<div class="row" style="margin-top:4px"><input class="inp sp tin" inputmode="decimal" placeholder="Montant reçu (€)" data-amt="' + i + '" value="' + esc(v) + '">' + (am.length > 1 ? '<button class="ib" data-a="tileDel" data-i="' + i + '" aria-label="Supprimer ce montant">' + I.trash + '</button>' : '') + '</div>'; });
+  am.forEach((v, i) => { o += '<div class="row" style="margin-top:4px"><input class="inp sp tin" inputmode="decimal" data-amt="' + i + '" value="' + esc(v) + '">' + (am.length > 1 ? '<button class="ib" data-a="tileDel" data-i="' + i + '" aria-label="Supprimer ce montant">' + I.trash + '</button>' : '') + '</div>'; });
   o += '<a class="lnk" style="font-size:13px" data-a="tileAdd">+ Ajouter un virement</a>';
   if (t.ft) o += avisH(t);
   o += '<div class="row" style="margin-top:8px;gap:8px">' + (neu ? '' : '<button class="btn o s" style="height:40px" data-a="tileUnrecv" data-k="' + esc(t.key) + '">Pas encore reçu</button>') + '<span class="sp"></span><button class="btn p s" style="height:40px" data-a="tileOk" data-k="' + esc(t.key) + '">' + (neu ? 'Valider' : 'Enregistrer') + '</button></div>';
   o += (t.ft ? '' : '<a class="lnk" style="font-size:13px;margin-top:2px" data-a="tileGo" data-k="' + esc(t.key) + '">Voir les contrats dans l\'agenda ›</a>') + '</div>';
   return o;
 }
-// #138 comparer la tuile France Travail avec l'avis de paiement (jours payés, montant brut)
+// #138/#147 comparer la tuile France Travail avec l'avis de paiement : jours indemnisés (et net payé de l'avis, pour mémoire) ; écart en jours seulement
 function avisH(t) {
-  const x = calc().sim[t.ym] || {}, av = U.tileAvis || {}, aj = Math.round(x.jours || 0), ajb = x.ajb || 0;
+  const x = calc().sim[t.ym] || {}, av = U.tileAvis || {}, aj = Math.round(x.jours || 0);
   let o = '<div style="margin-top:10px;padding-top:8px;border-top:1px solid rgba(21,32,43,.12)"><div class="sub2" style="margin-top:0;font-weight:600;color:var(--ink)">Comparer avec mon avis de paiement</div>';
-  o += '<div class="row" style="margin-top:6px;gap:8px"><input class="inp tin" style="width:96px;flex:none" inputmode="numeric" placeholder="Jours payés" aria-label="Jours payés sur l\'avis" data-avis="j" value="' + esc(av.j || '') + '"><input class="inp sp tin" inputmode="decimal" placeholder="Brut de l\'avis (€)" aria-label="Montant brut de l\'avis" data-avis="b" value="' + esc(av.b || '') + '"></div>';
+  o += '<div class="g2" style="margin-top:6px"><div class="fld" style="margin:0"><label for="av-j">Jours indemnisés</label><input id="av-j" class="inp" inputmode="numeric" data-avis="j" value="' + esc(av.j || '') + '"></div><div class="fld" style="margin:0"><label for="av-n">Net payé de l\'avis (€)</label><input id="av-n" class="inp" inputmode="decimal" data-avis="n" value="' + esc(av.n || '') + '"></div></div>';
+  return o + '<div id="avr">' + avisResH(t) + '</div></div>';
+}
+function avisResH(t) {
+  const x = calc().sim[t.ym] || {}, av = U.tileAvis || {}, aj = Math.round(x.jours || 0);
+  let o = '';
   if (has(av.j)) {
-    const d = num(av.j) - aj;
-    o += '<div class="dl2" style="margin-top:6px"><span>Jours payés · appli / avis</span><b>' + aj + ' j / ' + fN(num(av.j)) + ' j</b></div>';
-    const db = has(av.b) && ajb ? num(av.b) - aj * ajb : d * ajb;
-    if (!d && (!has(av.b) || Math.abs(db) < 1)) o += '<div class="dl2"><span>Écart</span><b style="color:var(--ok)">conforme ✓</b></div>';
-    else {
-      o += '<div class="dl2"><span>Écart</span><b style="color:var(--red)">' + (d ? (d > 0 ? '+' : '−') + plural(Math.abs(d), 'j', 'j') + ' · ' : '') + (db >= 0 ? '+' : '−') + fE(Math.abs(db), 2) + ' brut</b></div>';
-      o += '<div class="sub2" style="margin-top:4px">' + (d < 0 ? 'Explication probable : des jours de franchise (congés payés, salaires) ou de délai d\'attente reportés d\'un autre mois, ou une activité déclarée à l\'actualisation qui manque dans l\'appli.' : d > 0 ? 'Explication probable : une franchise déjà écoulée, ou un contrat saisi dans l\'appli mais pas déclaré à l\'actualisation.' : 'Même nombre de jours : l\'allocation journalière de l\'avis est différente de celle saisie dans Droits › Administration.') + '</div>';
-    }
+    const d = Math.round(num(av.j)) - aj;
+    o += '<div class="dl2" style="margin-top:4px"><span>Jours indemnisés · appli / avis</span><b>' + aj + ' j / ' + fN(num(av.j)) + ' j</b></div>';
+    o += '<div class="dl2"><span>Comparaison</span><b style="color:var(' + (d ? '--red' : '--ok') + ')">' + (d ? 'écart ' + (d > 0 ? '+' : '−') + Math.abs(d) + ' j' : 'conforme ✓') + '</b></div>';
+    if (d) o += '<div class="sub2" style="margin-top:4px">' + (d < 0 ? 'Explication probable : des jours de franchise (congés payés, salaires) ou de délai d\'attente reportés d\'un autre mois, ou une activité déclarée à l\'actualisation qui manque dans l\'appli.' : 'Explication probable : une franchise déjà écoulée, ou un contrat saisi dans l\'appli mais pas déclaré à l\'actualisation.') + '</div>';
   }
-  return o + '</div>';
+  return o;
 }
 function pickerH(ym) {
   const y = U.mpY || +ym.slice(0,4);
@@ -1712,8 +1713,8 @@ function ficheH(F) {
 function ficheEmploi(F) {
   const a = F.a, emp = (a.emp || '').trim(), e = S.emps[emp] || {};
   const {bh, bs} = base(a);
-  let o = '<div class="card"><div class="fld"><label for="f-emp">' + (isAE(a) ? 'Client' : 'Employeur') + '</label><input id="f-emp" class="inp big" data-f="emp" data-sug="emps" autocomplete="off" value="' + esc(a.emp) + '" placeholder="' + (isAE(a) ? 'Nom du client' : 'Nom de l\'employeur') + '"></div>';
-  o += '<div class="fld" style="margin-top:-4px"><label for="f-prod">' + (isAE(a) ? 'Projet' : 'Tournage / production') + ' <span class="mut" style="font-weight:400">(facultatif)</span></label><input id="f-prod" class="inp" data-f="prod" autocomplete="off" value="' + esc(a.prod || '') + '" placeholder="Nom du tournage"></div>';
+  let o = '<div class="card"><div class="fld"><label for="f-emp">' + (isAE(a) ? 'Client' : 'Employeur') + '</label><input id="f-emp" class="inp big" data-f="emp" data-sug="emps" autocomplete="off" value="' + esc(a.emp) + '"></div>';
+  o += '<div class="fld" style="margin-top:-4px"><label for="f-prod">' + (isAE(a) ? 'Projet' : 'Tournage / production') + ' <span class="mut" style="font-weight:400">(facultatif)</span></label><input id="f-prod" class="inp" data-f="prod" autocomplete="off" value="' + esc(a.prod || '') + '"></div>';
   SUGS.emps = Object.keys(knownEmps()).sort((x, y) => x.localeCompare(y, 'fr'));
   if (emp && !isAE(a)) {
     const lbl = e.conv ? 'Convention : ' + convLabel(e.conv) + ' · base ' + fH(bh) + '\u00a0h' : 'Aucune convention (taux simple)' + (bs ? ' · base ' + fH(bh) + '\u00a0h' : '');
@@ -1733,7 +1734,7 @@ function ficheEmploi(F) {
   // heures et brut
   const n = dayList(a).length, cb = calcBrut(a);
   o += '<div class="card"><div class="g2"><div class="fld" style="margin:0"><label for="f-h">Heures</label><span class="hint">' + (a.hAuto ? 'auto · modifiable' : 'saisie manuelle · vider = calcul') + '</span><input id="f-h" class="inp big" inputmode="decimal" data-f="heures" value="' + esc(a.heures) + '"></div>';
-  o += '<div class="fld" style="margin:0"><label for="f-b">Brut</label><span class="hint">' + (a.auto ? (cb.ok ? n + ' × ' + fE(bs) : 'salaire de base inconnu') : 'saisi à la main · <a data-a="recalc">recalculer</a>') + '</span><input id="f-b" class="inp big" inputmode="decimal" data-f="brut" value="' + esc(a.brut) + '" placeholder="Montant brut (€)"></div></div>';
+  o += '<div class="fld" style="margin:0"><label for="f-b">Brut</label><span class="hint">' + (a.auto ? (cb.ok ? n + ' × ' + fE(bs) : 'salaire de base inconnu') : 'saisi à la main · <a data-a="recalc">recalculer</a>') + '</span><input id="f-b" class="inp big" inputmode="decimal" data-f="brut" value="' + esc(a.brut) + '"></div></div>';
   if (a.cat === 'artiste') o += '<div class="fld" style="margin-top:10px"><label for="f-c">Cachets (1 cachet = 12 h)</label><input id="f-c" class="inp" inputmode="decimal" data-f="cachets" value="' + esc(a.cachets) + '"></div>';
   o += '</div>';
   // rémunération
@@ -1763,7 +1764,7 @@ function ficheEmploi(F) {
 // #122 auto-entrepreneur : montant facturé, nature, heures retenues par France Travail
 function aeH(a) {
   const h = aeHeures(a), N = nets(a);
-  let o = '<div class="card"><h3>Facture</h3><div class="fld"><label for="f-b">Montant facturé (chiffre d\'affaires, €)</label><input id="f-b" class="inp big" inputmode="decimal" data-f="brut" value="' + esc(a.brut) + '" placeholder="Montant facturé (€)"></div>';
+  let o = '<div class="card"><h3>Facture</h3><div class="fld"><label for="f-b">Montant facturé (chiffre d\'affaires, €)</label><input id="f-b" class="inp big" inputmode="decimal" data-f="brut" value="' + esc(a.brut) + '"></div>';
   o += '<div class="lbl" style="margin:10px 0 6px">Nature de l\'activité</div>' + segH('aeNat', [['vente', 'vente 71 %'], ['bic', 'service 50 %'], ['bnc', 'BNC 34 %']], a.aeNat || 'bnc', 'data-a="fset"');
   o += '<div class="bl" style="margin-top:12px"><div class="kv"><span>Heures déclarées à France Travail</span><b>' + fH(h) + ' h</b></div><div class="kv"><span>Cotisations URSSAF (' + fN(aeCotRate(aeNatOf(a)) * 100, 1) + ' %)</span><b class="n">−' + fE(N.cot, 2) + '</b></div><div class="kv"><span>Revenu après cotisations</span><b class="n">' + fE(N.netai, 2) + '</b></div><div class="kv"><span>Montant imposable (après abattement)</span><b class="n">' + fE(N.netimp, 2) + '</b></div></div>';
   o += '<div class="sub" style="margin-top:8px">À l\'actualisation, déclare le montant facturé avant abattement. France Travail le divise par le SMIC horaire brut (' + fE(smicAt(a.start || DS(TODAY)), 2) + ') pour trouver tes heures, qui réduisent tes jours payés. Elles ne comptent pas pour les 507 h.</div>';
@@ -2304,7 +2305,7 @@ function settingsH() {
   if (ek.length) { const q = sugNorm(U.empQ || ''); b += '<div class="card"><h3>Employeurs</h3><div class="srch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input class="inp" data-q="emp" autocomplete="off" placeholder="Rechercher un employeur" aria-label="Rechercher un employeur" value="' + esc(U.empQ || '') + '"></div>'; for (const e of ek) { const x = S.emps[e] || {}; b += '<button class="li" data-a="empEdit" data-n="' + esc(sugNorm(e)) + '" data-e="' + esc(e) + '"' + (q && !sugNorm(e).includes(q) ? ' hidden' : '') + '><div class="sp"><b>' + esc(e) + '</b><span>' + (x.conv ? CONV_DEF[x.conv].name : 'aucune convention') + ' · base ' + fH(num(x.baseH) || (x.conv && num(convRules(x.conv, DS(TODAY)).baseH)) || 8) + ' h' + (num(x.baseS) ? ' · ' + fE(num(x.baseS), 2) + '/j' : num(x.rate) ? ' · ' + fE(num(x.rate), 2) + '/h' : '') + '</span></div>' + I.right + '</button>'; } b += '<div class="sub" id="empNone"' + (q && !ek.some(e => sugNorm(e).includes(q)) ? '' : ' hidden') + '>Aucun employeur ne correspond.</div></div>'; }
   }
   b += '</div>';
-  b += '<div class="foot" style="margin:4px">Outil indicatif, non lié à France Travail : seule ta notification fait foi.<br>507 · version V18zo</div>';
+  b += '<div class="foot" style="margin:4px">Outil indicatif, non lié à France Travail : seule ta notification fait foi.<br>507 · version V18zp</div>';
   return sheet({title: 'Réglages', body: b, back: true});
 }
 function settingsInput(L, el, ev) {
@@ -2665,12 +2666,12 @@ function globalAct(n, el, e) {
     case 'instHow': return openInstall();
     case 'instHide': try { localStorage.setItem('507-inst-hide', '1'); } catch (e) {} return renderPage();
     case 'recap': return recapExport(d.y, d.f);
-    case 'tile': { const t = findTile(d.k); if (!t) return; U.tileOpen = d.k; const ex = (t.pay.amts || []).filter(has); U.tileAmts = ex.length ? ex.slice() : ['']; U.tileAvis = {j: t.pay.avisJ || '', b: t.pay.avisB || ''}; flipRender(renderPage); if (t.status === 'saisir') setTimeout(() => { const i = document.querySelector('[data-amt="0"]'); if (i) i.focus({preventScroll:true}); }, 380); return; }
+    case 'tile': { const t = findTile(d.k); if (!t) return; U.tileOpen = d.k; const ex = (t.pay.amts || []).filter(has); U.tileAmts = ex.length ? ex.slice() : ['']; U.tileAvis = {j: t.pay.avisJ || '', n: t.pay.avisN || ''}; flipRender(renderPage); if (t.status === 'saisir') setTimeout(() => { const i = document.querySelector('[data-amt="0"]'); if (i) i.focus({preventScroll:true}); }, 380); return; }
     case 'tileAct': { const a = S.acts.find(x => x.id === d.id); if (a) openFiche(a); return; }
     case 'tileClose': U.tileOpen = null; return flipRender(renderPage);
     case 'tileAdd': { U.tileAmts = [...(U.tileAmts || ['']), '']; renderPage(); const i = document.querySelector('[data-amt="' + (U.tileAmts.length - 1) + '"]'); if (i) i.focus({preventScroll:true}); return; }
     case 'tileDel': { U.tileAmts = (U.tileAmts || []).filter((x, i) => i !== +d.i); if (!U.tileAmts.length) U.tileAmts = ['']; return renderPage(); }
-    case 'tileOk': { const t = findTile(d.k); const amts = (U.tileAmts || []).filter(has); if (!amts.length) return toast('Saisis le montant reçu'); const was = t.status; setTileRecv(t, true); S.pay[d.k] = {...S.pay[d.k], recv: true, amts}; if (t.ft && U.tileAvis) { const P2 = S.pay[d.k]; if (has(U.tileAvis.j)) P2.avisJ = U.tileAvis.j; else delete P2.avisJ; if (has(U.tileAvis.b)) P2.avisB = U.tileAvis.b; else delete P2.avisB; } U.tileOpen = null; changed(true); CACHE = null; flipRender(renderPage); return toast(was === 'saisir' ? 'Virement enregistré' : 'Virement modifié'); }
+    case 'tileOk': { const t = findTile(d.k); const amts = (U.tileAmts || []).filter(has); if (!amts.length) return toast('Saisis le montant reçu'); const was = t.status; setTileRecv(t, true); S.pay[d.k] = {...S.pay[d.k], recv: true, amts}; if (t.ft && U.tileAvis) { const P2 = S.pay[d.k]; if (has(U.tileAvis.j)) P2.avisJ = U.tileAvis.j; else delete P2.avisJ; if (has(U.tileAvis.n)) P2.avisN = U.tileAvis.n; else delete P2.avisN; delete P2.avisB; } U.tileOpen = null; changed(true); CACHE = null; flipRender(renderPage); return toast(was === 'saisir' ? 'Virement enregistré' : 'Virement modifié'); }
     case 'tileUnrecv': { const t = findTile(d.k); setTileRecv(t, false); S.pay[d.k] = {...S.pay[d.k], recv: false, amts: []}; U.tileOpen = null; changed(true); CACHE = null; flipRender(renderPage); return toast('Virement remis à saisir'); }
     case 'tileGo': { const t = findTile(d.k); return go('agenda', {agYm: ymOf(t.acts.slice().sort((a, b) => a.start < b.start ? -1 : 1)[0].start), agHi: t.acts.map(a => a.id)}); }
     case 'mpick': U.mpick = U.mpick === d.w ? null : d.w; U.mpY = null; return renderPage();
@@ -2926,7 +2927,7 @@ let SWIPED = 0;
 document.addEventListener('click', e => { if (Date.now() - SWIPED < 300) { e.stopPropagation(); e.preventDefault(); } }, true);
 document.addEventListener('input', e => { const i = e.target.dataset && e.target.dataset.amt; if (i != null) { U.tileAmts[+i] = e.target.value; } const v = e.target.dataset && e.target.dataset.avis; if (v) { U.tileAvis = {...(U.tileAvis || {}), [v]: e.target.value}; } });
 // #138 la comparaison avec l'avis se met à jour en quittant le champ
-document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.avis && !LAYERS.length) renderPage(); });
+document.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.avis) { const r = document.getElementById('avr'), t = U.tileOpen && findTile(U.tileOpen); if (r && t) r.innerHTML = avisResH(t); } });
 function setCar(i) { U.car = i; const c = document.querySelector('#car'); if (!c) return renderPage(); c.querySelector('.tr').style.transform = 'translateX(' + (-i * 100) + '%)'; c.parentNode.querySelectorAll('.dots button:not(.pcarw)').forEach((b, k) => b.classList.toggle('on', k === i)); const sl = c.querySelectorAll('.sl')[i]; if (sl) c.style.height = sl.offsetHeight + 'px'; }
 function flipRender(fn) {
   const before = {}; document.querySelectorAll('.tile').forEach(t => before[t.dataset.k] = t.getBoundingClientRect());
