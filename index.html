@@ -320,7 +320,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:32px}
 
 .sug button.on{background:var(--acc-l)}
 /* #110 */
-.ftb{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:16px;padding:0 3px;border-radius:4px;background:#EEE9FB;color:#5B43B8;font:700 9px var(--txt);flex:none}
+.ftb{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:16px;padding:0 3px;border-radius:4px;background:#EEE9FB;color:#5B43B8;font:700 9px var(--txt);flex:none}.ftb.csb{background:#DDF4EC;color:#1E7A5C}
 /* #136 bannière d'installation + étapes */
 .instb{display:flex;align-items:center;gap:10px;background:var(--ink);color:#fff;border-radius:18px;padding:12px 12px 12px 16px;margin-bottom:12px}
 .instb .sp{min-width:0;display:flex;flex-direction:column;gap:2px}.instb b{font:600 15px var(--txt)}.instb span{font-size:13px;color:#B8C0CC}
@@ -745,10 +745,31 @@ function monthStats() {
   return M;
 }
 
-// ---------- congés spectacles (Audiens) : comptés au mois du paiement ----------
-const csList = () => (S.cs || []).filter(c => has(c.dp));
-const csMonth = ym => { let b = 0, n = 0; for (const c of csList()) if (ymOf(c.dp) === ym) { b += num(c.brut); n += num(c.net); } return {brut: b, net: n}; };
-const csNetYear = y => { let n = 0; for (const c of csList()) if (String(c.dp).slice(0,4) === String(y)) n += num(c.net); return n; };
+// ---------- congés spectacles (Audiens) : #151 sessions (année) → bulletins {id, d, brut, net (avant impôt), netap (après impôt), recv, amts} ; comptés au mois de la date du bulletin ----------
+const CSN = 'Congés Spectacles';
+const csBuls = () => { const o = []; for (const c of (S.cs || [])) for (const b of (c.bul || [])) if (has(b.d)) o.push(b); return o; };
+const csList = () => csBuls().map(b => ({...b, dp: b.d}));
+const csRecv = b => b.recv && (b.amts || []).some(has) ? r2(b.amts.reduce((s, v) => s + num(v), 0)) : null;
+// net après impôt connu : saisi, sinon virement reçu ; sinon estimé avec le taux t
+const csAp = b => has(b.netap) ? num(b.netap) : csRecv(b);
+const csMonth = (ym, t) => { let b = 0, n = 0, ap = 0, pas = 0; t = t == null ? persoRate(ym) : t; for (const x of csBuls()) if (ymOf(x.d) === ym) { const nn = num(x.net), k = csAp(x); b += num(x.brut); n += nn; if (k != null) { ap += k; pas += Math.max(0, nn - k); } else { ap += nn * (1 - t); pas += nn * t; } } return {brut: b, net: n, ap: r2(ap), pas: r2(pas)}; };
+const csNetYear = y => { let n = 0; for (const b of csBuls()) if (String(b.d).slice(0,4) === String(y)) n += num(b.net); return n; };
+// tuile virement d'un bulletin Congés Spectacles (mois de la date du bulletin) ; attendu = net après impôt, sinon net avant impôt ; la saisie est la même que dans le bulletin
+const csKey = b => ymOf(b.d) + '|' + CSN + '|' + b.id;
+function csTiles(ym) {
+  const out = [];
+  for (const c of (S.cs || [])) for (const b of (c.bul || [])) {
+    if (!has(b.d) || ymOf(b.d) !== ym) continue;
+    const exp = r2(has(b.netap) ? num(b.netap) : num(b.net)), pay = {recv: !!b.recv, amts: (b.amts || []).slice()}, recv = csRecv(b) || 0;
+    const t = {key: csKey(b), ym, emp: CSN, acts: [], exp, missing: !has(b.netap), recv, pay, cs: true, bul: b, sess: c, status: '', color: 'gris', label: ''};
+    if (!pay.recv) { t.status = 'saisir'; t.label = 'virement à saisir'; }
+    else if (!pay.amts.some(has)) { t.status = 'montant'; t.color = 'ambre'; t.label = 'montant ?'; }
+    else if (!exp || Math.abs(recv - exp) < .01) { t.status = 'ok'; t.color = 'vert'; t.label = 'reçu ✓'; }
+    else { t.status = 'ecart'; t.color = has(b.netap) ? 'rouge' : 'ambre'; t.label = 'écart ' + (recv - exp > 0 ? '+' : '−') + fE(Math.abs(recv - exp), 2); }
+    out.push(t);
+  }
+  return out;
+}
 
 // ---------- droits (5.4) ----------
 const P = () => ({m: num(S.p.ajmin) || 31.96, smic: smicAt(TODAY), pmss: num(S.p.pmss) || 4005, seuil: num(S.p.seuil) || 62});
@@ -991,6 +1012,7 @@ function tilesForMonth(ym) {
   tiles.sort((a, b) => (ord[a.status] - ord[b.status]) || a.emp.localeCompare(b.emp, 'fr'));
   // #110 tuile France Travail : ARE du mois (versées début du mois suivant)
   const ft = ftTile(ym); if (ft) tiles.push(ft);
+  tiles.push(...csTiles(ym)); // #151
   return tiles;
 }
 const RAW = {};
@@ -1089,6 +1111,8 @@ function adopt(raw) {
     for (const a of s.acts) if (a.type === 'emploi' && (a.nbul === '' || a.nbul == null)) a.nbul = has(a.netai) || a.docs.bulletin ? '1' : '';
     s.p.nbulV2 = '1';
   }
+  // #151 : ancienne attestation Congés Spectacles {an, brut, net, dp} → session avec un premier bulletin
+  s.cs = (s.cs || []).map(c => c.bul ? c : {id: c.id, an: c.an, bul: [{id: c.id + 'b', d: c.dp || '', brut: c.brut || '', net: c.net || '', netap: ''}]});
   S = s;
   // #121 : avant V18zg, la marque « saisi à la main » (hAuto/auto = false) était perdue à chaque sauvegarde → la retrouver : heures ou brut différents du calcul = saisis à la main
   if (!s.p.flagsV2) {
@@ -1270,7 +1294,7 @@ const HELP = {
   revenus: ['Revenus', '<p>Ce que tu as gagné, mois par mois ou année par année : salaires, allocations, congés spectacles et impôt.</p><p><b>Avant / Après impôt</b> : affiche tes revenus avec ou sans le prélèvement à la source.</p><p>Touche une barre du graphique pour voir le détail du mois. Le tableau par employeur t\'aide pour ta déclaration d\'impôts. Le bouton <b>Colonnes</b> choisit les infos affichées.</p>'],
   statut: ['Statut', '<p>Pour renouveler tes droits, il te faut 507 heures sur 12 mois. La barre montre où tu en es : en noir les heures déjà faites, en bleu clair celles prévues. Le trait orange marque les 507 heures.</p><p>Tu vois aussi ton prochain droit : montant par jour, date de début et date de fin.</p><p>Dans Droits, la carte Franchises montre les jours de franchise déjà passés et ceux qu\'il reste : pendant ces jours, France Travail ne te verse rien.</p>'],
   simu: ['Simulation', '<p>Pour savoir quand demander ton renouvellement. Compare deux choix : attendre ta date anniversaire, ou demander maintenant avec les heures déjà faites (examen anticipé). Pour chacun, tu vois le montant par jour et la date de début.</p><p>Les curseurs te permettent de tester un autre nombre d\'heures ou un autre salaire.</p>'],
-  admin: ['Administration', '<p>Saisis ici les informations de tes documents officiels : tes notifications de droits France Travail, tes attestations de congés spectacles et ton taux d\'impôt. L\'appli s\'en sert pour calculer tes droits et tes revenus.</p><p>Indique la date de paiement des congés spectacles pour qu\'ils comptent dans tes revenus.</p><p><b>Taux transmis ou taux neutre</b> : indique le choix que tu as fait sur impots.gouv.fr. Il vaut pour tes employeurs comme pour France Travail. Tu le retrouves aussi sur tes bulletins de salaire. Il sert à estimer ton salaire net et tes ARE après impôt.</p>'],
+  admin: ['Administration', '<p>Saisis ici les informations de tes documents officiels : tes notifications de droits France Travail, tes attestations de congés spectacles et ton taux d\'impôt. L\'appli s\'en sert pour calculer tes droits et tes revenus.</p><p><b>Congés Spectacles</b> : pour chaque session, ajoute tes bulletins avec leur date. Chacun compte dans tes revenus au mois de sa date et crée une tuile dans Virements reçus pour noter le virement.</p><p><b>Taux transmis ou taux neutre</b> : indique le choix que tu as fait sur impots.gouv.fr. Il vaut pour tes employeurs comme pour France Travail. Tu le retrouves aussi sur tes bulletins de salaire. Il sert à estimer ton salaire net et tes ARE après impôt.</p>'],
   decl: ['Déclaration mensuelle', '<p>Chaque mois, du 28 au 15 du mois suivant, tu dois actualiser ta situation sur France Travail.</p><p>Touche Déclarer : tes contrats du mois s\'affichent. Touche un nom ou un montant pour le copier, puis colle-le sur le site de France Travail. Coche chaque contrat une fois saisi, puis valide. Tu peux revenir modifier ta déclaration tant que la période est ouverte.</p>'],
   taxp: ['Préparer ta déclaration', '<p>Pour chaque employeur, le salaire imposable qu\'il t\'a versé dans l\'année. Compare chaque ligne avec ta déclaration pré-remplie et coche-la quand elle correspond. Touche un montant pour le copier.</p><p><b>Allocations chômage</b> : elles se déclarent à part, case 1AP. Vérifie le montant avec l\'attestation envoyée par France Travail.</p><p><b>Auto-entrepreneur</b> : tes factures ne sont pas des salaires. Reporte le chiffre d\'affaires encaissé dans la case de ton activité (5KO ventes, 5KP services, 5HQ libéral) : les impôts retirent eux-mêmes l\'abattement.</p><p><b>Total incomplet</b> : il manque un bulletin de salaire, le total est donc estimé. Remplis le bulletin pour avoir le montant exact.</p>'],
   frise: ['Tes droits dans le temps', () => {
@@ -1415,7 +1439,8 @@ function tileOpenH(t) {
   const am = U.tileAmts && U.tileAmts.length ? U.tileAmts : [''], neu = t.status === 'saisir';
   let o = '<div class="tile big tx c-' + t.color + (t.reste ? ' reste' : '') + '" data-k="' + esc(t.key) + '" style="cursor:default"><div class="e"><span>' + esc(t.emp) + '</span><button data-a="tileClose" aria-label="Fermer" style="color:var(--t2);font-size:18px;line-height:1">×</button></div>';
   o += '<div class="s">' + esc(t.label) + '</div>';
-  if (t.ft) { o += '<div class="sub2">ARE de ' + monthName(t.ym) + ' · ' + plural(Math.round(t.jours || 0), 'jour indemnisé', 'jours indemnisés') + '</div><div class="dl2 t"><span>ARE estimée après impôt</span><b>~' + fE(t.exp, 2) + '</b></div>' + (t.pay.recv && t.recv ? '<div class="dl2"><span>Écart avec l\'estimation</span><b>' + (t.recv - t.exp >= 0 ? '+' : '−') + fE(Math.abs(t.recv - t.exp), 2) + '</b></div>' : '') + '<div class="sub2" style="margin-top:0">Le montant reçu remplace l\'estimation dans tes revenus.</div>'; }
+  if (t.ft) { o += '<div class="sub2">ARE de ' + monthName(t.ym) + ' · ' + plural(Math.round(t.jours || 0), 'jour indemnisé', 'jours indemnisés') + '</div>' + (t.pay.recv && t.recv ? '' : '<div class="dl2 t"><span>ARE estimée après impôt</span><b>~' + fE(t.exp, 2) + '</b></div><div class="sub2" style="margin-top:0">Le montant reçu remplace l\'estimation dans tes revenus.</div>'); } /* #149 : une fois l'ARE reçue saisie, plus d'estimation ni d'écart */
+  else if (t.cs) { const b = t.bul; o += '<div class="sub2">Session ' + esc(t.sess.an || '') + ' · bulletin du ' + fD(b.d) + '</div>' + (has(b.brut) ? '<div class="dl2"><span>Brut</span><b>' + fE(num(b.brut), 2) + '</b></div>' : '') + '<div class="dl2"><span>Net à payer avant impôt</span><b>' + fE(num(b.net), 2) + '</b></div><div class="dl2 t"><span>Net à payer après impôt</span><b>' + (has(b.netap) ? fE(num(b.netap), 2) : '—') + '</b></div>' + (has(b.netap) ? '' : '<div class="sub2" style="margin-top:0">Sans net après impôt, le montant attendu est le net avant impôt.</div>'); } /* #151 */
   else {
   o += '<div class="sub2">' + (t.reste ? 'Reste des contrats de ' + monthName(t.resteFrom) : 'Contrats de ' + monthName(t.ym)) + '</div>';
   for (const a of t.acts) { const N = nets(a); o += '<a class="dl2" data-a="tileAct" data-id="' + a.id + '"><span>' + datesPhrase(dayList(a), ymOf(a.start), true, true) + '</span><b>' + (N.zero ? 'inclus' : (has(a.netpaye) ? '' : '~') + fE(N.netpaye, 2)) + '</b></a>'; }
@@ -1428,7 +1453,7 @@ function tileOpenH(t) {
   o += '<a class="lnk" style="font-size:13px" data-a="tileAdd">+ Ajouter un virement</a>';
   if (t.ft) o += avisH(t);
   o += '<div class="row" style="margin-top:8px;gap:8px">' + (neu ? '' : '<button class="btn o s" style="height:40px" data-a="tileUnrecv" data-k="' + esc(t.key) + '">Pas encore reçu</button>') + '<span class="sp"></span><button class="btn p s" style="height:40px" data-a="tileOk" data-k="' + esc(t.key) + '">' + (neu ? 'Valider' : 'Enregistrer') + '</button></div>';
-  o += (t.ft ? '' : '<a class="lnk" style="font-size:13px;margin-top:2px" data-a="tileGo" data-k="' + esc(t.key) + '">Voir les contrats dans l\'agenda ›</a>') + '</div>';
+  o += (t.ft ? '' : t.cs ? '<a class="lnk" style="font-size:13px;margin-top:2px" data-a="csEdit" data-id="' + esc(t.sess.id) + '">Voir l\'attestation ›</a>' : '<a class="lnk" style="font-size:13px;margin-top:2px" data-a="tileGo" data-k="' + esc(t.key) + '">Voir les contrats dans l\'agenda ›</a>') + '</div>';
   return o;
 }
 // #138/#147 comparer la tuile France Travail avec l'avis de paiement : jours indemnisés (et net payé de l'avis, pour mémoire) ; écart en jours seulement
@@ -1458,15 +1483,18 @@ function pickerH(ym) {
 function tileH(t) {
   const n = t.acts.length;
   let l2;
-  if (t.recv) l2 = fE(t.recv, 2) + ' <span>/ ' + (t.missing ? '~' : '') + fE(t.exp, 2) + '</span>';
+  if (t.recv && t.ft) l2 = fE(t.recv, 2);
+  else if (t.recv && t.cs) l2 = fE(t.recv, 2) + ' <span>/ ' + (t.missing ? '~' : '') + fE(t.exp, 2) + '</span>';
+  else if (t.recv) l2 = fE(t.recv, 2) + ' <span>/ ' + (t.missing ? '~' : '') + fE(t.exp, 2) + '</span>';
   else l2 = (t.missing ? '~' : '') + fE(t.exp, 2) + ' <span>attendus</span>';
   let s = '';
   if (['saisir', 'montant', 'bulletin', 'reste', 'ecart', 'solde', 'ok'].includes(t.status)) s = t.label;
   if (t.status === 'reste' && t.recv) s = fE(t.recv, 2) + ' reçus en ' + mShort(t.ym) + ' · ' + t.label;
   if (t.status === 'solde') s = fE(t.exp, 2) + ' reçus en 2 fois · ' + t.label;
   if (t.ft) s = 'ARE de ' + monthName(t.ym) + ' · ' + t.label;
+  if (t.cs) s = 'bulletin du ' + fD(t.bul.d) + ' · ' + t.label;
   if (t.reste) s = 'reste ' + mShort(t.resteFrom) + (t.status === 'saisir' ? ' · virement à saisir' : t.status === 'ok' ? ' · reçu ✓' : ' · ' + t.label);
-  return '<button class="tile c-' + t.color + (t.reste ? ' reste' : '') + '" data-a="tile" data-k="' + esc(t.key) + '"><div class="e"><span>' + esc(t.emp) + '</span>' + (t.ft ? '<span class="ftb">FT</span>' : I.doc.replace('class="ic"', 'class="ic" style="width:14px;height:14px"') + '<small>' + n + '</small>') + '</div><div class="m">' + l2 + '</div>' + (s ? '<div class="s">' + esc(s) + '</div>' : '') + '</button>';
+  return '<button class="tile c-' + t.color + (t.reste ? ' reste' : '') + '" data-a="tile" data-k="' + esc(t.key) + '"><div class="e"><span>' + esc(t.emp) + '</span>' + (t.ft ? '<span class="ftb">FT</span>' : t.cs ? '<span class="ftb csb">CS</span>' : I.doc.replace('class="ic"', 'class="ic" style="width:14px;height:14px"') + '<small>' + n + '</small>') + '</div><div class="m">' + l2 + '</div>' + (s ? '<div class="s">' + esc(s) + '</div>' : '') + '</button>';
 }
 function hoursPeriod(info) {
   const lo = info.R0 ? ymOf(info.R0.debut) : ymAdd(CURYM, -5);
@@ -1535,11 +1563,12 @@ PAGES.agenda = function () {
   const ym = U.agYm || CURYM;
   const lo = ymFirst(ym), hi = ymLast(ym);
   const items = [];
-  let H = 0, nC = 0, B = 0;
+  let H = 0, B = 0; const WD = new Set(); /* #150 jours travaillés distincts du mois */
   for (const a of S.acts) {
     if (!a.start) continue;
+    if (a.type === 'emploi' && !isAE(a)) for (const d of dayList(a)) if (d >= lo && d <= hi) WD.add(d);
     const s = D(a.start);
-    if (s >= lo && s <= hi) { items.push({d: s, a, main: true}); if (a.type === 'emploi') { H += heuresCumul(a); nC++; B += brutOf(a); } }
+    if (s >= lo && s <= hi) { items.push({d: s, a, main: true}); if (a.type === 'emploi') { H += heuresCumul(a); B += brutOf(a); } }
     if (a.type === 'emploi' && isDiscontinuous(a)) {
       const runs = groupRuns(dayList(a));
       runs.slice(1).forEach(r => { if (r[0] >= lo && r[0] <= hi) items.push({d: r[0], a, run: r}); });
@@ -1547,7 +1576,7 @@ PAGES.agenda = function () {
   }
   items.sort((x, y) => x.d - y.d || (x.main ? -1 : 1) || String(x.a.start).localeCompare(y.a.start));
   let o = '<div class="agtop"><div class="agh" style="position:relative"><span data-a="mpick" data-w="ag" role="button" aria-label="Choisir le mois" style="display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:999px;cursor:pointer;font:600 16px var(--txt);background:var(--acc-l);color:var(--acc-h)">' + CAL_I + monthYear(ym) + '</span><span class="sp"></span>' + pageInfo('agenda') + (U.mpick === 'ag' ? pickerH(ym) : '') + '</div>';
-  o += '<div class="card stat3"><div><b>' + fN(H) + ' h</b><span>heures</span></div><div><b>' + nC + '</b><span>contrat' + (nC > 1 ? 's' : '') + '</span></div><div><b>' + fE(B) + '</b><span>brut</span></div></div></div>';
+  o += '<div class="card stat3"><div><b>' + fN(H) + ' h</b><span>heures</span></div><div><b>' + WD.size + '</b><span>' + (WD.size > 1 ? 'jours travaillés' : 'jour travaillé') + '</span></div><div><b>' + fE(B) + '</b><span>brut</span></div></div></div>';
   o += '<div id="agw" data-anim>';
   if (!items.length) o += '<div class="card sub" style="text-align:center;padding:28px">Aucune activité ce mois-ci.<br><a class="lnk" data-a="new">+ Ajouter une activité</a></div>';
   for (const it of items) o += it.main ? evH(it.a) : remH(it);
@@ -1919,9 +1948,9 @@ const EMP_DEF = ['h','brut','netimp'];
 function revRow(ym, sim, ms) {
   const m = ms[ym] || {}, s = sim[ym] || {}, t = persoRate(ym), after = S.p.revAI === 'apres', c = csMonth(ym);
   const aNI = s.areNetImp || 0, aPas = s.arePas || 0; // #118 ARE : net imposable et impôt prélevé par France Travail
-  const netimp = (m.netimp || 0) + c.net + aNI, impot = (m.impot || 0) + aPas;
+  const netimp = (m.netimp || 0) + c.net + aNI, impot = (m.impot || 0) + aPas + c.pas; // #151 impôt prélevé sur les congés spectacles
   const sal = after ? (m.net || 0) - (m.netimp || 0) * t : (m.net || 0);
-  const cs = after ? c.net * (1 - t) : c.net;
+  const cs = after ? c.ap : c.net; // #151 net après impôt saisi (ou virement reçu), sinon estimé
   const are = after ? (s.are || 0) - aNI * t : (s.are || 0);
   const salTD = after ? (m.netToDate || 0) * (1 - (m.net ? (m.netimp || 0) * t / m.net : 0)) : (m.netToDate || 0);
   return {ym, h: m.heures || 0, brut: (m.brut || 0) + c.brut, net: sal, netimp, cs, areJ: s.jours || 0, are, rev: sal + cs + are, solde: t * netimp - impot, impot, jours: m.jours || 0, fc: s.fc || 0, fs: s.fs || 0, cap: !!s.cap, salTD, hTD: m.hToDate || 0, brutTD: m.brutToDate || 0, fut: ym > CURYM, cur: ym === CURYM};
@@ -2235,9 +2264,9 @@ function droitsAdmin(info) {
   const rs = rightsSorted().reverse();
   if (!rs.length) o += '<div class="sub">Aucune notification saisie.</div>';
   for (const R of rs) { const aj = rightAJ(R); o += '<button class="li" data-a="rightEdit" data-id="' + R.id + '"><div class="sp"><b>Indemnisation du ' + fD(R.debut) + '</b><span>' + (R.cat || 'technicien') + (R.fct ? ' · anniversaire ' + fD(addYear(R.fct)) : '') + '</span></div><span class="v">' + (aj ? fE(aj.net, 2) : R.alloc === 'aucune' ? 'aucune' : '—') + '</span></button>'; }
-  o += '</div><div class="card"><div class="ct"><span>Audiens · Congés Spectacles</span><button class="btn s o" style="white-space:nowrap;flex:none" data-a="csEdit">+ Attestation</button></div>';
-  if (!S.cs.length) o += '<div class="sub">Aucune attestation saisie.</div>';
-  for (const c of [...S.cs].sort((a, b) => (b.an || 0) - (a.an || 0))) o += '<button class="li" data-a="csEdit" data-id="' + c.id + '"><div class="sp"><b>' + esc(c.an) + '</b><span>total brut ' + fE(num(c.brut)) + ' · ' + (has(c.dp) ? 'payé le ' + fD(c.dp) : '<span style="color:var(--amb-t)">date de paiement à saisir</span>') + '</span></div><span class="v">' + fE(num(c.net)) + '</span></button>';
+  o += '</div><div class="card"><div class="ct"><span>Audiens · Congés Spectacles</span><button class="btn s o" style="white-space:nowrap;flex:none" data-a="csEdit">+ Session</button></div>';
+  if (!S.cs.length) o += '<div class="sub">Aucune session saisie.</div>';
+  for (const c of [...S.cs].sort((a, b) => (b.an || 0) - (a.an || 0))) { const bs = c.bul || [], net = bs.reduce((x, y) => x + num(y.net), 0), nr = bs.filter(y => y.recv).length; o += '<button class="li" data-a="csEdit" data-id="' + c.id + '"><div class="sp"><b>Session ' + esc(c.an) + '</b><span>' + plural(bs.length, 'bulletin', 'bulletins') + ' · ' + (nr === bs.length ? 'virements reçus ✓' : plural(bs.length - nr, 'virement à saisir', 'virements à saisir')) + '</span></div><span class="v">' + fE(net) + '</span></button>'; } /* #151 */
   o += '</div><div class="card"><div class="ct"><span>Taux d\'imposition</span><button class="btn s o" data-a="tauxEdit">+ Taux</button></div>';
   for (const t of [...S.taux].sort((a, b) => a.d < b.d ? 1 : -1)) o += '<button class="li" data-a="tauxEdit" data-id="' + t.id + '"><div class="sp">depuis le ' + fD(t.d) + '</div><span class="v">' + fN(num(t.t), 1) + ' %</span></button>';
   if (!S.taux.length) o += '<div class="sub">Aucun taux saisi.</div>';
@@ -2305,7 +2334,7 @@ function settingsH() {
   if (ek.length) { const q = sugNorm(U.empQ || ''); b += '<div class="card"><h3>Employeurs</h3><div class="srch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input class="inp" data-q="emp" autocomplete="off" placeholder="Rechercher un employeur" aria-label="Rechercher un employeur" value="' + esc(U.empQ || '') + '"></div>'; for (const e of ek) { const x = S.emps[e] || {}; b += '<button class="li" data-a="empEdit" data-n="' + esc(sugNorm(e)) + '" data-e="' + esc(e) + '"' + (q && !sugNorm(e).includes(q) ? ' hidden' : '') + '><div class="sp"><b>' + esc(e) + '</b><span>' + (x.conv ? CONV_DEF[x.conv].name : 'aucune convention') + ' · base ' + fH(num(x.baseH) || (x.conv && num(convRules(x.conv, DS(TODAY)).baseH)) || 8) + ' h' + (num(x.baseS) ? ' · ' + fE(num(x.baseS), 2) + '/j' : num(x.rate) ? ' · ' + fE(num(x.rate), 2) + '/h' : '') + '</span></div>' + I.right + '</button>'; } b += '<div class="sub" id="empNone"' + (q && !ek.some(e => sugNorm(e).includes(q)) ? '' : ' hidden') + '>Aucun employeur ne correspond.</div></div>'; }
   }
   b += '</div>';
-  b += '<div class="foot" style="margin:4px">Outil indicatif, non lié à France Travail : seule ta notification fait foi.<br>507 · version V18zp</div>';
+  b += '<div class="foot" style="margin:4px">Outil indicatif, non lié à France Travail : seule ta notification fait foi.<br>507 · version V18zq</div>';
   return sheet({title: 'Réglages', body: b, back: true});
 }
 function settingsInput(L, el, ev) {
@@ -2468,7 +2497,7 @@ function taxAre(yr) { const sim = calc().sim; let are = 0; for (let k = 0; k < 1
 function taxTotals(yr) {
   const rows = taxRows(yr), sal = r2(rows.reduce((s, r) => s + r.v, 0)), approx = rows.some(r => r.miss.length), are = taxAre(yr);
   const ms = calc().ms; let solde = 0;
-  for (let k = 1; k <= 12; k++) { const m = yr + '-' + String(k).padStart(2, '0'), x = ms[m] || {}; const sa = calc().sim[m] || {}; solde += persoRate(m) * ((x.netimp || 0) + csMonth(m).net + (sa.areNetImp || 0)) - (x.impot || 0) - (sa.arePas || 0); }
+  for (let k = 1; k <= 12; k++) { const m = yr + '-' + String(k).padStart(2, '0'), x = ms[m] || {}; const sa = calc().sim[m] || {}; const cm = csMonth(m); solde += persoRate(m) * ((x.netimp || 0) + cm.net + (sa.areNetImp || 0)) - (x.impot || 0) - (sa.arePas || 0) - cm.pas; }
   return {sal, are, ae: taxAE(yr).ni, approx, solde: r2(solde)};
 }
 function openTax(yr) {
@@ -2671,8 +2700,8 @@ function globalAct(n, el, e) {
     case 'tileClose': U.tileOpen = null; return flipRender(renderPage);
     case 'tileAdd': { U.tileAmts = [...(U.tileAmts || ['']), '']; renderPage(); const i = document.querySelector('[data-amt="' + (U.tileAmts.length - 1) + '"]'); if (i) i.focus({preventScroll:true}); return; }
     case 'tileDel': { U.tileAmts = (U.tileAmts || []).filter((x, i) => i !== +d.i); if (!U.tileAmts.length) U.tileAmts = ['']; return renderPage(); }
-    case 'tileOk': { const t = findTile(d.k); const amts = (U.tileAmts || []).filter(has); if (!amts.length) return toast('Saisis le montant reçu'); const was = t.status; setTileRecv(t, true); S.pay[d.k] = {...S.pay[d.k], recv: true, amts}; if (t.ft && U.tileAvis) { const P2 = S.pay[d.k]; if (has(U.tileAvis.j)) P2.avisJ = U.tileAvis.j; else delete P2.avisJ; if (has(U.tileAvis.n)) P2.avisN = U.tileAvis.n; else delete P2.avisN; delete P2.avisB; } U.tileOpen = null; changed(true); CACHE = null; flipRender(renderPage); return toast(was === 'saisir' ? 'Virement enregistré' : 'Virement modifié'); }
-    case 'tileUnrecv': { const t = findTile(d.k); setTileRecv(t, false); S.pay[d.k] = {...S.pay[d.k], recv: false, amts: []}; U.tileOpen = null; changed(true); CACHE = null; flipRender(renderPage); return toast('Virement remis à saisir'); }
+    case 'tileOk': { const t = findTile(d.k); const amts = (U.tileAmts || []).filter(has); if (!amts.length) return toast('Saisis le montant reçu'); const was = t.status; if (t.cs) { t.bul.recv = true; t.bul.amts = amts; U.tileOpen = null; changed(true); CACHE = null; flipRender(renderPage); return toast(was === 'saisir' ? 'Virement enregistré' : 'Virement modifié'); } /* #151 virement Congés Spectacles = celui du bulletin */ setTileRecv(t, true); S.pay[d.k] = {...S.pay[d.k], recv: true, amts}; if (t.ft && U.tileAvis) { const P2 = S.pay[d.k]; if (has(U.tileAvis.j)) P2.avisJ = U.tileAvis.j; else delete P2.avisJ; if (has(U.tileAvis.n)) P2.avisN = U.tileAvis.n; else delete P2.avisN; delete P2.avisB; } U.tileOpen = null; changed(true); CACHE = null; flipRender(renderPage); return toast(was === 'saisir' ? 'Virement enregistré' : 'Virement modifié'); }
+    case 'tileUnrecv': { const t = findTile(d.k); if (t.cs) { t.bul.recv = false; t.bul.amts = []; U.tileOpen = null; changed(true); CACHE = null; flipRender(renderPage); return toast('Virement remis à saisir'); } setTileRecv(t, false); S.pay[d.k] = {...S.pay[d.k], recv: false, amts: []}; U.tileOpen = null; changed(true); CACHE = null; flipRender(renderPage); return toast('Virement remis à saisir'); }
     case 'tileGo': { const t = findTile(d.k); return go('agenda', {agYm: ymOf(t.acts.slice().sort((a, b) => a.start < b.start ? -1 : 1)[0].start), agHi: t.acts.map(a => a.id)}); }
     case 'mpick': U.mpick = U.mpick === d.w ? null : d.w; U.mpY = null; return renderPage();
     case 'mpY': { U.mpY = (U.mpY || +pickCur(U.mpick).slice(0,4)) + (+d.d); return renderPage(); }
@@ -2706,7 +2735,7 @@ function globalAct(n, el, e) {
     case 'revCols': U.revColsOpen = !U.revColsOpen; return renderPage();
     case 'revCol': { const c = new Set(S.p.revCols && S.p.revCols.length ? S.p.revCols : REV_DEF); if (c.has(d.k)) c.delete(d.k); else c.add(d.k); S.p.revCols = REV_COLS.map(x => x[0]).filter(k => c.has(k)); return changed(); }
     case 'rightEdit': return editIn(S.rights, d.id, RIGHT_FIELDS, 'Notification France Travail', {cat:'technicien', csg:'plein', wait:'oui', alloc:''}, 'Saisis les valeurs de ta notification. Si le salaire de référence et les heures sont connus, l\'AJ est recalculée ; sinon l\'AJ nette saisie est utilisée.');
-    case 'csEdit': return editIn(S.cs, d.id, [{k:'an', l:'Année', t:'num'}, {k:'brut', l:'Total brut (€)', t:'num'}, {k:'net', l:'Net versé (€)', t:'num'}, {k:'dp', l:'Date de paiement', t:'date', h: () => 'Le montant est compté dans tes revenus au mois du paiement.'}], 'Attestation Audiens · Congés Spectacles', {an: CURYM.slice(0,4)});
+    case 'csEdit': return openCs(d.id);
     case 'tauxEdit': return editIn(S.taux, d.id, [{k:'d', l:'Date d\'application', t:'date'}, {k:'t', l:'Taux (%)', t:'num'}], 'Taux d\'imposition', {d: DS(TODAY)});
     case 'csgEdit': return editIn(S.csgs, d.id, [{k:'d', l:'Date d\'application', t:'date'}, {k:'t', l:'Taux', t:'select', o:[['plein', 'taux plein'], ['reduit', 'taux réduit'], ['exo', 'exonéré']]}], 'Taux de CSG', {d: DS(TODAY), t:'plein'});
     case 'empEdit': return openEmp(d.e);
@@ -2993,6 +3022,46 @@ function openInstall() {
     if (n === 'instGo' && INSTP) { const p = INSTP; INSTP = null; p.prompt(); try { const r = await p.userChoice; if (r && r.outcome === 'accepted') { try { localStorage.setItem('507-inst-hide', '1'); } catch (e) {} closeLayer(L); toast('507 est installée'); renderPage(); return; } } catch (e) {} drawLayer(L); return; }
     if (n === 'instMan') { U.instMan = !U.instMan; drawLayer(L); return; }
   }, input: () => {}};
+  openLayer(L);
+}
+
+// #151 Congés Spectacles : une session (année) = plusieurs bulletins (date, brut, net avant / après impôt, virement reçu lié à la tuile)
+function openCs(id) {
+  const cur = (S.cs || []).find(x => x.id === id);
+  const blankB = () => ({id: newId('cb'), d: '', brut: '', net: '', netap: '', recv: false, amts: []});
+  const v = cur ? clone(cur) : {id: newId('cs'), an: CURYM.slice(0, 4), bul: [blankB()]};
+  if (!v.bul || !v.bul.length) v.bul = [blankB()];
+  let arm = false;
+  const recvTxt = b => { const r = csRecv(b); return r == null ? '' : r.toFixed(2).replace('.', ','); };
+  const L = {html: () => {
+    let b = '<div class="fld"><label for="cs-an">Session (année)</label><input id="cs-an" class="inp" inputmode="numeric" data-f="an" value="' + esc(v.an || '') + '"></div>';
+    v.bul.forEach((x, i) => {
+      b += '<div style="margin:14px 0 6px;padding-top:10px;border-top:1px solid var(--line)"><div class="row" style="margin-bottom:8px"><b class="sp">Bulletin ' + (i + 1) + '</b>' + (v.bul.length > 1 ? '<button class="ib" data-a="csDel" data-i="' + i + '" aria-label="Supprimer ce bulletin">' + I.trash + '</button>' : '') + '</div>';
+      b += '<div class="g2" style="align-items:end"><div class="fld"><label for="cs-d' + i + '">Date</label><input id="cs-d' + i + '" class="inp" type="date" data-f="b.' + i + '.d" value="' + esc(x.d || '') + '"></div><div class="fld"><label for="cs-b' + i + '">Brut (€)</label><input id="cs-b' + i + '" class="inp" inputmode="decimal" data-f="b.' + i + '.brut" value="' + esc(x.brut || '') + '"></div></div>';
+      b += '<div class="g2" style="align-items:end"><div class="fld"><label for="cs-n' + i + '">Net à payer avant impôt (€)</label><input id="cs-n' + i + '" class="inp" inputmode="decimal" data-f="b.' + i + '.net" value="' + esc(x.net || '') + '"></div><div class="fld"><label for="cs-a' + i + '">Net à payer après impôt (€)</label><input id="cs-a' + i + '" class="inp" inputmode="decimal" data-f="b.' + i + '.netap" value="' + esc(x.netap || '') + '"></div></div>';
+      b += '<div class="fld"><label for="cs-r' + i + '">Virement reçu (€)</label><input id="cs-r' + i + '" class="inp" inputmode="decimal" data-f="b.' + i + '.recv" value="' + esc(recvTxt(x)) + '"></div></div>';
+    });
+    b += '<a class="lnk" style="font-size:14px" data-a="csAdd">+ Ajouter un bulletin</a>';
+    b += '<div class="sub" style="margin-top:10px">Chaque bulletin compte dans tes revenus au mois de sa date. Il crée une tuile dans Virements reçus : le virement reçu noté ici ou dans la tuile est le même.</div>';
+    if (cur) b += '<button class="btn d w s" style="margin-top:10px" data-a="del">' + (arm ? 'Toucher encore pour supprimer' : 'Supprimer la session') + '</button>';
+    return '<div class="sheet dlg"><div class="box">' + sheet({title: 'Congés Spectacles', sub: 'Bulletins Audiens', body: b, foot: '<button class="btn p" data-a="ok">Enregistrer</button><button class="btn" data-a="close">Annuler</button>'}).replace('class="sheet ', 'style="display:flex;flex-direction:column;min-height:0;flex:1" class="') + '</div></div>';
+  }, input: el => {
+    const k = el.dataset.f;
+    if (!k.startsWith('b.')) { v[k] = el.value; return; }
+    const [, i, f] = k.split('.'), x = v.bul[+i]; if (!x) return;
+    if (f === 'recv') { if (has(el.value)) { x.recv = true; x.amts = [el.value.trim()]; } else { x.recv = false; x.amts = []; } }
+    else x[f] = el.value;
+  }, act: (n, el) => {
+    if (n === 'csAdd') { v.bul.push(blankB()); drawLayer(L); return; }
+    if (n === 'csDel') { v.bul.splice(+el.dataset.i, 1); drawLayer(L); return; }
+    if (n === 'del') { if (!arm) { arm = true; drawLayer(L); return; } S.cs.splice(S.cs.indexOf(cur), 1); closeLayer(L); CACHE = null; changed(); return; }
+    if (n === 'ok') {
+      v.bul = v.bul.filter(x => ['d', 'brut', 'net', 'netap'].some(f => has(x[f])) || x.recv);
+      if (v.bul.some(x => !has(x.d))) return toast('Saisis la date de chaque bulletin');
+      if (cur) Object.assign(cur, v); else S.cs.push(v);
+      closeLayer(L); CACHE = null; changed(); return;
+    }
+  }};
   openLayer(L);
 }
 </script>
