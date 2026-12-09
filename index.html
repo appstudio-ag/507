@@ -137,7 +137,7 @@ nav.bar button.plus svg{width:26px;height:26px}
 .ev{display:grid;grid-template-columns:44px 3px 1fr;gap:12px;padding:12px 14px;cursor:pointer;align-items:stretch}
 .ev .dc{text-align:center}.ev .dc small{display:block;font-size:11px;color:var(--t2)}.ev .dc b{font:600 20px/1.1 var(--num)}
 .ev .vb{border-radius:2px;background:var(--acc)}.ev.plan .vb{background:var(--pale)}
-.ev .tt{display:flex;justify-content:space-between;gap:8px;font-weight:600;font-size:15px}.ev .tt .n{font-weight:600;white-space:nowrap}.ev.plan .tt .n{color:var(--t2)}
+.ev .tt{display:flex;justify-content:space-between;gap:8px;font-weight:600;font-size:15px}.ev .tt .prd{font-weight:500;color:var(--t2)}.ev .tt>span:first-child{min-width:0;overflow-wrap:anywhere}.ev .tt .n{font-weight:600;white-space:nowrap}.ev.plan .tt .n{color:var(--t2)}
 .ev .ds{font-size:12px;color:var(--t2);margin:2px 0 6px}
 .ev.rm{padding:8px 14px;margin-left:10px}.ev.rm .dc b{font-size:17px;color:var(--t2);font-weight:500}
 .ev.rm .vb{background:repeating-linear-gradient(to bottom,var(--pale) 0 3px,transparent 3px 6px)}.ev.rm:not(.plan) .vb{background:repeating-linear-gradient(to bottom,var(--acc) 0 3px,transparent 3px 6px)}
@@ -1493,7 +1493,6 @@ function evH(a) {
   let title = a.type === 'emploi' ? (a.emp || 'Employeur ?') : TYPES[a.type] + (a.emp ? ' · ' + a.emp : '');
   const parts = [];
   if (a.type === 'emploi') {
-    if (has(a.prod)) parts.push(esc(a.prod));
     parts.push(plural(list.length, 'jour'));
     parts.push(fH(heuresCumul(a)) + ' h');
     if (list.length > 1) parts.push(datesPhrase(list, ymOf(a.start)));
@@ -1513,7 +1512,7 @@ function evH(a) {
     }
   }
   const arm = U.delArm === a.id;
-  return '<div class="card ev' + (plan ? ' plan' : '') + (hi ? ' hi' : '') + '" data-a="open" data-id="' + a.id + '">' + (() => { const l = dayList(a), r0 = groupRuns(l)[0]; return dcolH(r0[0], r0[1]); })() + '<div class="vb"></div><div style="min-width:0"><div class="tt"><span>' + esc(title) + '</span>' + (brutOf(a) ? '<span class="n">' + fE(brutOf(a)) + '</span>' : '') + '</div><div class="ds">' + esc(parts.join(' · ')) + '</div><div class="chips" style="gap:6px">' + chips.join('') + '</div>' +
+  return '<div class="card ev' + (plan ? ' plan' : '') + (hi ? ' hi' : '') + '" data-a="open" data-id="' + a.id + '">' + (() => { const l = dayList(a), r0 = groupRuns(l)[0]; return dcolH(r0[0], r0[1]); })() + '<div class="vb"></div><div style="min-width:0"><div class="tt"><span>' + esc(title) + (a.type === 'emploi' && has(a.prod) ? '<span class="prd"> · ' + esc(a.prod) + '</span>' : '') + '</span>' + (brutOf(a) ? '<span class="n">' + fE(brutOf(a)) + '</span>' : '') + '</div><div class="ds">' + esc(parts.join(' · ')) + '</div><div class="chips" style="gap:6px">' + chips.join('') + '</div>' +
     '<div class="acts"><button data-a="dup" data-id="' + a.id + '" aria-label="Dupliquer">' + I.copy + 'Dupliquer</button><button data-a="del" data-id="' + a.id + '" class="' + (arm ? 'conf' : '') + '" aria-label="Supprimer">' + I.trash + (arm ? 'Confirmer' : '') + '</button></div></div></div>';
 }
 const rangeList = (s, e) => { const o = []; for (let d = s; d <= e; d++) o.push(d); return o; };
@@ -1523,7 +1522,7 @@ function dcolH(s, e) {
 }
 function remH(it) {
   const a = it.a, r = it.run;
-  return '<div class="card ev rm' + (r[0] >= TODAY ? ' plan' : '') + '" data-a="open" data-id="' + a.id + '">' + dcolH(r[0], r[1]) + '<div class="vb"></div><div class="tt"><span>' + esc(a.emp) + '</span><span>contrat du ' + (+a.start.slice(8,10)) + ' ' + mShort(ymOf(a.start)) + ' ›</span></div></div>';
+  return '<div class="card ev rm' + (r[0] >= TODAY ? ' plan' : '') + '" data-a="open" data-id="' + a.id + '">' + dcolH(r[0], r[1]) + '<div class="vb"></div><div class="tt"><span>' + esc(a.emp) + (has(a.prod) ? ' · ' + esc(a.prod) : '') + '</span><span>contrat du ' + (+a.start.slice(8,10)) + ' ' + mShort(ymOf(a.start)) + ' ›</span></div></div>';
 }
 
 // ===================================================================
@@ -2178,7 +2177,7 @@ function settingsH() {
   if (ek.length) { const q = sugNorm(U.empQ || ''); b += '<div class="card"><h3>Employeurs</h3><div class="srch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input class="inp" data-q="emp" autocomplete="off" placeholder="Rechercher un employeur" aria-label="Rechercher un employeur" value="' + esc(U.empQ || '') + '"></div>'; for (const e of ek) { const x = S.emps[e] || {}; b += '<button class="li" data-a="empEdit" data-n="' + esc(sugNorm(e)) + '" data-e="' + esc(e) + '"' + (q && !sugNorm(e).includes(q) ? ' hidden' : '') + '><div class="sp"><b>' + esc(e) + '</b><span>' + (x.conv ? CONV_DEF[x.conv].name : 'aucune convention') + ' · base ' + fH(num(x.baseH) || (x.conv && num(convRules(x.conv, DS(TODAY)).baseH)) || 8) + ' h' + (num(x.baseS) ? ' · ' + fE(num(x.baseS), 2) + '/j' : num(x.rate) ? ' · ' + fE(num(x.rate), 2) + '/h' : '') + '</span></div>' + I.right + '</button>'; } b += '<div class="sub" id="empNone"' + (q && !ek.some(e => sugNorm(e).includes(q)) ? '' : ' hidden') + '>Aucun employeur ne correspond.</div></div>'; }
   }
   b += '</div>';
-  b += '<div class="foot" style="margin:4px">Outil indicatif, non lié à France Travail : seule ta notification fait foi.<br>507 · version V18zk</div>';
+  b += '<div class="foot" style="margin:4px">Outil indicatif, non lié à France Travail : seule ta notification fait foi.<br>507 · version V18zl</div>';
   return sheet({title: 'Réglages', body: b, back: true});
 }
 function settingsInput(L, el, ev) {
