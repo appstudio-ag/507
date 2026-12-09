@@ -326,7 +326,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:32px}
 .ig2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .impal{margin:10px 0 0;background:var(--amb-l);color:var(--amb-t2);border-radius:12px;padding:9px 12px;font-size:13px;line-height:1.4}.card.imp .impal{margin:0 0 10px}
 table.it{width:100%;table-layout:fixed;font-size:13px;border-collapse:collapse}table.it th{font-weight:500;color:var(--t2);text-align:right;padding:6px 4px;border-bottom:1px solid var(--line)}table.it th:first-child{text-align:left}table.it td{text-align:right;padding:8px 4px;border-bottom:1px solid var(--line);white-space:nowrap;font-variant-numeric:tabular-nums}
-table.it td:first-child{text-align:left}table.it .il{color:var(--t2);overflow:hidden;text-overflow:ellipsis}table.it .il .rd,table.it .rdx{display:inline-flex;width:22px;height:22px;min-width:22px;vertical-align:middle;margin-right:6px}table.it .ie td{font-weight:700;color:var(--ink);padding-top:12px;border-bottom:0}table.it .iet td{font-weight:600}table.it .tot td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}
+table.it td:first-child{text-align:left}table.it .il{color:var(--t2);overflow:hidden;text-overflow:ellipsis}table.it .il .rd,table.it .rdx{display:inline-flex;width:22px;height:22px;min-width:22px;vertical-align:middle;margin-right:6px}table.it .ils{display:block;font-size:11px;color:var(--t2);margin-left:28px;white-space:normal;line-height:1.3}table.it .ie td{font-weight:700;color:var(--ink);padding-top:12px;border-bottom:0}table.it .iet td{font-weight:600}table.it .tot td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}
 .ftb{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:16px;padding:0 3px;border-radius:4px;background:#EEE9FB;color:#5B43B8;font:700 9px var(--txt);flex:none}.ftb.csb{background:#DDF4EC;color:#1E7A5C}
 /* #136 bannière d'installation + étapes */
 .instb{display:flex;align-items:center;gap:10px;background:var(--ink);color:#fff;border-radius:18px;padding:12px 12px 12px 16px;margin-bottom:12px}
@@ -963,8 +963,15 @@ function simulate() {
   const k = areImpK(info.R0 && info.R0.csg);
   for (const [ym, x] of Object.entries(acc.out)) {
     const p = S.pay[ym + '|France Travail'];
-    if (p && p.recv && (p.amts || []).some(has)) { const R = r2(p.amts.reduce((s, v) => s + num(v), 0)); let A = R; for (let i = 0; i < 3; i++) A = R / (1 - areRate(ym, k * A) * k); x.are = r2(A); x.areReal = true; x.areRecv = R; }
-    x.areNetImp = r2(x.are * k); x.arePas = r2(x.areNetImp * areRate(ym, x.areNetImp));
+    let pasReel = null;
+    if (p && p.recv && (p.amts || []).some(has)) {
+      const R = r2(p.amts.reduce((s, v) => s + num(v), 0));
+      // #160 impôt réellement prélevé (avis France Travail) : ARE avant impôt = reçu + impôt ; sinon reconstitué avec le taux supposé
+      if (has(p.avisP)) { pasReel = r2(num(p.avisP)); x.are = r2(R + pasReel); }
+      else { let A = R; for (let i = 0; i < 3; i++) A = R / (1 - areRate(ym, k * A) * k); x.are = r2(A); }
+      x.areReal = true; x.areRecv = R;
+    }
+    x.areNetImp = r2(x.are * k); x.arePas = pasReel != null ? pasReel : r2(x.areNetImp * areRate(ym, x.areNetImp));
     const e = x.areEst = x.areReal ? x.areEst0 : x.are; x.areEstNet = r2(e - r2(e * k) * areRate(ym, e * k));
   }
   // #86 : les ARE s'arrêtent à la fin du droit en cours, le prochain droit n'entre pas dans les revenus
@@ -1487,7 +1494,7 @@ function tileOpenH(t) {
 function avisH(t) {
   const x = calc().sim[t.ym] || {}, av = U.tileAvis || {}, aj = Math.round(x.jours || 0);
   let o = '<div style="margin-top:10px;padding-top:8px;border-top:1px solid rgba(21,32,43,.12)"><div class="sub2" style="margin-top:0;font-weight:600;color:var(--ink)">Comparer avec mon avis de paiement</div>';
-  o += '<div class="g2" style="margin-top:6px"><div class="fld" style="margin:0"><label for="av-j">Jours indemnisés</label><input id="av-j" class="inp" inputmode="numeric" data-avis="j" value="' + esc(av.j || '') + '"></div><div class="fld" style="margin:0"><label for="av-n">Net payé de l\'avis (€)</label><input id="av-n" class="inp" inputmode="decimal" data-avis="n" value="' + esc(av.n || '') + '"></div></div>';
+  o += '<div class="g2" style="margin-top:6px"><div class="fld" style="margin:0"><label for="av-j">Jours indemnisés</label><input id="av-j" class="inp" inputmode="numeric" data-avis="j" value="' + esc(av.j || '') + '"></div><div class="fld" style="margin:0"><label for="av-n">Net payé de l\'avis (€)</label><input id="av-n" class="inp" inputmode="decimal" data-avis="n" value="' + esc(av.n || '') + '"></div></div><div class="fld" style="margin:8px 0 0"><label for="av-p">Impôt prélevé de l\'avis (€)</label><input id="av-p" class="inp" inputmode="decimal" data-avis="p" value="' + esc(av.p || '') + '"><span class="hint" style="margin-top:0">La ligne « prélèvement à la source » de ton avis. Elle sert au calcul exact de ton impôt sur l\'ARE.</span></div>';
   return o + '<div id="avr">' + avisResH(t) + '</div></div>';
 }
 function avisResH(t) {
@@ -2330,7 +2337,7 @@ function impData(y, sim) {
     if (!ii) { add(ym, emp, {lab, d: a.start, miss: true, id: a.id}); continue; }
     add(ym, emp, {lab, d: a.start, ni: ii.ni, pr: ii.prel ? ii.amt : 0, np: ii.prel ? 0 : ii.amt, k: a.id, id: a.id});
   }
-  for (const [ym, x] of Object.entries(sim)) if (ym.slice(0, 4) === String(y) && ym < CURYM && (x.are || 0) > 0) add(ym, FT, {lab: 'ARE', d: ym + '-99', ni: x.areNetImp || 0, pr: x.arePas || 0, np: 0, k: 'ft|' + ym, ft: true});
+  for (const [ym, x] of Object.entries(sim)) if (ym.slice(0, 4) === String(y) && ym < CURYM && (x.are || 0) > 0) add(ym, FT, {lab: 'ARE<br><small class="ils">' + (x.areReal ? 'reçue ' + fE(x.areRecv, 2) + (has((S.pay[ym + '|' + FT] || {}).avisP) ? '' : ' · impôt estimé') : 'estimée') + '</small>', d: ym + '-99', ni: x.areNetImp || 0, pr: x.arePas || 0, np: 0, k: 'ft|' + ym, ft: true, est: !x.areReal || !has((S.pay[ym + '|' + FT] || {}).avisP)});
   for (const c of (S.cs || [])) for (const b of (c.bul || [])) {
     if (!has(b.d) || String(b.d).slice(0, 4) !== String(y)) continue;
     const ym = ymOf(b.d), lab = 'bulletin du ' + b.d.slice(8, 10) + '/' + b.d.slice(5, 7), nn = num(b.net);
@@ -2430,7 +2437,7 @@ function settingsH() {
   if (ek.length) { const q = sugNorm(U.empQ || ''); b += '<div class="card"><h3>Employeurs</h3><div class="srch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input class="inp" data-q="emp" autocomplete="off" placeholder="Rechercher un employeur" aria-label="Rechercher un employeur" value="' + esc(U.empQ || '') + '"></div>'; for (const e of ek) { const x = S.emps[e] || {}; b += '<button class="li" data-a="empEdit" data-n="' + esc(sugNorm(e)) + '" data-e="' + esc(e) + '"' + (q && !sugNorm(e).includes(q) ? ' hidden' : '') + '><div class="sp"><b>' + esc(e) + '</b><span>' + (x.conv ? CONV_DEF[x.conv].name : 'aucune convention') + ' · base ' + fH(num(x.baseH) || (x.conv && num(convRules(x.conv, DS(TODAY)).baseH)) || 8) + ' h' + (num(x.baseS) ? ' · ' + fE(num(x.baseS), 2) + '/j' : num(x.rate) ? ' · ' + fE(num(x.rate), 2) + '/h' : '') + '</span></div>' + I.right + '</button>'; } b += '<div class="sub" id="empNone"' + (q && !ek.some(e => sugNorm(e).includes(q)) ? '' : ' hidden') + '>Aucun employeur ne correspond.</div></div>'; }
   }
   b += '</div>';
-  b += '<div class="foot" style="margin:4px">Outil indicatif, non lié à France Travail : seule ta notification fait foi.<br>507 · version V18zr</div>';
+  b += '<div class="foot" style="margin:4px">Outil indicatif, non lié à France Travail : seule ta notification fait foi.<br>507 · version V18zs</div>';
   return sheet({title: 'Réglages', body: b, back: true});
 }
 function settingsInput(L, el, ev) {
@@ -2792,12 +2799,12 @@ function globalAct(n, el, e) {
     case 'instHow': return openInstall();
     case 'instHide': try { localStorage.setItem('507-inst-hide', '1'); } catch (e) {} return renderPage();
     case 'recap': return recapExport(d.y, d.f);
-    case 'tile': { const t = findTile(d.k); if (!t) return; U.tileOpen = d.k; const ex = (t.pay.amts || []).filter(has); U.tileAmts = ex.length ? ex.slice() : ['']; U.tileAvis = {j: t.pay.avisJ || '', n: t.pay.avisN || ''}; flipRender(renderPage); if (t.status === 'saisir') setTimeout(() => { const i = document.querySelector('[data-amt="0"]'); if (i) i.focus({preventScroll:true}); }, 380); return; }
+    case 'tile': { const t = findTile(d.k); if (!t) return; U.tileOpen = d.k; const ex = (t.pay.amts || []).filter(has); U.tileAmts = ex.length ? ex.slice() : ['']; U.tileAvis = {j: t.pay.avisJ || '', n: t.pay.avisN || '', p: t.pay.avisP || ''}; flipRender(renderPage); if (t.status === 'saisir') setTimeout(() => { const i = document.querySelector('[data-amt="0"]'); if (i) i.focus({preventScroll:true}); }, 380); return; }
     case 'tileAct': { const a = S.acts.find(x => x.id === d.id); if (a) openFiche(a); return; }
     case 'tileClose': U.tileOpen = null; return flipRender(renderPage);
     case 'tileAdd': { U.tileAmts = [...(U.tileAmts || ['']), '']; renderPage(); const i = document.querySelector('[data-amt="' + (U.tileAmts.length - 1) + '"]'); if (i) i.focus({preventScroll:true}); return; }
     case 'tileDel': { U.tileAmts = (U.tileAmts || []).filter((x, i) => i !== +d.i); if (!U.tileAmts.length) U.tileAmts = ['']; return renderPage(); }
-    case 'tileOk': { const t = findTile(d.k); const amts = (U.tileAmts || []).filter(has); if (!amts.length) return toast('Saisis le montant reçu'); const was = t.status; if (t.cs) { t.bul.recv = true; t.bul.amts = amts; U.tileOpen = null; changed(true); CACHE = null; flipRender(renderPage); return toast(was === 'saisir' ? 'Virement enregistré' : 'Virement modifié'); } /* #151 virement Congés Spectacles = celui du bulletin */ setTileRecv(t, true); S.pay[d.k] = {...S.pay[d.k], recv: true, amts}; if (t.ft && U.tileAvis) { const P2 = S.pay[d.k]; if (has(U.tileAvis.j)) P2.avisJ = U.tileAvis.j; else delete P2.avisJ; if (has(U.tileAvis.n)) P2.avisN = U.tileAvis.n; else delete P2.avisN; delete P2.avisB; } U.tileOpen = null; changed(true); CACHE = null; flipRender(renderPage); return toast(was === 'saisir' ? 'Virement enregistré' : 'Virement modifié'); }
+    case 'tileOk': { const t = findTile(d.k); const amts = (U.tileAmts || []).filter(has); if (!amts.length) return toast('Saisis le montant reçu'); const was = t.status; if (t.cs) { t.bul.recv = true; t.bul.amts = amts; U.tileOpen = null; changed(true); CACHE = null; flipRender(renderPage); return toast(was === 'saisir' ? 'Virement enregistré' : 'Virement modifié'); } /* #151 virement Congés Spectacles = celui du bulletin */ setTileRecv(t, true); S.pay[d.k] = {...S.pay[d.k], recv: true, amts}; if (t.ft && U.tileAvis) { const P2 = S.pay[d.k]; if (has(U.tileAvis.j)) P2.avisJ = U.tileAvis.j; else delete P2.avisJ; if (has(U.tileAvis.n)) P2.avisN = U.tileAvis.n; else delete P2.avisN; if (has(U.tileAvis.p)) P2.avisP = U.tileAvis.p; else delete P2.avisP; delete P2.avisB; } U.tileOpen = null; changed(true); CACHE = null; flipRender(renderPage); return toast(was === 'saisir' ? 'Virement enregistré' : 'Virement modifié'); }
     case 'tileUnrecv': { const t = findTile(d.k); if (t.cs) { t.bul.recv = false; t.bul.amts = []; U.tileOpen = null; changed(true); CACHE = null; flipRender(renderPage); return toast('Virement remis à saisir'); } setTileRecv(t, false); S.pay[d.k] = {...S.pay[d.k], recv: false, amts: []}; U.tileOpen = null; changed(true); CACHE = null; flipRender(renderPage); return toast('Virement remis à saisir'); }
     case 'tileGo': { const t = findTile(d.k); return go('agenda', {agYm: ymOf(t.acts.slice().sort((a, b) => a.start < b.start ? -1 : 1)[0].start), agHi: t.acts.map(a => a.id)}); }
     case 'mpick': U.mpick = U.mpick === d.w ? null : d.w; U.mpY = null; return renderPage();
