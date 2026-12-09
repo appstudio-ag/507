@@ -240,7 +240,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:32px}
 .cal button.busy{background:var(--acc-l);border-color:var(--pale2);color:var(--acc-h)}
 .cmp{grid-template-columns:1fr}.cmp .li{margin:0}
 @media (min-width:430px){.cmp{grid-template-columns:1fr 1fr}}
-#mc,#payc,#agw,#dw,#car{touch-action:pan-y}
+#mc,#payc,#agw,#dw,#rw,#car{touch-action:pan-y}
 .tip{min-width:160px;box-shadow:0 8px 20px rgba(21,32,43,.25)}.tip .kv{padding:1px 0;font-size:12px}
 /* V18b */
 .ibtn.pg{width:36px;height:44px;margin:0;font-size:20px;flex:none}
@@ -317,8 +317,14 @@ input[type=range]{width:100%;accent-color:var(--acc);height:32px}
 .sug{position:absolute;left:0;right:0;top:100%;margin-top:4px;z-index:30;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px rgba(21,32,43,.14);max-height:232px;overflow-y:auto;padding:4px}.sug button{display:block;width:100%;text-align:left;padding:11px 12px;border-radius:10px;font:500 15px var(--txt);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sug button:active,.sug button:hover{background:var(--acc-l)}
 
 .sug button.on{background:var(--acc-l)}
+/* #110 */
+.ftb{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:16px;padding:0 3px;border-radius:4px;background:#EEE9FB;color:#5B43B8;font:700 9px var(--txt);flex:none}
 /* #103 version PC : menu à gauche + 2 colonnes */
 .pcl,.pclogo{display:none}
+.pcaw{display:inline-flex;align-items:center;gap:8px}
+.pcarw{display:none;align-items:center;justify-content:center;width:34px;height:34px;border-radius:999px;background:var(--acc-l);color:var(--acc-h);flex:none;cursor:pointer}.pcarw:hover{filter:brightness(.96)}
+.pcaw.dk .pcarw{background:rgba(255,255,255,.12);color:#fff}
+.dots .pcarw{width:30px;height:30px;margin:0 8px;border-radius:999px;background:var(--acc-l);color:var(--acc-h)}.dots{align-items:center}
 @media (min-width:1000px){
   nav.bar{top:0;bottom:0;right:auto;width:232px;height:auto;padding:24px 14px 20px;border-top:0;border-right:1px solid var(--line);flex-direction:column;justify-content:flex-start}
   .pclogo{display:block;width:44px;height:44px;border-radius:12px;background:#15202B;color:#fff;font:700 17px/44px Sora,var(--txt);text-align:center;margin:0 0 18px 8px;position:relative}
@@ -336,6 +342,8 @@ input[type=range]{width:100%;accent-color:var(--acc);height:32px}
   #page[data-p=agenda]{column-count:1;max-width:760px;margin:0 auto}
   #page[data-p=droits]{column-count:1}#page[data-p=droits] #dw{column-count:2;column-gap:24px}
   .sheet .hd,.sheet .bd>.in{max-width:560px}
+  #page .card.wide{column-span:all}
+  .pcarw{display:inline-flex}
 }
 </style>
 </head>
@@ -714,7 +722,7 @@ function ajCalc(sr, nh, cat, csg) {
 function franchises(jours, sr, sjm, wait=true) {
   const {smic} = P();
   const fcp = Math.min(30, Math.floor(jours * 2.5 / 24));
-  const fsal = sjm ? Math.max(0, Math.floor(sr / (151.67 * smic) * sjm / (3 * 5 * smic) - 27)) : 0;
+  const fsal = sjm ? Math.max(0, Math.floor(sr / (151.67 * smic) * sjm / (3 * 7 * smic) - 27)) : 0;
   const fw = wait ? 7 : 0;
   return {fcp, fsal, wait: fw, total: fcp + fsal + fw, cpRate: fcp > 24 ? 3 : 2, salRate: Math.ceil(fsal / 8)};
 }
@@ -817,7 +825,7 @@ function anticipatedNow(info) {
 // indemnisation mois par mois
 function simulateRight(R, lo, hi, ajNet, ajBrute, cat, fr, acc) {
   const {pmss} = P(); const pl = 1.18 * pmss;
-  let wait = fr.wait, cp = fr.fcp, sal = fr.fsal; const cpRate = fr.cpRate || (fr.fcp > 24 ? 3 : 2), salRate = fr.salRate || Math.ceil(fr.fsal / 8);
+  let wait = fr.wait, cp = fr.fcp, sal = fr.fsal, spe = fr.fspe || 0, paid = 0; const cpRate = fr.cpRate || (fr.fcp > 24 ? 3 : 2), salRate = fr.salRate || Math.ceil(fr.fsal / 8);
   const blockedTypes = a => ['maladie','at','maternite','suspension'].includes(a.type) || (a.type === 'formation' && a.susp);
   const MS = acc.ms;
   for (let ym = ymOf(DS(lo)); ymFirst(ym) <= hi; ym = ymAdd(ym, 1)) {
@@ -830,21 +838,36 @@ function simulateRight(R, lo, hi, ajNet, ajBrute, cat, fr, acc) {
     const nonInd = cat === 'artiste' ? Math.floor(hM * 1.3 / 10) : Math.floor(hM * 1.4 / 8);
     let j = Math.max(0, days - blocked.size - nonInd), cap = false;
     if (bM >= pl) { j = 0; cap = true; }
-    else { const lim = Math.floor((pl - bM) / ajBrute); if (j > lim) { j = lim; cap = true; } }
+    else { const lim = Math.ceil((pl - bM) / ajBrute); if (j > lim) { j = lim; cap = true; } }
+    const sp = Math.min(j, spe); spe -= sp; j -= sp; // #111 franchise spécifique en premier
     const w = Math.min(j, wait); wait -= w; j -= w;
     const c = Math.min(j, cp, cpRate); cp -= c; j -= c;
     const s = Math.min(j, sal, salRate); sal -= s; j -= s;
     const prev = acc.out[ym] || {jours:0, are:0, cap:false, aj:0, fw:0, fc:0, fs:0};
-    acc.out[ym] = {jours: prev.jours + j, are: prev.are + j * ajNet, cap: prev.cap || cap, aj: ajNet, fw: prev.fw + w, fc: prev.fc + c, fs: prev.fs + s, ajb: ajBrute};
+    paid += j;
+    acc.out[ym] = {jours: prev.jours + j, are: prev.are + j * ajNet, cap: prev.cap || cap, aj: ajNet, fw: prev.fw + w, fc: prev.fc + c, fs: prev.fs + s, ajb: ajBrute, fsp: (prev.fsp || 0) + sp};
   }
+  return {wait, cp, sal, spe, left: wait + cp + sal + spe, paid};
+}
+// #111/#112 franchises du droit en cours non écoulées à une date (bascule vers un nouveau droit) → montant à rembourser
+const rightFr = R => ({wait: R.wait === 'non' ? 0 : 7, fcp: num(R.fcp), fsal: num(R.fsal), fspe: num(R.fspe)});
+function frLeftAt(endDay) {
+  const info = rightsInfo(); if (!info.R0 || !info.aj0) return null;
+  const R = info.R0, lo = D(R.debut), hi = Math.min(info.ann || D(addYear(R.debut)) - 1, endDay);
+  if (hi < lo) return null;
+  const st = simulateRight(R, lo, hi, info.aj0.net, info.aj0.brute, R.cat, rightFr(R), {out: {}, ms: monthStats()});
+  const days = Math.min(st.left, st.paid);
+  return {days, left: st.left, paid: st.paid, amount: r2(days * info.aj0.net)};
 }
 function simulate() {
   const info = rightsInfo();
   const acc = {out:{}, ms: monthStats()};
   if (info.R0 && info.aj0) {
     const R = info.R0, lo = D(R.debut), hi = info.ann || D(addYear(R.debut)) - 1;
-    simulateRight(R, lo, hi, info.aj0.net, info.aj0.brute, R.cat, {wait: R.wait === 'non' ? 0 : (R.wait === 'oui' ? 7 : 0), fcp: num(R.fcp), fsal: num(R.fsal)}, acc);
+    simulateRight(R, lo, hi, info.aj0.net, info.aj0.brute, R.cat, rightFr(R), acc);
   }
+  // #110 : l'ARE reçue (tuile France Travail) remplace l'estimation
+  for (const [ym, x] of Object.entries(acc.out)) { x.areEst = x.are; const p = S.pay[ym + '|France Travail']; if (p && p.recv && (p.amts || []).some(has)) { x.are = r2(p.amts.reduce((s, v) => s + num(v), 0)); x.areReal = true; } }
   // #86 : les ARE s'arrêtent à la fin du droit en cours, le prochain droit n'entre pas dans les revenus
   return {sim: acc.out, ms: acc.ms, info};
 }
@@ -903,6 +926,8 @@ function tilesForMonth(ym) {
   }
   const ord = {saisir:0, ecart:1, bulletin:2, montant:2, reste:2, ok:3, solde:3};
   tiles.sort((a, b) => (ord[a.status] - ord[b.status]) || a.emp.localeCompare(b.emp, 'fr'));
+  // #110 tuile France Travail : ARE du mois (versées début du mois suivant)
+  const ft = ftTile(ym); if (ft) tiles.push(ft);
   return tiles;
 }
 const RAW = {};
@@ -910,6 +935,16 @@ function tilesForMonthRaw(ym) {
   const groups = {};
   for (const a of S.acts) { if (a.type !== 'emploi' || !has(a.emp)) continue; if (payPer(a) !== ym) continue; const e = a.emp.trim(); (groups[e] = groups[e] || []).push(a); }
   return Object.entries(groups).map(([emp, acts]) => evalTile(ym, emp, acts, null));
+}
+const FT = 'France Travail';
+function ftTile(ym) {
+  const x = (typeof calc === 'function' ? calc().sim : {})[ym]; if (!x || !(x.areEst > 0)) return null;
+  const key = tileKey(ym, FT, null), pay = payOf(key), recv = r2((pay.amts || []).reduce((s, v) => s + num(v), 0));
+  const t = {key, ym, emp: FT, acts: [], exp: r2(x.areEst), missing: true, recv, pay, ft: true, jours: x.jours, status: '', color: 'gris', label: ''};
+  if (!pay.recv) { t.status = 'saisir'; t.label = 'virement à saisir'; }
+  else if (!(pay.amts || []).some(has)) { t.status = 'montant'; t.color = 'ambre'; t.label = 'montant ?'; }
+  else { t.status = 'ok'; t.color = 'vert'; t.label = 'reçue ✓'; }
+  return t;
 }
 function evalTile(ym, emp, acts, resteFrom, rk) {
   const key = rk || tileKey(ym, emp, null);
@@ -1103,6 +1138,7 @@ function renderNav() {
 }
 function renderPage() { renderNav(); $('#page').dataset.p = U.page; $('#page').innerHTML = (PAGES[U.page] || PAGES.home)(); afterPage(); }
 function afterPage() {
+  setTimeout(pcArrows, 0);
   if (U.page === 'home') { fitCarousel(); bindSwipe('#mc', d => monthGo('home', d)); bindSwipe('#payc', d => monthGo('pay', d)); }
   if (U.page === 'agenda') { bindSwipe('#agw', d => monthGo('ag', d)); if (U.agHi && !U.agHiDone) { U.agHiDone = true; setTimeout(() => { const e = document.querySelector('.ev.hi'); if (e) e.scrollIntoView({behavior:'smooth', block:'center'}); }, 250); } }
   if (U.page === 'droits') { bindSwipe('#dw', d => droitsGo(d)); slideSeg(); }
@@ -1246,7 +1282,7 @@ function fitCarousel() {
   if (c.dataset.sw) return;
   c.dataset.sw = 1;
   let x0 = null, y0 = 0, dx = 0, drag = false, W = 1;
-  const tr = c.querySelector('.tr'), dots = () => c.parentNode.querySelectorAll('.dots button');
+  const tr = c.querySelector('.tr'), dots = () => c.parentNode.querySelectorAll('.dots button:not(.pcarw)');
   c.addEventListener('pointerdown', e => { if (e.target.closest('button,a,input')) return; x0 = e.clientX; y0 = e.clientY; dx = 0; drag = false; W = c.offsetWidth || 1; });
   c.addEventListener('pointermove', e => {
     if (x0 == null) return; dx = e.clientX - x0;
@@ -1299,16 +1335,19 @@ function tileOpenH(t) {
   const am = U.tileAmts && U.tileAmts.length ? U.tileAmts : [''], neu = t.status === 'saisir';
   let o = '<div class="tile big tx c-' + t.color + (t.reste ? ' reste' : '') + '" data-k="' + esc(t.key) + '" style="cursor:default"><div class="e"><span>' + esc(t.emp) + '</span><button data-a="tileClose" aria-label="Fermer" style="color:var(--t2);font-size:18px;line-height:1">×</button></div>';
   o += '<div class="s">' + esc(t.label) + '</div>';
+  if (t.ft) { o += '<div class="sub2">ARE de ' + monthName(t.ym) + ' · ' + plural(Math.round(t.jours || 0), 'jour indemnisé', 'jours indemnisés') + '</div><div class="dl2 t"><span>ARE estimée</span><b>~' + fE(t.exp, 2) + '</b></div>' + (t.pay.recv && t.recv ? '<div class="dl2"><span>Écart avec l\'estimation</span><b>' + (t.recv - t.exp >= 0 ? '+' : '−') + fE(Math.abs(t.recv - t.exp), 2) + '</b></div>' : '') + '<div class="sub2" style="margin-top:0">Le montant reçu remplace l\'estimation dans tes revenus.</div>'; }
+  else {
   o += '<div class="sub2">' + (t.reste ? 'Reste des contrats de ' + monthName(t.resteFrom) : 'Contrats de ' + monthName(t.ym)) + '</div>';
   for (const a of t.acts) { const N = nets(a); o += '<a class="dl2" data-a="tileAct" data-id="' + a.id + '"><span>' + datesPhrase(dayList(a), ymOf(a.start), true, true) + '</span><b>' + (N.zero ? 'inclus' : (has(a.netpaye) ? '' : '~') + fE(N.netpaye, 2)) + '</b></a>'; }
   o += '<div class="dl2 t"><span>Net attendu</span><b>' + (t.missing ? '~' : '') + fE(t.exp, 2) + '</b></div>';
   if (t.missing) o += '<div class="sub2" style="margin-top:0">Un net payé manque : le montant attendu est estimé.</div>';
   if (t.status === 'reste' || t.status === 'solde') { const rk = tileKey(ymAdd(t.ym, 1), t.emp, t.ym), rp = payOf(rk), rr = (rp.amts || []).reduce((s, x) => s + num(x), 0); o += '<div class="dl2 t"><span>Reste reçu en ' + monthName(ymAdd(t.ym, 1)) + '</span><b>' + (rp.recv ? fE(rr, 2) : '—') + '</b></div>'; }
+  }
   o += '<div class="sub2" style="margin-top:6px">' + (am.length > 1 ? 'Virements reçus' : 'Virement reçu') + (t.reste ? ' en ' + monthName(t.ym) : '') + '</div>';
   am.forEach((v, i) => { o += '<div class="row" style="margin-top:4px"><input class="inp sp tin" inputmode="decimal" placeholder="Montant reçu (€)" data-amt="' + i + '" value="' + esc(v) + '">' + (am.length > 1 ? '<button class="ib" data-a="tileDel" data-i="' + i + '" aria-label="Supprimer ce montant">' + I.trash + '</button>' : '') + '</div>'; });
   o += '<a class="lnk" style="font-size:13px" data-a="tileAdd">+ Ajouter un virement</a>';
   o += '<div class="row" style="margin-top:8px;gap:8px">' + (neu ? '' : '<button class="btn o s" style="height:40px" data-a="tileUnrecv" data-k="' + esc(t.key) + '">Pas encore reçu</button>') + '<span class="sp"></span><button class="btn p s" style="height:40px" data-a="tileOk" data-k="' + esc(t.key) + '">' + (neu ? 'Valider' : 'Enregistrer') + '</button></div>';
-  o += '<a class="lnk" style="font-size:13px;margin-top:2px" data-a="tileGo" data-k="' + esc(t.key) + '">Voir les contrats dans l\'agenda ›</a></div>';
+  o += (t.ft ? '' : '<a class="lnk" style="font-size:13px;margin-top:2px" data-a="tileGo" data-k="' + esc(t.key) + '">Voir les contrats dans l\'agenda ›</a>') + '</div>';
   return o;
 }
 function pickerH(ym) {
@@ -1326,8 +1365,9 @@ function tileH(t) {
   if (['saisir', 'montant', 'bulletin', 'reste', 'ecart', 'solde', 'ok'].includes(t.status)) s = t.label;
   if (t.status === 'reste' && t.recv) s = fE(t.recv, 2) + ' reçus en ' + mShort(t.ym) + ' · ' + t.label;
   if (t.status === 'solde') s = fE(t.exp, 2) + ' reçus en 2 fois · ' + t.label;
+  if (t.ft) s = 'ARE de ' + monthName(t.ym) + ' · ' + t.label;
   if (t.reste) s = 'reste ' + mShort(t.resteFrom) + (t.status === 'saisir' ? ' · virement à saisir' : t.status === 'ok' ? ' · reçu ✓' : ' · ' + t.label);
-  return '<button class="tile c-' + t.color + (t.reste ? ' reste' : '') + '" data-a="tile" data-k="' + esc(t.key) + '"><div class="e"><span>' + esc(t.emp) + '</span>' + I.doc.replace('class="ic"', 'class="ic" style="width:14px;height:14px"') + '<small>' + n + '</small></div><div class="m">' + l2 + '</div>' + (s ? '<div class="s">' + esc(s) + '</div>' : '') + '</button>';
+  return '<button class="tile c-' + t.color + (t.reste ? ' reste' : '') + '" data-a="tile" data-k="' + esc(t.key) + '"><div class="e"><span>' + esc(t.emp) + '</span>' + (t.ft ? '<span class="ftb">FT</span>' : I.doc.replace('class="ic"', 'class="ic" style="width:14px;height:14px"') + '<small>' + n + '</small>') + '</div><div class="m">' + l2 + '</div>' + (s ? '<div class="s">' + esc(s) + '</div>' : '') + '</button>';
 }
 function hoursPeriod(info) {
   const lo = info.R0 ? ymOf(info.R0.debut) : ymAdd(CURYM, -5);
@@ -1826,7 +1866,7 @@ function revMonths(sim, ms, info, years) {
 function revTable(title, rows, extra, T) {
   const cols = (S.p.revCols && S.p.revCols.length ? S.p.revCols : REV_DEF).filter(k => REV_COLS.some(c => c[0] === k));
   const fmt = (k, v) => k === 'h' || k === 'areJ' || k === 'jours' || k === 'km' || k === 'fc' || k === 'fs' ? fN(v) : fN(v);
-  let o = '<div class="card"><div class="ct"><span>' + title + '</span><button class="btn s" data-a="revCols">' + I.sliders.replace('class="ic"', 'class="ic" style="width:16px;height:16px"') + 'Colonnes</button></div>';
+  let o = '<div class="card wide"><div class="ct"><span>' + title + '</span><button class="btn s" data-a="revCols">' + I.sliders.replace('class="ic"', 'class="ic" style="width:16px;height:16px"') + 'Colonnes</button></div>';
   if (U.revColsOpen) o += '<div class="chips" style="margin-bottom:10px">' + REV_COLS.map(([k, l]) => '<button class="tog' + (cols.includes(k) ? ' on' : '') + '" style="height:34px;font-size:12px" data-a="revCol" data-k="' + k + '">' + l + '</button>').join('') + '</div>';
   o += '<div class="tbl"><table class="t"><thead><tr><th>' + (title === 'Annuel' ? 'Année' : 'Mois') + '</th>' + cols.map(k => '<th>' + REV_COLS.find(c => c[0] === k)[1] + '</th>').join('') + '</tr></thead><tbody>';
   for (const r of rows) o += '<tr><td class="mo ' + (r.cls || '') + '" data-a="' + r.act + '" data-k="' + r.key + '">' + r.label + (r.cap ? ' ▲' : '') + '</td>' + cols.map(k => '<td' + (k === 'brut' ? ' style="color:var(--t2)"' : '') + '>' + fmt(k, r[k]) + '</td>').join('') + '</tr>';
@@ -1853,7 +1893,7 @@ function empsH(months, title) {
   const tot = {h: th, hp: 100, bh: th ? tb / th : null, brut: tb, bp: 100, netai: T('netai'), netimp: T('netimp'), solde: T('solde'), impot: T('impot'), j: tj};
   const cols = (S.p.empCols && S.p.empCols.length ? S.p.empCols : EMP_DEF).filter(k => EMP_COLS.some(c => c[0] === k));
   const fmt = (k, v) => v == null ? '—' : k === 'hp' || k === 'bp' || k === 'bh' ? fN(v, 1) : k === 'j' ? String(v) : fN(v);
-  let o = '<div class="card" id="emps"><div class="ct"><span>Employeurs' + (title ? ' · ' + title : '') + '</span><button class="btn s" data-a="empCols">' + I.sliders.replace('class="ic"', 'class="ic" style="width:16px;height:16px"') + 'Colonnes</button></div>';
+  let o = '<div class="card wide" id="emps"><div class="ct"><span>Employeurs' + (title ? ' · ' + title : '') + '</span><button class="btn s" data-a="empCols">' + I.sliders.replace('class="ic"', 'class="ic" style="width:16px;height:16px"') + 'Colonnes</button></div>';
   o += '<div class="sub" style="margin:-4px 0 8px">' + plural(list.length, 'employeur') + ' · ' + tj + ' j · ' + fN(th) + ' h</div>';
   if (!list.length) return o + '<div class="sub">Aucun emploi sur la période.</div></div>';
   if (U.empColsOpen) o += '<div class="chips" style="margin-bottom:10px">' + EMP_COLS.map(([k, l]) => '<button class="tog' + (cols.includes(k) ? ' on' : '') + '" style="height:34px;font-size:12px" data-a="empCol" data-k="' + k + '">' + l + '</button>').join('') + '</div>';
@@ -1957,12 +1997,12 @@ function droitsStatut(info, sim) {
     let paid = 0, fut = 0; for (const [ym, s] of Object.entries(sim)) { if (ymFirst(ym) > hi || ymLast(ym) < lo) continue; if (ym < CURYM) paid += s.jours; else fut += s.jours; }
     const t = paid + fut || 1;
     const l2 = [ymAdd(CURYM, -2), ymAdd(CURYM, -1)].map(m => capF(monthName(m)) + ' : ' + ((sim[m] || {}).jours ? plural((sim[m] || {}).jours, 'jour indemnisé', 'jours indemnisés') : 'aucun jour indemnisé')).join(' · ');
-    const left = Math.max(0, num(R.fcp) + num(R.fsal) + (R.wait === 'oui' ? 7 : 0) - Object.entries(sim).filter(([m]) => m < CURYM && ymFirst(m) >= lo && ymLast(m) <= hi).reduce((s, [, x]) => s + x.fw + x.fc + x.fs, 0));
+    const F0 = rightFr(R), left = Math.max(0, F0.wait + F0.fcp + F0.fsal + F0.fspe - Object.entries(sim).filter(([m]) => m < CURYM && ymFirst(m) >= lo && ymLast(m) <= hi).reduce((s, [, x]) => s + x.fw + x.fc + x.fs + (x.fsp || 0), 0)), endFr = frLeftAt(hi);
     const jd = m => (sim[m] || {}).jours ? plural((sim[m] || {}).jours, 'jour') : 'aucun jour';
     o += '<div class="card"><div class="ct"><span>Droit en cours</span><b class="n" style="font-size:15px;white-space:nowrap">' + (aj ? fE(aj.net, 2) + ' / j' : 'sans allocation') + '</b></div>';
     o += '<div class="prog" style="height:12px;display:flex"><b style="position:static;width:' + (paid / t * 100) + '%;background:var(--ink);border-radius:6px 0 0 6px"></b><b style="position:static;width:' + (fut / t * 100) + '%;background:var(--pale);border-radius:0 6px 6px 0"></b></div>';
     o += '<div class="row tiny" style="margin:6px 0 10px;gap:12px;color:var(--t2)"><span style="display:inline-flex;align-items:center;gap:5px"><i style="width:10px;height:10px;border-radius:3px;background:var(--ink)"></i>versés</span><span style="display:inline-flex;align-items:center;gap:5px"><i style="width:10px;height:10px;border-radius:3px;background:var(--pale)"></i>à venir</span></div>';
-    o += '<div class="bl"><div class="kv"><span>Versés depuis le ' + fDM(R.debut) + '</span><b>' + plural(paid, 'jour') + '</b></div><div class="kv"><span>À venir</span><b>' + plural(fut, 'jour') + '</b></div><div class="kv"><span>Fin du droit</span><b>' + fDn(hi) + '</b></div><div class="kv"><span>Franchise restante</span><b>' + plural(left, 'jour') + '</b></div></div>';
+    o += '<div class="bl"><div class="kv"><span>Versés depuis le ' + fDM(R.debut) + '</span><b>' + plural(paid, 'jour') + '</b></div><div class="kv"><span>À venir</span><b>' + plural(fut, 'jour') + '</b></div><div class="kv"><span>Fin du droit</span><b>' + fDn(hi) + '</b></div><div class="kv"><span>Franchise restante</span><b>' + plural(left, 'jour') + '</b></div>' + (endFr && endFr.days ? '<div class="kv"><span>À rembourser en fin de droit</span><b style="color:var(--red)">~' + fE(endFr.amount, 2) + '</b></div>' : '') + '</div>';
     o += '</div>';
   }
   if (!info.R0 && !S.acts.length) o += '<div class="card sub">Saisis tes contrats et ta notification France Travail (onglet Administration) pour voir tes droits.</div>';
@@ -1976,9 +2016,10 @@ function droitsSimu(info) {
   if (N) {
     const X = anticipatedNow(info);
     const frH = fr => '<div class="bl" style="margin-top:6px"><div class="kv"><span>Franchises</span><b>' + fr.total + ' j</b></div><div class="kv"><span>· congés payés</span><span>' + fr.fcp + ' j</span></div><div class="kv"><span>· salaires</span><span>' + fr.fsal + ' j</span></div><div class="kv"><span>· délai d\'attente</span><span>' + fr.wait + ' j</span></div></div>';
-    const box = (t, sub, aj, ok, fr) => '<div class="li" style="display:block;cursor:default"><div class="row" style="align-items:baseline"><b class="sp">' + t + '</b><b class="n" style="white-space:nowrap;font-size:17px">' + (ok ? fE(aj, 2) + '<span class="sub" style="font-weight:400"> /j</span>' : '—') + '</b></div><div class="sub" style="margin-top:3px;line-height:1.45">' + sub + '</div>' + (ok ? frH(fr) : '<div class="small" style="color:var(--amb-t);margin-top:6px">moins de 507 h : pas de droit à cette date</div>') + '</div>';
-    o += '<div class="cmp1">' + box('À date anniversaire', 'Fin de contrat le ' + fD(N.fct) + ' · ' + fN(N.ex.total) + '\u00a0h<br>Indemnisé du ' + fD(N.debut) + ' au ' + fD(N.end), N.aj.net, N.ex.total >= 507, N.fr);
-    if (X) o += box('Examen anticipé', 'Arrêté au dernier contrat, le ' + fD(X.F) + ' · ' + fN(X.ex.total) + '\u00a0h<br>Indemnisé du ' + fD(X.debut) + ' au ' + fD(X.end), X.aj.net, X.ex.total >= 507, X.fr);
+    const remb = day => { const r = frLeftAt(day); return '<div class="kv" style="margin-top:6px"><span>À rembourser à France Travail</span><b class="n"' + (r && r.amount ? ' style="color:var(--red)"' : '') + '>' + (r && r.amount ? '~' + fE(r.amount, 2) : '0 €') + '</b></div>'; };
+    const box = (t, sub, aj, ok, fr, day) => '<div class="li" style="display:block;cursor:default"><div class="row" style="align-items:baseline"><b class="sp">' + t + '</b><b class="n" style="white-space:nowrap;font-size:17px">' + (ok ? fE(aj, 2) + '<span class="sub" style="font-weight:400"> /j</span>' : '—') + '</b></div><div class="sub" style="margin-top:3px;line-height:1.45">' + sub + '</div>' + (ok ? frH(fr) + remb(day) : '<div class="small" style="color:var(--amb-t);margin-top:6px">moins de 507 h : pas de droit à cette date</div>') + '</div>';
+    o += '<div class="cmp1">' + box('À date anniversaire', 'Fin de contrat le ' + fD(N.fct) + ' · ' + fN(N.ex.total) + '\u00a0h<br>Indemnisé du ' + fD(N.debut) + ' au ' + fD(N.end), N.aj.net, N.ex.total >= 507, N.fr, D(N.debut) - 1);
+    if (X) o += box('Examen anticipé', 'Arrêté au dernier contrat, le ' + fD(X.F) + ' · ' + fN(X.ex.total) + '\u00a0h<br>Indemnisé du ' + fD(X.debut) + ' au ' + fD(X.end), X.aj.net, X.ex.total >= 507, X.fr, D(X.debut) - 1);
     else o += '<div class="li" style="display:block;cursor:default"><b>Examen anticipé</b><div class="sub">Aucun contrat effectué depuis le début de la période.</div></div>';
     o += '</div>';
     if (X && X.ex.total >= 507 && N.ex.total >= 507) { const dlt = X.aj.net - N.aj.net; o += '<div class="sub" style="margin-top:4px">L\'examen anticipé démarre ' + plural(Math.max(0, D(N.debut) - D(X.debut)), 'jour') + ' plus tôt, avec une allocation ' + (dlt >= 0 ? 'supérieure de ' : 'inférieure de ') + fE(Math.abs(dlt), 2) + ' par jour.</div>'; }
@@ -2064,7 +2105,7 @@ function settingsH() {
   if (ek.length) { const q = sugNorm(U.empQ || ''); b += '<div class="card"><h3>Employeurs</h3><div class="srch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input class="inp" data-q="emp" autocomplete="off" placeholder="Rechercher un employeur" aria-label="Rechercher un employeur" value="' + esc(U.empQ || '') + '"></div>'; for (const e of ek) { const x = S.emps[e] || {}; b += '<button class="li" data-a="empEdit" data-n="' + esc(sugNorm(e)) + '" data-e="' + esc(e) + '"' + (q && !sugNorm(e).includes(q) ? ' hidden' : '') + '><div class="sp"><b>' + esc(e) + '</b><span>' + (x.conv ? CONV_DEF[x.conv].name : 'aucune convention') + ' · base ' + fH(num(x.baseH) || (x.conv && num(convRules(x.conv, DS(TODAY)).baseH)) || 8) + ' h' + (num(x.baseS) ? ' · ' + fE(num(x.baseS), 2) + '/j' : num(x.rate) ? ' · ' + fE(num(x.rate), 2) + '/h' : '') + '</span></div>' + I.right + '</button>'; } b += '<div class="sub" id="empNone"' + (q && !ek.some(e => sugNorm(e).includes(q)) ? '' : ' hidden') + '>Aucun employeur ne correspond.</div></div>'; }
   }
   b += '</div>';
-  b += '<div class="foot" style="margin:4px">Outil indicatif, non lié à France Travail : seule ta notification fait foi.<br>507 · version V18zb</div>';
+  b += '<div class="foot" style="margin:4px">Outil indicatif, non lié à France Travail : seule ta notification fait foi.<br>507 · version V18zd</div>';
   return sheet({title: 'Réglages', body: b, back: true});
 }
 function settingsInput(L, el, ev) {
@@ -2409,6 +2450,8 @@ function globalAct(n, el, e) {
     case 'demoHome': loadDemo(); changed(); return toast('Données d\'exemple chargées');
     case 'taxPrep': return openTax(String(d.y));
     case 'car': return setCar(+d.i);
+    case 'pcArw': return monthGo(d.w, +d.d);
+    case 'pcCar': { const n = document.querySelectorAll('#car .sl').length, i = Math.max(0, Math.min(n - 1, curCar() + (+d.d))); return setCar(i); }
     case 'declare': return openDeclare(d.m);
     case 'agYm': return monthGo('ag', +d.d);
     case 'open': { if (e.target.closest('.acts')) return; const a = S.acts.find(x => x.id === d.id); if (a) openFiche(a); return; }
@@ -2571,6 +2614,23 @@ function sugShow(inp) {
   });
   box.addEventListener('mousedown', e => e.preventDefault());
 }
+// #109 flèches PC (style B) : pastilles rondes autour du mois et des points du carrousel
+const PCL = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>', PCR = PCL.replace('M15 6l-6 6 6 6', 'M9 6l6 6-6 6');
+function pcArrows() {
+  document.querySelectorAll('#page [data-a=mpick]').forEach(pill => {
+    if (pill.parentElement.classList.contains('pcaw')) return;
+    const w = pill.dataset.w, wrap = document.createElement('span'); wrap.className = 'pcaw' + (pill.closest('.dark') ? ' dk' : '');
+    pill.replaceWith(wrap);
+    wrap.insertAdjacentHTML('beforeend', '<button class="pcarw" data-a="pcArw" data-w="' + w + '" data-d="-1" aria-label="Mois précédent">' + PCL + '</button>');
+    wrap.appendChild(pill);
+    wrap.insertAdjacentHTML('beforeend', '<button class="pcarw" data-a="pcArw" data-w="' + w + '" data-d="1" aria-label="Mois suivant">' + PCR + '</button>');
+  });
+  const car = document.querySelector('#car'); const dots = car && car.parentNode.querySelector('.dots');
+  if (dots && !dots.querySelector('.pcarw')) {
+    dots.insertAdjacentHTML('afterbegin', '<button class="pcarw" data-a="pcCar" data-d="-1" aria-label="Précédent">' + PCL + '</button>');
+    dots.insertAdjacentHTML('beforeend', '<button class="pcarw" data-a="pcCar" data-d="1" aria-label="Suivant">' + PCR + '</button>');
+  }
+}
 // #104 touche Entrée = valider la saisie
 document.addEventListener('keydown', e => {
   const t = e.target;
@@ -2635,7 +2695,7 @@ function bindSwipe(sel, fn) {
 let SWIPED = 0;
 document.addEventListener('click', e => { if (Date.now() - SWIPED < 300) { e.stopPropagation(); e.preventDefault(); } }, true);
 document.addEventListener('input', e => { const i = e.target.dataset && e.target.dataset.amt; if (i != null) { U.tileAmts[+i] = e.target.value; } });
-function setCar(i) { U.car = i; const c = document.querySelector('#car'); if (!c) return renderPage(); c.querySelector('.tr').style.transform = 'translateX(' + (-i * 100) + '%)'; c.parentNode.querySelectorAll('.dots button').forEach((b, k) => b.classList.toggle('on', k === i)); const sl = c.querySelectorAll('.sl')[i]; if (sl) c.style.height = sl.offsetHeight + 'px'; }
+function setCar(i) { U.car = i; const c = document.querySelector('#car'); if (!c) return renderPage(); c.querySelector('.tr').style.transform = 'translateX(' + (-i * 100) + '%)'; c.parentNode.querySelectorAll('.dots button:not(.pcarw)').forEach((b, k) => b.classList.toggle('on', k === i)); const sl = c.querySelectorAll('.sl')[i]; if (sl) c.style.height = sl.offsetHeight + 'px'; }
 function flipRender(fn) {
   const before = {}; document.querySelectorAll('.tile').forEach(t => before[t.dataset.k] = t.getBoundingClientRect());
   fn();
