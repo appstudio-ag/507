@@ -201,6 +201,7 @@ table.t td.mo{cursor:pointer}.mo.vert{color:var(--ok)}.mo.ambre{color:var(--amb-
 .li{border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:10px;margin-bottom:8px;cursor:pointer;background:#fff;width:100%;text-align:left}
 .li .sp b{display:block;font-weight:600;font-size:14px}.li .sp span{font-size:12px;color:var(--t2)}
 .li .v{font:700 16px var(--num)}.li.on{border:2px solid var(--acc);padding:11px 13px}
+.li.tli{cursor:default;padding:8px 10px 8px 14px}.tlb{background:none;border:0;padding:4px 0;text-align:left;font:inherit;color:inherit;cursor:pointer;min-width:0}.tlb b{font:700 16px var(--num)!important}.tsw{margin:0!important;font-size:13px!important;flex:none;padding:6px 4px}
 input[type=range]{width:100%;accent-color:var(--acc);height:32px}
 /* déclarer */
 .tk{display:grid;grid-template-columns:52px 1fr 40px;gap:12px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:10px}
@@ -210,6 +211,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:32px}
 .cp.fl{background:var(--ok-l);border-color:var(--ok)}
 .rd{width:36px;height:36px;border-radius:50%;border:1.5px solid var(--in);display:flex;align-items:center;justify-content:center;background:#fff}
 .rd.on{background:var(--ok);border-color:var(--ok);color:#fff}.rd svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:3}
+.rd.dis{background:#EEF0F4;border-color:#D5DAE2;cursor:default}
 .sect{font:600 12px var(--txt);letter-spacing:.06em;color:var(--t2);margin:16px 4px 8px;text-transform:uppercase}
 .ec{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px}
 .ec.done{background:var(--gray-l);opacity:.7}
@@ -375,6 +377,37 @@ table.it td:first-child{text-align:left}table.it .il{color:var(--t2);overflow:hi
   .pcarw{display:inline-flex}
 }
 .ieg{border-top:1px solid var(--line);padding:12px 0}.ieh{display:flex;gap:10px;align-items:flex-start}.ieh>.rd,.ieh>.rdx{width:26px;height:26px;min-width:26px;display:inline-flex;margin-top:1px}.ieh .small .lnk{font-size:14px;font-weight:500}.ieh b{font-size:15px}.ieh .small{color:var(--t2);margin-top:2px}.ieh .chev{color:var(--t3);font-size:18px;line-height:1;padding:2px 2px 0}.iep{gap:6px;margin-top:8px}.iep .pill{font-size:13px}.ibr{display:flex;gap:10px;align-items:center;padding:8px 0 0 2px;font-size:14px}.ibr .rd,.ibr .rdx{width:24px;height:24px;min-width:24px;display:inline-flex}.ibr .lnk{font-size:14px;font-weight:500;white-space:nowrap}.ibr>.sp{flex:1;min-width:0}.ibr .ils{display:block;font-size:11px;color:var(--t2);font-weight:400}.ibr .ini{color:var(--t2);white-space:nowrap}.ibr .iim{min-width:78px;text-align:right;white-space:nowrap}.itot{margin-top:4px;padding:12px;border-radius:12px;background:rgba(21,32,43,.05)}.itot .row{margin-top:6px}.itot .row .sp{color:var(--t2)}
+/* #172 « ? » d'aide + visites guidées */
+.eb{background:var(--acc-l);border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.45;color:var(--ink);margin-bottom:12px}.eb b{font-weight:700}
+.gh{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--t3);margin:14px 0 8px}.gh:first-child{margin-top:4px}
+.mjh{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;padding:0;text-align:left;font:inherit;color:inherit;cursor:pointer}.mjh .sp{flex:1}.mjh b{font-size:16px;display:block}.mjh span{font-size:13px;color:var(--t2)}
+.mjh .ic{width:20px;height:20px;color:var(--t2);transition:transform .2s;flex:none}.mjh.open .ic{transform:rotate(180deg)}
+.mod{display:inline-block;font-size:11px;font-weight:700;color:var(--acc);background:var(--acc-l);border-radius:8px;padding:1px 6px;margin-left:6px}
+.inp.chg{border-color:var(--acc)}.rst{font-size:13px;color:var(--acc);font-weight:600;display:inline-block;margin-top:10px;cursor:pointer}
+.qbtn{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--line);color:var(--t2);font:700 13px/1 var(--txt);border:0;padding:0;margin-left:6px;vertical-align:middle;flex:none;cursor:pointer}
+.qbtn.pg{width:30px;height:30px;font-size:15px;margin:0 4px}
+.dark .qbtn{background:rgba(255,255,255,.15);color:#fff}
+.tov{position:fixed;inset:0;z-index:200;font:400 14px/1.45 var(--txt);color:var(--ink)}
+.tspot{position:fixed;border-radius:16px;box-shadow:0 0 0 9999px rgba(21,32,43,.55);pointer-events:none;transition:all .2s ease}
+.tbub{position:fixed;background:#fff;border-radius:16px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.tbub .tt{display:block;font-size:15px;margin-bottom:4px;padding-right:30px}
+.tbub .tx{position:absolute;top:8px;right:8px;width:30px;height:30px;border-radius:50%;background:var(--bg);color:var(--t2);border:0;font-size:18px;line-height:1;cursor:pointer}
+.tbub .tm{display:inline-block;margin:8px 0 0;font-size:13px}
+.tbub .tf{display:flex;align-items:center;gap:8px;margin-top:12px}
+.tbub .tn{color:var(--t3);font-size:12px;flex:1}
+.tbub .tq{background:none;border:0;color:var(--t2);font:600 13px var(--txt);padding:8px 6px;cursor:pointer}
+.tbub .tnx{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:9px 14px;font:600 13px var(--txt);cursor:pointer}
+.tbub .tar{position:absolute;width:14px;height:14px;background:#fff;transform:rotate(45deg)}
+/* #171 aide par champ, premier passage, lexique */
+.qbtn.qf{width:18px;height:18px;font-size:11px;margin-left:6px;vertical-align:1px}.qbtn.qf.on{background:var(--ink);color:#fff}
+h3 .qbtn.qf{vertical-align:2px}
+.fhb{position:fixed;z-index:210;background:var(--ink);color:#fff;border-radius:12px;padding:10px 12px;font:400 13px/1.4 var(--txt);box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.fhb .ar{position:absolute;top:-6px;width:12px;height:12px;background:var(--ink);transform:rotate(45deg)}.fhb.up .ar{top:auto;bottom:-6px}
+.fhb a{color:#A9B8EE;font-weight:600;display:block;margin-top:6px;cursor:pointer}
+.first{background:var(--acc-l);border:1px solid var(--pale2);border-radius:16px;padding:14px 16px;margin:0 0 12px;font-size:14px;line-height:1.45;color:var(--ink)}
+.first b{display:block;margin-bottom:4px;color:var(--acc-h)}
+.first .ok{display:inline-block;margin-top:10px;background:var(--acc);color:#fff;border:0;border-radius:10px;padding:8px 14px;font:600 13px var(--txt);cursor:pointer}
+.lexr{padding:9px 0;border-bottom:1px solid var(--line)}.lexr:last-of-type{border-bottom:0}.lexr b{display:block;font-size:14px}.lexr span{display:block;color:var(--t2);font-size:13px;line-height:1.4}
 </style>
 </head>
 <body>
@@ -449,7 +482,7 @@ const CONV_DEF = {
   tele:   {name:'Télédiffusion', idcc:'2411', t1h:9, t1p:25, t2h:17, t2p:50, t3h:'', t3p:'', nDeb:'22:00', nFin:'06:00', nP:25, dim:25, fer:50, mai:100, ferR:50, vAS:'', vAR:'', cumul:true},
   presta: {name:'Prestataires techniques', idcc:'2717', t1h:9, t1p:25, t2h:11, t2p:50, t3h:13, t3p:100, nDeb:'00:00', nFin:'06:00', nP:25, dim:25, fer:100, mai:100, ferR:100, vAS:'', vAR:'', cumul:true},
 };
-const CONV_KEYS = ['baseH','baseS','t1h','t1p','t2h','t2p','t3h','t3p','nDeb','nFin','nP','dim','fer','mai','ferR','vAS','vAR','cumul'];
+const CONV_KEYS = ['baseH','baseS','t1h','t1p','t2h','t2p','t3h','t3p','nDeb','nFin','nP','dim','fer','mai','ferR','vAS','vAR','cumul','cumulA'];
 function convRules(k, date, custom) {
   if (!k || !CONV_DEF[k]) return custom && Object.keys(custom).length ? {...custom} : null;
   let r = {...CONV_DEF[k], ...(S.convs[k] || {})};
@@ -464,7 +497,7 @@ const convLabel = k => CONV_DEF[k] ? CONV_DEF[k].name + ' (IDCC ' + CONV_DEF[k].
 const newId = (p='a') => p + Date.now().toString(36) + Math.random().toString(36).slice(2,5);
 function blankAct(type='emploi') {
   return {id:newId(), type, cat:'technicien', per:'', emp:'', start:'', end:'', jours:'', days:[], hdeb:'', hfin:'', pmidi:'', psoir:'',
-    heures:'', cachets:'', hAuto:true, nuit:'', baseh:'', bases:'', taux:'', voy:'', prime:'', brut:'', brutc:'', auto:true, nbul:'',
+    heures:'', cachets:'', hAuto:true, nuit:'', baseh:'', bases:'', taux:'', voy:'', prime:'', brut:'', brutc:'', brutb:'', auto:true, nbul:'',
     netai:'', frais:'', netimp:'', netpaye:'', reglement:'', regAuto:false, km:'', docs:{bulletin:false, aem:false}, aem:'initiale', coffre:'', note:'',
     remun:false, susp:false, ptp:false, metier:'technicien', carence:'', ald:false, fincontrat:false, aeNat:'', prod:''};
 }
@@ -634,35 +667,42 @@ function calcBrut(a) {
   const H = heuresOf(a);
   const dh = list.map((d, i) => { if (hor) { const di = dayInfo(a, i, bh); return di ? di.h : bh; } return H / n; });
   const lv = [[R.t1h, R.t1p], [R.t2h, R.t2p], [R.t3h, R.t3p]].filter(x => has(x[0]) && num(x[0]) > 0).map(x => ({t: num(x[0]) - 1, p: num(x[1]) / 100, x:0, v:0}));
+  // majorations calculées jour par jour (#181 : sans cumul, chaque jour ne garde que la plus forte)
+  const cumA = !(R.cumulA === false || R.cumulA === 'false');
+  const days = list.map(() => ({sup: lv.map(() => ({x:0, p:0})), supP:0, nh:0, nP:0, sp:{}, spP:0}));
   let plus = 0;
-  for (const h of dh) {
+  dh.forEach((h, i) => {
+    const D = days[i];
     const cuts = [0, h, bh, ...lv.map(l => l.t)].filter(c => c >= 0 && c <= h).sort((x, y) => x - y);
     for (let k = 0; k < cuts.length - 1; k++) {
       const s0 = cuts[k], s1 = cuts[k+1], len = s1 - s0; if (len <= 0) continue;
-      let L = null; for (const l of lv) if (s0 >= l.t - 1e-9) L = l;
+      let li = -1; lv.forEach((l, q) => { if (s0 >= l.t - 1e-9) li = q; });
       const beyond = s0 >= bh - 1e-9;
-      if (!L) { if (beyond) plus += len; }
-      else { L.x += len; L.v += len * (beyond ? rr * (1 + L.p) : rr * L.p); }
+      if (beyond) plus += len; // heures au-delà de la base : payées au taux horaire, la majoration vient en plus
+      if (li >= 0) { D.sup[li].x += len; D.sup[li].p += len * rr * lv[li].p; D.supP += len * rr * lv[li].p; }
     }
-  }
-  if (plus > 1e-9) add('Heures en plus (' + fH(plus) + ' h)', plus * rr);
-  for (const l of lv) if (l.x > 1e-9) add('Heures sup. (' + fH(l.x) + ' h à +' + fN(l.p * 100) + ' %)', l.v);
-  // nuit
+  });
   const nP = num(R.nP) / 100;
-  if (nP) {
-    let nh = 0;
-    if (hor) list.forEach((d, i) => { const di = dayInfo(a, i, bh); if (di) nh += nightMinutes(di.s, di.e, R.nDeb, R.nFin) / 60; });
-    else nh = num(a.nuit);
-    if (nh > 0) add('Nuit ' + fH(r2(nh)) + ' h (' + R.nDeb + '–' + R.nFin + ', +' + fN(nP * 100) + ' %)', nh * r * nP);
-  } else if (num(a.nuit) && !hor) {/* rien */}
-  // dimanche / fériés
-  const sp = {};
+  if (nP) list.forEach((d, i) => { let h = 0; if (hor) { const di = dayInfo(a, i, bh); if (di) h = nightMinutes(di.s, di.e, R.nDeb, R.nFin) / 60; } else h = num(a.nuit) / n; days[i].nh = h; days[i].nP = h * r * nP; });
   list.forEach((d, i) => {
     const k = []; if (wd(d) === 0) k.push('dim'); const ho = holidayOf(d); if (ho) k.push(ho);
     const ks = k.filter(x => num(R[x]) > 0); if (!ks.length) return;
     const use = R.cumul === false || R.cumul === 'false' ? [ks.reduce((m, x) => num(R[x]) > num(R[m]) ? x : m)] : ks;
-    for (const x of use) { sp[x] = sp[x] || {h:0, v:0}; sp[x].h += dh[i]; sp[x].v += dh[i] * r * num(R[x]) / 100; }
+    for (const x of use) { const v = dh[i] * r * num(R[x]) / 100; days[i].sp[x] = v; days[i].spP += v; }
   });
+  if (!cumA) for (const D of days) {
+    const best = Math.max(D.supP, D.nP, D.spP);
+    if (best <= 0) continue;
+    const keep = D.supP === best ? 'sup' : D.nP === best ? 'nuit' : 'sp';
+    if (keep !== 'sup') { D.sup.forEach(o => { o.x = 0; o.p = 0; }); D.supP = 0; }
+    if (keep !== 'nuit') { D.nh = 0; D.nP = 0; }
+    if (keep !== 'sp') { D.sp = {}; D.spP = 0; }
+  }
+  if (plus > 1e-9) add('Heures en plus (' + fH(plus) + ' h)', plus * rr);
+  lv.forEach((l, q) => { const x = days.reduce((t, D) => t + D.sup[q].x, 0), v = days.reduce((t, D) => t + D.sup[q].p, 0); if (x > 1e-9) add('Majoration heures sup. (' + fH(x) + ' h à +' + fN(l.p * 100) + ' %)', v); });
+  { const nh = days.reduce((t, D) => t + D.nh, 0); if (nP && nh > 0) add('Nuit ' + fH(r2(nh)) + ' h (' + R.nDeb + '–' + R.nFin + ', +' + fN(nP * 100) + ' %)', days.reduce((t, D) => t + D.nP, 0)); }
+  const sp = {};
+  list.forEach((d, i) => { for (const [x, v] of Object.entries(days[i].sp)) { sp[x] = sp[x] || {h:0, v:0}; sp[x].h += dh[i]; sp[x].v += v; } });
   for (const x of ['dim', 'fer', 'mai', 'ferR']) if (sp[x]) add(HOL_LBL[x] + ' (' + fH(r2(sp[x].h)) + ' h, +' + fN(num(R[x])) + ' %)', sp[x].v);
   if (a.voy === 'simple' && num(R.vAS)) add('Prime de voyage aller simple', num(R.vAS));
   if (a.voy === 'ar' && num(R.vAR)) add('Prime de voyage aller-retour', num(R.vAR));
@@ -670,7 +710,8 @@ function calcBrut(a) {
   out.total = r2(out.lines.reduce((s, l) => s + l.v, 0));
   return out;
 }
-const brutOf = a => a.type === 'emploi' ? num(a.brut) : (a.type === 'formation' && a.remun ? num(a.brut) : 0);
+// #180 brut du bulletin (brutb) prioritaire sur le brut estimé (brut)
+const brutOf = a => a.type === 'emploi' ? (has(a.brutb) && !isAE(a) ? num(a.brutb) : num(a.brut)) : (a.type === 'formation' && a.remun ? num(a.brut) : 0);
 
 // ---------- net, impôt (5.2) ----------
 const NEUTRE = [{d:'2026-05-01', g:[[1635,0],[1698,.5],[1807,1.3],[1928,2.1],[2060,2.9],[2170,3.5],[2315,4.1],[2738,5.3],[3135,7.5],[3571,9.9],[4019,11.9],[4690,13.8],[5624,15.8],[7037,17.9],[8789,20],[12200,24],[16523,28],[25937,33],[55558,38],[Infinity,43]]}];
@@ -680,6 +721,8 @@ function neutreRate(baseM, date) {
   return .43;
 }
 const isPaidElsewhere = a => String(a.nbul) === '0';
+// #175 bulletin pas encore saisi (net avant impôt et net payé) : le brut affiché reste une estimation
+const bulManquant = a => a.type === 'emploi' && !isAE(a) && !isPaidElsewhere(a) && !has(a.brutb); // #180 : brut du bulletin pas saisi
 function nets(a) {
   const brut = brutOf(a);
   if (a.type !== 'emploi') return {brut, netai:0, netimp:0, prelev:0, netpaye:0, est:false, impot:0};
@@ -688,8 +731,8 @@ function nets(a) {
   const eNai = !has(a.netai), netai = eNai ? r2(brut * .77) : num(a.netai);
   const netimp = has(a.netimp) ? num(a.netimp) : r2(netai + brut * .9825 * .029);
   const b = Math.max(0, netimp - (actDur(a) <= 62 ? 766 : 0));
-  const tp = S.p.pas === 'perso' ? persoRate(ymOf(a.end || a.start)) : null;
-  const prelev = tp != null && S.taux.length ? r2(netimp * tp) : r2(b * neutreRate(b, a.end || a.start));
+  const tp = transmisAt(ymOf(a.end || a.start)) ? persoRate(ymOf(a.end || a.start)) : null; // #176 taux transmis ou non, ligne de taux en vigueur
+  const prelev = tp != null ? r2(netimp * tp) : r2(b * neutreRate(b, a.end || a.start));
   const eNp = !has(a.netpaye), netpaye = eNp ? r2(netai - prelev) : num(a.netpaye);
   const impot = has(a.netai) && has(a.netpaye) ? r2(num(a.netai) - num(a.netpaye)) : 0;
   return {brut, netai, netimp, prelev, netpaye, est: eNai, estPaye: eNp, impot, netimpSaisi: has(a.netimp)};
@@ -703,12 +746,15 @@ function impInfo(a) {
   if (t) return {prel: false, amt: r2(ni * t), rate: t, ni};
   return {prel: false, amt: r2(N.prelev), rate: ni ? N.prelev / ni : 0, ni};
 }
-function persoRate(ym) {
+// ligne de taux d'imposition en vigueur à la fin du mois
+function tauxAt(ym) {
   if (!/^\d{4}-\d\d$/.test(ym || '')) ym = CURYM; // contrat sans dates (nouvelle fiche) : taux du mois en cours
   const end = DS(ymLast(ym));
-  const t = [...S.taux].filter(x => x.d && x.d <= end).sort((a,b) => a.d < b.d ? -1 : 1).pop();
-  return t ? num(t.t) / 100 : 0;
+  return [...S.taux].filter(x => x.d && x.d <= end).sort((a,b) => a.d < b.d ? -1 : 1).pop() || null;
 }
+function persoRate(ym) { const t = tauxAt(ym); return t ? num(t.t) / 100 : 0; }
+// #176 le taux de cette ligne est-il transmis aux employeurs et à France Travail ? (sinon : grille du taux neutre)
+function transmisAt(ym) { const t = tauxAt(ym); return !!t && t.tr !== 'non'; }
 
 // ---------- alertes (5.5) ----------
 function alerts(a) {
@@ -952,7 +998,7 @@ function frLeftAt(endDay) {
 // #118 rapport ARE nette imposable / ARE nette (CSG déductible 3,8 % ; non déductibles : CSG 2,4 % + CRDS 0,5 % au taux plein, CRDS 0,5 % au taux réduit)
 function areImpK(csg) { const c = csg || curCSG(); return c === 'exo' ? 1 : (1 - .038 * .9825) / (1 - (c === 'reduit' ? .043 : .067) * .9825); }
 // #118/#123 taux transmis → ton taux personnel ; non transmis → grille du taux neutre sur le montant imposable du mois (France Travail paie au mois)
-const areRate = (ym, baseM) => S.p.pas !== 'perso' || !S.taux.length ? neutreRate(baseM, DS(ymLast(ym))) : persoRate(ym);
+const areRate = (ym, baseM) => transmisAt(ym) ? persoRate(ym) : neutreRate(baseM, DS(ymLast(ym)));
 function simulate() {
   const info = rightsInfo();
   const acc = {out:{}, ms: monthStats()};
@@ -1141,6 +1187,9 @@ function adopt(raw) {
     for (const a of s.acts) if (a.type === 'emploi' && (a.nbul === '' || a.nbul == null)) a.nbul = has(a.netai) || a.docs.bulletin ? '1' : '';
     s.p.nbulV2 = '1';
   }
+  // #176 : l'ancien choix unique « taux transmis / neutre » devient un interrupteur sur chaque ligne de taux
+  if (!s.p.trV2) { for (const t of s.taux || []) if (t.tr == null) t.tr = s.p.pas === 'perso' ? 'oui' : 'non'; s.p.trV2 = '1'; }
+  for (const t of s.taux || []) if (!t.id) t.id = newId('r');
   // #151 : ancienne attestation Congés Spectacles {an, brut, net, dp} → session avec un premier bulletin
   s.cs = (s.cs || []).map(c => c.bul ? c : {id: c.id, an: c.an, bul: [{id: c.id + 'b', d: c.dp || '', brut: c.brut || '', net: c.net || '', netap: ''}]});
   S = s;
@@ -1154,6 +1203,11 @@ function adopt(raw) {
       } catch (e) {}
     }
     s.p.flagsV2 = '1';
+  }
+  // #180 : bulletin déjà saisi (nets remplis, souvent imports Orlaim) → son brut devient le « brut du bulletin »
+  if (!s.p.brutbV1) {
+    for (const a of s.acts) if (a.type === 'emploi' && !isAE(a) && !has(a.brutb) && has(a.brut) && has(a.netai) && has(a.netpaye)) a.brutb = a.brut;
+    s.p.brutbV1 = '1';
   }
   return s;
 }
@@ -1179,7 +1233,7 @@ function parseOrlaim(txt) {
     const a = blankAct(type);
     a.id = newId('o'); a.start = start; a.end = end; a.per = ymOf(start);
     a.emp = (c[iE] || '').trim(); a.heures = iH >= 0 ? (c[iH] || '').trim() : ''; a.brut = iB >= 0 ? (c[iB] || '').trim() : ''; a.brutc = a.brut; a.auto = false;
-    if (iC >= 0) a.cachets = (c[iC] || '').trim(); if (iN >= 0) a.netai = (c[iN] || '').trim();
+    if (iC >= 0) a.cachets = (c[iC] || '').trim(); if (iN >= 0) a.netai = (c[iN] || '').trim(); if (has(a.netai) && has(a.brut)) a.brutb = a.brut;
     a.hAuto = false;
     if (/artiste/.test(t)) a.cat = 'artiste'; else if (/auto|micro|factur/.test(t)) a.cat = 'ae'; else if (/r[ée]gime g|\brg\b/.test(t)) a.cat = 'rg';
     a.jours = String(Math.max(1, Math.min(actDur(a), Math.round(num(a.heures) / 8) || 1)));
@@ -1187,7 +1241,7 @@ function parseOrlaim(txt) {
   }
   return out;
 }
-const dupKey = a => [a.start, a.end, (a.emp||'').trim(), num(a.heures), num(a.brut)].join('|');
+const dupKey = a => [a.start, a.end, (a.emp||'').trim(), num(a.heures), brutOf(a)].join('|');
 
 // ===================================================================
 // Interface — infrastructure, Accueil, Agenda
@@ -1251,7 +1305,8 @@ function drawLayer(L, force) {
 function drawLayer0(L) {
   const bd = L.el.querySelector('.bd'); const st = bd ? bd.scrollTop : 0;
   const ae = document.activeElement, fk = ae && L.el.contains(ae) ? ae.dataset.f : null, ss = fk && ae.selectionStart != null ? [ae.selectionStart, ae.selectionEnd] : null;
-  L.el.innerHTML = L.html();
+  L.el.innerHTML = qInject(L.html()); // #171 « ? » d'aide sur les champs
+  firstInject(L);
   const bd2 = L.el.querySelector('.bd'); if (bd2) bd2.scrollTop = st;
   if (fk) { const n = L.el.querySelector('[data-f="' + CSS.escape(fk) + '"]'); if (n) { n.focus({preventScroll:true}); if (ss) try { n.setSelectionRange(ss[0], ss[1]); } catch (e) {} } }
   if (L.after) L.after();
@@ -1272,7 +1327,7 @@ function renderNav() {
 function renderPage() { renderNav(); $('#page').dataset.p = U.page; $('#page').innerHTML = (PAGES[U.page] || PAGES.home)(); afterPage(); }
 function afterPage() {
   setTimeout(pcArrows, 0);
-  if (U.page === 'home') { fitCarousel(); bindSwipe('#mc', d => monthGo('home', d)); bindSwipe('#payc', d => monthGo('pay', d)); }
+  if (U.page === 'home') { firstTile(); fitCarousel(); bindSwipe('#mc', d => monthGo('home', d)); bindSwipe('#payc', d => monthGo('pay', d)); }
   if (U.page === 'agenda') { bindSwipe('#agw', d => monthGo('ag', d)); if (U.agHi && !U.agHiDone) { U.agHiDone = true; setTimeout(() => { const e = document.querySelector('.ev.hi'); if (e) e.scrollIntoView({behavior:'smooth', block:'center'}); }, 250); } }
   if (U.page === 'revenus' && S.p.revTab === 'imp') bindSwipe('#impw', d => monthGo('imp', d)); // #165
   if (U.page === 'droits') { bindSwipe('#dw', d => droitsGo(d)); slideSeg(); }
@@ -1318,16 +1373,17 @@ const mShort = ym => MOISC[+ym.slice(5,7)-1];
 const segH = (key, opts, val, attr='data-a="seg"') => '<div class="seg">' + opts.map(([v, l]) => '<button ' + attr + ' data-k="' + key + '" data-v="' + v + '" class="' + (String(val) === String(v) ? 'on' : '') + '">' + l + '</button>').join('') + '</div>';
 
 // ---------- aide « i » de chaque onglet ----------
-const pageInfo = k => '<button class="ibtn pg" data-a="help" data-k="' + k + '" aria-label="Explications de la page">i</button>';
-const infoBtn = k => '<button class="ibtn" data-a="help" data-k="' + k + '" aria-label="Explications">i</button>';
+// #172 « ? » de page = visite guidée ; plus de « i » sur les cartes
+const pageInfo = k => '<button class="qbtn pg" data-a="tour" data-k="' + k + '" aria-label="Visite guidée de la page">?</button>';
+const infoBtn = k => '';
 const HELP = {
-  home: ['Accueil', '<p><b>Carte du mois</b> : ce que tu as gagné ce mois-ci (salaires et allocation), tes jours indemnisés et tes heures travaillées. Glisse à gauche ou à droite pour changer de mois, ou touche le mois pour en choisir un.</p><p><b>Carrousel</b> : ta déclaration mensuelle, tes 507 heures et tes impôts. Glisse pour passer de l\'un à l\'autre.</p><p><b>Virements reçus</b> : une tuile par employeur. Touche une tuile pour saisir le virement reçu. La couleur te dit où tu en es : gris, virement à saisir ; ambre, bulletin à compléter ; rouge, le montant reçu ne correspond pas ; vert, tout est bon. En pointillé : une partie sera payée avec les contrats du mois suivant. Si elle n\'est pas arrivée en même temps que leur paye (à la fin du mois d\'après), la tuile passe en rouge.</p><p><b>Plus bas</b> : tes heures sur l\'année et l\'évolution de tes droits.</p>'],
+  home: ['Accueil', '<p><b>Carte du mois</b> : ce que tu as gagné ce mois-ci (salaires et allocation), tes jours indemnisés et tes heures travaillées. Glisse à gauche ou à droite pour changer de mois, ou touche le mois pour en choisir un.</p><p><b>Carrousel</b> : ta déclaration mensuelle, tes 507 heures et tes impôts. Glisse pour passer de l\'un à l\'autre.</p><p><b>Virements reçus</b> : une tuile par employeur. Touche une tuile pour saisir le virement reçu. La couleur te dit où tu en es : gris, virement à saisir ; orange, bulletin à compléter ; rouge, le montant reçu ne correspond pas ; vert, tout est bon. En pointillé : une partie sera payée avec les contrats du mois suivant. Si elle n\'est pas arrivée en même temps que leur paye (à la fin du mois d\'après), la tuile passe en rouge.</p><p><b>Plus bas</b> : tes heures sur l\'année et l\'évolution de tes droits.</p>'],
   agenda: ['Agenda', '<p>Tous tes contrats du mois, du premier au dernier jour. Glisse à gauche ou à droite pour changer de mois, ou touche le mois pour en choisir un.</p><p>Touche un contrat pour l\'ouvrir ou le modifier. <b>Dupliquer</b> crée un contrat identique, pratique pour un employeur régulier.</p><p>Trait bleu foncé : contrat passé. Bleu clair : contrat à venir.</p><p>La carte <b>France Travail</b>, en haut du mois, sert à recopier ton avis de paiement : jours indemnisés, ARE nette versée et impôt prélevé. Ces chiffres remplacent l\'estimation de l\'appli. Elle est grisée les mois sans indemnité estimée, mais tu peux quand même la remplir.</p>'],
   revenus: ['Revenus', '<p>Ce que tu as gagné, mois par mois ou année par année : salaires, allocations, congés spectacles et impôt.</p><p><b>Montants après impôt</b> : active l\'interrupteur pour voir tes revenus une fois le prélèvement à la source retiré.</p><p><b>Mois / Années</b> : choisis le détail mois par mois ou année par année.</p><p>Touche une barre du graphique pour voir le détail du mois. Le tableau par employeur t\'aide pour ta déclaration d\'impôts. Le bouton <b>Colonnes</b> choisit les infos affichées.</p>'],
   impots: ['Impôts', '<p>Le détail de ton impôt prélevé à la source, bulletin par bulletin, rangé au mois du contrat. Un mois s\'affiche à la fois : glisse à gauche ou à droite pour changer de mois, ou touche le mois pour en choisir un. La carte du haut fait le total de l\'année et ne bouge pas.</p><p>Chaque employeur affiche son total. Coche la case de l\'employeur une fois ses bulletins vérifiés. S\'il a plusieurs bulletins, touche son nom pour les voir et les cocher un par un. Touche une date pour ouvrir le contrat.</p><p><b>Prélevé</b> (en vert) : l\'impôt retenu sur ton bulletin. <b>Non prélevé</b> (en rouge) : l\'impôt qui aurait dû être retenu, à ton taux. Il sera à payer au solde de ton impôt l\'année suivante.</p><p>Un bulletin pas encore saisi ne compte pas : saisis-le dans le contrat pour avoir le montant exact.</p><p>Coche chaque ligne une fois vérifiée sur ton bulletin.</p>'],
   statut: ['Statut', '<p>Pour renouveler tes droits, il te faut 507 heures sur 12 mois. La barre montre où tu en es : en noir les heures déjà faites, en bleu clair celles prévues. Le trait orange marque les 507 heures.</p><p>Tu vois aussi ton prochain droit : montant par jour, date de début et date de fin.</p><p>Dans Admin, la carte Franchises montre les jours de franchise déjà passés et ceux qu\'il reste : pendant ces jours, France Travail ne te verse rien.</p>'],
   simu: ['Simulation', '<p>Pour savoir quand demander ton renouvellement. Compare deux choix : attendre ta date anniversaire, ou demander maintenant avec les heures déjà faites (examen anticipé). Pour chacun, tu vois le montant par jour et la date de début.</p><p>Les curseurs te permettent de tester un autre nombre d\'heures ou un autre salaire.</p>'],
-  admin: ['Administration', '<p>Saisis ici les informations de tes documents officiels : tes notifications de droits France Travail, tes attestations de congés spectacles et ton taux d\'impôt. L\'appli s\'en sert pour calculer tes droits et tes revenus.</p><p><b>Congés Spectacles</b> : pour chaque session, ajoute tes bulletins avec leur date. Chacun compte dans tes revenus au mois de sa date et crée une tuile dans Virements reçus pour noter le virement.</p><p><b>Taux transmis ou taux neutre</b> : indique le choix que tu as fait sur impots.gouv.fr. Il vaut pour tes employeurs comme pour France Travail. Tu le retrouves aussi sur tes bulletins de salaire. Il sert à estimer ton salaire net et tes ARE après impôt.</p>'],
+  admin: ['Administration', '<p>Saisis ici les informations de tes documents officiels : tes notifications de droits France Travail, tes attestations de congés spectacles et ton taux d\'impôt. L\'appli s\'en sert pour calculer tes droits et tes revenus.</p><p><b>Congés Spectacles</b> : pour chaque session, ajoute tes bulletins avec leur date. Chacun compte dans tes revenus au mois de sa date et crée une tuile dans Virements reçus pour noter le virement.</p><p><b>Taux d\'imposition</b> : ajoute chaque nouveau taux avec sa date. L\'interrupteur « transmis » indique si ce taux est transmis à tes employeurs et à France Travail (choix fait sur impots.gouv.fr) ; sinon, ils appliquent le taux neutre. Il sert à estimer ton salaire net et tes ARE après impôt.</p>'],
   decl: ['Déclaration mensuelle', '<p>Chaque mois, du 28 au 15 du mois suivant, tu dois actualiser ta situation sur France Travail.</p><p>Touche Déclarer : tes contrats du mois s\'affichent. Touche un nom ou un montant pour le copier, puis colle-le sur le site de France Travail. Coche chaque contrat une fois saisi, puis valide. Tu peux revenir modifier ta déclaration tant que la période est ouverte.</p>'],
   taxp: ['Préparer ta déclaration', '<p>Pour chaque employeur, le salaire imposable qu\'il t\'a versé dans l\'année. Compare chaque ligne avec ta déclaration pré-remplie et coche-la quand elle correspond. Touche un montant pour le copier.</p><p><b>Allocations chômage</b> : elles se déclarent à part, case 1AP. Vérifie le montant avec l\'attestation envoyée par France Travail.</p><p><b>Auto-entrepreneur</b> : tes factures ne sont pas des salaires. Reporte le chiffre d\'affaires encaissé dans la case de ton activité (5KO ventes, 5KP services, 5HQ libéral) : les impôts retirent eux-mêmes l\'abattement.</p><p><b>Total incomplet</b> : il manque un bulletin de salaire, le total est donc estimé. Remplis le bulletin pour avoir le montant exact.</p>'],
   frise: ['Tes droits dans le temps', () => {
@@ -1645,7 +1701,7 @@ function evH(a) {
     }
   }
   const arm = U.delArm === a.id;
-  return '<div class="card ev' + (plan ? ' plan' : '') + (hi ? ' hi' : '') + '" data-a="open" data-id="' + a.id + '">' + (() => { const l = dayList(a), r0 = groupRuns(l)[0]; return dcolH(r0[0], r0[1]); })() + '<div class="vb"></div><div style="min-width:0"><div class="tt"><span>' + esc(title) + (a.type === 'emploi' && has(a.prod) ? '<span class="prd"> · ' + esc(a.prod) + '</span>' : '') + '</span>' + (brutOf(a) ? '<span class="n">' + fE(brutOf(a)) + ' <small style="font:500 12px var(--txt);color:var(--t2)">' + (isAE(a) ? 'facturé' : 'brut') + '</small></span>' : '') + '</div><div class="ds">' + esc(parts.join(' · ')) + '</div><div class="chips" style="gap:6px">' + chips.join('') + '</div>' +
+  return '<div class="card ev' + (plan ? ' plan' : '') + (hi ? ' hi' : '') + '" data-a="open" data-id="' + a.id + '">' + (() => { const l = dayList(a), r0 = groupRuns(l)[0]; return dcolH(r0[0], r0[1]); })() + '<div class="vb"></div><div style="min-width:0"><div class="tt"><span>' + esc(title) + (a.type === 'emploi' && has(a.prod) ? '<span class="prd"> · ' + esc(a.prod) + '</span>' : '') + '</span>' + (brutOf(a) ? '<span class="n">' + fE(brutOf(a)) + ' <small style="font:500 12px var(--txt);color:var(--t2)">' + (isAE(a) ? 'facturé' : bulManquant(a) ? 'brut estimé' : 'brut') + '</small></span>' : '') + '</div><div class="ds">' + esc(parts.join(' · ')) + '</div><div class="chips" style="gap:6px">' + chips.join('') + '</div>' +
     '<div class="acts"><button data-a="dup" data-id="' + a.id + '" aria-label="Dupliquer">' + I.copy + 'Dupliquer</button><button data-a="del" data-id="' + a.id + '" class="' + (arm ? 'conf' : '') + '" aria-label="Supprimer">' + I.trash + (arm ? 'Confirmer' : '') + '</button></div></div></div>';
 }
 const rangeList = (s, e) => { const o = []; for (let d = s; d <= e; d++) o.push(d); return o; };
@@ -1682,7 +1738,7 @@ function openFiche(a, opt={}) {
   const sel = dayList(d);
   const F = {a: d, isNew, calOpen: d.type === 'emploi' && !sel.length, calYm: d.start ? ymOf(d.start) : (U.page === 'agenda' && U.agYm ? U.agYm : CURYM), sel, horOpen: false, perDay: (d.days || []).some(x => x && (x.hdeb || x.hfin)), origPer: d.per, origStart: d.start};
   const L = {kind: 'fiche', F, html: () => ficheH(F), act: (n, el, ev) => ficheAct(L, F, n, el, ev), input: (el, ev) => ficheInput(L, F, el, ev)};
-  syncAuto(d);
+  if (isNew) syncAuto(d); // #179 : un contrat déjà enregistré garde son brut et ses heures tant qu'on ne le modifie pas
   openLayer(L);
   return L;
 }
@@ -1798,26 +1854,25 @@ function ficheEmploi(F) {
   o += '</div>';
   if (isAE(a)) return o + aeH(a);
   // heures et brut
-  const n = dayList(a).length, cb = calcBrut(a);
+  const n = dayList(a).length, cb = calcBrut(a), same = cb.ok && Math.abs(cb.total - num(a.brut)) < .01; // #179 brut figé : le détail n'est montré que s'il correspond
   o += '<div class="card"><div class="g2"><div class="fld" style="margin:0"><label for="f-h">Heures</label><span class="hint">' + (a.hAuto ? 'auto · modifiable' : 'saisie manuelle · vider = calcul') + '</span><input id="f-h" class="inp big" inputmode="decimal" data-f="heures" value="' + esc(a.heures) + '"></div>';
-  o += '<div class="fld" style="margin:0"><label for="f-b">Brut</label><span class="hint">' + (a.auto ? (cb.ok ? n + ' × ' + fE(bs) : 'salaire de base inconnu') : 'saisi à la main · <a data-a="recalc">recalculer</a>') + '</span><input id="f-b" class="inp big" inputmode="decimal" data-f="brut" value="' + esc(a.brut) + '"></div></div>';
+  o += '<div class="fld" style="margin:0"><label for="f-b">Brut estimé</label><span class="hint">' + (a.auto ? (!cb.ok ? 'salaire de base inconnu' : same ? n + ' × ' + fE(bs) : 'calculé à la création · <a data-a="recalc">recalculer</a>') : 'saisi à la main · <a data-a="recalc">recalculer</a>') + '</span><input id="f-b" class="inp big" inputmode="decimal" data-f="brut" value="' + esc(a.brut) + '"></div></div>';
   if (a.cat === 'artiste') o += '<div class="fld" style="margin-top:10px"><label for="f-c">Cachets (1 cachet = 12 h)</label><input id="f-c" class="inp" inputmode="decimal" data-f="cachets" value="' + esc(a.cachets) + '"></div>';
   o += '</div>';
   // rémunération
   const N = nets(a);
   o += '<div class="card" id="rem"><h3>Rémunération</h3><div class="lbl" style="margin-bottom:6px">Prime de voyage</div>' + segH('voy', [['', 'aucune'], ['simple', 'aller simple'], ['ar', 'aller-retour']], a.voy || '', 'data-a="fset"');
   o += '<div class="fld" style="margin-top:10px"><label for="f-pr">Autre prime (€)</label><input id="f-pr" class="inp" inputmode="decimal" data-f="prime" value="' + esc(a.prime) + '"></div>';
-  if (cb.ok) o += '<div class="bl"><div style="font-weight:600;color:var(--ink);margin-bottom:2px">Détail du brut calculé</div>' + cb.lines.map(l => '<div class="kv"><span>' + esc(l.l) + '</span><span class="n">' + fE(l.v, 2) + '</span></div>').join('') + '<div class="kv" style="border-top:1px solid var(--line);margin-top:4px;padding-top:4px"><span>Total</span><b class="n">' + fE(cb.total, 2) + '</b></div></div>';
+  if (same) o += '<div class="bl"><div style="font-weight:600;color:var(--ink);margin-bottom:2px">Détail du brut calculé</div>' + cb.lines.map(l => '<div class="kv"><span>' + esc(l.l) + '</span><span class="n">' + fE(l.v, 2) + '</span></div>').join('') + '<div class="kv" style="border-top:1px solid var(--line);margin-top:4px;padding-top:4px"><span>Total</span><b class="n">' + fE(cb.total, 2) + '</b></div></div>';
   o += '</div>';
   // fiche de paie
   const nb = String(a.nbul ?? '');
   o += '<div class="card"><h3>Fiche de paie</h3><div class="pcards"><button class="pc' + (nb === '1' ? ' on' : '') + '" data-a="nbul" data-v="1">' + I.doc + '<b>Sa propre fiche</b><span>net à suivre ici</span></button><button class="pc' + (nb === '0' ? ' on' : '') + '" data-a="nbul" data-v="0">' + I.link + '<b>Payé avec un autre contrat</b><span>aucun net ici</span></button></div>';
   if (nb === '0') o += '<div class="sub" style="margin-top:10px">La paie de cet emploi est gérée dans un autre bulletin.</div>';
   else {
-    o += '<div class="g2" style="margin-top:12px"><div class="fld"><label for="f-rg">Date de règlement</label><input id="f-rg" type="date" class="inp" data-f="reglement" data-reg="1" value="' + esc(a.reglement) + '">' + (a.regAuto && a.reglement ? '<span class="hint">automatique (virement)</span>' : '') + '</div>';
-    o += '<div class="fld"><label for="f-np">Net payé</label><input id="f-np" class="inp" inputmode="decimal" data-f="netpaye" value="' + esc(a.netpaye) + '"></div>';
-    o += '<div class="fld"><label for="f-na">Net avant impôt</label><input id="f-na" class="inp" inputmode="decimal" data-f="netai" value="' + esc(a.netai) + '"></div>';
-    o += '<div class="fld"><label for="f-ni">Net imposable</label><input id="f-ni" class="inp" inputmode="decimal" data-f="netimp" value="' + esc(a.netimp) + '"></div></div>';
+    o += '<div class="g2" style="margin-top:12px"><div class="fld"><label for="f-bb">Brut du bulletin</label><input id="f-bb" class="inp" inputmode="decimal" data-f="brutb" value="' + esc(a.brutb || '') + '"></div><div class="fld"><label for="f-na">Net avant impôt</label><input id="f-na" class="inp" inputmode="decimal" data-f="netai" value="' + esc(a.netai) + '"></div>';
+    o += '<div class="fld"><label for="f-ni">Net imposable</label><input id="f-ni" class="inp" inputmode="decimal" data-f="netimp" value="' + esc(a.netimp) + '"></div><div class="fld"><label for="f-np">Net payé</label><input id="f-np" class="inp" inputmode="decimal" data-f="netpaye" value="' + esc(a.netpaye) + '"></div>';
+    o += '<div class="fld"><label for="f-rg">Date de règlement</label><input id="f-rg" type="date" class="inp" data-f="reglement" data-reg="1" value="' + esc(a.reglement) + '">' + (a.regAuto && a.reglement ? '<span class="hint">automatique (virement)</span>' : '') + '</div><div></div></div>';
     if (!has(a.netpaye) && N.netpaye) o += '<div class="sub" style="margin:-2px 0 4px">ⓘ Estimé : net payé ~' + fE(N.netpaye, 2) + '</div>';
     { const ii = impInfo(a); if (ii) o += '<div class="sub" style="margin:-2px 0 4px">ⓘ ' + (ii.prel ? 'Impôt prélevé : <b style="color:var(--ok)">' + fE(ii.amt, 2) + '</b> (taux ' + fN(ii.rate * 100, 1) + ' %)' : 'Impôt non prélevé : <b style="color:var(--red)">' + fE(ii.amt, 2) + '</b> auraient dû être prélevés (taux ' + fN(ii.rate * 100, 1) + ' %)') + '</div>'; } // #155
   }
@@ -1900,7 +1955,7 @@ function ficheInput(L, F, el, ev) {
     if (ev.type === 'change' || knownEmps()[v.trim()]) { if (F.isNew && !has(a.coffre) && has(v)) a.coffre = lastCoffre(v, a.id); }
     syncAuto(a);
   }
-  else if (['netpaye', 'netai', 'netimp', 'reglement'].includes(k)) {
+  else if (['netpaye', 'netai', 'netimp', 'reglement', 'brutb'].includes(k)) {
     a[k] = v;
     if (k === 'reglement') { a.regAuto = false; if (el.dataset.tmp && v === el.dataset.tmp && ev.type !== 'change') return; }
     if (has(v) && k !== 'reglement') a.docs.bulletin = true;
@@ -1948,7 +2003,7 @@ function saveFiche(L, F, quiet) {
     if (F.calOpen && F.sel.length) { applySel(F); F.calOpen = false; }
     if (!dayList(a).length) { toast('Choisis les dates du contrat'); return false; }
     a.emp = (a.emp || '').trim();
-    syncAuto(a);
+    if (F.isNew) syncAuto(a); // #179
     const mn = minHeures(a);
     if (!a.hAuto && has(a.heures) && num(a.heures) < mn && a.cat !== 'artiste' && a.cat !== 'ae') { a.heures = sNum(mn); toast('Heures remontées au minimum garanti : ' + fH(mn) + ' h (base × jours)', 3500); syncAuto(a); }
   } else {
@@ -1971,7 +2026,7 @@ function duplicate(id) {
   const s = S.acts.find(x => x.id === id); if (!s) return;
   const d = clone(s);
   d.id = newId();
-  for (const k of ['netai', 'netimp', 'netpaye', 'reglement', 'note', 'nbul', 'coffre']) d[k] = '';
+  for (const k of ['netai', 'brutb', 'netimp', 'netpaye', 'reglement', 'note', 'nbul', 'coffre']) d[k] = '';
   d.regAuto = false; d.docs = {bulletin:false, aem:false};
   d.coffre = s.coffre || '';
   openFiche(d, {isNew: true});
@@ -2307,10 +2362,10 @@ function droitsAdmin(info) {
   if (!S.cs.length) o += '<div class="sub">Aucune session saisie.</div>';
   for (const c of [...S.cs].sort((a, b) => (b.an || 0) - (a.an || 0))) { const bs = c.bul || [], net = bs.reduce((x, y) => x + num(y.net), 0), nr = bs.filter(y => y.recv).length; o += '<button class="li" data-a="csEdit" data-id="' + c.id + '"><div class="sp"><b>Session ' + esc(c.an) + '</b><span>' + plural(bs.length, 'bulletin', 'bulletins') + ' · ' + (nr === bs.length ? 'virements reçus ✓' : plural(bs.length - nr, 'virement à saisir', 'virements à saisir')) + '</span></div><span class="v">' + fE(net) + '</span></button>'; } /* #151 */
   o += '</div><div class="card"><div class="ct"><span>Taux d\'imposition</span><button class="btn s o" data-a="tauxEdit">+ Taux</button></div>';
-  for (const t of [...S.taux].sort((a, b) => a.d < b.d ? 1 : -1)) o += '<button class="li" data-a="tauxEdit" data-id="' + t.id + '"><div class="sp">depuis le ' + fD(t.d) + '</div><span class="v">' + fN(num(t.t), 1) + ' %</span></button>';
+  // #176 un interrupteur « transmis » par ligne de taux
+  for (const t of [...S.taux].sort((a, b) => a.d < b.d ? 1 : -1)) { const on = t.tr !== 'non'; o += '<div class="li tli"><button class="sp tlb" data-a="tauxEdit" data-id="' + t.id + '"><b>' + fN(num(t.t), 1) + ' %</b><span>depuis le ' + fD(t.d) + '</span></button><button class="swl tsw" data-a="tauxTr" data-id="' + t.id + '" role="switch" aria-checked="' + on + '" aria-label="Taux transmis"><span class="sw' + (on ? ' on' : '') + '"><i></i></span>' + (on ? 'transmis' : 'neutre') + '</button></div>'; }
   if (!S.taux.length) o += '<div class="sub">Aucun taux saisi.</div>';
-  o += '<div class="lbl" style="margin:12px 0 6px">Prélèvement à la source (employeurs et France Travail)</div>' + segH('pas', [['perso', 'Taux transmis'], ['neutre', 'Taux neutre']], S.p.pas === 'perso' ? 'perso' : 'neutre', 'data-a="pset"');
-  o += '<div class="sub" style="margin-top:8px">' + (S.p.pas === 'perso' ? 'Taux transmis : tes employeurs et France Travail retiennent ton taux personnel' + (S.taux.length ? '.' : ' (aucun taux saisi : grille du taux neutre en attendant).') : 'Taux neutre : tes employeurs et France Travail appliquent la grille par défaut. La différence avec ton taux personnel s\'ajoute au solde d\'impôt.') + ' Ce choix se fait sur <a href="https://www.impots.gouv.fr" target="_blank" rel="noopener">impots.gouv.fr</a> et vaut pour tous.</div></div>';
+  o += '<div class="sub" style="margin-top:8px">Active « transmis » si ce taux est transmis à tes employeurs et à France Travail. Sinon, ils appliquent le taux neutre et la différence s\'ajoute au solde de ton impôt. Ce choix se fait sur <a href="https://www.impots.gouv.fr" target="_blank" rel="noopener">impots.gouv.fr</a>.</div></div>';
   o += '<div class="card"><div class="ct"><span>Taux de CSG</span><button class="btn s o" data-a="csgEdit">+ Taux</button></div>';
   if (!S.csgs.length) o += '<div class="row sub"><span class="sp">Par défaut (Réglages)</span><span>taux ' + ({plein:'plein', reduit:'réduit', exo:'exonéré'}[S.p.csg] || 'plein') + '</span></div>';
   for (const t of [...S.csgs].sort((a, b) => a.d < b.d ? 1 : -1)) o += '<button class="li" data-a="csgEdit" data-id="' + t.id + '"><div class="sp">depuis le ' + fD(t.d) + '</div><span class="v" style="font-size:14px">' + ({plein:'taux plein', reduit:'taux réduit', exo:'exonéré'}[t.t] || t.t) + '</span></button>';
@@ -2378,7 +2433,7 @@ function impMonthH(M, ym, chk) {
     let ep = 0, en = 0, ei = 0, n = 0, ms = 0;
     for (const r of L) { if (r.miss) ms++; else { ep += r.pr; en += r.np; ei += r.ni; n++; } }
     const ks = L.filter(r => !r.miss).map(r => r.k), nOn = ks.filter(k => chk[k]).length, all = ks.length > 0 && nOn === ks.length;
-    const box = ks.length ? '<button class="rd' + (all ? ' on' : '') + '" data-a="impChkE" data-k="' + esc(ks.join('\u0001')) + '" aria-label="Vérifié">' + (all ? CK : '') + '</button>' : '<span class="rdx"></span>';
+    const box = ks.length ? '<button class="rd' + (all ? ' on' : '') + '" data-a="impChkE" data-k="' + esc(ks.join('\u0001')) + '" aria-label="Vérifié">' + (all ? CK : '') + '</button>' : '<span class="rd dis" role="img" aria-label="Bulletin à saisir : case indisponible"></span>'; // #174 case grisée
     const pills = (ep > 0 ? '<span class="pill ok">prélevé ' + fE(ep, 2) + '</span>' : '') + (en > 0 ? '<span class="pill red">non prélevé ' + fE(en, 2) + '</span>' : '') + (!(ep > 0) && !(en > 0) && n ? '<span class="pill">aucun impôt</span>' : '') + (ms ? '<span class="pill amb">' + plural(ms, 'bulletin à saisir', 'bulletins à saisir') + '</span>' : '');
     const name = '<b>' + esc(emp) + (emp === FT ? ' <span class="ftb">FT</span>' : emp === CSN ? ' <span class="ftb csb">CS</span>' : '') + '</b>';
     o += '<div class="ieg"><div class="ieh">' + box + '<div class="sp" style="min-width:0">';
@@ -2386,7 +2441,7 @@ function impMonthH(M, ym, chk) {
     const key = ym + '|' + emp, on = open.has(key);
     o += '<div class="row" data-a="impTog" data-k="' + esc(key) + '" role="button" aria-expanded="' + on + '" style="cursor:pointer">' + '<span class="sp">' + name + '</span><span class="chev">' + (on ? '⌃' : '⌄') + '</span></div><div class="small" data-a="impTog" data-k="' + esc(key) + '" style="cursor:pointer">' + plural(L.length, 'bulletin') + (n ? ' · net imp. ' + fE(ei, 2) : '') + (ks.length ? ' · ' + nOn + '/' + ks.length + ' vérifié' + (nOn > 1 ? 's' : '') : '') + '</div><div class="chips iep">' + pills + '</div>';
     if (on) for (const r of L) {
-      if (r.miss) { o += '<div class="ibr"><span class="rdx"></span><div class="sp">' + labOf(r) + '</div><span class="pill amb" style="font-size:12px">bulletin à saisir</span></div>'; continue; }
+      if (r.miss) { o += '<div class="ibr"><span class="rd dis" role="img" aria-label="Bulletin à saisir : case indisponible"></span><div class="sp">' + labOf(r) + '</div><span class="pill amb" style="font-size:12px">bulletin à saisir</span></div>'; continue; }
       const c = !!chk[r.k];
       o += '<div class="ibr"><button class="rd' + (c ? ' on' : '') + '" data-a="impChk" data-k="' + esc(r.k) + '" aria-label="Vérifié">' + (c ? CK : '') + '</button><div class="sp" style="min-width:0">' + labOf(r) + '</div><span class="n ini">' + fE(r.ni, 2) + '</span><b class="n iim" style="color:var(' + (r.pr ? '--ok' : r.np ? '--red' : '--t2') + ')">' + (r.pr ? fE(r.pr, 2) : r.np ? fE(r.np, 2) : '—') + '</b></div>';
     }
@@ -2424,6 +2479,7 @@ function settingsH() {
   // #145 sauvegarde en fichier
   const lf = p.lastFile, lfd = lf ? Math.round(TODAY - D(lf)) : null;
   b += '<div class="card"><div class="ct"><span>Sauvegarde</span>' + (lf ? '<span class="pill ' + (lfd > 30 ? 'amb' : 'ok') + '">' + (lfd < 1 ? 'faite aujourd\'hui' : 'il y a ' + plural(lfd, 'jour', 'jours')) + '</span>' : '<span class="pill amb">jamais faite</span>') + '</div><div class="sub" style="margin:-6px 0 10px">Un fichier avec toutes tes données : contrats, virements, droits et réglages.</div><button class="btn p w" data-a="bkFile">Télécharger la sauvegarde</button><div class="sub" style="text-align:center;margin:6px 0 8px;font-size:12px">' + bkName() + '</div><button class="btn o w" data-a="bkOpen">Restaurer depuis un fichier</button></div>';
+  b += lexCardH(); // #171
   b += '<div class="card"><h3>Compte</h3>' + cloudH();
   b += '<div class="fld" style="margin-top:10px"><label>Prénom (accueil)</label><input class="inp" data-p="prenom" value="' + esc(p.prenom) + '"></div>';
   b += '<div class="g2" style="margin-top:4px"><button class="btn s" data-a="orlaim">Importer CSV</button><button class="btn s d" data-a="wipe">' + (U.delArm === 'wipe' ? 'Toucher encore' : 'Tout effacer') + '</button></div>';
@@ -2446,12 +2502,12 @@ function settingsH() {
   if (rt === 'conv') {
   b += '<div class="card"><h3>Modèles de conventions</h3>';
   for (const k of Object.keys(CONV_DEF)) { const r = convRules(k, DS(TODAY)); b += '<button class="li" data-a="convEdit" data-k="' + k + '"><div class="sp"><b>' + CONV_DEF[k].name + '</b><span>IDCC ' + CONV_DEF[k].idcc + (has(r.baseS) ? ' · base ' + fE(num(r.baseS), 2) + ' / ' + fH(num(r.baseH) || 8) + ' h' : '') + ' · sup. dès la ' + r.t1h + 'e h +' + r.t1p + ' % · nuit ' + r.nDeb + '–' + r.nFin + ' +' + r.nP + ' %' + ((S.convV[k] || []).length ? ' · ' + plural(S.convV[k].length, 'barème daté', 'barèmes datés') : '') + '</span></div>' + I.right + '</button>'; }
-  b += '<div class="sub">Chaque modèle accepte des barèmes datés (date d\'effet) et peut revenir aux valeurs d\'origine.</div></div>';
+  b += '<div class="sub">Un modèle sert à tous les employeurs qui suivent cette convention. Pour un seul employeur, ouvre-le dans la liste Employeurs.</div></div>';
   const ek = Object.keys(knownEmps()).sort((x, y) => x.localeCompare(y, 'fr'));
   if (ek.length) { const q = sugNorm(U.empQ || ''); b += '<div class="card"><h3>Employeurs</h3><div class="srch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input class="inp" data-q="emp" autocomplete="off" placeholder="Rechercher un employeur" aria-label="Rechercher un employeur" value="' + esc(U.empQ || '') + '"></div>'; for (const e of ek) { const x = S.emps[e] || {}; b += '<button class="li" data-a="empEdit" data-n="' + esc(sugNorm(e)) + '" data-e="' + esc(e) + '"' + (q && !sugNorm(e).includes(q) ? ' hidden' : '') + '><div class="sp"><b>' + esc(e) + '</b><span>' + (x.conv ? CONV_DEF[x.conv].name : 'aucune convention') + ' · base ' + fH(num(x.baseH) || (x.conv && num(convRules(x.conv, DS(TODAY)).baseH)) || 8) + ' h' + (num(x.baseS) ? ' · ' + fE(num(x.baseS), 2) + '/j' : num(x.rate) ? ' · ' + fE(num(x.rate), 2) + '/h' : '') + '</span></div>' + I.right + '</button>'; } b += '<div class="sub" id="empNone"' + (q && !ek.some(e => sugNorm(e).includes(q)) ? '' : ' hidden') + '>Aucun employeur ne correspond.</div></div>'; }
   }
   b += '</div>';
-  b += '<div class="foot" style="margin:4px">Outil indicatif, non lié à France Travail : seule ta notification fait foi.<br>507 · version V18zy</div>';
+  b += '<div class="foot" style="margin:4px">Outil indicatif, non lié à France Travail : seule ta notification fait foi.<br>507 · version V18zz2</div>';
   return sheet({title: 'Réglages', body: b, back: true});
 }
 function settingsInput(L, el, ev) {
@@ -2461,6 +2517,7 @@ function settingsInput(L, el, ev) {
   if (ev.type === 'change') renderPage();
 }
 function settingsAct(L, n, el) {
+  if (n === 'tourAgain') { closeLayer(L); go('home'); setTimeout(() => startTour('welcome'), 300); return; }
   if (n === 'bkFile') { saveFile(bkName(), JSON.stringify(serialize()), 'application/json').then(ok => { if (!ok) return; S.p.lastFile = DS(TODAY); changed(true); drawLayer(L); toast('Sauvegarde enregistrée (' + plural(S.acts.length, 'activité', 'activités') + ')'); }); return; }
   if (n === 'bkOpen') { pickFile('.json,application/json', txt => { try { const o = JSON.parse(txt); if (!o || !Array.isArray(o.acts)) throw 0; adopt(o); changed(); toast('Sauvegarde restaurée : ' + plural(S.acts.length, 'activité', 'activités')); } catch (e) { toast('Fichier non reconnu'); } }); return; }
   if (n === 'instHow') return openInstall();
@@ -2490,9 +2547,10 @@ function openTextDlg(title, hint, okLbl, onOk, file) {
 }
 
 // ---------- formulaire générique ----------
+let FORM_NOTIF = false;
 function openForm({title, fields, value, onSave, onDelete, hint}) {
-  const v = {...value}; let arm = false;
-  const L = {html: () => {
+  const v = {...value}; let arm = false; const isNotif = FORM_NOTIF; FORM_NOTIF = false;
+  const L = {notif: isNotif, html: () => {
     let b = '';
     for (const f of fields) {
       if (f.show && !f.show(v)) continue;
@@ -2527,33 +2585,51 @@ const RIGHT_FIELDS = [
   {k:'alsace', l:'Régime local Alsace-Moselle', t:'select', o:[['', 'non'], ['oui', 'oui']]},
 ];
 
-// ---------- réglages employeur (4.11) ----------
+// ---------- réglages employeur (4.11, #178) ----------
 function openEmp(name, cb) {
   const cur = S.emps[name] || {conv:'', baseH:'', baseS:'', rate:'', custom:{}};
   const v = clone({conv:'', baseH:'', baseS:'', rate:'', ...cur, custom: cur.custom || {}});
+  // l'ancien écran avait heures et salaire de base en double : on garde une seule valeur
+  for (const k of ['baseH', 'baseS']) { if (has(v.custom[k]) && !has(v[k])) v[k] = v.custom[k]; delete v.custom[k]; }
+  let open = false;
+  const nMod = () => Object.keys(v.custom).filter(k => CONV_KEYS.includes(k) && has(v.custom[k])).length;
   const L = {html: () => {
-    const R = v.conv ? convRules(v.conv, DS(TODAY)) : null;
-    let b = '<div class="fld"><label>Convention</label><select class="inp" data-f="conv"><option value="">Aucune (taux simple)</option>' + Object.entries(CONV_DEF).map(([k, c]) => '<option value="' + k + '"' + (v.conv === k ? ' selected' : '') + '>' + c.name + ' (IDCC ' + c.idcc + ')</option>').join('') + '</select></div>';
-    b += '<div class="g3"><div class="fld"><label>Heures de base / j</label><input class="inp" inputmode="decimal" data-f="baseH" value="' + esc(v.baseH) + '" placeholder="' + esc(R && has(R.baseH) ? R.baseH : '8') + '"></div><div class="fld"><label>Salaire de base / j</label><input class="inp" inputmode="decimal" data-f="baseS" value="' + esc(v.baseS) + '" placeholder="' + esc(R && has(R.baseS) ? R.baseS : '') + '"></div><div class="fld"><label>ou taux horaire</label><input class="inp" inputmode="decimal" data-f="rate" value="' + esc(v.rate) + '"></div></div>';
+    const R = v.conv ? convRules(v.conv, DS(TODAY)) : null, nm = esc(name);
+    let b = '<div class="eb">Ces réglages ne valent <b>que pour ' + nm + '</b> et serviront pour tous ses <b>nouveaux</b> contrats. Tes contrats déjà enregistrés ne changent pas, et le modèle de la convention, commun à tous tes employeurs, non plus.</div>';
+    b += '<div class="card"><div class="fld" style="margin:0"><label>Convention collective</label><select class="inp" data-f="conv"><option value="">Aucune (taux simple)</option>' + Object.entries(CONV_DEF).map(([k, c]) => '<option value="' + k + '"' + (v.conv === k ? ' selected' : '') + '>' + c.name + ' (IDCC ' + c.idcc + ')</option>').join('') + '</select></div></div>';
+    b += '<div class="card"><h3>Salaire de base</h3><div class="sub" style="margin:-4px 0 10px">Sert à estimer le brut de chaque contrat chez ' + nm + '.</div><div class="g2"><div class="fld"><label>Heures par jour</label><input class="inp" inputmode="decimal" data-f="baseH" value="' + esc(v.baseH) + '" placeholder="' + esc(R && has(R.baseH) ? R.baseH : '8') + '"></div><div class="fld"><label>Salaire par jour (€)</label><input class="inp" inputmode="decimal" data-f="baseS" value="' + esc(v.baseS) + '" placeholder="' + esc(R && has(R.baseS) ? R.baseS : '') + '"></div></div><div class="fld" style="margin-bottom:0"><label>ou taux horaire (€), si payé à l\'heure</label><input class="inp" inputmode="decimal" data-f="rate" value="' + esc(v.rate) + '"></div></div>';
     if (R) {
-      b += '<div style="font-weight:600;margin:8px 0">Règles propres à cet employeur</div><div class="sub" style="margin-bottom:8px">Laisse vide pour suivre le modèle (valeur grisée).</div><div class="g3">' + convFieldsH(v.custom, R, 'c.') + '</div>';
-      b += '<button class="btn s w" data-a="reset">Revenir au modèle de la convention</button>';
+      const m = nMod();
+      b += '<div class="card"><button class="mjh' + (open ? ' open' : '') + '" data-a="mjTog" aria-expanded="' + open + '"><div class="sp"><b>Majorations de ' + nm + '</b><span>' + (open ? 'Laisse vide pour garder la valeur de la convention (grisée).' : m ? 'Comme la convention · ' + plural(m, 'changement', 'changements') : 'Comme la convention') + '</span></div>' + I.down + '</button>';
+      if (open) b += '<div style="margin-top:12px">' + convFieldsH(v.custom, R, 'c.', true) + (m ? '<a class="rst" data-a="reset">↺ Tout remettre comme la convention</a>' : '') + '</div>';
+      b += '</div>';
     }
-    return '<div class="sheet dlg"><div class="box">' + sheet({title: esc(name), sub: 'Réglages de l\'employeur', body: b, foot: '<button class="btn p" data-a="ok">Enregistrer</button><button class="btn" data-a="close">Annuler</button>'}).replace('class="sheet ', 'style="display:flex;flex-direction:column;min-height:0;flex:1" class="') + '</div></div>';
-  }, input: (el, ev) => { const k = el.dataset.f; if (k.startsWith('c.')) { const kk = k.slice(2); const val = el.type === 'checkbox' ? (el.checked ? true : false) : el.value; if (val === '' ) delete v.custom[kk]; else v.custom[kk] = val; } else v[k] = el.value; if (el.tagName === 'SELECT' || ev.type === 'change') drawLayer(L); },
+    return '<div class="sheet dlg"><div class="box">' + sheet({title: nm, sub: 'Réglages de l\'employeur', body: b, foot: '<button class="btn p" data-a="ok">Enregistrer</button><button class="btn" data-a="close">Annuler</button>'}).replace('class="sheet ', 'style="display:flex;flex-direction:column;min-height:0;flex:1" class="') + '</div></div>';
+  }, input: (el, ev) => { const k = el.dataset.f; if (k.startsWith('c.')) { const kk = k.slice(2); const val = el.value; if (val === '') delete v.custom[kk]; else v.custom[kk] = val; } else v[k] = el.value; if (el.tagName === 'SELECT' || ev.type === 'change') drawLayer(L); },
   act: n => {
+    if (n === 'mjTog') { open = !open; drawLayer(L); }
     if (n === 'reset') { v.custom = {}; drawLayer(L); }
-    if (n === 'ok') { S.emps[name] = v; changed(true); closeLayer(L); for (const a of S.acts) if ((a.emp||'').trim() === name && a.type === 'emploi') { const c = calcBrut(a); if (c.ok) { a.brutc = sNum(c.total); if (a.auto) a.brut = sNum(c.total); } if (a.hAuto) a.heures = sNum(autoHeures(a)); } changed(); if (cb) cb(); }
+    if (n === 'ok') { S.emps[name] = v; closeLayer(L); changed(); if (cb) cb(); } // #179 : les contrats déjà enregistrés ne sont pas recalculés
   }};
   openLayer(L);
 }
-const CONV_LBL = {baseH:'Heures de base / jour', baseS:'Salaire de base / jour (€)', t1h:'Sup. 1 dès la Ne h', t1p:'Sup. 1 (+%)', t2h:'Sup. 2 dès la Ne h', t2p:'Sup. 2 (+%)', t3h:'Sup. 3 dès la Ne h', t3p:'Sup. 3 (+%)', nDeb:'Nuit début', nFin:'Nuit fin', nP:'Nuit (+%)', dim:'Dimanche (+%)', fer:'Férié (+%)', mai:'1er mai (+%)', ferR:'Férié réduit (+%)', vAS:'Voyage aller simple (€)', vAR:'Voyage aller-retour (€)', cumul:'Cumul des majorations'};
-function convFieldsH(vals, ref, pre) {
-  return CONV_KEYS.map(k => {
-    if (k === 'cumul') { const cv = vals.cumul ?? ref.cumul; return '<div class="fld" style="grid-column:1/-1"><label>' + CONV_LBL[k] + '</label><select class="inp" data-f="' + pre + k + '">' + (pre === 'c.' ? '<option value="">comme le modèle (' + (ref.cumul === false || ref.cumul === 'false' ? 'non' : 'oui') + ')</option><option value="true"' + (vals.cumul === true || vals.cumul === 'true' ? ' selected' : '') + '>oui</option><option value="false"' + (vals.cumul === false || vals.cumul === 'false' ? ' selected' : '') + '>non</option>' : (no => '<option value="true"' + (no ? '' : ' selected') + '>oui</option><option value="false"' + (no ? ' selected' : '') + '>non</option>')(cv === false || cv === 'false')) + '</select></div>'; }
-    const t = k === 'nDeb' || k === 'nFin';
-    return '<div class="fld"><label>' + CONV_LBL[k] + '</label><input class="inp" style="height:44px" ' + (t ? '' : 'inputmode="decimal"') + ' data-f="' + pre + k + '" value="' + esc(vals[k] ?? '') + '" placeholder="' + esc(ref[k] ?? '') + '"></div>';
-  }).join('');
+const CONV_LBL = {baseH:'Heures par jour', baseS:'Salaire par jour (€)', t1h:'1re tranche dès la (h)', t1p:'Majoration 1re tranche (%)', t2h:'2e tranche dès la (h)', t2p:'Majoration 2e tranche (%)', t3h:'3e tranche dès la (h)', t3p:'Majoration 3e tranche (%)', nDeb:'De', nFin:'À', nP:'Majoration (%)', dim:'Dimanche (%)', fer:'Jour férié (%)', mai:'1er mai (%)', ferR:'Férié réduit (%)', vAS:'Aller simple (€)', vAR:'Aller-retour (€)', cumul:'Cumuler dimanche et jour férié', cumulA:'Cumuler les autres majorations'};
+const CONV_GRP = [['Salaire de base', 'g2', ['baseH', 'baseS']], ['Heures supplémentaires', 'g2', ['t1h', 't1p', 't2h', 't2p', 't3h', 't3p']], ['Nuit', 'g3', ['nDeb', 'nFin', 'nP']], ['Dimanche et jours fériés', 'g2', ['dim', 'fer', 'mai', 'ferR']], ['Voyages', 'g2', ['vAS', 'vAR']], ['Cumul', '', ['cumul', 'cumulA']]];
+const isNo = x => x === false || x === 'false';
+function convFieldsH(vals, ref, pre, noBase) {
+  const emp = pre === 'c.';
+  return CONV_GRP.filter(g => !(noBase && g[0] === 'Salaire de base')).map(([t, cls, ks]) => '<div class="gh">' + t + '</div>' + (cls ? '<div class="' + cls + '">' : '') + ks.map(k => {
+    const mod = emp && has(vals[k]), lab = '<label>' + CONV_LBL[k] + (mod ? '<span class="mod">modifié</span>' : '') + '</label>';
+    if (k === 'cumul' || k === 'cumulA') {
+      const dno = k === 'cumul' ? isNo(ref.cumul) : isNo(ref.cumulA);
+      const sub = k === 'cumul' ? 'Un dimanche férié : les deux majorations s\'ajoutent, ou seule la plus forte compte.' : 'Heures sup., nuit, dimanche ou férié : elles s\'ajoutent, ou chaque jour ne garde que la plus forte.';
+      const opts = emp ? '<option value="">comme la convention (' + (dno ? 'non' : 'oui') + ')</option><option value="true"' + (vals[k] === true || vals[k] === 'true' ? ' selected' : '') + '>oui</option><option value="false"' + (isNo(vals[k]) ? ' selected' : '') + '>non</option>'
+        : (no => '<option value="true"' + (no ? '' : ' selected') + '>oui</option><option value="false"' + (no ? ' selected' : '') + '>non</option>')(has(vals[k]) ? isNo(vals[k]) : dno);
+      return '<div class="fld">' + lab + '<select class="inp' + (mod ? ' chg' : '') + '" data-f="' + pre + k + '">' + opts + '</select><span class="hint">' + sub + '</span></div>';
+    }
+    const tm = k === 'nDeb' || k === 'nFin';
+    return '<div class="fld">' + lab + '<input class="inp' + (mod ? ' chg' : '') + '" style="height:44px" ' + (tm ? '' : 'inputmode="decimal"') + ' data-f="' + pre + k + '" value="' + esc(vals[k] ?? '') + '" placeholder="' + esc(ref[k] ?? '') + '"></div>';
+  }).join('') + (cls ? '</div>' : '')).join('');
 }
 // ---------- modèles de conventions ----------
 function openConv(k) {
@@ -2561,18 +2637,18 @@ function openConv(k) {
   const L = {html: () => {
     const base0 = {...CONV_DEF[k], ...(S.convs[k] || {})};
     let b = '<div class="sub" style="margin-bottom:10px">IDCC ' + CONV_DEF[k].idcc + ' · les valeurs grisées sont celles d\'origine.</div>';
-    b += '<div style="font-weight:600;margin-bottom:8px">Modèle</div><div class="g3">' + convFieldsH(S.convs[k] || {}, CONV_DEF[k], 'm.') + '</div>';
+    b += '<div style="font-weight:600;margin-bottom:8px">Modèle</div>' + convFieldsH(S.convs[k] || {}, CONV_DEF[k], 'm.');
     b += '<button class="btn s w" data-a="orig">Valeurs d\'origine</button><hr class="sep"><div class="row" style="margin-bottom:8px"><b class="sp">Barèmes datés</b><button class="btn s o" data-a="addV">+ Nouveau barème</button></div>';
     const vs = S.convV[k] || [];
     if (!vs.length) b += '<div class="sub">Aucun barème daté : le modèle s\'applique à tous les contrats.</div>';
     vs.forEach((x, i) => {
-      b += '<div class="card" style="background:var(--gray-l)"><div class="row"><div class="fld sp" style="margin:0"><label>Date d\'effet</label><input type="date" class="inp" style="height:44px" data-f="v.' + i + '.d" value="' + esc(x.d) + '"></div><button class="btn s d" data-a="delV" data-i="' + i + '">Supprimer</button></div><div class="g3" style="margin-top:10px">' + convFieldsH(x.vals, base0, 'v.' + i + '.') + '</div></div>';
+      b += '<div class="card" style="background:var(--gray-l)"><div class="row"><div class="fld sp" style="margin:0"><label>Date d\'effet</label><input type="date" class="inp" style="height:44px" data-f="v.' + i + '.d" value="' + esc(x.d) + '"></div><button class="btn s d" data-a="delV" data-i="' + i + '">Supprimer</button></div><div style="margin-top:4px">' + convFieldsH(x.vals, base0, 'v.' + i + '.') + '</div></div>';
     });
     return sheet({title: CONV_DEF[k].name, sub: 'Modèle de convention', body: b, back: true});
   }, input: (el, ev) => {
     const f = el.dataset.f, val = el.value;
-    if (f.startsWith('m.')) { const kk = f.slice(2); S.convs[k] = S.convs[k] || {}; if (val === '') delete S.convs[k][kk]; else S.convs[k][kk] = kk === 'cumul' ? val === 'true' : val; }
-    else { const [, i, kk] = f.split('.'); const x = S.convV[k][+i]; if (kk === 'd') x.d = val; else { const k2 = f.split('.').slice(2).join('.'); if (val === '') delete x.vals[k2]; else x.vals[k2] = k2 === 'cumul' ? val === 'true' : val; } }
+    if (f.startsWith('m.')) { const kk = f.slice(2); S.convs[k] = S.convs[k] || {}; if (val === '') delete S.convs[k][kk]; else S.convs[k][kk] = kk === 'cumul' || kk === 'cumulA' ? val === 'true' : val; }
+    else { const [, i, kk] = f.split('.'); const x = S.convV[k][+i]; if (kk === 'd') x.d = val; else { const k2 = f.split('.').slice(2).join('.'); if (val === '') delete x.vals[k2]; else x.vals[k2] = k2 === 'cumul' || k2 === 'cumulA' ? val === 'true' : val; } }
     changed(true); if (ev.type === 'change') drawLayer(L);
   }, act: (n, el) => {
     if (n === 'orig') { S.convs[k] = {}; changed(true); drawLayer(L); }
@@ -2669,7 +2745,7 @@ function taxH(yr, flash, showMiss) {
     if (are > 0 || AE.rows.length) b += '<div class="tx-r tx-tot" style="border-top:1.5px solid var(--ink);margin-top:6px"><span></span><span>Total imposable</span>' + cv('all', amt(gt), '~' + fE(gt)) + '</div>';
     b += '<div class="sub" style="margin-top:8px">' + nc + ' sur ' + all + ' vérifié' + (nc > 1 ? 's' : '') + ' avec la déclaration pré-remplie · touche un montant pour le copier</div></div>';
   }
-  return sheet({title: 'Impôts ' + yr + ' <button class="ibtn" data-a="help" aria-label="Explications">i</button>', sub: 'salaires et allocations perçus en ' + yr, back: true, body: b});
+  return sheet({title: 'Impôts ' + yr + ' <button class="qbtn" data-a="help" data-k="taxp" aria-label="Explications">?</button>', sub: 'salaires et allocations perçus en ' + yr, back: true, body: b});
 }
 function openDeclare(ym) {
   let flash = null;
@@ -2825,6 +2901,7 @@ function globalAct(n, el, e) {
     case 'mpY': { U.mpY = (U.mpY || +pickCur(U.mpick).slice(0,4)) + (+d.d); return renderPage(); }
     case 'mpM': { const w = U.mpick, cur = pickCur(w); U.mpick = null; if (w === 'tax') { U.taxYm = d.m; return renderPage(); } if (w === 'imp') U.impYm = d.m; else if (w === 'home') U.homeYm = d.m; else if (w === 'ag') { U.agYm = d.m; U.agHi = null; } else U.payYm = d.m; U.anim = d.m > cur ? 'R' : 'L'; U.animW = w; renderPage(); return runAnim(); }
     case 'help': return openHelp(d.k);
+    case 'tour': return startTour(d.k);
     case 'demoHome': loadDemo(); changed(); return toast('Données d\'exemple chargées');
     case 'taxPrep': return openTax(String(d.y));
     case 'car': return setCar(+d.i);
@@ -2858,26 +2935,50 @@ function globalAct(n, el, e) {
     case 'empCol': { const c = new Set(S.p.empCols && S.p.empCols.length ? S.p.empCols : EMP_DEF); if (c.has(d.k)) c.delete(d.k); else c.add(d.k); S.p.empCols = EMP_COLS.map(x => x[0]).filter(k => c.has(k)); return changed(); }
     case 'revCols': U.revColsOpen = !U.revColsOpen; return renderPage();
     case 'revCol': { const c = new Set(S.p.revCols && S.p.revCols.length ? S.p.revCols : REV_DEF); if (c.has(d.k)) c.delete(d.k); else c.add(d.k); S.p.revCols = REV_COLS.map(x => x[0]).filter(k => c.has(k)); return changed(); }
-    case 'rightEdit': return editIn(S.rights, d.id, RIGHT_FIELDS, 'Notification France Travail', {cat:'technicien', csg:'plein', wait:'oui', alloc:''}, 'Saisis les valeurs de ta notification. Si le salaire de référence et les heures sont connus, l\'AJ est recalculée ; sinon l\'AJ nette saisie est utilisée.');
+    case 'rightEdit': FORM_NOTIF = true; return editIn(S.rights, d.id, RIGHT_FIELDS, 'Notification France Travail', {cat:'technicien', csg:'plein', wait:'oui', alloc:''}, 'Saisis les valeurs de ta notification. Si le salaire de référence et les heures sont connus, l\'AJ est recalculée ; sinon l\'AJ nette saisie est utilisée.');
     case 'csEdit': return openCs(d.id);
-    case 'tauxEdit': return editIn(S.taux, d.id, [{k:'d', l:'Date d\'application', t:'date'}, {k:'t', l:'Taux (%)', t:'num'}], 'Taux d\'imposition', {d: DS(TODAY)});
+    case 'tauxEdit': return editIn(S.taux, d.id, [{k:'d', l:'Date d\'application', t:'date'}, {k:'t', l:'Taux (%)', t:'num'}, {k:'tr', l:'Transmis à mes employeurs et à France Travail', t:'select', o:[['oui', 'oui (taux transmis)'], ['non', 'non (taux neutre)']]}], 'Taux d\'imposition', {d: DS(TODAY), tr: 'oui'});
+    case 'tauxTr': { const t = S.taux.find(x => x.id === d.id); if (!t) return; t.tr = t.tr === 'non' ? 'oui' : 'non'; return changed(); }
     case 'csgEdit': return editIn(S.csgs, d.id, [{k:'d', l:'Date d\'application', t:'date'}, {k:'t', l:'Taux', t:'select', o:[['plein', 'taux plein'], ['reduit', 'taux réduit'], ['exo', 'exonéré']]}], 'Taux de CSG', {d: DS(TODAY), t:'plein'});
     case 'empEdit': return openEmp(d.e);
   }
 }
 
 // ===================================================================
-// CLOUD (Firebase, ou stockage Claude)
+// CLOUD : Google Drive de l'utilisateur (dossier caché de l'appli), ou stockage Claude (#173)
 // ===================================================================
-const CLOUD = {mode: null, user: null, fb: null, last: 0, status: '', pushT: null};
+const GCLIENT = '569347765105-hen0c4c4i1s1oe2rvmhn25s7a63q6b25.apps.googleusercontent.com';
+const GSCOPE = 'https://www.googleapis.com/auth/drive.appdata', GFILE = '507-sauvegarde.json';
+const DKEY = '507-drive', DTOK = '507-drive-tok';
+const CLOUD = {mode: null, last: 0, status: '', pushT: null, tc: null, tok: null, exp: 0, fileId: null, busy: false, dirty: false, need: false};
+const driveOn = () => localStorage.getItem(DKEY) === '1';
+const tokOk = () => CLOUD.tok && Date.now() < CLOUD.exp - 60000;
 function cloudH() {
   if (CLOUD.mode === 'claude') return '<div class="row"><span class="sub">Synchronisé avec le stockage de ton compte Claude' + (CLOUD.last ? ' · ' + agoTxt(CLOUD.last) : '') + '</span></div>';
-  if (!CLOUD.mode) return '<div class="sub">Données enregistrées sur cet appareil. Synchronisation cloud désactivée (firebase-config.js vide).</div>';
-  if (!CLOUD.user) return '<div class="row"><span class="sub sp">Connecte-toi pour sauvegarder dans le cloud et retrouver tes données sur un autre appareil.</span><button class="btn s" data-a="login">Connexion Google</button></div>' + (CLOUD.status ? '<div class="sub" style="color:var(--red)">' + esc(CLOUD.status) + '</div>' : '');
-  const n = (CLOUD.user.displayName || CLOUD.user.email || '?');
-  return '<div class="row"><span style="width:44px;height:44px;border-radius:50%;background:var(--acc-l);color:var(--acc);display:flex;align-items:center;justify-content:center;font-weight:700">' + esc(n[0].toUpperCase()) + '</span><div class="sp"><div>Connecté avec Google</div><div class="small" style="color:var(--ok)">' + (CLOUD.last ? 'synchronisé ' + agoTxt(CLOUD.last) : esc(CLOUD.status || 'synchronisation…')) + '</div></div><button class="btn s" data-a="logout">Se déconnecter</button></div>';
+  const err = CLOUD.status ? '<div class="small" style="color:var(--red);margin-top:6px">' + esc(CLOUD.status) + '</div>' : '';
+  if (!driveOn()) return '<div class="row"><span class="sub sp">Sauvegarde automatique dans ton Google Drive, pour retrouver tes données sur un autre appareil. Personne d\'autre, pas même le développeur, n\'y a accès.</span><button class="btn s" data-a="login">Connecter Google Drive</button></div>' + err;
+  const ic = '<span style="width:44px;height:44px;flex:none;border-radius:50%;background:var(--acc-l);color:var(--acc);display:flex;align-items:center;justify-content:center;font-weight:700">' + '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 9.5a4 4 0 0 1-.5 8.5z"/></svg>' + '</span>';
+  if (CLOUD.need || !tokOk()) return '<div class="row">' + ic + '<div class="sp"><div>Google Drive</div><div class="small" style="color:var(--warn,#B4690E)">Sauvegarde en pause : Google demande de te reconnecter' + (CLOUD.last ? ' · dernière ' + agoTxt(CLOUD.last) : '') + '</div></div><button class="btn s p" data-a="login">Reconnecter</button></div>' + err + '<button class="lnk" data-a="logout" style="margin-top:8px">Déconnecter Google Drive</button>';
+  return '<div class="row">' + ic + '<div class="sp"><div>Google Drive connecté</div><div class="small" style="color:var(--ok)">' + (CLOUD.busy ? 'synchronisation…' : CLOUD.last ? 'synchronisé ' + agoTxt(CLOUD.last) : 'synchronisation…') + '</div></div><button class="btn s" data-a="logout">Déconnecter</button></div>' + err;
 }
-const agoTxt = t => { const s = Math.round((Date.now() - t) / 1000); return s < 60 ? 'à l\'instant' : s < 3600 ? 'il y a ' + Math.round(s / 60) + ' min' : 'il y a ' + Math.round(s / 3600) + ' h'; };
+const agoTxt = t => { const s = Math.round((Date.now() - t) / 1000); return s < 60 ? 'à l\'instant' : s < 3600 ? 'il y a ' + Math.round(s / 60) + ' min' : s < 86400 ? 'il y a ' + Math.round(s / 3600) + ' h' : 'le ' + fD(DS(new Date(t))); };
+function gisLoad() {
+  if (window.google && google.accounts && google.accounts.oauth2) return Promise.resolve();
+  if (CLOUD.gisP) return CLOUD.gisP;
+  return CLOUD.gisP = new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.onload = ok; s.onerror = () => { CLOUD.gisP = null; ko(new Error('hors ligne')); }; document.head.appendChild(s); });
+}
+function gisClient() {
+  if (CLOUD.tc) return CLOUD.tc;
+  CLOUD.tc = google.accounts.oauth2.initTokenClient({client_id: GCLIENT, scope: GSCOPE, callback: r => {
+    if (!r || r.error || !r.access_token) { CLOUD.status = r && r.error === 'access_denied' ? 'Connexion refusée. Vérifie que ton adresse Google fait partie des testeurs de l\'appli.' : 'Connexion impossible' + (r && r.error ? ' (' + r.error + ')' : ''); renderAll(); return; }
+    if (google.accounts.oauth2.hasGrantedAllScopes && !google.accounts.oauth2.hasGrantedAllScopes(r, GSCOPE)) { CLOUD.status = 'Coche l\'accès à Google Drive pour que la sauvegarde fonctionne.'; renderAll(); return; }
+    CLOUD.tok = r.access_token; CLOUD.exp = Date.now() + (+r.expires_in || 3600) * 1000; CLOUD.need = false; CLOUD.status = '';
+    try { localStorage.setItem(DTOK, JSON.stringify({t: CLOUD.tok, e: CLOUD.exp})); } catch (e) {}
+    const first = !driveOn(); localStorage.setItem(DKEY, '1');
+    cloudPull(first);
+  }, error_callback: e => { CLOUD.status = e && e.type === 'popup_closed' ? 'Fenêtre Google fermée avant la fin.' : e && e.type === 'popup_failed_to_open' ? 'La fenêtre Google n\'a pas pu s\'ouvrir (bloqueur de fenêtres ?).' : 'Connexion impossible'; renderAll(); }});
+  return CLOUD.tc;
+}
 async function cloudInit() {
   // stockage du compte Claude (quand l'appli tourne dans Claude)
   if (window.storage && typeof window.storage.get === 'function') {
@@ -2892,39 +2993,59 @@ async function cloudInit() {
     } catch (e) {}
     return;
   }
-  let cfg = {};
-  try { cfg = (await import('./firebase-config.js')).default || {}; } catch (e) { cfg = {}; }
-  if (!cfg || !cfg.apiKey) return;
-  CLOUD.mode = 'firebase';
-  try {
-    const V = '10.12.2', base = 'https://www.gstatic.com/firebasejs/' + V + '/';
-    const [app, auth, fs] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')]);
-    const a = app.initializeApp(cfg), au = auth.getAuth(a), db = fs.getFirestore(a);
-    CLOUD.fb = {auth, fs, au, db};
-    auth.onAuthStateChanged(au, async u => { CLOUD.user = u; if (u) await cloudPull(); renderAll(); });
-  } catch (e) { CLOUD.status = 'Cloud indisponible hors ligne'; }
+  CLOUD.mode = 'drive';
+  CLOUD.last = +localStorage.getItem(DKEY + '-last') || 0;
+  if (!driveOn()) return;
+  try { const t = JSON.parse(localStorage.getItem(DTOK) || 'null'); if (t && t.e > Date.now() + 60000) { CLOUD.tok = t.t; CLOUD.exp = t.e; } } catch (e) {}
+  gisLoad().then(gisClient).catch(() => {});
+  if (tokOk()) cloudPull(); else { CLOUD.need = true; renderAll(); }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && driveOn() && tokOk() && !CLOUD.busy) cloudPull(); });
 }
 async function cloudLogin() {
-  if (!CLOUD.fb) return toast('Cloud indisponible');
-  const {auth, au} = CLOUD.fb;
-  try { await auth.signInWithPopup(au, new auth.GoogleAuthProvider()); }
-  catch (e) { try { await auth.signInWithRedirect(au, new auth.GoogleAuthProvider()); } catch (e2) { CLOUD.status = 'Connexion impossible : ' + (e.code || e.message); renderAll(); } }
+  if (CLOUD.mode !== 'drive') return;
+  CLOUD.status = '';
+  if (window.google && google.accounts && google.accounts.oauth2) { gisClient().requestAccessToken({prompt: driveOn() ? '' : 'consent'}); return; }
+  // première fois : le script Google se charge, puis on ouvre la fenêtre (un 2e appui peut être nécessaire sur iPhone)
+  toast('Connexion à Google…');
+  try { await gisLoad(); gisClient().requestAccessToken({prompt: driveOn() ? '' : 'consent'}); }
+  catch (e) { CLOUD.status = 'Google est injoignable (hors ligne ?)'; renderAll(); }
 }
-async function cloudLogout() { if (CLOUD.fb) { await CLOUD.fb.auth.signOut(CLOUD.fb.au); CLOUD.user = null; CLOUD.last = 0; renderAll(); } }
-async function cloudPull() {
-  const {fs, db} = CLOUD.fb, uid = CLOUD.user.uid;
+async function cloudLogout() {
+  if (CLOUD.tok && window.google && google.accounts && google.accounts.oauth2) try { google.accounts.oauth2.revoke(CLOUD.tok, () => {}); } catch (e) {}
+  localStorage.removeItem(DKEY); localStorage.removeItem(DKEY + '-last'); try { localStorage.removeItem(DTOK); } catch (e) {}
+  Object.assign(CLOUD, {tok: null, exp: 0, fileId: null, last: 0, need: false, status: ''}); renderAll(); toast('Google Drive déconnecté. Tes données restent sur ce téléphone.');
+}
+async function gfetch(url, opt={}) {
+  if (!tokOk()) { CLOUD.need = true; throw new Error('jeton'); }
+  const r = await fetch(url, {...opt, headers: {...(opt.headers || {}), Authorization: 'Bearer ' + CLOUD.tok}});
+  if (r.status === 401 || r.status === 403) { CLOUD.need = true; CLOUD.tok = null; try { localStorage.removeItem(DTOK); } catch (e) {} throw new Error('jeton'); }
+  if (!r.ok) throw new Error('Drive ' + r.status);
+  return r;
+}
+async function driveFind() {
+  const q = encodeURIComponent("name='" + GFILE + "' and trashed=false");
+  const r = await gfetch('https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=' + q + '&fields=files(id,appProperties,modifiedTime)&orderBy=modifiedTime%20desc');
+  const f = (await r.json()).files || []; return f[0] || null;
+}
+async function cloudPull(first) {
+  if (CLOUD.busy) return; CLOUD.busy = true; renderAll();
   try {
-    const snap = await fs.getDoc(fs.doc(db, 'users', uid));
-    if (snap.exists()) {
-      const d = snap.data(), meta = JSON.parse(d.meta || '{}');
-      if ((meta.updatedAt || 0) > (S.updatedAt || 0)) {
-        const acts = []; for (let i = 0; i < (d.n || 0); i++) { const c = await fs.getDoc(fs.doc(db, 'users', uid, 'chunks', 'c' + i)); if (c.exists()) acts.push(...JSON.parse(c.data().acts || '[]')); }
-        adopt({...meta, acts}); CACHE = null; localStorage.setItem(LSKEY, JSON.stringify(serialize())); CLOUD.last = Date.now(); toast('Données récupérées depuis le cloud'); return;
+    const f = await driveFind();
+    if (f) {
+      CLOUD.fileId = f.id;
+      const ru = +((f.appProperties || {}).updatedAt || 0);
+      if (ru > (S.updatedAt || 0)) {
+        const raw = await (await gfetch('https://www.googleapis.com/drive/v3/files/' + f.id + '?alt=media')).json();
+        adopt(raw); S.updatedAt = ru; CACHE = null; localStorage.setItem(LSKEY, JSON.stringify(serialize()));
+        CLOUD.busy = false; driveDone(); toast('Données récupérées depuis ton Google Drive'); return;
       }
+      if (ru === (S.updatedAt || 0)) { CLOUD.busy = false; driveDone(); return; }
     }
-    await cloudWrite();
-  } catch (e) { CLOUD.status = 'Erreur de synchronisation : ' + (e.code || e.message); }
+    CLOUD.busy = false; await cloudWrite(); if (first) toast('Sauvegarde enregistrée dans ton Google Drive');
+  } catch (e) { CLOUD.busy = false; driveErr(e); }
 }
+function driveDone() { CLOUD.last = Date.now(); localStorage.setItem(DKEY + '-last', String(CLOUD.last)); CLOUD.status = ''; renderAll(); }
+function driveErr(e) { if (e.message !== 'jeton') CLOUD.status = 'Synchronisation en attente (' + (navigator.onLine === false ? 'hors ligne' : e.message) + ')'; renderAll(); }
 async function cloudWrite() {
   if (CLOUD.mode === 'claude') {
     const {meta, chunks} = packS();
@@ -2933,13 +3054,22 @@ async function cloudWrite() {
     try { await window.storage.delete('acts' + chunks.length); } catch (e) {}
     CLOUD.last = Date.now(); return;
   }
-  if (!CLOUD.fb || !CLOUD.user) return;
-  const {fs, db} = CLOUD.fb, uid = CLOUD.user.uid, {meta, chunks} = packS();
-  for (let i = 0; i < chunks.length; i++) await fs.setDoc(fs.doc(db, 'users', uid, 'chunks', 'c' + i), {acts: JSON.stringify(chunks[i])});
-  await fs.setDoc(fs.doc(db, 'users', uid), {meta: JSON.stringify(meta), n: chunks.length, updatedAt: meta.updatedAt});
-  CLOUD.last = Date.now(); CLOUD.status = '';
+  if (CLOUD.mode !== 'drive' || !driveOn()) return;
+  if (CLOUD.busy) { CLOUD.dirty = true; return; }
+  CLOUD.busy = true; CLOUD.dirty = false;
+  try {
+    const up = String(S.updatedAt || Date.now()), meta = {name: GFILE, mimeType: 'application/json', appProperties: {updatedAt: up}};
+    if (!CLOUD.fileId) { const f = await driveFind(); if (f) CLOUD.fileId = f.id; else meta.parents = ['appDataFolder']; }
+    const bnd = '507b' + Math.random().toString(36).slice(2);
+    const body = '--' + bnd + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify(meta) + '\r\n--' + bnd + '\r\nContent-Type: application/json\r\n\r\n' + JSON.stringify(serialize()) + '\r\n--' + bnd + '--';
+    const url = 'https://www.googleapis.com/upload/drive/v3/files' + (CLOUD.fileId ? '/' + CLOUD.fileId : '') + '?uploadType=multipart&fields=id';
+    const r = await gfetch(url, {method: CLOUD.fileId ? 'PATCH' : 'POST', headers: {'Content-Type': 'multipart/related; boundary=' + bnd}, body});
+    CLOUD.fileId = (await r.json()).id || CLOUD.fileId;
+    CLOUD.busy = false; driveDone();
+  } catch (e) { CLOUD.busy = false; driveErr(e); }
+  if (CLOUD.dirty) cloudPush();
 }
-function cloudPush() { if (!CLOUD.mode) return; clearTimeout(CLOUD.pushT); CLOUD.pushT = setTimeout(() => cloudWrite().catch(e => { CLOUD.status = 'Synchronisation en attente (' + (e.code || 'hors ligne') + ')'; }), 1500); }
+function cloudPush() { if (!CLOUD.mode || (CLOUD.mode === 'drive' && !driveOn())) return; clearTimeout(CLOUD.pushT); CLOUD.pushT = setTimeout(() => cloudWrite().catch(() => {}), 2000); }
 
 // ===================================================================
 // DONNÉES D'EXEMPLE
@@ -3053,6 +3183,7 @@ function boot() {
   window.addEventListener('resize', () => { fitZoom(); fitCarousel(); if (U.page === 'droits') { U.dtFrom = null; slideSeg(); } });
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('./sw.js', {scope: './'}).catch(() => {});
   cloudInit();
+  maybeWelcome();
 }
 function monthGo(w, d) { if (w === 'imp') U.impYm = ymAdd(U.impYm || ymAdd(CURYM, -1), d); else if (w === 'home') U.homeYm = ymAdd(U.homeYm || CURYM, d); else if (w === 'ag') { U.agYm = ymAdd(U.agYm || CURYM, d); U.agHi = null; } else { U.payYm = ymAdd(U.payYm || ymAdd(CURYM, -1), d); U.tileOpen = null; } U.anim = d > 0 ? 'R' : 'L'; U.animW = w; renderPage(); runAnim(); }
 function runAnim() { const box = document.querySelector(U.animW === 'home' ? '#mc' : U.animW === 'ag' ? '#agw' : U.animW === 'droits' ? '#dw' : U.animW === 'reg' ? '#rw' : U.animW === 'imp' ? '#impw' : '#payc'); if (box) (box.matches('[data-anim]') ? [box] : box.querySelectorAll('[data-anim]')).forEach(e => { e.classList.remove('anR', 'anL'); void e.offsetWidth; e.classList.add(U.anim === 'R' ? 'anR' : 'anL'); }); U.anim = null; }
@@ -3087,7 +3218,6 @@ function flipRender(fn) {
     t.animate([{transformOrigin: 'top left', transform: 'translate(' + (b.left - a.left) + 'px,' + (b.top - a.top) + 'px) scale(' + (b.width / a.width) + ',' + (b.height / a.height) + ')'}, {transformOrigin: 'top left', transform: 'none'}], {duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)'}); });
 }
 window.__app = {get S() { return S; }, setToday: s => { setToday(s); CACHE = null; renderAll(); }, toggleChk, render: () => { CACHE = null; renderAll(); }, alerts, isPlanned, calcBrut, blankAct, tilesForMonth};
-boot();
 
 // ---------- #145 fichiers : enregistrer / ouvrir ----------
 function bkName() { return '507-sauvegarde-' + DS(TODAY) + '.json'; }
@@ -3219,6 +3349,240 @@ function openFtAvis(ym) {
   }};
   openLayer(L);
 }
+
+// ===================================================================
+// #172 VISITES GUIDÉES : le « ? » de chaque page lance la visite de la page
+// ===================================================================
+const TOURS = {
+  welcome: [
+    {sel: '.hello .logo', t: 'Bienvenue dans 507', x: 'L\'appli suit tes contrats d\'intermittent, tes heures pour les 507 h, tes allocations France Travail et tes impôts. Tes données restent sur ton téléphone et dans ton Google Drive si tu actives la sauvegarde : personne d\'autre, pas même le développeur, n\'y a accès.'},
+    {sel: '#nav [data-p="droits"]', t: 'Commence ici', x: 'Dans Admin, ajoute ta dernière notification de droits France Travail (le courrier qui t\'indique ton allocation par jour). Sans elle, l\'appli ne peut pas calculer tes droits. Tu peux la remplir plus tard.'},
+    {sel: '#nav [data-a="new"]', t: 'Ajoute tes contrats', x: 'Un contrat, c\'est un employeur et des dates. Le brut et les heures suffisent au début. Tu compléteras avec ton bulletin de salaire quand tu le recevras.'},
+    {sel: '#mc', t: 'Suis ton mois', x: 'Ici, ce que tu as gagné, tes jours payés par France Travail et tes heures. Touche le « ? » en haut d\'une page quand tu veux qu\'on te la présente.'},
+  ],
+  home: [
+    {sel: '#mc', t: 'Ton mois', x: 'Ce que tu as gagné ce mois-ci (salaires et allocation), tes jours payés par France Travail et tes heures. Glisse à gauche ou à droite pour changer de mois.'},
+    {sel: '#car', t: 'Tes rendez-vous', x: 'Trois cartes qui défilent : ta déclaration mensuelle à France Travail, tes 507 heures et tes impôts. Glisse pour passer de l\'une à l\'autre.', more: 'decl', moreL: 'La déclaration mensuelle'},
+    {sel: '#payc', t: 'Virements reçus', x: 'Une tuile par employeur. Quand ton salaire arrive, touche la tuile et note le montant reçu. Gris : à saisir. Orange : bulletin à compléter. Rouge : montant différent. Vert : tout est bon.'},
+    {card: 'Heures', t: 'Tes heures', x: 'Tes heures mois par mois depuis le début de ton droit. En noir celles déjà faites, en bleu clair celles prévues.'},
+    {card: 'Tes droits dans le temps', t: 'Tes droits dans le temps', x: 'Ton droit actuel, le jour où France Travail réexaminera tes droits (ta date anniversaire) et l\'examen suivant.', more: 'frise', moreL: 'Comment ces dates sont calculées'},
+  ],
+  agenda: [
+    {sel: '.agtop', t: 'Ton mois de travail', x: 'Tes heures, tes jours travaillés et ton salaire brut du mois. Glisse à gauche ou à droite pour changer de mois, ou touche le mois pour en choisir un.', top: 0},
+    {sel: '#agw .ftc', t: 'France Travail', x: 'L\'allocation que l\'appli estime pour ce mois. Quand tu reçois ton avis de paiement, touche la carte et recopie les jours, le montant et l\'impôt : ils remplacent l\'estimation.'},
+    {sel: '#agw .ev:not(.ftc):not(.rm)', t: 'Un contrat', x: 'Touche-le pour l\'ouvrir ou le modifier. « Dupliquer » crée le même contrat, pratique pour un employeur régulier. Trait foncé : contrat passé. Trait clair : à venir. Tant que le bulletin n\'est pas saisi, le brut est estimé.'},
+    {sel: '#agw .ev.rm', t: 'Les autres jours d\'un contrat', x: 'Quand un contrat a des jours séparés, chaque jour s\'affiche à sa date pour te le rappeler. Touche-le pour ouvrir le contrat.'},
+  ],
+  revenus: [
+    {sel: '.revh .seg', t: 'Revenus ou impôts', x: 'Choisis ce que tu veux voir : ce que tu as gagné, ou le détail de ton impôt prélevé à la source.'},
+    {sel: '.revh', t: 'Période et affichage', x: 'Choisis l\'année, puis le détail mois par mois ou année par année. L\'interrupteur affiche tes revenus une fois l\'impôt retiré.', top: 12},
+    {sel: '#page .card:not(.wide)', t: 'Ton année en un coup d\'œil', x: 'Le total de tes revenus et le graphique mois par mois. Touche une barre pour voir le détail du mois.'},
+    {sel: '#emps', t: 'Par employeur', x: 'Ce que chaque employeur t\'a versé. Pratique pour vérifier ta déclaration d\'impôts. « Colonnes » choisit les infos affichées.'},
+    {card: 'Récapitulatif', t: 'Récapitulatif', x: 'Télécharge toute ton année (contrats, heures, revenus, allocations) en PDF ou en tableur.'},
+  ],
+  impots: [
+    {sel: '#page .card.wide', t: 'Ton impôt de l\'année', x: 'En vert, l\'impôt déjà prélevé sur tes bulletins. En rouge, celui qui ne l\'a pas été : il sera à payer au solde de ton impôt, l\'année suivante.'},
+    {sel: '#impw', t: 'Le détail du mois', x: 'Employeur par employeur, l\'impôt de chaque bulletin. Glisse pour changer de mois, ou touche le mois au-dessus pour en choisir un. Touche une date pour ouvrir le contrat.'},
+    {sel: '#impw .ieh > .rd', t: 'Vérifié', x: 'Coche la case une fois le bulletin comparé avec ton bulletin papier. Une case grise veut dire que le bulletin n\'est pas encore saisi.'},
+    {sel: '#impw .itot', t: 'Total du mois', x: 'L\'impôt prélevé et non prélevé du mois. Seuls les bulletins saisis comptent.'},
+  ],
+  statut: [
+    {sel: '#dseg', t: 'Trois onglets', x: 'Statut : où tu en es. Simulation : quand demander ton renouvellement. Administration : tes documents France Travail, Congés Spectacles et ton taux d\'impôt.'},
+    {card: 'Heures retenues', t: 'Tes 507 heures', x: 'Les heures qui comptent pour renouveler tes droits. En noir celles déjà faites, en bleu clair celles prévues. Le trait orange marque les 507 h.'},
+    {card: 'Prochain droit', t: 'Ton prochain droit', x: 'Ce que tu toucherais par jour à ton prochain droit, et à partir de quand, d\'après les contrats saisis.'},
+    {card: 'Tes droits dans le temps', t: 'Tes droits dans le temps', x: 'Ton droit actuel, ta date anniversaire et l\'examen suivant.', more: 'frise', moreL: 'Comment ces dates sont calculées'},
+    {card: 'Franchises', t: 'Franchises', x: 'Les jours où France Travail ne te paie pas au début de ton droit : ceux déjà passés et ceux qui restent.'},
+  ],
+  simu: [
+    {card: 'Comparer les examens', t: 'Attendre ou demander maintenant ?', x: 'Compare deux choix : attendre ta date anniversaire, ou demander un examen anticipé avec les heures déjà faites. Pour chacun, le montant par jour et la date de début.'},
+    {card: 'Évolution de l\'allocation', t: 'Teste d\'autres chiffres', x: 'Change le nombre d\'heures ou le salaire pour voir l\'effet sur ton allocation. « Valeurs actuelles » remet tes vrais chiffres.'},
+  ],
+  admin: [
+    {card: 'France Travail', t: 'Tes notifications France Travail', x: 'Recopie ici le courrier de France Travail qui t\'ouvre tes droits (dans ton espace personnel, rubrique Mes courriers). Si une valeur n\'y figure pas, laisse le champ vide.'},
+    {card: 'Audiens', t: 'Congés Spectacles', x: 'La caisse qui te paie tes congés une fois par an. Ajoute chaque bulletin qu\'elle t\'envoie, avec sa date.'},
+    {card: 'Taux d\'imposition', t: 'Ton taux d\'impôt', x: 'Ajoute chaque nouveau taux avec sa date. L\'interrupteur « transmis » dit si ce taux est transmis à tes employeurs et à France Travail ; sinon, ils appliquent le taux neutre.'},
+    {card: 'Taux de CSG', t: 'Taux de CSG', x: 'Le taux de CSG retenu sur ton allocation, indiqué sur ta notification. Si tu ne sais pas, laisse le réglage par défaut.'},
+  ],
+};
+let TOUR = null;
+function tourTarget(s) {
+  if (s.sel) { const e = document.querySelector(s.sel); return e && e.getClientRects().length ? e : null; }
+  return [...document.querySelectorAll('#page .card')].find(c => c.innerText.trim().startsWith(s.card)) || null;
+}
+function startTour(k) {
+  const steps = (TOURS[k] || []).filter(s => tourTarget(s));
+  if (!steps.length) return openHelp(k);
+  if (k === 'welcome') try { localStorage.setItem('507-tour-w', '1'); } catch (e) {}
+  endTour();
+  const ov = document.createElement('div'); ov.className = 'tov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
+  document.documentElement.appendChild(ov); // hors du body : pas touché par le zoom de fitZoom
+  TOUR = {k, steps, i: 0, ov};
+  ov.addEventListener('click', e => {
+    const a = e.target.closest('[data-t]');
+    if (!a) { if (!e.target.closest('.tbub')) endTour(); return; } // toucher le fond = quitter
+    const t = a.dataset.t;
+    if (t === 'x') return endTour();
+    if (t === 'n') { if (TOUR.i < TOUR.steps.length - 1) { TOUR.i++; tourDraw(); } else endTour(); return; }
+    if (t === 'p') { if (TOUR.i > 0) { TOUR.i--; tourDraw(); } return; }
+    if (t === 'm') { const m = TOUR.steps[TOUR.i].more; endTour(); return openHelp(m); }
+  });
+  tourDraw();
+}
+function endTour() { if (TOUR) { TOUR.ov.remove(); TOUR = null; } }
+function tourDraw() {
+  if (!TOUR) return;
+  const s = TOUR.steps[TOUR.i], n = TOUR.i + 1, N = TOUR.steps.length, ov = TOUR.ov;
+  const e = tourTarget(s); if (!e) return endTour();
+  const nav = document.getElementById('nav'), navR = nav ? nav.getBoundingClientRect() : null;
+  const side = navR && navR.height > innerHeight * .6; // PC : barre latérale
+  const room = side || !navR ? innerHeight : navR.top;
+  const sticky = U.page === 'agenda' && !e.closest('.agtop') ? (document.querySelector('.agtop') || {offsetHeight: 0}).getBoundingClientRect().height : 0;
+  if (!e.closest('#nav')) { const r0 = e.getBoundingClientRect(); window.scrollTo(0, Math.max(0, r0.top + scrollY - (s.top != null ? s.top : 70) - sticky)); }
+  const r = e.getBoundingClientRect(), pad = 6, top = Math.max(4, r.top - pad), bot = Math.min(e.closest('#nav') ? innerHeight : room, r.bottom + pad);
+  ov.innerHTML = '<div class="tspot" style="left:' + (r.left - pad) + 'px;top:' + top + 'px;width:' + (r.width + 2 * pad) + 'px;height:' + Math.max(0, bot - top) + 'px"></div>'
+    + '<div class="tbub"><button class="tx" data-t="x" aria-label="Quitter la visite">×</button><b class="tt">' + s.t + '</b><div class="tb">' + s.x + '</div>'
+    + (s.more ? '<a class="lnk tm" data-t="m">' + (s.moreL || 'En savoir plus') + ' ›</a>' : '')
+    + '<div class="tf"><span class="tn">' + n + ' / ' + N + '</span>' + (n > 1 ? '<button class="tq" data-t="p">Retour</button>' : '<button class="tq" data-t="x">Quitter</button>') + '<button class="tnx" data-t="n">' + (n === N ? 'Terminer' : 'Suivant') + '</button></div><span class="tar"></span></div>';
+  const b = ov.querySelector('.tbub'), ar = ov.querySelector('.tar');
+  const W = Math.min(320, innerWidth - 24), cx = Math.max(24, Math.min(innerWidth - 24, r.left + r.width / 2)), left = Math.max(12, Math.min(innerWidth - W - 12, cx - W / 2));
+  b.style.width = W + 'px'; b.style.left = left + 'px';
+  const th = b.getBoundingClientRect().height;
+  if (bot + 12 + th < room) { b.style.top = (bot + 12) + 'px'; ar.style.top = '-7px'; ar.style.left = (cx - left - 7) + 'px'; }
+  else if (top - 12 - th > 0) { b.style.top = (top - 12 - th) + 'px'; ar.style.bottom = '-7px'; ar.style.left = (cx - left - 7) + 'px'; }
+  else { b.style.top = Math.max(12, room - th - 16) + 'px'; ar.remove(); }
+  const f = ov.querySelector('.tnx'); if (f) f.focus({preventScroll: true});
+}
+window.addEventListener('resize', () => { if (TOUR) tourDraw(); });
+document.addEventListener('keydown', e => { if (!TOUR) return; if (e.key === 'Escape') endTour(); else if (e.key === 'ArrowRight') { e.preventDefault(); TOUR.ov.querySelector('.tnx').click(); } else if (e.key === 'ArrowLeft' && TOUR.i > 0) { TOUR.i--; tourDraw(); } }, true);
+// 1er lancement : visite d'accueil (une seule fois)
+function maybeWelcome() { try { if (localStorage.getItem('507-tour-w')) return; } catch (e) { return; } if (U.page !== 'home' || LAYERS.length) return; setTimeout(() => { if (!TOUR && !LAYERS.length && U.page === 'home') startTour('welcome'); }, 600); }
+
+// ===================================================================
+// #171 AIDE PAR CHAMP (« ? » gris), BULLES DU PREMIER PASSAGE, LEXIQUE
+// ===================================================================
+const FH = {
+  'Employeur': 'La société qui te paie, telle qu\'elle apparaît sur ton bulletin. Garde toujours le même nom pour un même employeur : l\'appli regroupe tes contrats avec.',
+  'Tournage / production': 'Facultatif. Le nom du film, de l\'émission ou du spectacle, pour t\'y retrouver.',
+  'Dates du contrat': 'Touche chaque jour travaillé. Les jours n\'ont pas besoin de se suivre.',
+  'Heures': 'L\'appli les calcule avec les heures de base de l\'employeur multipliées par le nombre de jours. Corrige-les si ton bulletin indique autre chose : ce sont ces heures qui comptent pour tes 507 h.',
+  'Cachets (1 cachet = 12 h)': 'Pour les artistes : le nombre de cachets de ton contrat. France Travail compte 12 h par cachet.',
+  'Brut estimé': 'Calculé par l\'appli avec le salaire de base et les majorations de l\'employeur, au moment où tu crées le contrat. Il sert tant que tu n\'as pas saisi le brut du bulletin. Tu peux le corriger.',
+  'Brut du bulletin': 'Le salaire brut écrit sur ton bulletin, avant toutes les retenues. Dès qu\'il est saisi, il remplace le brut estimé partout dans l\'appli.',
+  'Prime de voyage': 'Les primes en plus du salaire, si ton bulletin en affiche. Sinon, laisse « aucune ».',
+  'Fiche de paie': 'Choisis « Payé avec un autre contrat » si ce contrat est sur le même bulletin qu\'un autre. Ses montants seront alors saisis sur l\'autre contrat.',
+  'Net avant impôt': 'Ce que tu touches avant le prélèvement de l\'impôt. Sur ton bulletin : « Net à payer avant impôt sur le revenu ».',
+  'Net imposable': 'Le montant sur lequel ton impôt est calculé. Sur ton bulletin : « Net imposable » ou « Montant net imposable ».',
+  'Net payé': 'Ce qui arrive vraiment sur ton compte, en bas de ton bulletin. La différence avec le net avant impôt, c\'est ton impôt prélevé.',
+  'Mois de rattachement': 'Le mois où tu déclares ce contrat à France Travail. En général, le mois où il commence.',
+  'Date de règlement': 'Le jour où le salaire est arrivé sur ton compte. Il sert à ranger tes revenus au bon mois.',
+  'Documents reçus': 'Coche ce que tu as reçu. L\'AEM est l\'attestation de ton employeur pour France Travail ; le GUSO est le guichet des employeurs occasionnels. Tu en as besoin pour ton dossier.',
+  'Coffre-fort numérique': 'Le site où ton employeur dépose tes bulletins (Digiposte, PeopleDoc…), pour te rappeler où les chercher.',
+  'Montant facturé (chiffre d\'affaires, €)': 'Le montant de ta facture, avant toute déduction. L\'appli le convertit en heures avec le SMIC, comme France Travail. Ces heures ne comptent pas pour tes 507 h.',
+  'Nature de l\'activité': 'Vente, services ou profession libérale : c\'est indiqué sur ton inscription à l\'URSSAF. Cela change tes cotisations et ton impôt.',
+  'Début d\'indemnisation': 'Le premier jour où France Travail te paie, indiqué sur ta notification.',
+  'Fin de contrat de travail retenue': 'Le dernier contrat pris en compte pour ouvrir ton droit. Ta date anniversaire tombe un an après : c\'est la date où tes droits sont réexaminés.',
+  'Annexe': 'Annexe 8 pour les techniciens, annexe 10 pour les artistes. C\'est écrit sur ta notification.',
+  'Allocation nette (€ / jour)': 'Ce que France Travail te verse par jour indemnisé, après retenues.',
+  'Salaire de référence (€)': 'Le total des salaires bruts retenus pour calculer ton allocation.',
+  'Nombre d\'heures': 'Les heures retenues pour ouvrir ton droit, au moins 507.',
+  'CSG': 'Le taux de CSG retenu sur ton allocation. Il dépend de ton revenu fiscal. Si tu ne sais pas, laisse « taux plein ».',
+  'Délai d\'attente de 7 jours': 'Les 7 premiers jours de ton droit ne sont pas payés. Choisis « non » seulement si ta notification le dit.',
+  'Franchise congés (jours)': 'Des jours non payés au début de ton droit, liés à tes congés. Le nombre est sur ta notification.',
+  'Franchise salaires (jours)': 'Des jours non payés au début de ton droit, calculés selon tes salaires. Le nombre est sur ta notification.',
+  'Franchise spécifique (jours)': 'Des jours non payés en plus, s\'il y en a. Le nombre est sur ta notification.',
+  'Régime local Alsace-Moselle': 'Oui seulement si tu habites dans le Bas-Rhin, le Haut-Rhin ou la Moselle.',
+  'Convention collective': 'Le texte qui fixe les salaires de ton métier, indiqué sur ton contrat ou ton bulletin. Si tu ne sais pas, laisse « Aucune ».',
+  'Heures par jour': 'Le nombre d\'heures payées pour une journée normale, souvent 8 ou 10. Au-delà, les heures sont comptées en heures supplémentaires.',
+  'Salaire par jour (€)': 'Le brut d\'une journée normale. L\'appli s\'en sert pour estimer ton brut tant que tu n\'as pas ton bulletin.',
+  'ou taux horaire (€), si payé à l\'heure': 'Si tu es payé à l\'heure plutôt qu\'à la journée. Laisse vide sinon.',
+  '1re tranche dès la (h)': 'L\'heure de la journée à partir de laquelle la première majoration s\'applique. Par exemple 9 : la 9e heure et les suivantes sont majorées.',
+  'Majoration (%)': 'Pour la nuit : le pourcentage ajouté aux heures travaillées entre les deux horaires de nuit. L\'appli le calcule si tu as saisi tes horaires.',
+  'Férié réduit (%)': 'Pour les jours fériés que ta convention paie moins (souvent les fériés tombant un samedi, ou selon un accord). Laisse la valeur grisée si tu ne sais pas.',
+  'Cumuler dimanche et jour férié': 'Quand un jour férié tombe un dimanche. « oui » : les deux majorations s\'ajoutent. « non » : seule la plus forte compte. C\'est « non » le plus souvent.',
+  'Cumuler les autres majorations': 'Heures sup., nuit, dimanche ou férié le même jour. « oui » : elles s\'ajoutent, c\'est le cas le plus courant. « non » : chaque jour ne garde que la plus forte.',
+  'AJ minimale (€)': 'Le plus petit montant d\'allocation par jour fixé par les règles de l\'assurance chômage. L\'appli le connaît déjà : ne le change que si les règles évoluent.',
+  'Plafond mensuel Sécu (€)': 'Le plafond de la Sécurité sociale. Il sert à savoir combien de jours France Travail ne te paie pas quand tu travailles beaucoup dans le mois.',
+  'Seuil exonération CSG (€/j)': 'En dessous de ce montant par jour, ton allocation n\'a pas de CSG. Valeur officielle déjà remplie.',
+  'SMIC horaire brut': 'Sert à convertir tes factures d\'auto-entrepreneur en heures. Les montants officiels sont déjà connus.',
+  'CSG sur l\'allocation': 'Le taux de CSG retenu sur ton allocation. Il dépend de ton revenu fiscal ; il est indiqué sur ton avis de paiement France Travail.',
+  'Modèles de conventions': 'Un modèle contient les règles d\'une convention : salaire de base, heures sup., nuit, dimanche… Le changer change tous les employeurs qui suivent ce modèle, mais pas leurs contrats déjà enregistrés.',
+  'Employeurs': 'Les réglages propres à un employeur. Ils ne changent que lui, et seulement pour ses nouveaux contrats.',
+  'Transmis à mes employeurs et à France Travail': 'Ce que tu as choisi sur impots.gouv.fr. Tu le vois aussi sur ton bulletin, à la ligne « Impôt sur le revenu prélevé à la source ».',
+};
+const FHK = Object.keys(FH);
+const qf = i => '<button type="button" class="qbtn qf" data-fh="' + i + '" aria-label="Aide">?</button>';
+function qInject(h) {
+  if (!h || h.indexOf('qf"') >= 0) return h;
+  FHK.forEach((l, i) => {
+    const e = l.replace(/'/g, '&#39;'), Q = qf(i);
+    for (const L0 of new Set([l, e])) {
+      h = h.split('>' + L0 + '</label>').join('>' + L0 + Q + '</label>');
+      h = h.split('>' + L0 + '</div>').join('>' + L0 + Q + '</div>');
+      h = h.split('<h3>' + L0 + '</h3>').join('<h3>' + L0 + Q + '</h3>');
+      h = h.split('<b>' + L0 + '</b>').join('<b>' + L0 + '</b>' + Q);
+    }
+  });
+  return h.split('(facultatif)</span></label>').join('(facultatif)</span>' + qf(FHK.indexOf('Tournage / production')) + '</label>');
+}
+let FHB = null;
+function fhClose() { if (FHB) { FHB.b.remove(); FHB.btn.classList.remove('on'); FHB = null; } }
+document.addEventListener('click', e => {
+  const q = e.target.closest && e.target.closest('[data-fh]');
+  if (!q) { if (FHB && !e.target.closest('.fhb')) fhClose(); const lx = e.target.closest && e.target.closest('[data-lex]'); if (lx) { e.preventDefault(); e.stopPropagation(); fhClose(); openLex(); } return; }
+  e.preventDefault(); e.stopPropagation();
+  const same = FHB && FHB.btn === q; fhClose(); if (same) return;
+  const b = document.createElement('div'); b.className = 'fhb'; b.setAttribute('role', 'tooltip');
+  b.innerHTML = '<span class="ar"></span>' + FH[FHK[+q.dataset.fh]] + '<a data-lex="1">Les mots de l\'intermittence ›</a>';
+  document.documentElement.appendChild(b); q.classList.add('on');
+  const r = q.getBoundingClientRect(), W = Math.min(270, innerWidth - 24), left = Math.max(12, Math.min(innerWidth - W - 12, r.left - 18));
+  b.style.width = W + 'px'; b.style.left = left + 'px'; b.querySelector('.ar').style.left = (r.left + r.width / 2 - left - 6) + 'px';
+  const h = b.getBoundingClientRect().height;
+  if (r.bottom + 10 + h < innerHeight - 80) b.style.top = (r.bottom + 8) + 'px'; else { b.style.top = (r.top - 8 - h) + 'px'; b.classList.add('up'); }
+  FHB = {b, btn: q};
+}, true);
+document.addEventListener('scroll', () => fhClose(), true);
+// bulles du premier passage (une seule fois chacune)
+const FIRST = {
+  fiche: ['Ton premier contrat', 'Remplis d\'abord l\'employeur et les dates, c\'est tout ce qui est obligatoire. Le reste se complète quand tu reçois ton bulletin de salaire. Touche un « ? » à côté d\'un champ pour savoir ce qu\'il veut dire.'],
+  notif: ['Ta notification France Travail', 'Recopie ici le courrier de France Travail qui t\'ouvre tes droits. Tu le trouves dans ton espace personnel, rubrique Mes courriers. Si une valeur n\'y figure pas, laisse le champ vide.'],
+  tile: ['Ton virement', 'Quand ton salaire arrive sur ton compte, note ici le montant reçu. L\'appli le compare avec ton bulletin et te prévient s\'il manque de l\'argent.'],
+};
+function firstSeen(k) { try { return !!localStorage.getItem('507-first-' + k); } catch (e) { return true; } }
+function firstH(k) { return '<div class="first" data-first="' + k + '"><b>' + FIRST[k][0] + '</b>' + FIRST[k][1] + '<br><button type="button" class="ok" data-firstok="' + k + '">J\'ai compris</button></div>'; }
+document.addEventListener('click', e => {
+  const o = e.target.closest && e.target.closest('[data-firstok]'); if (!o) return;
+  e.preventDefault(); e.stopPropagation();
+  try { localStorage.setItem('507-first-' + o.dataset.firstok, '1'); } catch (x) {}
+  const f = o.closest('.first'); if (f) f.remove();
+}, true);
+function firstInject(L) {
+  const k = L.kind === 'fiche' ? 'fiche' : L.notif ? 'notif' : null;
+  if (!k || firstSeen(k)) return;
+  const inn = L.el.querySelector('.bd .in') || L.el.querySelector('.bd'); if (inn && !inn.querySelector('.first')) inn.insertAdjacentHTML('afterbegin', firstH(k));
+}
+function firstTile() {
+  if (firstSeen('tile')) return;
+  const t = document.querySelector('#payc .tile.big'); if (t && !t.querySelector('.first')) t.insertAdjacentHTML('afterbegin', firstH('tile'));
+}
+// lexique
+const LEX = [
+  ['507 heures', 'Le nombre d\'heures à faire en 12 mois pour avoir droit aux allocations d\'intermittent.'],
+  ['ARE', 'L\'allocation chômage que France Travail te verse pour les jours où tu ne travailles pas.'],
+  ['AJ', 'Allocation journalière : le montant de ton ARE pour un jour.'],
+  ['Date anniversaire', 'Le jour où France Travail réexamine tes droits, un an après ta fin de contrat retenue.'],
+  ['Actualisation', 'La déclaration que tu fais chaque mois sur France Travail, entre le 28 et le 15 du mois suivant.'],
+  ['Jours indemnisés', 'Les jours du mois où France Travail te paie. Les jours travaillés en retirent une partie.'],
+  ['Franchise', 'Des jours où tu as droit à l\'ARE mais où France Travail ne te paie pas, au début de ton droit.'],
+  ['Brut / net', 'Le brut est le salaire avant retenues, le net ce qu\'il reste après.'],
+  ['Prélèvement à la source', 'L\'impôt retiré directement de ton salaire et de ton ARE, chaque mois.'],
+  ['Cachet', 'L\'unité de paie des artistes. France Travail le compte comme 12 heures.'],
+];
+const lexRows = L => L.map(([a, b]) => '<div class="lexr"><b>' + a + '</b><span>' + b + '</span></div>').join('');
+function lexCardH() { return '<div class="card lex"><h3>Les mots de l\'intermittence</h3>' + lexRows(LEX.slice(0, 4)) + '<a class="lnk" data-lex="1" style="margin:10px 0 0;display:inline-block">Voir les ' + LEX.length + ' mots ›</a><button class="btn s w" style="margin-top:10px" data-a="tourAgain">Revoir la visite d\'accueil</button></div>'; }
+function openLex() { const L = {html: () => sheet({title: 'Les mots de l\'intermittence', back: true, body: '<div class="card lex">' + lexRows(LEX) + '</div>'}), act: () => {}}; openLayer(L); }
+
+// démarrage (en dernier : toutes les constantes sont définies)
+boot();
 </script>
 </body>
 </html>
