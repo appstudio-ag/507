@@ -1473,9 +1473,9 @@ function fxPickClose(cb) {
 // 4 · changement de page : fondu + léger glissé, rebond de l'icône active
 function fxPageIn() {
   if (RM()) return;
-  $('#page').animate([{opacity: 0, transform: 'translateY(12px)'}, {opacity: 1, transform: 'none'}], {duration: 280, easing: EASE_OUT});
+  $('#page').animate([{opacity: 0, transform: 'translateY(6px)'}, {opacity: 1, transform: 'none'}], {duration: 260, easing: 'cubic-bezier(.25,.1,.25,1)'});
   const ic = document.querySelector('#nav [data-p="' + U.page + '"] svg');
-  if (ic) ic.animate([{transform: 'scale(1)'}, {transform: 'scale(1.28) translateY(-2px)'}, {transform: 'scale(.94)'}, {transform: 'scale(1)'}], {duration: 460, easing: 'ease-out'});
+  if (ic) ic.animate([{transform: 'scale(1)'}, {transform: 'scale(1.14) translateY(-1px)'}, {transform: 'scale(1)'}], {duration: 360, easing: 'ease-in-out'});
 }
 // 7 · dépliage en douceur, flèche qui tourne
 function fxToggle(root, sel, opening, apply, chev) {
@@ -1557,7 +1557,16 @@ function renderAll() { renderPage(); for (const L of LAYERS) drawLayer(L); if (t
 
 // ---------- navigation ----------
 const PAGES = {};
-function go(p, extra) { if (p !== U.page) fxAfter(fxPageIn); if (!(extra && extra.agHi)) U.agHi = null; U.agHiDone = false; U.agSeen = null; if (p !== 'agenda') agStatPrev = null; U.mpick = null; U.page = p; Object.assign(U, extra || {}); while (LAYERS.length) { const L = LAYERS.pop(); L.el.remove(); } document.body.style.overflow = ''; renderPage(); window.scrollTo(0, 0); }
+// changement de page en douceur : l'ancienne page s'efface, la remontée en haut se fait pendant qu'elle est invisible, puis la nouvelle apparaît
+let GO_T = 0;
+function go(p, extra) {
+  const pg = $('#page');
+  if (p === U.page || RM() || !pg || !pg.innerHTML) return go0(p, extra);
+  const t = ++GO_T; pg.getAnimations().forEach(a => a.cancel());
+  const a = pg.animate([{opacity: 1}, {opacity: 0}], {duration: 110, easing: 'ease-in', fill: 'forwards'});
+  a.onfinish = () => { if (t !== GO_T) return; go0(p, extra); a.cancel(); };
+}
+function go0(p, extra) { if (p !== U.page) fxAfter(fxPageIn); if (!(extra && extra.agHi)) U.agHi = null; U.agHiDone = false; U.agSeen = null; if (p !== 'agenda') agStatPrev = null; U.mpick = null; U.page = p; Object.assign(U, extra || {}); while (LAYERS.length) { const L = LAYERS.pop(); L.el.remove(); } document.body.style.overflow = ''; renderPage(); window.scrollTo(0, 0); }
 function renderNav() {
   const it = (p, ic, l) => '<button data-a="go" data-p="' + p + '" class="' + (U.page === p ? 'on' : '') + '">' + ic + '<span>' + l + '</span></button>';
   $('#nav').innerHTML = '<div class="pclogo" aria-hidden="true">507</div><div class="in">' + it('home', I.home, 'Accueil') + it('agenda', I.cal, 'Agenda') + '<button class="plus" data-a="new" aria-label="Nouvelle activité">' + I.plus + '<span class="pcl">Nouveau contrat</span></button>' + it('revenus', I.bars, 'Revenus') + it('droits', I.folder, 'Admin') + '</div>';
