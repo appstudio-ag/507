@@ -1,5 +1,5 @@
 // Service worker 507 — incrémenter le nom du cache à chaque version
-const CACHE = 'intermittence-v113';
+const CACHE = 'intermittence-v114';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './minima.json'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).catch(() => {})); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('intermittence-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

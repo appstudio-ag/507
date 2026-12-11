@@ -1802,9 +1802,20 @@ const pillOf = w => document.querySelector('#page [data-a="mpick"][data-w="' + w
 function pillCap(w) { const p = pillOf(w); U.pillW = p ? {w, px: p.getBoundingClientRect().width} : null; }
 function pillAnim(w, d) {
   const p = pillOf(w), cap = U.pillW; U.pillW = null; if (!p || RM()) return;
+  // la pastille prend tout de suite sa nouvelle largeur ; seul son fond s'étire (sans recalcul de mise en page), le texte reste à l'intérieur
+  const nw = p.getBoundingClientRect().width, r = cap && cap.w === w && nw ? cap.px / nw : 1;
+  if (Math.abs(r - 1) > .01) {
+    const cs = getComputedStyle(p), bw = parseFloat(cs.borderLeftWidth) || 0, bg = document.createElement('i');
+    Object.assign(bg.style, {position: 'absolute', left: -bw + 'px', top: -bw + 'px', right: -bw + 'px', bottom: -bw + 'px', zIndex: '-1', pointerEvents: 'none', background: cs.backgroundColor, border: cs.borderLeftWidth + ' solid ' + cs.borderLeftColor, borderRadius: cs.borderRadius, transformOrigin: 'left center'});
+    const keep = {position: p.style.position, isolation: p.style.isolation, background: p.style.background, borderColor: p.style.borderColor};
+    if (cs.position === 'static') p.style.position = 'relative';
+    p.style.isolation = 'isolate'; p.style.background = 'transparent'; p.style.borderColor = 'transparent';
+    p.appendChild(bg);
+    const a = bg.animate([{transform: 'scaleX(' + r + ')'}, {transform: 'scaleX(1)'}], {duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)'});
+    a.onfinish = a.oncancel = () => { bg.remove(); Object.assign(p.style, keep); };
+  }
   const t = p.querySelector('.mpt');
-  if (t) t.animate([{transform: 'translateX(' + (d * 16) + 'px)', opacity: 0}, {transform: 'none', opacity: 1}], {duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)'});
-  if (cap && cap.w === w) { const nw = p.getBoundingClientRect().width; if (Math.abs(nw - cap.px) > 1) { p.style.overflow = 'hidden'; const a = p.animate([{width: cap.px + 'px'}, {width: nw + 'px'}], {duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)'}); a.onfinish = () => { p.style.overflow = ''; }; } }
+  if (t) t.animate([{transform: 'translateX(' + (d * 6) + 'px)', opacity: 0}, {transform: 'translateX(' + (d * 6) + 'px)', opacity: 0, offset: .25}, {transform: 'none', opacity: 1}], {duration: 240, easing: 'ease-out'});
 }
 const beltOf = w => document.querySelector('[data-belt="' + w + '"]');
 function beltsInit() { document.querySelectorAll('[data-belt]').forEach(b => { if (b.dataset.o == null) beltSet(b, 0, 0); }); }
