@@ -194,7 +194,7 @@ table.t{border-collapse:collapse;width:100%;font-size:13px}
 table.t th{font-weight:400;color:var(--t2);font-size:12px;text-align:right;padding:8px 6px;white-space:nowrap}
 table.t td{text-align:right;padding:9px 6px;border-top:1px solid var(--line);white-space:nowrap;font-variant-numeric:tabular-nums}
 table.t th:first-child,table.t td:first-child{text-align:left;padding-left:16px;position:sticky;left:0;z-index:2;background:#fff;box-shadow:6px 0 6px -6px rgba(21,32,43,.18)}table.t th:last-child,table.t td:last-child{padding-right:16px}
-table.te td:first-child{white-space:normal;max-width:132px;overflow-wrap:anywhere;line-height:1.25}
+table.te td:first-child{white-space:normal;max-width:132px;overflow-wrap:break-word;line-height:1.25}
 table.t tr.tot td{border-top:2px solid var(--ink);font-weight:700}table.t tr.avg td{color:var(--t2)}
 table.t td.mo{cursor:pointer}.mo.vert{color:var(--ok)}.mo.ambre{color:var(--amb-t)}.mo.rouge{color:var(--red)}.mo.bleu{color:var(--acc)}
 .foot{font-size:12px;color:var(--t2);line-height:1.5;margin-top:10px}
@@ -2623,7 +2623,7 @@ const revColsSel = () => {
   return c;
 };
 const autreOn = () => S.p.revAutre !== 'non';
-const EMP_COLS = [['h','Heures'],['hp','% heures'],['bh','Brut €/h'],['brut','Salaire brut'],['bp','% brut'],['netai','Salaire net'],['netimp','Net imposable'],['solde','Solde impôt'],['impot','Impôt payé'],['j','Travail j']];
+const EMP_COLS = [['h','Heures'],['hp','% heures'],['bh','Brut €/h'],['brut','Salaire brut'],['bp','% brut'],['netai','Salaire net','avant impôt'],['netap','Salaire net','après impôt'],['netimp','Net imposable'],['solde','Solde impôt'],['impot','Impôt payé'],['j','Travail j']];
 const EMP_DEF = ['h','brut','netimp'];
 function revRow(ym, sim, ms) {
   const m = ms[ym] || {}, s = sim[ym] || {}, t = persoRate(ym), after = S.p.revAI === 'apres', c = csMonth(ym);
@@ -2780,23 +2780,30 @@ function empsH(months, title) {
     if (a.type !== 'emploi' || !a.start || (isAE(a) && !autreOn())) continue;
     const sh = monthShares(a).filter(s => set.has(s.ym)); if (!sh.length) continue;
     const f = sh.reduce((s, x) => s + x.f, 0), N = nets(a), name = (a.emp || '—').trim() || '—';
-    const e = E[name] || (E[name] = {brut:0, h:0, j:0, netai:0, netimp:0, impot:0, solde:0});
+    const e = E[name] || (E[name] = {brut:0, h:0, j:0, netai:0, netap:0, netimp:0, impot:0, solde:0});
+    for (const x of sh) e.netap += (N.netai - N.netimp * persoRate(x.ym)) * x.f; // après impôt à ton taux, comme le tableau des revenus
     e.brut += N.brut * f; e.h += heuresCumul(a) * f; e.netai += N.netai * f; e.netimp += N.netimp * f; e.impot += N.impot * f;
     e.solde += (N.netimp * persoRate(sh[0].ym) - N.impot) * f;
     e.j += dayList(a).filter(d => set.has(ymOf(DS(d)))).length;
   }
+  const nEmp = Object.keys(E).length;
+  // congés spectacles : une ligne comme un employeur (net imposable = net, impôt = prélevé sur le bulletin)
+  { const e = {brut:0, h:null, j:null, netai:0, netap:0, netimp:0, impot:0, solde:0}; let any = false; // ni heures ni jours : « — »
+    for (const ym of set) { const c = csMonth(ym); if (!c.brut && !c.net) continue; any = true; e.brut += c.brut; e.netai += c.net; e.netimp += c.net; e.netap += c.ap; e.impot += c.pas; e.solde += c.net * persoRate(ym) - c.pas; }
+    if (any) E[CSN] = e; }
   const list = Object.entries(E).sort((x, y) => y[1].brut - x[1].brut);
   const tb = list.reduce((s, [, e]) => s + e.brut, 0), th = list.reduce((s, [, e]) => s + e.h, 0), tj = list.reduce((s, [, e]) => s + e.j, 0);
   const T = k => list.reduce((s, [, e]) => s + (e[k] || 0), 0);
-  for (const [, e] of list) { e.hp = th ? e.h / th * 100 : 0; e.bp = tb ? e.brut / tb * 100 : 0; e.bh = e.h ? e.brut / e.h : null; }
-  const tot = {h: th, hp: 100, bh: th ? tb / th : null, brut: tb, bp: 100, netai: T('netai'), netimp: T('netimp'), solde: T('solde'), impot: T('impot'), j: tj};
-  const cols = (S.p.empCols && S.p.empCols.length ? S.p.empCols : EMP_DEF).filter(k => EMP_COLS.some(c => c[0] === k));
+  for (const [, e] of list) { e.hp = e.h == null ? null : th ? e.h / th * 100 : 0; e.bp = tb ? e.brut / tb * 100 : 0; e.bh = e.h ? e.brut / e.h : null; }
+  const tot = {h: th, hp: 100, bh: th ? tb / th : null, brut: tb, bp: 100, netai: T('netai'), netap: T('netap'), netimp: T('netimp'), solde: T('solde'), impot: T('impot'), j: tj};
+  const cs0 = new Set(S.p.empCols && S.p.empCols.length ? S.p.empCols : EMP_DEF); if (!S.p.empAp && cs0.has('netai')) cs0.add('netap'); /* nouvelle colonne : affichée une première fois à côté du net */
+  const cols = EMP_COLS.map(c => c[0]).filter(k => cs0.has(k));
   const fmt = (k, v) => v == null ? '—' : k === 'hp' || k === 'bp' || k === 'bh' ? fN(v, 1) : k === 'j' ? String(v) : fN(v);
   let o = '<div class="card wide" id="emps"><div class="ct"><span>Employeurs' + (title ? ' · ' + title : '') + '</span><button class="btn s" data-a="empCols">' + I.sliders.replace('class="ic"', 'class="ic" style="width:16px;height:16px"') + 'Colonnes</button></div>';
-  o += '<div class="sub" style="margin:-4px 0 8px">' + plural(list.length, 'employeur') + ' · ' + tj + ' j · ' + fN(th) + ' h</div>';
+  o += '<div class="sub" style="margin:-4px 0 8px">' + plural(nEmp, 'employeur') + ' · ' + tj + ' j · ' + fN(th) + ' h</div>';
   if (!list.length) return o + '<div class="sub">Aucun emploi sur la période.</div></div>';
-  if (U.empColsOpen) o += '<div class="chips" style="margin-bottom:10px">' + EMP_COLS.map(([k, l]) => '<button class="tog' + (cols.includes(k) ? ' on' : '') + '" style="height:34px;font-size:12px" data-a="empCol" data-k="' + k + '">' + l + '</button>').join('') + '</div>';
-  o += '<div class="tbl"><table class="t te"><thead><tr><th>Employeur</th>' + cols.map(k => '<th>' + EMP_COLS.find(c => c[0] === k)[1] + '</th>').join('') + '</tr></thead><tbody>';
+  if (U.empColsOpen) o += '<div class="chips" style="margin-bottom:10px">' + EMP_COLS.map(([k, l, sub]) => '<button class="tog' + (cols.includes(k) ? ' on' : '') + '" style="height:34px;font-size:12px" data-a="empCol" data-k="' + k + '">' + l + (sub ? ' ' + sub : '') + '</button>').join('') + '</div>';
+  o += '<div class="tbl"><table class="t te"><thead><tr><th>Employeur</th>' + cols.map(k => { const c = EMP_COLS.find(x => x[0] === k); return '<th>' + c[1] + (c[2] ? '<small class="ths' + (c[2] === 'après impôt' ? ' ap' : '') + '">' + c[2] + '</small>' : '') + '</th>'; }).join('') + '</tr></thead><tbody>';
   for (const [n, e] of list) o += '<tr><td>' + esc(n) + '</td>' + cols.map(k => '<td>' + fmt(k, e[k]) + '</td>').join('') + '</tr>';
   o += '<tr class="tot"><td>Total</td>' + cols.map(k => '<td>' + fmt(k, tot[k]) + '</td>').join('') + '</tr></tbody></table></div><div class="foot">Faire glisser le tableau pour voir toutes les colonnes.<br>Le net imposable par employeur se reporte sur ta déclaration de revenus.</div></div>';
   return o;
@@ -3599,7 +3606,7 @@ function globalAct(n, el, e) {
     case 'revYearBar': { const y = +d.y; U.revYSel = U.revYSel === y ? null : y; return renderPage(); }
     case 'revYearRow': S.p.revView = 'm'; S.p.revYear = String(d.k); return changed();
     case 'empCols': U.empColsOpen = !U.empColsOpen; return renderPage();
-    case 'empCol': { const c = new Set(S.p.empCols && S.p.empCols.length ? S.p.empCols : EMP_DEF); if (c.has(d.k)) c.delete(d.k); else c.add(d.k); S.p.empCols = EMP_COLS.map(x => x[0]).filter(k => c.has(k)); return changed(); }
+    case 'empCol': { const c = new Set(S.p.empCols && S.p.empCols.length ? S.p.empCols : EMP_DEF); if (!S.p.empAp && c.has('netai')) c.add('netap'); if (c.has(d.k)) c.delete(d.k); else c.add(d.k); S.p.empCols = EMP_COLS.map(x => x[0]).filter(k => c.has(k)); S.p.empAp = '1'; return changed(); }
     case 'revCols': U.revColsOpen = !U.revColsOpen; return renderPage();
     case 'revCol': { const c = revColsSel(); if (c.has(d.k)) c.delete(d.k); else c.add(d.k); S.p.revCols = REV_COLS.map(x => x[0]).filter(k => c.has(k)); S.p.revHr = '1'; S.p.revAp = '1'; return changed(); }
     case 'rightEdit': FORM_NOTIF = true; return editIn(S.rights, d.id, RIGHT_FIELDS, 'Notification France Travail', {cat:'technicien', csg:'plein', wait:'oui', alloc:''}, 'Saisis les valeurs de ta notification. Si le salaire de référence et les heures sont connus, l\'AJ est recalculée ; sinon l\'AJ nette saisie est utilisée.');
