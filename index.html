@@ -52,7 +52,7 @@ h1.pt{font:700 22px/1.2 var(--txt);margin:6px 0 14px}
 .seg{display:flex;background:#E6E9EF;border-radius:14px;padding:4px;gap:2px}
 .seg button{flex:1;height:38px;border-radius:11px;font-weight:500;color:var(--t2);padding:0 10px;white-space:nowrap}
 .seg button.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 0 0 1px var(--line)}
-.seg.segs{position:relative}.seg.segs button{position:relative;z-index:1}.seg.segs button.on{background:transparent;box-shadow:none}.segp{position:absolute;z-index:0;background:#fff;border-radius:11px;box-shadow:0 0 0 1px var(--line);pointer-events:none;will-change:transform,width}
+.seg{position:relative}.seg button{position:relative;z-index:1}.seg.segs button.on{background:transparent;box-shadow:none}.segp{position:absolute;z-index:0;background:#fff;border-radius:11px;box-shadow:0 0 0 1px var(--line);pointer-events:none}
 .fld{display:flex;flex-direction:column;gap:5px;margin-bottom:10px}.fld>label,.lbl{font-size:12px;color:var(--t2)}
 .fld .hint{font-size:11px;color:var(--t3);margin-top:-3px}
 .inp,select.inp,textarea.inp{width:100%;min-width:0;height:48px;border:1px solid var(--in);border-radius:14px;padding:0 14px;background:#fff;font-size:16px;outline:none}
@@ -1718,12 +1718,11 @@ function segSlide() {
   g.querySelectorAll('.segp').forEach(x => x.remove());
   const pl = document.createElement('i'); pl.className = 'segp';
   const cs = getComputedStyle(n), gb = parseFloat(getComputedStyle(g).borderLeftWidth) || 0, gt = parseFloat(getComputedStyle(g).borderTopWidth) || 0;
-  Object.assign(pl.style, {top: (r1.top - gr.top - gt) + 'px', height: r1.height + 'px', left: -gb + 'px', width: r1.width + 'px', borderRadius: cs.borderRadius}); // même forme et même hauteur que le bouton : seules la position et la largeur changent
+  Object.assign(pl.style, {top: (r1.top - gr.top - gt) + 'px', height: r1.height + 'px', left: (x1 - gb) + 'px', width: r1.width + 'px', borderRadius: cs.borderRadius}); // même forme et même hauteur que le bouton : seules la position et la largeur changent
   g.classList.add('segs'); g.prepend(pl);
-  const a = pl.animate([{transform: 'translateX(' + F.x + 'px)', width: F.w + 'px'}, {transform: 'translateX(' + x1 + 'px)', width: r1.width + 'px'}], {duration: 300, easing: 'cubic-bezier(.3,.7,.2,1)', fill: 'both'});
-  const lab = [...g.querySelectorAll('button')];
-  lab.forEach(b => b.style.transition = 'color .3s');
-  const end = () => { pl.remove(); g.classList.remove('segs'); lab.forEach(b => b.style.transition = ''); }; a.onfinish = end; a.oncancel = end;
+  // left / width (pas de transform ni de calque séparé) : la pastille est peinte comme le vrai bouton, rien ne change de rendu à la fin
+  const a = pl.animate([{left: (F.x - gb) + 'px', width: F.w + 'px'}, {left: (x1 - gb) + 'px', width: r1.width + 'px'}], {duration: 300, easing: 'cubic-bezier(.3,.7,.2,1)'});
+  const end = () => { g.classList.remove('segs'); pl.remove(); }; a.onfinish = end; a.oncancel = end;
 }
 window.addEventListener('click', () => { if (SEG_FX) segSlide(); }); // après les actions de l'appli (re-rendu synchrone)
 // 11 · contrat enregistré qui s'illumine, contrat supprimé qui se replie
