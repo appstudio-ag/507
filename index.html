@@ -1608,7 +1608,7 @@ function fxSheetIn(L) {
   const {x, y} = L.fxFrom;
   Object.assign(el.style, {position: 'fixed', inset: '0', zIndex: '19', backgroundColor: 'rgba(35,70,217,.16)'});
   el.animate([{backgroundColor: 'rgba(35,70,217,0)'}, {backgroundColor: 'rgba(35,70,217,.16)'}], {duration: 70, easing: 'linear'});
-  sh.style.transformOrigin = x + 'px ' + y + 'px';
+  { const r = sh.getBoundingClientRect(), k = ZK(sh); sh.style.transformOrigin = (x - r.left) * k + 'px ' + (y - r.top) * k + 'px'; }
   sh.animate([{transform: 'scale(.06)', borderRadius: '60px', backgroundColor: 'var(--acc)'}, {backgroundColor: 'var(--bg)', offset: .45}, {transform: 'scale(1.025)', borderRadius: '18px', offset: .72}, {transform: 'scale(.995)', borderRadius: '0', offset: .88}, {transform: 'scale(1)', borderRadius: '0', backgroundColor: 'var(--bg)'}], {duration: 320, easing: 'cubic-bezier(.3,.7,.4,1)'});
   const parts = [sh.querySelector('.hd'), ...sh.querySelectorAll('.bd .in > *'), sh.querySelector('.ft')].filter(Boolean).slice(0, 10);
   parts.forEach((p, i) => p.animate([{opacity: 0, transform: 'translateY(14px)'}, {opacity: 1, transform: 'none'}], {duration: 200, delay: 130 + i * 30, easing: EASE_OUT, fill: 'backwards'}));
@@ -1617,7 +1617,7 @@ function fxSheetOut(L) {
   const el = L.el, sh = el.querySelector('.sheet'); if (!sh) return el.remove();
   el.style.pointerEvents = 'none';
   const {x, y} = plusPt();
-  sh.style.transformOrigin = x + 'px ' + y + 'px';
+  { const r = sh.getBoundingClientRect(), k = ZK(sh); sh.style.transformOrigin = (x - r.left) * k + 'px ' + (y - r.top) * k + 'px'; }
   [...sh.querySelectorAll('.hd, .bd .in > *, .ft')].slice(0, 10).forEach(p => p.animate([{opacity: 1}, {opacity: 0}], {duration: 120, fill: 'forwards'}));
   const a = sh.animate([{transform: 'scale(1)', borderRadius: '0', backgroundColor: 'var(--bg)'}, {backgroundColor: 'var(--bg)', offset: .55}, {transform: 'scale(.06)', borderRadius: '60px', backgroundColor: 'var(--acc)'}], {duration: 250, delay: 30, easing: 'cubic-bezier(.5,0,.75,.2)', fill: 'forwards'});
   a.onfinish = () => { sh.style.visibility = 'hidden'; const b = el.animate([{backgroundColor: 'rgba(35,70,217,.16)'}, {backgroundColor: 'rgba(35,70,217,0)'}], {duration: 120, fill: 'forwards'}); b.onfinish = () => el.remove(); };
@@ -1625,7 +1625,9 @@ function fxSheetOut(L) {
 }
 // 3 · le sélecteur de mois sort de sa pastille et y retourne
 function fxPickParts() { const mp = document.querySelector('#page .mp'); const pill = U.mpick && document.querySelector('#page [data-a="mpick"][data-w="' + U.mpick + '"]'); return {mp, pill}; }
-function fxPickOrigin(mp, pill) { const a = mp.getBoundingClientRect(), b = pill.getBoundingClientRect(); return (b.left + b.width / 2 - a.left) + 'px ' + (b.top + b.height / 2 - a.top) + 'px'; }
+// zoom de la page (fitZoom) : les rectangles mesurés sont zoomés, les styles posés sont en px CSS
+const ZK = el => { const w = el.getBoundingClientRect().width; return w ? (parseFloat(getComputedStyle(el).width) || w) / w : 1; };
+function fxPickOrigin(mp, pill) { const a = mp.getBoundingClientRect(), b = pill.getBoundingClientRect(), k = ZK(mp); return (b.left + b.width / 2 - a.left) * k + 'px ' + (b.top + b.height / 2 - a.top) * k + 'px'; }
 function fxPickOpen() {
   const {mp, pill} = fxPickParts(); if (!mp || !pill || RM()) return;
   mp.style.animation = 'none'; mp.style.transformOrigin = fxPickOrigin(mp, pill);
@@ -1672,7 +1674,7 @@ function fxToggle(root, sel, opening, apply, chev) {
   const el = root.querySelector(sel); if (!el) return;
   const hd = hdrOf(el), mb = hd ? parseFloat(getComputedStyle(hd).marginBottom) || 0 : 0, h = el.offsetHeight, d = dur(h + mb);
   spin(chev(), 180, 0, d);
-  if (ghost && hd) { const hr = hd.getBoundingClientRect(); hd.style.position = 'relative'; Object.assign(ghost.style, {position: 'absolute', left: (gr.left - hr.left) + 'px', top: (gr.top - hr.top) + 'px', pointerEvents: 'none', margin: 0}); hd.appendChild(ghost); ghost.animate([{opacity: 1}, {opacity: 0}], {duration: 160, easing: 'ease-out', fill: 'forwards'}).onfinish = () => ghost.remove(); }
+  if (ghost && hd) { const hr = hd.getBoundingClientRect(); hd.style.position = 'relative'; const k = ZK(hd); Object.assign(ghost.style, {position: 'absolute', left: (gr.left - hr.left) * k + 'px', top: (gr.top - hr.top) * k + 'px', pointerEvents: 'none', margin: 0}); hd.appendChild(ghost); ghost.animate([{opacity: 1}, {opacity: 0}], {duration: 160, easing: 'ease-out', fill: 'forwards'}).onfinish = () => ghost.remove(); }
   el.style.overflow = 'hidden';
   if (mb) hd.animate([{marginBottom: '0px'}, {marginBottom: mb + 'px'}], {duration: d, easing: EASE_ACC});
   el.animate([{opacity: 0, transform: 'translateY(-6px)'}, {opacity: 0, transform: 'translateY(-6px)', offset: .15}, {opacity: 1, transform: 'none'}], {duration: d, easing: EASE_ACC});
@@ -1714,14 +1716,16 @@ function segSlide() {
   const n = g.querySelector('button.on'); if (!n) return;
   const gr = g.getBoundingClientRect(), r1 = n.getBoundingClientRect();
   if (Math.abs(gr.width - F.gw) > 2) return;
-  const x1 = r1.left - gr.left; if (Math.abs(x1 - F.x) < 1 && Math.abs(r1.width - F.w) < 1) return;
+  const k = gr.width ? parseFloat(getComputedStyle(g).width) / gr.width : 1; // zoom de la page (fitZoom) : rectangles mesurés zoomés → px CSS
+  F.x *= k; F.w *= k;
+  const x1 = (r1.left - gr.left) * k; const w1 = r1.width * k; if (Math.abs(x1 - F.x) < 1 && Math.abs(w1 - F.w) < 1) return;
   g.querySelectorAll('.segp').forEach(x => x.remove());
   const pl = document.createElement('i'); pl.className = 'segp';
   const cs = getComputedStyle(n), gb = parseFloat(getComputedStyle(g).borderLeftWidth) || 0, gt = parseFloat(getComputedStyle(g).borderTopWidth) || 0;
-  Object.assign(pl.style, {top: (r1.top - gr.top - gt) + 'px', height: r1.height + 'px', left: (x1 - gb) + 'px', width: r1.width + 'px', borderRadius: cs.borderRadius}); // même forme et même hauteur que le bouton : seules la position et la largeur changent
+  Object.assign(pl.style, {top: ((r1.top - gr.top) * k - gt) + 'px', height: r1.height * k + 'px', left: (x1 - gb) + 'px', width: w1 + 'px', borderRadius: cs.borderRadius}); // même forme et même hauteur que le bouton : seules la position et la largeur changent
   g.classList.add('segs'); g.prepend(pl);
   // left / width (pas de transform ni de calque séparé) : la pastille est peinte comme le vrai bouton, rien ne change de rendu à la fin
-  const a = pl.animate([{left: (F.x - gb) + 'px', width: F.w + 'px'}, {left: (x1 - gb) + 'px', width: r1.width + 'px'}], {duration: 300, easing: 'cubic-bezier(.3,.7,.2,1)'});
+  const a = pl.animate([{left: (F.x - gb) + 'px', width: F.w + 'px'}, {left: (x1 - gb) + 'px', width: w1 + 'px'}], {duration: 300, easing: 'cubic-bezier(.3,.7,.2,1)'});
   const end = () => { g.classList.remove('segs'); pl.remove(); }; a.onfinish = end; a.oncancel = end;
 }
 window.addEventListener('click', () => { if (SEG_FX) segSlide(); }); // après les actions de l'appli (re-rendu synchrone)
@@ -3905,7 +3909,7 @@ function flipRender(fn) {
   const before = {}; document.querySelectorAll('.tile').forEach(t => before[t.dataset.k] = t.getBoundingClientRect());
   fn();
   document.querySelectorAll('.tile').forEach(t => { const b = before[t.dataset.k], a = t.getBoundingClientRect(); if (!b) { t.animate([{opacity: 0}, {opacity: 1}], 250); return; }
-    t.animate([{transformOrigin: 'top left', transform: 'translate(' + (b.left - a.left) + 'px,' + (b.top - a.top) + 'px) scale(' + (b.width / a.width) + ',' + (b.height / a.height) + ')'}, {transformOrigin: 'top left', transform: 'none'}], {duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)'}); });
+    const k = ZK(t); t.animate([{transformOrigin: 'top left', transform: 'translate(' + (b.left - a.left) * k + 'px,' + (b.top - a.top) * k + 'px) scale(' + (b.width / a.width) + ',' + (b.height / a.height) + ')'}, {transformOrigin: 'top left', transform: 'none'}], {duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)'}); });
 }
 window.__app = {get S() { return S; }, get SY() { return SY; }, changed: () => changed(), sync: () => cloudSync(), get CLOUD() { return CLOUD; }, restoreNow: o => { adopt(o); syncResetAll(); changed(); }, wipeNow: () => { S = blankS(); syncResetAll(); changed(); }, heuresRet, heuresOf, pAt, paramList, get MINIMA() { return MINIMA; }, calc: () => calc(), openFiche, openHist, setToday: s => { setToday(s); CACHE = CAPC = null; renderAll(); }, toggleChk, render: () => { CACHE = CAPC = null; renderAll(); }, alerts, isPlanned, calcBrut, blankAct, tilesForMonth};
 
