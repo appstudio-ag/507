@@ -1,0 +1,241 @@
+{
+ "_info": "Minima officiels de l'appli 507. C'est le seul fichier à mettre à jour quand un montant officiel change : ajouter une ligne [date de début, valeur] à la fin de la liste concernée (dates AAAA-MM-JJ). Les montants saisis à la main dans l'appli restent prioritaires.",
+ "_cles": {
+  "smic": "SMIC horaire brut (€)",
+  "ajmin": "AJ minimale des annexes 8 et 10 (€)",
+  "pmss": "Plafond mensuel de la Sécurité sociale (€)",
+  "seuil": "Seuil d'exonération de CSG sur l'allocation (€ par jour)",
+  "aeTv": "Cotisations URSSAF micro-entrepreneur, vente (%)",
+  "aeTb": "Cotisations URSSAF micro-entrepreneur, services BIC (%)",
+  "aeTn": "Cotisations URSSAF micro-entrepreneur, BNC (%)",
+  "neutre": "Grille du taux neutre de prélèvement à la source : [limite mensuelle en €, taux en %] ; null = au-delà",
+  "conventions": "Règles des conventions collectives ; « versions » = changements datés {\"d\": date, \"vals\": {...}}"
+ },
+ "maj": "2026-12-11",
+ "params": {
+  "smic": [
+   [
+    "2024-01-01",
+    11.65
+   ],
+   [
+    "2024-11-01",
+    11.88
+   ],
+   [
+    "2026-01-01",
+    12.02
+   ],
+   [
+    "2026-06-01",
+    12.31
+   ],
+   [
+    "2026-12-01",
+    12.51
+   ]
+  ],
+  "ajmin": [
+   [
+    "2000-01-01",
+    31.96
+   ]
+  ],
+  "pmss": [
+   [
+    "2024-01-01",
+    3864
+   ],
+   [
+    "2025-01-01",
+    3925
+   ],
+   [
+    "2026-01-01",
+    4005
+   ]
+  ],
+  "seuil": [
+   [
+    "2000-01-01",
+    62
+   ]
+  ],
+  "aeTv": [
+   [
+    "2000-01-01",
+    12.3
+   ]
+  ],
+  "aeTb": [
+   [
+    "2000-01-01",
+    21.2
+   ]
+  ],
+  "aeTn": [
+   [
+    "2000-01-01",
+    25.6
+   ]
+  ]
+ },
+ "neutre": [
+  {
+   "d": "2026-05-01",
+   "g": [
+    [
+     1635,
+     0
+    ],
+    [
+     1698,
+     0.5
+    ],
+    [
+     1807,
+     1.3
+    ],
+    [
+     1928,
+     2.1
+    ],
+    [
+     2060,
+     2.9
+    ],
+    [
+     2170,
+     3.5
+    ],
+    [
+     2315,
+     4.1
+    ],
+    [
+     2738,
+     5.3
+    ],
+    [
+     3135,
+     7.5
+    ],
+    [
+     3571,
+     9.9
+    ],
+    [
+     4019,
+     11.9
+    ],
+    [
+     4690,
+     13.8
+    ],
+    [
+     5624,
+     15.8
+    ],
+    [
+     7037,
+     17.9
+    ],
+    [
+     8789,
+     20
+    ],
+    [
+     12200,
+     24
+    ],
+    [
+     16523,
+     28
+    ],
+    [
+     25937,
+     33
+    ],
+    [
+     55558,
+     38
+    ],
+    [
+     null,
+     43
+    ]
+   ]
+  }
+ ],
+ "conventions": {
+  "prod": {
+   "nom": "Production audiovisuelle",
+   "idcc": "2642",
+   "regles": {
+    "t1h": 9,
+    "t1p": 25,
+    "t2h": 12,
+    "t2p": 50,
+    "t3h": "",
+    "t3p": "",
+    "nDeb": "00:00",
+    "nFin": "07:00",
+    "nP": 25,
+    "dim": 50,
+    "fer": 100,
+    "mai": 200,
+    "ferR": 50,
+    "vAS": "57,77",
+    "vAR": "115,55",
+    "cumul": true
+   },
+   "versions": []
+  },
+  "tele": {
+   "nom": "Télédiffusion",
+   "idcc": "2411",
+   "regles": {
+    "t1h": 9,
+    "t1p": 25,
+    "t2h": 17,
+    "t2p": 50,
+    "t3h": "",
+    "t3p": "",
+    "nDeb": "22:00",
+    "nFin": "06:00",
+    "nP": 25,
+    "dim": 25,
+    "fer": 50,
+    "mai": 100,
+    "ferR": 50,
+    "vAS": "",
+    "vAR": "",
+    "cumul": true
+   },
+   "versions": []
+  },
+  "presta": {
+   "nom": "Prestataires techniques",
+   "idcc": "2717",
+   "regles": {
+    "t1h": 9,
+    "t1p": 25,
+    "t2h": 11,
+    "t2p": 50,
+    "t3h": 13,
+    "t3p": 100,
+    "nDeb": "00:00",
+    "nFin": "06:00",
+    "nP": 25,
+    "dim": 25,
+    "fer": 100,
+    "mai": 100,
+    "ferR": 100,
+    "vAS": "",
+    "vAR": "",
+    "cumul": true
+   },
+   "versions": []
+  }
+ }
+}
