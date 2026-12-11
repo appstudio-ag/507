@@ -1473,9 +1473,9 @@ function fxPickClose(cb) {
 // 4 · changement de page : fondu + léger glissé, rebond de l'icône active
 function fxPageIn() {
   if (RM()) return;
-  $('#page').animate([{opacity: 0, transform: 'translateY(6px)'}, {opacity: 1, transform: 'none'}], {duration: 260, easing: 'cubic-bezier(.25,.1,.25,1)'});
+  $('#page').animate([{opacity: 0, transform: 'translateY(4px)'}, {opacity: 1, transform: 'none'}], {duration: 170, easing: 'cubic-bezier(.25,.1,.25,1)'});
   const ic = document.querySelector('#nav [data-p="' + U.page + '"] svg');
-  if (ic) ic.animate([{transform: 'scale(1)'}, {transform: 'scale(1.14) translateY(-1px)'}, {transform: 'scale(1)'}], {duration: 360, easing: 'ease-in-out'});
+  if (ic) ic.animate([{transform: 'scale(1)'}, {transform: 'scale(1.14) translateY(-1px)'}, {transform: 'scale(1)'}], {duration: 280, easing: 'ease-in-out'});
 }
 // 7 · dépliage en douceur, flèche qui tourne
 function fxToggle(root, sel, opening, apply, chev) {
@@ -1563,7 +1563,7 @@ function go(p, extra) {
   const pg = $('#page');
   if (p === U.page || RM() || !pg || !pg.innerHTML) return go0(p, extra);
   const t = ++GO_T; pg.getAnimations().forEach(a => a.cancel());
-  const a = pg.animate([{opacity: 1}, {opacity: 0}], {duration: 110, easing: 'ease-in', fill: 'forwards'});
+  const a = pg.animate([{opacity: 1}, {opacity: 0}], {duration: 70, easing: 'ease-in', fill: 'forwards'});
   a.onfinish = () => { if (t !== GO_T) return; go0(p, extra); a.cancel(); };
 }
 function go0(p, extra) { if (p !== U.page) fxAfter(fxPageIn); if (!(extra && extra.agHi)) U.agHi = null; U.agHiDone = false; U.agSeen = null; if (p !== 'agenda') agStatPrev = null; U.mpick = null; U.page = p; Object.assign(U, extra || {}); while (LAYERS.length) { const L = LAYERS.pop(); L.el.remove(); } document.body.style.overflow = ''; renderPage(); window.scrollTo(0, 0); }
