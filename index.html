@@ -189,7 +189,7 @@ nav.bar button.plus svg{width:26px;height:26px}
 .tip{position:absolute;z-index:5;background:var(--ink);color:#fff;border-radius:10px;padding:8px 10px;font-size:12px;min-width:150px;pointer-events:none}
 .det{background:var(--gray-l);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:12px}
 .det .g4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}.det .g4 b{font:600 14px var(--num);display:block}.det .g4 span{font-size:11px;color:var(--t2)}
-.tbl{overflow-x:auto;margin:0 -16px;padding:0}
+.tbl{overflow-x:auto;margin:0 -16px;padding:0}.ths{display:block;font-size:10px;color:var(--t3);line-height:1.2}.ths.ap{color:var(--acc)}.colsp{background:var(--gray-l);border-radius:14px;padding:4px 12px 12px;margin-bottom:12px}.colsg{margin:8px 0 6px;font-size:12px;font-weight:600;color:var(--t2)}
 table.t{border-collapse:collapse;width:100%;font-size:13px}
 table.t th{font-weight:400;color:var(--t2);font-size:12px;text-align:right;padding:8px 6px;white-space:nowrap}
 table.t td{text-align:right;padding:9px 6px;border-top:1px solid var(--line);white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -2607,9 +2607,21 @@ function duplicate(id) {
 // REVENUS
 // ===================================================================
 // #207 ordre et libellés des colonnes ; franchises regroupées ; #208 colonne « Autres revenus »
-const REV_COLS = [['h','Heures'],['hr','Heures retenues'],['brut','Salaire brut'],['net','Salaire net'],['netimp','Net imposable'],['cs','Congés Spectacles'],['areJ','ARE j'],['are','ARE net'],['fr','Franchises'],['solde','Solde impôt'],['impot','Impôt payé'],['jours','Travail j'],['autre','Autres revenus'],['rev','Revenu net']];
-const REV_DEF = ['h','hr','brut','net','areJ','are','rev','solde'];
-const revColsSel = () => { const c = new Set(S.p.revCols && S.p.revCols.length ? S.p.revCols : REV_DEF); if (c.has('fc') || c.has('fs')) { c.delete('fc'); c.delete('fs'); c.add('fr'); } if (!S.p.revHr && c.has('h')) c.add('hr'); /* nouvelle colonne : affichée une première fois à côté des heures */ return c; };
+// colonnes du tableau, indépendantes du choix avant / après impôt du résumé ; congés spectacles inclus dans les salaires
+// [clé, libellé, sous-titre de l'en-tête, groupe]
+const REV_COLS = [['h','Heures','','act'],['hr','Heures retenues','','act'],['jours','Travail j','','act'],['areJ','ARE j','','act'],['fr','Franchises','','act'],
+  ['brut','Salaire brut','','av'],['nav','Salaire net','avant impôt','av'],['netimp','Net imposable','','av'],['aav','ARE nette','avant impôt','av'],['autre','Autres revenus','','av'],['rav','Revenu net','avant impôt','av'],
+  ['nap','Salaire net','après impôt','ap'],['aap','ARE nette','après impôt','ap'],['rap','Revenu net','après impôt','ap'],
+  ['impot','Impôt payé','','imp'],['solde','Solde impôt','','imp']];
+const REV_GRP = [['act','Activité'],['av','Avant impôt'],['ap','Après impôt'],['imp','Impôt']];
+const REV_DEF = ['h','hr','brut','nav','nap','aav','rav','solde'];
+const REV_ORDER = ['h','hr','jours','areJ','fr','brut','nav','nap','netimp','aav','aap','autre','rav','rap','impot','solde']; // ordre des colonnes dans le tableau : avant et après impôt côte à côte
+const revColsSel = () => {
+  const c = new Set(S.p.revCols && S.p.revCols.length ? S.p.revCols : REV_DEF); if (c.has('fc') || c.has('fs')) { c.delete('fc'); c.delete('fs'); c.add('fr'); } if (!S.p.revHr && c.has('h')) c.add('hr'); /* nouvelle colonne : affichée une première fois à côté des heures */
+  for (const [o, n] of [['net', 'nav'], ['are', 'aav'], ['rev', 'rav']]) if (c.has(o)) { c.delete(o); c.add(n); } c.delete('cs'); // anciennes colonnes (suivaient l'interrupteur) ; congés spect. désormais dans les salaires
+  if (!S.p.revAp && c.has('nav')) c.add('nap'); /* salaire net après impôt : affiché une première fois */
+  return c;
+};
 const autreOn = () => S.p.revAutre !== 'non';
 const EMP_COLS = [['h','Heures'],['hp','% heures'],['bh','Brut €/h'],['brut','Salaire brut'],['bp','% brut'],['netai','Salaire net'],['netimp','Net imposable'],['solde','Solde impôt'],['impot','Impôt payé'],['j','Travail j']];
 const EMP_DEF = ['h','brut','netimp'];
@@ -2622,7 +2634,10 @@ function revRow(ym, sim, ms) {
   const are = s.areReal ? (after ? s.areRecv : s.are) : after ? (s.are || 0) - aNI * t : (s.are || 0); // #161 ARE reçue = montant réel
   const salTD = after ? (m.netToDate || 0) * (1 - (m.net ? (m.netimp || 0) * t / m.net : 0)) : (m.netToDate || 0);
   const autre = autreOn() ? (m.autre || 0) : 0;
-  return {ym, h: m.heures || 0, hr: m.hret || 0, brut: (m.brut || 0) + c.brut, net: sal, netimp, cs, areJ: s.jours || 0, are, autre, rev: sal + cs + are + autre, solde: t * netimp - impot, impot, jours: m.jours || 0, fc: s.fc || 0, fs: s.fs || 0, fr: (s.fc || 0) + (s.fs || 0) + (s.fw || 0) + (s.fsp || 0), cap: !!s.cap, salTD, hTD: m.hToDate || 0, brutTD: m.brutToDate || 0, fut: ym > CURYM, cur: ym === CURYM};
+  const salAv = (m.net || 0) + c.net, salAp = (m.net || 0) - (m.netimp || 0) * t + c.ap;
+  const areAv = s.are || 0, areAp = s.areReal ? (s.areRecv || 0) : (s.are || 0) - aNI * t;
+  const tab = {nav: salAv, nap: salAp, aav: areAv, aap: areAp, rav: salAv + areAv + autre, rap: salAp + areAp + autre};
+  return {...tab, ym, h: m.heures || 0, hr: m.hret || 0, brut: (m.brut || 0) + c.brut, net: sal, netimp, cs, areJ: s.jours || 0, are, autre, rev: sal + cs + are + autre, solde: t * netimp - impot, impot, jours: m.jours || 0, fc: s.fc || 0, fs: s.fs || 0, fr: (s.fc || 0) + (s.fs || 0) + (s.fw || 0) + (s.fsp || 0), cap: !!s.cap, salTD, hTD: m.hToDate || 0, brutTD: m.brutToDate || 0, fut: ym > CURYM, cur: ym === CURYM};
 }
 // années proposées : de la première à la dernière année qui contient des données
 function dataYears(ms, sim) {
@@ -2649,10 +2664,8 @@ PAGES.revenus = function () {
   if (view === 'm') { const cur = revCur(years, info); sel = selPill('revYear', (info.R0 ? [['droit', 'Période du droit']] : []).concat(years.slice().reverse().map(y => [String(y), 'Année ' + y])), cur); }
   else sel = selPill('revYears', [['toutes', 'Toutes les années'], ['10', '10 dernières années'], ['5', '5 dernières années']], S.p.revYears || 'toutes');
   o += '<div class="row" style="gap:8px;margin-bottom:10px">' + sel + '<span class="sp"></span><div class="seg segsm">' + [['m', 'Mois'], ['a', 'Années']].map(([v, l]) => '<button data-a="pset" data-k="revView" data-v="' + v + '" class="' + (view === v ? 'on' : '') + '">' + l + '</button>').join('') + '</div></div>';
-  o += '<button class="swl" data-a="pset" data-k="revAI" data-v="' + (ai === 'apres' ? 'avant' : 'apres') + '" role="switch" aria-checked="' + (ai === 'apres') + '"><span class="sw' + (ai === 'apres' ? ' on' : '') + '"><i></i></span>Montants après impôt</button>';
   // #208 filtre des autres revenus (auto-entrepreneur), seulement s'il y en a
   if (S.acts.some(isAE)) o += '<button class="swl" data-a="pset" data-k="revAutre" data-v="' + (autreOn() ? 'non' : 'oui') + '" role="switch" aria-checked="' + autreOn() + '"><span class="sw' + (autreOn() ? ' on' : '') + '"><i></i></span>Inclure les autres revenus (auto-entrepreneur)</button>';
-  if (S.p.revAI === 'apres') { const t = persoRate(CURYM); o += '<div class="sub" style="margin:-6px 4px 10px">Taux utilisé : ' + (t ? fN(t * 100, 1) + ' % (ton taux personnel, mois par mois)' : 'aucun taux saisi (Admin › Administration)') + '</div>'; }
   o += '</div>';
   // #142 récapitulatif annuel (PDF / tableur) en bas de la page
   const ry = view === 'm' ? (/^\d{4}$/.test(revCur(years, info)) ? revCur(years, info) : CURYM.slice(0, 4)) : CURYM.slice(0, 4);
@@ -2695,8 +2708,15 @@ function recapExport(y, f) {
   setTimeout(() => { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { toast('Impression impossible'); } setTimeout(() => fr.remove(), 60000); }, 300);
   toast('Choisis « Enregistrer en PDF » dans la fenêtre d\'impression');
 }
+// #A le choix avant / après impôt est dans la carte : il ne pilote que le résumé et le graphique
+function revSumHdr() {
+  const ai = S.p.revAI === 'apres' ? 'apres' : 'avant', t = persoRate(CURYM);
+  let o = '<div class="row" style="margin-bottom:10px;gap:8px"><b class="sp" style="font-size:15px;line-height:1.2">Résumé et graphique</b><div class="seg segsm">' + [['avant', 'Avant impôt'], ['apres', 'Après impôt']].map(([v, l]) => '<button data-a="pset" data-k="revAI" data-v="' + v + '" class="' + (ai === v ? 'on' : '') + '">' + l + '</button>').join('') + '</div></div>';
+  if (ai === 'apres') o += '<div class="sub" style="margin:-4px 0 10px">Taux utilisé : ' + (t ? fN(t * 100, 1) + ' % (ton taux personnel, mois par mois)' : 'aucun taux saisi (Admin › Administration)') + '</div>';
+  return o;
+}
 function revCur(years, info) { const c = S.p.revYear || CURYM.slice(0,4); if (c === 'droit' && info.R0) return 'droit'; return years.includes(+c) ? String(c) : String(years.includes(+CURYM.slice(0,4)) ? CURYM.slice(0,4) : years[years.length - 1]); }
-function barTip(x) { return '<div class="tip"><b>' + monthYear(x.ym) + '</b><div class="kv" style="color:#fff"><span style="color:#C5CCD6">revenu net</span><b>' + fE(x.rev) + '</b></div><div class="kv"><span style="color:#C5CCD6">salaires</span><span>' + fE(x.net) + '</span></div>' + (x.cs ? '<div class="kv"><span style="color:#C5CCD6">congés spect.</span><span>' + fE(x.cs) + '</span></div>' : '') + '<div class="kv"><span style="color:#C5CCD6">ARE</span><span>' + fE(x.are) + '</span></div>' + (x.autre ? '<div class="kv"><span style="color:#C5CCD6">autres revenus</span><span>' + fE(x.autre) + '</span></div>' : '') + '<div class="kv"><span style="color:#C5CCD6">heures</span><span>' + fN(x.h) + ' h</span></div></div>'; }
+function barTip(x) { return '<div class="tip"><b>' + monthYear(x.ym) + '</b><div class="kv" style="color:#fff"><span style="color:#C5CCD6">revenu net</span><b>' + fE(x.rev) + '</b></div><div class="kv"><span style="color:#C5CCD6">salaires</span><span>' + fE(x.net + x.cs) + '</span></div>' + (x.cs ? '<div class="kv"><span style="color:#C5CCD6">dont congés spect.</span><span>' + fE(x.cs) + '</span></div>' : '') + '<div class="kv"><span style="color:#C5CCD6">ARE</span><span>' + fE(x.are) + '</span></div>' + (x.autre ? '<div class="kv"><span style="color:#C5CCD6">autres revenus</span><span>' + fE(x.autre) + '</span></div>' : '') + '<div class="kv"><span style="color:#C5CCD6">heures</span><span>' + fN(x.h) + ' h</span></div></div>'; }
 function revMonths(sim, ms, info, years) {
   const cur = revCur(years, info);
   let months;
@@ -2708,10 +2728,9 @@ function revMonths(sim, ms, info, years) {
   // comparaison seulement si la période précédente est complète (données dès son premier mois)
   const first = S.acts.filter(a => a.start).reduce((m, a) => a.start < m ? a.start : m, '9999'), prevOk = first.slice(0, 7) <= ymAdd(months[0], -12);
   const pr = sumRows(prevRows, 'rev'), ev = pr && prevOk ? T('rev') / pr - 1 : null;
-  const ai = S.p.revAI === 'apres' ? 'après' : 'avant';
-  let o = '<div class="card"><div class="g2">';
-  o += '<div class="kf"><b class="n">' + fE(T('rev')) + '</b><span>revenu net ' + ai + ' impôt' + (ev != null ? ' · ' + (ev >= 0 ? '+' : '−') + fN(Math.abs(ev) * 100) + ' % vs ' + (cur === 'droit' ? 'période précédente' : (+cur - 1)) : '') + '</span></div>';
-  o += '<div class="kf"><b class="n">' + fE(T('net')) + '</b><span>salaires nets · ' + fE(T('brut')) + ' bruts' + (T('cs') ? ' · dont congés spect. ' + fE(T('cs')) : '') + '</span></div>';
+  let o = '<div class="card">' + revSumHdr() + '<div class="g2">';
+  o += '<div class="kf"><b class="n">' + fE(T('rev')) + '</b><span>revenu net' + (ev != null ? ' · ' + (ev >= 0 ? '+' : '−') + fN(Math.abs(ev) * 100) + ' % vs ' + (cur === 'droit' ? 'période précédente' : (+cur - 1)) : '') + '</span></div>';
+  o += '<div class="kf"><b class="n">' + fE(T('net') + T('cs')) + '</b><span>salaires nets' + (T('cs') ? ', congés spect. inclus (' + fE(T('cs')) + ')' : '') + ' · ' + fE(T('brut')) + ' bruts</span></div>';
   o += '<div class="kf"><b class="n" style="color:var(--vio-t)">' + fE(T('are')) + '</b><span>allocations nettes · ' + plural(Math.round(T('areJ')), 'jour') + '</span></div>';
   o += '<div class="kf"><b class="n" style="color:' + (T('solde') > 0 ? 'var(--red)' : 'var(--ok)') + '">' + fE(T('solde')) + '</b><span>solde d\'impôt à prévoir · déjà prélevé ' + fE(T('impot')) + '</span></div></div>';
   // carte de détail du mois (mois touché, sinon mois en cours)
@@ -2719,7 +2738,7 @@ function revMonths(sim, ms, info, years) {
   const r = rows[months.indexOf(selYm)];
   o += '<div class="det"><div class="row"><b class="sp" style="font-size:15px">' + monthCap(selYm) + (selYm.slice(0,4) !== CURYM.slice(0,4) ? ' ' + selYm.slice(0,4) : '') + '</b><span class="sub">' + fN(r.h) + ' h · ' + fE(r.brut) + ' brut</span></div>';
   o += '<div class="sub" style="margin-top:8px">Revenu net du mois' + (r.fut || r.cur ? ' (prévu)' : '') + '</div><div class="n" style="font-size:28px;font-weight:700;line-height:1.15">' + fE(r.rev) + '</div>';
-  o += '<hr class="sep" style="margin:10px 0 8px"><div class="small" style="color:var(--t2)">Salaire net <b class="n" style="color:var(--ink)">' + fE(r.net) + '</b>' + (r.cs ? ' + congés spect. <b class="n" style="color:var(--ink)">' + fE(r.cs) + '</b>' : '') + ' + ARE nette <b class="n" style="color:var(--vio-t)">' + fE(r.are) + '</b>' + (r.autre ? ' + autres revenus <b class="n" style="color:var(--amb-t)">' + fE(r.autre) + '</b>' : '') + '</div></div>';
+  o += '<hr class="sep" style="margin:10px 0 8px"><div class="small" style="color:var(--t2)">Salaire net <b class="n" style="color:var(--ink)">' + fE(r.net + r.cs) + '</b>' + (r.cs ? ' (dont congés spect. ' + fE(r.cs) + ')' : '') + ' + ARE nette <b class="n" style="color:var(--vio-t)">' + fE(r.are) + '</b>' + (r.autre ? ' + autres revenus <b class="n" style="color:var(--amb-t)">' + fE(r.autre) + '</b>' : '') + '</div></div>';
   // graphique
   const tops = rows.map(x => x.net + x.cs + x.are + x.autre), mx = Math.max(1, ...tops) * 1.06, st = axisStep(mx / 1.06);
   let ax = ''; for (let v = st; v <= mx; v += st) ax += '<div class="ax" style="bottom:' + (v / mx * 100) + '%"><span>' + (v >= 1000 ? fN(v / 1000) + 'k' : fN(v)) + '</span></div>';
@@ -2731,22 +2750,24 @@ function revMonths(sim, ms, info, years) {
     const tot = x.net + x.cs + x.are + x.autre;
     let inner;
     if (x.fut) inner = seg(tot, 'var(--pale2)');
-    else if (x.cur) { const rest = Math.max(0, x.net - x.salTD); inner = seg(rest, 'var(--pale2)') + seg(x.autre, 'var(--amb)') + seg(x.are, 'var(--vio)') + seg(x.cs, 'var(--tq)') + seg(x.salTD, 'var(--acc)'); }
-    else inner = seg(x.autre, 'var(--amb)') + seg(x.are, 'var(--vio)') + seg(x.cs, 'var(--tq)') + seg(x.net, 'var(--acc)');
+    else if (x.cur) { const rest = Math.max(0, x.net - x.salTD); inner = seg(rest, 'var(--pale2)') + seg(x.autre, 'var(--amb)') + seg(x.are, 'var(--vio)') + seg(x.salTD + x.cs, 'var(--acc)'); }
+    else inner = seg(x.autre, 'var(--amb)') + seg(x.are, 'var(--vio)') + seg(x.net + x.cs, 'var(--acc)');
     o += '<div class="bc' + (isSel ? ' sel' : hasSel ? ' dim' : '') + '" data-a="revBar" data-m="' + x.ym + '" role="button" aria-label="' + monthYear(x.ym) + ' : ' + fE(tot) + '"><div class="stk" style="height:' + (tot / mx * 100) + '%">' + inner + '</div>' + '' + '</div>';
   });
   o += '</div></div><div class="xl">' + rows.map(x => '<span class="' + (x.ym === U.revSel ? 'on' : '') + '">' + monthName(x.ym)[0].toUpperCase() + '</span>').join('') + '</div></div>';
-  o += '<div class="legend"><span><i style="background:var(--acc)"></i>salaires</span>' + (T('cs') ? '<span><i style="background:var(--tq)"></i>congés spectacles</span>' : '') + '<span><i style="background:var(--vio)"></i>ARE</span>' + (T('autre') ? '<span><i style="background:var(--amb)"></i>autres revenus</span>' : '') + '<span><i style="background:var(--pale2)"></i>reste prévu du mois</span></div><div class="sub" style="margin-top:8px">touche une barre pour le détail, touche-la encore pour l\'effacer</div></div>';
+  o += '<div class="legend"><span><i style="background:var(--acc)"></i>salaires' + (T('cs') ? ' (congés spect. inclus)' : '') + '</span><span><i style="background:var(--vio)"></i>ARE</span>' + (T('autre') ? '<span><i style="background:var(--amb)"></i>autres revenus</span>' : '') + '<span><i style="background:var(--pale2)"></i>reste prévu du mois</span></div><div class="sub" style="margin-top:8px">touche une barre pour le détail, touche-la encore pour l\'effacer</div></div>';
   o += revTable('Mensuel', rows.map(x => ({...x, label: monthCap(x.ym), cls: x.fut ? 'bleu' : monthPayColor(x.ym), act: 'revMonth', key: x.ym})), [], T);
   o += empsH(months);
   return o;
 }
 function revTable(title, rows, extra, T) {
-  const sel = revColsSel(), cols = REV_COLS.map(c => c[0]).filter(k => sel.has(k) && (k !== 'autre' || autreOn()));
+  const sel = revColsSel(), cols = REV_ORDER.filter(k => sel.has(k) && (k !== 'autre' || autreOn()));
   const fmt = (k, v) => fN(v);
   let o = '<div class="card wide"><div class="ct"><span>' + title + '</span><button class="btn s" data-a="revCols">' + I.sliders.replace('class="ic"', 'class="ic" style="width:16px;height:16px"') + 'Colonnes</button></div>';
-  if (U.revColsOpen) o += '<div class="chips" style="margin-bottom:10px">' + REV_COLS.filter(([k]) => k !== 'autre' || autreOn()).map(([k, l]) => '<button class="tog' + (cols.includes(k) ? ' on' : '') + '" style="height:34px;font-size:12px" data-a="revCol" data-k="' + k + '">' + l + '</button>').join('') + '</div>';
-  o += '<div class="tbl"><table class="t"><thead><tr><th>' + (title === 'Annuel' ? 'Année' : 'Mois') + '</th>' + cols.map(k => '<th>' + REV_COLS.find(c => c[0] === k)[1] + '</th>').join('') + '</tr></thead><tbody>';
+  o += '<div class="sub" style="margin:-6px 0 10px">Le tableau a ses propres colonnes, avant et/ou après impôt. Congés spectacles inclus dans les salaires.</div>';
+  if (U.revColsOpen) { o += '<div class="colsp">'; for (const [g, gl] of REV_GRP) { const L = REV_COLS.filter(c => c[3] === g && (c[0] !== 'autre' || autreOn())); if (!L.length) continue; o += '<div class="colsg">' + gl + '</div><div class="chips">' + L.map(([k, l]) => '<button class="tog' + (cols.includes(k) ? ' on' : '') + '" style="height:32px;font-size:12px" data-a="revCol" data-k="' + k + '">' + l + '</button>').join('') + '</div>'; } o += '</div>'; }
+  const thH = k => { const c = REV_COLS.find(x => x[0] === k); return '<th>' + (c[2] ? c[1] + '<small class="ths' + (c[3] === 'ap' ? ' ap' : '') + '">' + c[2] + '</small>' : c[1]) + '</th>'; };
+  o += '<div class="tbl"><table class="t"><thead><tr><th>' + (title === 'Annuel' ? 'Année' : 'Mois') + '</th>' + cols.map(thH).join('') + '</tr></thead><tbody>';
   for (const r of rows) o += '<tr><td class="mo ' + (r.cls || '') + '" data-a="' + r.act + '" data-k="' + r.key + '">' + r.label + (r.cap ? ' ▲' : '') + '</td>' + cols.map(k => '<td' + (k === 'brut' ? ' style="color:var(--t2)"' : '') + '>' + fmt(k, r[k]) + '</td>').join('') + '</tr>';
   for (const r of extra) o += '<tr class="avg"><td>' + r.label + '</td>' + cols.map(k => '<td>' + fmt(k, r[k]) + '</td>').join('') + '</tr>';
   o += '<tr class="tot"><td>Total</td>' + cols.map(k => '<td>' + fmt(k, T(k)) + '</td>').join('') + '</tr></tbody></table></div>';
@@ -2785,21 +2806,21 @@ function revYearsH(sim, ms, years) {
   const Y = ys.map(y => {
     const rows = Array.from({length:12}, (_, k) => revRow(y + '-' + String(k + 1).padStart(2, '0'), sim, ms));
     const o = {y, rows, complete: !rows.some(r => r.fut || r.cur), futRev: rows.filter(r => r.fut).reduce((s, r) => s + r.rev, 0) + rows.filter(r => r.cur).reduce((s, r) => s + r.rev - r.salTD - r.are, 0)};
-    for (const [k] of REV_COLS) o[k] = sumRows(rows, k);
+    for (const k of new Set([...REV_COLS.map(c => c[0]), 'net', 'cs', 'are', 'rev'])) o[k] = sumRows(rows, k);
     o.cap = rows.some(r => r.cap);
     return o;
   });
   const cy = +CURYM.slice(0,4), C = Y.find(x => x.y === cy) || Y[Y.length-1], P0 = Y.find(x => x.y === C.y - 1);
   const comp = Y.filter(x => x.complete), avg = comp.length ? comp.reduce((s, x) => s + x.rev, 0) / comp.length : 0;
   const best = Y.slice().sort((a, b) => b.rev - a.rev)[0];
-  let o = '<div class="card"><div class="g2">';
+  let o = '<div class="card">' + revSumHdr() + '<div class="g2">';
   o += '<div class="kf"><b class="n">' + fE(C.rev) + '</b><span>revenu net ' + C.y + (P0 && P0.rev ? ' · ' + (C.rev / P0.rev - 1 >= 0 ? '+' : '−') + fN(Math.abs(C.rev / P0.rev - 1) * 100) + ' %' : '') + '</span></div>';
   o += '<div class="kf"><b class="n">' + fE(avg) + '</b><span>moyenne par an (' + plural(comp.length, 'année complète', 'années complètes') + ')</span></div>';
   o += '<div class="kf"><b class="n">' + (best ? best.y : '—') + '</b><span>meilleure année · ' + fE(best ? best.rev : 0) + '</span></div>';
   o += '<div class="kf"><b class="n">' + Y.length + ' an' + (Y.length > 1 ? 's' : '') + '</b><span>période couverte · ' + Y[0].y + '–' + Y[Y.length-1].y + '</span></div></div>';
   const sel = Y.find(x => x.y === U.revYSel) || null;
-  if (sel) { const pv = Y.find(x => x.y === sel.y - 1); o += '<div class="det"><div class="row"><b class="sp">' + sel.y + '</b><b class="n">' + fE(sel.rev) + '</b></div><div class="sub" style="margin-top:4px">salaire net ' + fE(sel.net) + ' · allocation nette ' + fE(sel.are) + (sel.futRev > 0 ? ' · dont prévision ' + fE(sel.futRev) : '') + (pv && pv.rev ? ' · ' + (sel.rev / pv.rev - 1 >= 0 ? '+' : '−') + fN(Math.abs(sel.rev / pv.rev - 1) * 100) + ' % vs ' + pv.y : '') + '</div></div>'; }
-  const mx = Math.max(1, ...Y.map(x => x.rev)) / .84;
+  if (sel) { const pv = Y.find(x => x.y === sel.y - 1); o += '<div class="det"><div class="row"><b class="sp">' + sel.y + '</b><b class="n">' + fE(sel.rev) + '</b></div><div class="sub" style="margin-top:4px">salaire net ' + fE(sel.net + sel.cs) + (sel.cs ? ' (dont congés spect. ' + fE(sel.cs) + ')' : '') + ' · allocation nette ' + fE(sel.are) + (sel.futRev > 0 ? ' · dont prévision ' + fE(sel.futRev) : '') + (pv && pv.rev ? ' · ' + (sel.rev / pv.rev - 1 >= 0 ? '+' : '−') + fN(Math.abs(sel.rev / pv.rev - 1) * 100) + ' % vs ' + pv.y : '') + '</div></div>'; }
+  const mx = Math.max(1, ...Y.map(x => x.rev)) / .84, T0 = k => Y.reduce((s, x) => s + (x[k] || 0), 0);
   o += '<div class="chart" style="padding-left:0"><div style="position:relative;height:190px"><div class="bars">';
   for (const x of Y) {
     const fut = Math.max(0, x.futRev), done = x.rev - fut, doneSal = Math.max(0, done - x.are), tot = Math.max(0, x.rev) || 1;
@@ -2807,7 +2828,7 @@ function revYearsH(sim, ms, years) {
     o += '<div class="bc' + (sel && sel.y === x.y ? ' sel' : sel ? ' dim' : '') + '" data-a="revYearBar" data-y="' + x.y + '" role="button" aria-label="' + x.y + ' : ' + fE(x.rev) + '"><span class="tp" style="bottom:calc(' + (x.rev / mx * 100) + '% + 2px)">' + fN(x.rev / 1000, x.rev < 10000 ? 1 : 0) + '</span><div class="stk" style="height:' + (Math.max(0, x.rev) / mx * 100) + '%">' + sg(fut, 'var(--pale2)') + sg(x.are, 'var(--vio)') + sg(doneSal, 'var(--acc)') + '</div></div>';
   }
   o += '</div></div><div class="xl">' + Y.map(x => '<span class="' + (sel && sel.y === x.y ? 'on' : '') + '">' + (Y.length > 8 ? '\'' + String(x.y).slice(2) : x.y) + '</span>').join('') + '</div></div>';
-  o += '<div class="legend"><span><i style="background:var(--acc)"></i>salaires</span><span><i style="background:var(--vio)"></i>ARE</span><span><i style="background:var(--pale2)"></i>à venir</span><span>montants en milliers d\'euros</span></div></div>';
+  o += '<div class="legend"><span><i style="background:var(--acc)"></i>salaires' + (T0('cs') ? ' (congés spect. inclus)' : '') + '</span><span><i style="background:var(--vio)"></i>ARE</span><span><i style="background:var(--pale2)"></i>à venir</span><span>montants en milliers d\'euros</span></div></div>';
   const T = k => Y.reduce((s, x) => s + x[k], 0);
   const avgRow = {label: 'Moyenne / an'}; for (const [k] of REV_COLS) avgRow[k] = comp.length ? comp.reduce((s, x) => s + x[k], 0) / comp.length : 0;
   o += revTable('Annuel', Y.map(x => ({...x, label: String(x.y), cls: x.y > cy ? 'bleu' : '', act: 'revYearRow', key: x.y})), [avgRow], T);
@@ -3580,7 +3601,7 @@ function globalAct(n, el, e) {
     case 'empCols': U.empColsOpen = !U.empColsOpen; return renderPage();
     case 'empCol': { const c = new Set(S.p.empCols && S.p.empCols.length ? S.p.empCols : EMP_DEF); if (c.has(d.k)) c.delete(d.k); else c.add(d.k); S.p.empCols = EMP_COLS.map(x => x[0]).filter(k => c.has(k)); return changed(); }
     case 'revCols': U.revColsOpen = !U.revColsOpen; return renderPage();
-    case 'revCol': { const c = revColsSel(); if (c.has(d.k)) c.delete(d.k); else c.add(d.k); S.p.revCols = REV_COLS.map(x => x[0]).filter(k => c.has(k)); S.p.revHr = '1'; return changed(); }
+    case 'revCol': { const c = revColsSel(); if (c.has(d.k)) c.delete(d.k); else c.add(d.k); S.p.revCols = REV_COLS.map(x => x[0]).filter(k => c.has(k)); S.p.revHr = '1'; S.p.revAp = '1'; return changed(); }
     case 'rightEdit': FORM_NOTIF = true; return editIn(S.rights, d.id, RIGHT_FIELDS, 'Notification France Travail', {cat:'technicien', csg:'plein', wait:'oui', alloc:''}, 'Saisis les valeurs de ta notification. Si le salaire de référence et les heures sont connus, l\'AJ est recalculée ; sinon l\'AJ nette saisie est utilisée.');
     case 'csEdit': return openCs(d.id);
     case 'tauxEdit': return editIn(S.taux, d.id, [{k:'d', l:'Date d\'application', t:'date'}, {k:'t', l:'Taux (%)', t:'num'}, {k:'tr', l:'Transmis à mes employeurs et à France Travail', t:'select', o:[['oui', 'oui (taux transmis)'], ['non', 'non (taux neutre)']]}], 'Taux d\'imposition', {d: DS(TODAY), tr: 'oui'});
