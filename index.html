@@ -427,6 +427,13 @@ textarea.ta-auto{resize:none;overflow:hidden;min-height:0;line-height:1.4}
 .offb{display:flex;align-items:center;gap:10px;background:var(--amb-l);border:1px solid var(--amb);border-radius:16px;padding:10px 12px;margin:0 0 12px;font-size:12px;line-height:1.4;color:var(--amb-t2)}
 .offb b{display:block;font-size:13px;color:var(--ink)}.offb .go{flex:none;height:34px;padding:0 12px;border-radius:999px;background:var(--ink);color:#fff;font-weight:600;font-size:12px}
 .htile{margin-bottom:8px;width:100%}.htile .hv{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none}.htile .hv .pill{font-size:11px}
+.inp.ro{display:flex;align-items:center;background:var(--bg);border-color:var(--line);color:var(--ink);font:600 16px var(--num);cursor:default;user-select:none}
+html.tlock,html.tlock body{overflow:hidden;overscroll-behavior:none;touch-action:none}
+.belt{position:relative;display:inline-block;width:90px;height:8px;flex:none;overflow:hidden;-webkit-mask:linear-gradient(90deg,transparent,#000 28%,#000 72%,transparent);mask:linear-gradient(90deg,transparent,#000 28%,#000 72%,transparent)}
+.pbelt{display:flex;justify-content:center;margin-top:10px}.agh .belt{margin-right:2px}
+.belt i{position:absolute;top:1px;left:0;width:6px;height:6px;border-radius:3px;background:var(--t3)}
+.belt b{position:absolute;top:1px;left:0;width:16px;height:6px;border-radius:3px;background:var(--acc)}
+.belt.dk i{background:rgba(255,255,255,.38)}.belt.dk b{background:#A9B8EE}
 .first{background:var(--acc-l);border:1px solid var(--pale2);border-radius:16px;padding:14px 16px;margin:0 0 12px;font-size:14px;line-height:1.45;color:var(--ink)}
 .first b{display:block;margin-bottom:4px;color:var(--acc-h)}
 .first .ok{display:inline-block;margin-top:10px;background:var(--acc);color:#fff;border:0;border-radius:10px;padding:8px 14px;font:600 13px var(--txt);cursor:pointer}
@@ -1425,19 +1432,19 @@ const plusPt = () => { const b = document.querySelector('#nav [data-a="new"]'); 
 // 1 · le + s'enfonce puis grandit en fiche
 function fxPlusOpen(btn) {
   if (RM() || !btn) return openFiche(null);
-  btn.animate([{transform: 'scale(1)'}, {transform: 'scale(.82)'}, {transform: 'scale(1)'}], {duration: 200, easing: 'ease-out'});
+  btn.animate([{transform: 'scale(1)'}, {transform: 'scale(.82)'}, {transform: 'scale(1)'}], {duration: 150, easing: 'ease-out'});
   FXFROM = plusPt();
-  setTimeout(() => openFiche(null), 110);
+  setTimeout(() => openFiche(null), 70);
 }
 function fxSheetIn(L) {
   const el = L.el, sh = el.querySelector('.sheet'); if (!sh) return;
   const {x, y} = L.fxFrom;
   Object.assign(el.style, {position: 'fixed', inset: '0', zIndex: '19', backgroundColor: 'rgba(35,70,217,.16)'});
-  el.animate([{backgroundColor: 'rgba(35,70,217,0)'}, {backgroundColor: 'rgba(35,70,217,.16)'}], {duration: 90, easing: 'linear'});
+  el.animate([{backgroundColor: 'rgba(35,70,217,0)'}, {backgroundColor: 'rgba(35,70,217,.16)'}], {duration: 70, easing: 'linear'});
   sh.style.transformOrigin = x + 'px ' + y + 'px';
-  sh.animate([{transform: 'scale(.06)', borderRadius: '60px', backgroundColor: 'var(--acc)'}, {backgroundColor: 'var(--bg)', offset: .45}, {transform: 'scale(1.025)', borderRadius: '18px', offset: .72}, {transform: 'scale(.995)', borderRadius: '0', offset: .88}, {transform: 'scale(1)', borderRadius: '0', backgroundColor: 'var(--bg)'}], {duration: 460, easing: 'cubic-bezier(.3,.7,.4,1)'});
+  sh.animate([{transform: 'scale(.06)', borderRadius: '60px', backgroundColor: 'var(--acc)'}, {backgroundColor: 'var(--bg)', offset: .45}, {transform: 'scale(1.025)', borderRadius: '18px', offset: .72}, {transform: 'scale(.995)', borderRadius: '0', offset: .88}, {transform: 'scale(1)', borderRadius: '0', backgroundColor: 'var(--bg)'}], {duration: 320, easing: 'cubic-bezier(.3,.7,.4,1)'});
   const parts = [sh.querySelector('.hd'), ...sh.querySelectorAll('.bd .in > *'), sh.querySelector('.ft')].filter(Boolean).slice(0, 10);
-  parts.forEach((p, i) => p.animate([{opacity: 0, transform: 'translateY(14px)'}, {opacity: 1, transform: 'none'}], {duration: 260, delay: 200 + i * 45, easing: EASE_OUT, fill: 'backwards'}));
+  parts.forEach((p, i) => p.animate([{opacity: 0, transform: 'translateY(14px)'}, {opacity: 1, transform: 'none'}], {duration: 200, delay: 130 + i * 30, easing: EASE_OUT, fill: 'backwards'}));
 }
 function fxSheetOut(L) {
   const el = L.el, sh = el.querySelector('.sheet'); if (!sh) return el.remove();
@@ -1445,9 +1452,9 @@ function fxSheetOut(L) {
   const {x, y} = plusPt();
   sh.style.transformOrigin = x + 'px ' + y + 'px';
   [...sh.querySelectorAll('.hd, .bd .in > *, .ft')].slice(0, 10).forEach(p => p.animate([{opacity: 1}, {opacity: 0}], {duration: 120, fill: 'forwards'}));
-  const a = sh.animate([{transform: 'scale(1)', borderRadius: '0', backgroundColor: 'var(--bg)'}, {backgroundColor: 'var(--bg)', offset: .55}, {transform: 'scale(.06)', borderRadius: '60px', backgroundColor: 'var(--acc)'}], {duration: 340, delay: 60, easing: 'cubic-bezier(.5,0,.75,.2)', fill: 'forwards'});
-  a.onfinish = () => { sh.style.visibility = 'hidden'; const b = el.animate([{backgroundColor: 'rgba(35,70,217,.16)'}, {backgroundColor: 'rgba(35,70,217,0)'}], {duration: 160, fill: 'forwards'}); b.onfinish = () => el.remove(); };
-  const pb = document.querySelector('#nav [data-a="new"]'); if (pb) setTimeout(() => pb.animate([{transform: 'scale(1)'}, {transform: 'scale(1.12)'}, {transform: 'scale(1)'}], {duration: 260, easing: 'ease-out'}), 380);
+  const a = sh.animate([{transform: 'scale(1)', borderRadius: '0', backgroundColor: 'var(--bg)'}, {backgroundColor: 'var(--bg)', offset: .55}, {transform: 'scale(.06)', borderRadius: '60px', backgroundColor: 'var(--acc)'}], {duration: 250, delay: 30, easing: 'cubic-bezier(.5,0,.75,.2)', fill: 'forwards'});
+  a.onfinish = () => { sh.style.visibility = 'hidden'; const b = el.animate([{backgroundColor: 'rgba(35,70,217,.16)'}, {backgroundColor: 'rgba(35,70,217,0)'}], {duration: 120, fill: 'forwards'}); b.onfinish = () => el.remove(); };
+  const pb = document.querySelector('#nav [data-a="new"]'); if (pb) setTimeout(() => pb.animate([{transform: 'scale(1)'}, {transform: 'scale(1.12)'}, {transform: 'scale(1)'}], {duration: 220, easing: 'ease-out'}), 270);
 }
 // 3 · le sélecteur de mois sort de sa pastille et y retourne
 function fxPickParts() { const mp = document.querySelector('#page .mp'); const pill = U.mpick && document.querySelector('#page [data-a="mpick"][data-w="' + U.mpick + '"]'); return {mp, pill}; }
@@ -1555,7 +1562,7 @@ function renderNav() {
   const it = (p, ic, l) => '<button data-a="go" data-p="' + p + '" class="' + (U.page === p ? 'on' : '') + '">' + ic + '<span>' + l + '</span></button>';
   $('#nav').innerHTML = '<div class="pclogo" aria-hidden="true">507</div><div class="in">' + it('home', I.home, 'Accueil') + it('agenda', I.cal, 'Agenda') + '<button class="plus" data-a="new" aria-label="Nouvelle activité">' + I.plus + '<span class="pcl">Nouveau contrat</span></button>' + it('revenus', I.bars, 'Revenus') + it('droits', I.folder, 'Admin') + '</div>';
 }
-function renderPage() { renderNav(); $('#page').dataset.p = U.page; $('#page').innerHTML = (PAGES[U.page] || PAGES.home)(); afterPage();  fxRun(); }
+function renderPage() { renderNav(); $('#page').dataset.p = U.page; $('#page').innerHTML = (PAGES[U.page] || PAGES.home)(); beltsInit(); afterPage();  fxRun(); }
 function afterPage() {
   setTimeout(pcArrows, 0);
   if (U.page === 'home') { firstTile(); fitCarousel(); bindSwipe('#mc', d => monthGo('home', d)); bindSwipe('#payc', d => monthGo('pay', d)); }
@@ -1748,7 +1755,7 @@ function paysH() {
   const ts = tilesForMonth(ym);
   const paid = ts.filter(t => t.pay.recv).length, recv = ts.reduce((s, t) => s + t.recv, 0), exp = ts.reduce((s, t) => s + t.exp, 0), approx = ts.some(t => t.missing), restes = ts.filter(t => t.reste).length, conc = ts.filter(t => t.status === 'ok' || t.status === 'solde').length;
   let o = '<div class="card" id="payc" style="position:relative">' + payHdr(ym) + (U.mpick === 'pay' ? pickerH(ym) : '') + '<div data-anim>';
-  if (!ts.length) return o + '<div class="sub" style="padding:8px 0">Aucun contrat avec employeur rattaché à ' + monthName(ym) + '.</div></div></div>';
+  if (!ts.length) return o + '<div class="sub" style="padding:8px 0">Aucun contrat avec employeur rattaché à ' + monthName(ym) + '.</div></div>' + '<div class="pbelt">' + beltH('pay') + '</div>' + '</div>';
   o += '<div class="chips pchips"><span class="pill" style="font-size:12px;padding:5px 10px"><b>' + paid + '/' + ts.length + '</b>&nbsp;payés</span><span class="pill ok" style="font-size:12px;padding:5px 10px">reçu&nbsp;<b>' + fE(recv) + '</b></span><span class="pill amb" style="font-size:12px;padding:5px 10px">attendu&nbsp;<b>' + (approx ? '~' : '') + fE(exp) + '</b></span>' + (restes ? '<span class="pill" style="font-size:12px;padding:5px 10px">dont ' + plural(restes, 'reste') + '</span>' : '') + '</div>';
   o += '<div class="minis" data-a="payOpen" role="button" aria-label="Voir les tuiles">' + ts.map(t => '<i class="mini-' + t.color + (t.reste ? ' mini-reste' : '') + '" title="' + esc(t.emp) + '"></i>').join('') + '</div>';
   o += '<div class="row small" style="white-space:nowrap"><span class="sp"></span><a data-a="payOpen" style="font-weight:500">' + (U.payOpen ? 'Réduire ▴' : 'Voir les tuiles ▾') + '</a></div>';
@@ -1759,14 +1766,36 @@ function paysH() {
     o += '<div class="tiles">' + L.map(t => t.key === U.tileOpen ? tileOpenH(t) : tileH(t)).join('') + '</div>';
   }
   else o += '<div class="legend pleg"><span><i class="mini-gris"></i>virement à saisir</span><span><i class="mini-ambre"></i>bulletin à saisir</span><span><i class="mini-rouge"></i>écart</span><span><i class="mini-vert"></i>concordant</span><span><i class="mini-reste"></i>reste</span></div>';
-  return o + '</div></div>';
+  return o + '</div>' + '<div class="pbelt">' + beltH('pay') + '</div>' + '</div>';
 }
 const CAL_I = '<svg viewBox="0 0 24 24" style="width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;flex:none"><rect x="3" y="4.5" width="18" height="16.5" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg>';
 function monthHdr(w, ym, dark) {
   const a = dark ? '#fff' : 'var(--ink)', m2 = dark ? 'rgba(255,255,255,.38)' : 'var(--t3)';
-  return '<div style="display:flex;align-items:center;justify-content:space-between"><span data-a="mpick" data-w="' + w + '" role="button" aria-label="Choisir le mois" style="display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px;border-radius:999px;cursor:pointer;font:600 15px var(--txt);color:' + a + ';background:' + (dark ? 'rgba(255,255,255,.08)' : 'var(--acc-l)') + ';border:1px solid ' + (dark ? 'rgba(255,255,255,.14)' : 'transparent') + '">' + CAL_I + monthYear(ym) + '</span>' + swDots(m2, dark ? '#A9B8EE' : 'var(--acc)') + '</div>';
+  return '<div style="display:flex;align-items:center;justify-content:space-between"><span data-a="mpick" data-w="' + w + '" role="button" aria-label="Choisir le mois" style="display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px;border-radius:999px;cursor:pointer;font:600 15px var(--txt);color:' + a + ';background:' + (dark ? 'rgba(255,255,255,.08)' : 'var(--acc-l)') + ';border:1px solid ' + (dark ? 'rgba(255,255,255,.14)' : 'transparent') + '">' + CAL_I + monthYear(ym) + '</span>' + beltH(w, dark) + '</div>';
 }
-const swDots = () => '';
+// #196 indicateur « tapis roulant » des blocs à défilement infini (mois), version B « relais » :
+// le trait passe au point voisin, puis la rangée se recentre. 9 points qui bouclent, donc sans fin.
+const BELT_SW_W = new Set(['home', 'pay', 'ag', 'imp']), BELT_N = 9, BELT_S = 14, BELT_SW = {'#mc': 'home', '#payc': 'pay', '#agw': 'ag', '#impw': 'imp'};
+const beltH = (w, dark) => '<span class="belt' + (dark ? ' dk' : '') + '" data-belt="' + w + '" aria-hidden="true">' + '<i></i>'.repeat(BELT_N) + '<b></b></span>';
+// o : décalage de la rangée ; p : position du trait dans la rangée (0 = point central)
+function beltSet(b, o, p) {
+  if (!b) return; const W = b.offsetWidth || 90, c = W / 2, span = BELT_N * BELT_S;
+  b.dataset.o = o; b.dataset.p = p;
+  [...b.querySelectorAll('i')].forEach((d, i) => { let x = ((i - (BELT_N - 1) / 2) * BELT_S + o) % span; if (x < -span / 2) x += span; if (x >= span / 2) x -= span; d.style.transform = 'translateX(' + (c + x - 3) + 'px)'; });
+  const t = b.querySelector('b'); if (t) t.style.transform = 'translateX(' + (c + o + p - 8) + 'px)';
+}
+function beltTo(b, to, dur, done) {
+  if (!b) return done && done(); cancelAnimationFrame(b._raf);
+  const o0 = +b.dataset.o || 0, p0 = +b.dataset.p || 0;
+  if (RM() || !dur) { beltSet(b, to.o ?? o0, to.p ?? p0); return done && done(); }
+  const t0 = performance.now();
+  const st = now => { const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3); beltSet(b, o0 + ((to.o ?? o0) - o0) * e, p0 + ((to.p ?? p0) - p0) * e); if (k < 1 && b.isConnected) b._raf = requestAnimationFrame(st); else if (done) done(); };
+  b._raf = requestAnimationFrame(st);
+}
+// recentrage : la rangée glisse jusqu'à ramener le trait au centre (même image qu'au départ, la boucle est invisible)
+const beltRecenter = (b, d) => beltTo(b, {o: -d * BELT_S}, 260, () => beltSet(b, 0, 0));
+const beltOf = w => document.querySelector('[data-belt="' + w + '"]');
+function beltsInit() { document.querySelectorAll('[data-belt]').forEach(b => { if (b.dataset.o == null) beltSet(b, 0, 0); }); }
 const swDots0 = (m2, on) => '<span aria-hidden="true" style="display:inline-flex;gap:3px;align-items:center">' + ('<i style="width:5px;height:5px;border-radius:50%;background:' + m2 + '"></i>').repeat(2) + '<i style="width:14px;height:5px;border-radius:3px;background:' + on + '"></i></span>';
 function payHdr(ym) {
   return '<div class="ct"><span>Virements reçus</span><span data-a="mpick" data-w="pay" role="button" aria-label="Choisir le mois" style="white-space:nowrap;flex:none;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:999px;background:var(--acc-l);color:var(--acc-h);font:600 13px var(--txt);cursor:pointer">' + CAL_I + 'contrats de ' + mShort(ym) + '</span></div>';
@@ -1887,7 +1916,7 @@ function agStatAnim() {
   if (!prev || prev.ym === st.ym) return;
   const els = [...document.querySelectorAll('.stat3 b[data-sv]')]; if (!els.length) return;
   const fmt = [v => fN(v) + ' h', v => String(Math.round(v)), v => fE(v)];
-  const from = prev.v, to = st.v, t0 = performance.now(), DUR = 1500;
+  const from = prev.v, to = st.v, t0 = performance.now(), DUR = 600;
   cancelAnimationFrame(agStatRaf);
   const step = now => {
     const k = Math.min(1, (now - t0) / DUR), e = 1 - Math.pow(1 - k, 3);
@@ -1917,7 +1946,7 @@ PAGES.agenda = function () {
     }
   }
   items.sort((x, y) => x.d - y.d || (x.main ? -1 : 1) || String(x.a.start).localeCompare(y.a.start));
-  let o = '<div class="agtop"><div class="agh" style="position:relative"><span data-a="mpick" data-w="ag" role="button" aria-label="Choisir le mois" style="display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:999px;cursor:pointer;font:600 16px var(--txt);background:var(--acc-l);color:var(--acc-h)">' + CAL_I + monthYear(ym) + '</span><span class="sp"></span>' + pageInfo('agenda') + (U.mpick === 'ag' ? pickerH(ym) : '') + '</div>';
+  let o = '<div class="agtop"><div class="agh" style="position:relative"><span data-a="mpick" data-w="ag" role="button" aria-label="Choisir le mois" style="display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:999px;cursor:pointer;font:600 16px var(--txt);background:var(--acc-l);color:var(--acc-h)">' + CAL_I + monthYear(ym) + '</span><span class="sp"></span>' + beltH('ag') + pageInfo('agenda') + (U.mpick === 'ag' ? pickerH(ym) : '') + '</div>';
   U.agStat = {ym, v: [H, WD.size, B]}; // #213 valeurs de l'en-tête, pour l'animation au changement de mois
   o += '<div class="card stat3"><div><b data-sv="0">' + fN(H) + ' h</b><span>heures</span></div><div><b data-sv="1">' + WD.size + '</b><span>' + (WD.size > 1 ? 'jours travaillés' : 'jour travaillé') + '</span></div><div><b data-sv="2">' + fE(B) + '</b><span>brut</span></div></div></div>';
   o += '<div id="agw" data-anim>';
@@ -2788,9 +2817,11 @@ function settingsH() {
   if (rt === 'calc') {
   // #212 chaque paramètre affiche la valeur en vigueur aujourd'hui ; la modifier crée une nouvelle valeur datée du jour (Historique)
   const today = DS(TODAY);
-  const f = (k, l) => { const L = paramList(k), cur = [...L].reverse().find(e => e.d <= today) || L[0]; return '<div class="fld"><label>' + l + '</label><input class="inp" inputmode="decimal" data-hp="' + k + '" value="' + esc(cur ? copyNum(cur.v) : '') + '"><span class="hint" style="margin-top:0">' + (cur ? (cur.d < '2001' ? 'valeur de départ' : 'depuis le ' + fD(cur.d)) + (cur.src === 'moi' ? ' · modifié' : ' · officiel') : '') + '</span></div>'; };
+  // valeurs figées : on ne les change que par « Ajouter un changement »
+  const f = (k, l) => { const L = paramList(k), cur = [...L].reverse().find(e => e.d <= today) || L[0]; return '<div class="fld"><label>' + l + '</label><div class="inp ro">' + (cur ? fN(cur.v, PARAMS[k][2]) : '—') + '</div><span class="hint" style="margin-top:0">' + (cur ? (cur.d < '2001' ? 'valeur de départ' : 'depuis le ' + fD(cur.d)) + (cur.src === 'moi' ? ' · modifié' : ' · officiel') : '') + '</span></div>'; };
+  b += '<button class="btn p w" data-a="histAdd" style="margin-bottom:12px">+ Ajouter un changement</button>';
   b += '<div class="card"><h3>Paramètres de calcul</h3><div class="g2">' + f('ajmin', 'AJ minimale (€)') + f('pmss', 'Plafond mensuel Sécu (€)') + f('seuil', 'Seuil exonération CSG (€/j)') + f('smic', 'SMIC horaire brut') + '</div>';
-  b += '<div class="sub" style="margin:-2px 0 10px">Les montants officiels sont mis à jour automatiquement. Si tu en changes un, le nouveau montant s\'applique à partir d\'aujourd\'hui : les mois passés gardent l\'ancien. Le SMIC horaire sert à convertir tes factures en heures.</div>';
+  b += '<div class="sub" style="margin:-2px 0 10px">Les montants officiels sont mis à jour automatiquement. Pour en changer un, utilise « Ajouter un changement » en haut : le nouveau montant s\'applique à partir de la date choisie, les mois d\'avant gardent l\'ancien. Le SMIC horaire sert à convertir tes factures en heures.</div>';
   b += '<div class="lbl" style="margin-bottom:6px">CSG sur l\'allocation</div>' + segH('csg', [['plein', 'Taux plein'], ['reduit', 'Réduit'], ['exo', 'Exonéré']], p.csg, 'data-a="pset"') + '</div>';
   // #131 cotisations URSSAF du micro-entrepreneur
   b += '<div class="card"><h3>Auto-entrepreneur · cotisations URSSAF</h3><div class="g2">' + f('aeTv', 'Vente (%)') + f('aeTb', 'Services BIC (%)') + f('aeTn', 'BNC (%)') + '</div><div class="sub">Pourcentage du montant facturé. Il est retiré de tes revenus pour afficher ce qu\'il te reste vraiment.</div></div>';
@@ -2811,7 +2842,6 @@ function settingsH() {
 }
 function settingsInput(L, el, ev) {
   if (el.dataset.q === 'emp') { U.empQ = el.value; const q = sugNorm(el.value); let n = 0; L.el.querySelectorAll('[data-a=empEdit]').forEach(x => { const ok = !q || x.dataset.n.includes(q); x.hidden = !ok; if (ok) n++; }); const nn = L.el.querySelector('#empNone'); if (nn) nn.hidden = n > 0; return; }
-  if (el.dataset.hp) { if (ev.type === 'change') histSetToday(el.dataset.hp, el.value, L); return; }
   const k = el.dataset.p; if (!k) return;
   S.p[k] = el.value; changed(true); CACHE = CAPC = null;
   if (ev.type === 'change') renderPage();
@@ -2828,6 +2858,7 @@ function settingsAct(L, n, el) {
   if (n === 'demo') { loadDemo(); changed(); toast('Données d\'exemple chargées'); return; }
   if (n === 'rtab') return regGo(L, 0, el.dataset.v);
   if (n === 'histOpen') return openHist();
+  if (n === 'histAdd') return histForm(null, null, L); // seule façon de changer un paramètre
   if (n === 'convEdit') return openConv(el.dataset.k);
   if (n === 'empEdit') return openEmp(el.dataset.e, () => drawLayer(L));
   if (n === 'pset') { S.p[el.dataset.k] = el.dataset.v; changed(); return; }
@@ -2850,14 +2881,6 @@ function openTextDlg(title, hint, okLbl, onOk, file) {
 // ---------- formulaire générique ----------
 let FORM_NOTIF = false;
 // #212 nouvelle valeur d'un paramètre à partir d'aujourd'hui
-function histSetToday(k, val, L) {
-  const today = DS(TODAY), v = String(val).trim();
-  if (!has(v) || !(num(v) >= 0)) { toast('Montant non valide'); return drawLayer(L); }
-  if (Math.abs(num(v) - pAt(k, today)) < 1e-9) return;
-  const l = S.hist[k] = S.hist[k] || [], cur = l.find(x => x.d === today);
-  if (cur) cur.v = v; else l.push({id: newId('h'), d: today, v});
-  changed(true); renderAll(); toast(PARAMS[k][0] + ' : ' + v + ' ' + PARAMS[k][1] + ' à partir d\'aujourd\'hui', 3000);
-}
 // #212 page Historique : une tuile par changement (officiel ou saisi), modifiable
 function openHist() {
   const L = {html: () => {
@@ -2866,11 +2889,9 @@ function openHist() {
     all.sort((a, b) => a.e.d < b.e.d ? 1 : a.e.d > b.e.d ? -1 : 0);
     const fv = (k, v) => fN(v, PARAMS[k][2]) + ' ' + PARAMS[k][1];
     let b = '<div class="sub" style="margin:0 4px 12px">Chaque valeur s\'applique à partir de sa date, jusqu\'au changement suivant. Les calculs d\'une période utilisent toujours la valeur de cette période. Touche une tuile pour la corriger.</div>';
-    b += '<button class="btn p w" data-a="histAdd" style="margin-bottom:12px">+ Ajouter un changement</button>';
     for (const {k, e, prev} of all) b += '<button class="li htile" data-a="histEdit" data-k="' + k + '" data-d="' + e.d + '"><div class="sp"><b class="hn">' + PARAMS[k][0] + '</b><span>' + (e.d < '2001' ? 'valeur de départ' : 'à partir du ' + fD(e.d)) + (prev ? ' · avant : ' + fv(k, prev.v) : '') + '</span></div><div class="hv"><b class="n">' + fv(k, e.v) + '</b><span class="pill ' + (e.src === 'moi' ? 'amb' : 'ok') + '">' + (e.src === 'moi' ? 'modifié' : 'officiel') + '</span></div></button>';
     return sheet({title: 'Historique des paramètres', body: b, back: true});
   }, act: (n, el) => {
-    if (n === 'histAdd') return histForm(null, null, L);
     if (n === 'histEdit') return histForm(el.dataset.k, el.dataset.d, L);
   }};
   openLayer(L);
@@ -3551,26 +3572,30 @@ function boot() {
   maybeWelcome();
 }
 function monthGo(w, d) { if (w === 'imp') U.impYm = ymAdd(U.impYm || ymAdd(CURYM, -1), d); else if (w === 'home') U.homeYm = ymAdd(U.homeYm || CURYM, d); else if (w === 'ag') { U.agYm = ymAdd(U.agYm || CURYM, d); U.agHi = null; } else { U.payYm = ymAdd(U.payYm || ymAdd(CURYM, -1), d); U.tileOpen = null; } U.anim = d > 0 ? 'R' : 'L'; U.animW = w; renderPage(); runAnim(); }
-function runAnim() { const box = document.querySelector(U.animW === 'home' ? '#mc' : U.animW === 'ag' ? '#agw' : U.animW === 'droits' ? '#dw' : U.animW === 'reg' ? '#rw' : U.animW === 'imp' ? '#impw' : '#payc'); if (box) (box.matches('[data-anim]') ? [box] : box.querySelectorAll('[data-anim]')).forEach(e => { e.classList.remove('anR', 'anL'); void e.offsetWidth; e.classList.add(U.anim === 'R' ? 'anR' : 'anL'); }); U.anim = null; }
+function runAnim() { if (U.anim && BELT_SW_W.has(U.animW)) { const b = beltOf(U.animW), d = U.anim === 'R' ? 1 : -1; if (U.beltDone) { U.beltDone = false; beltSet(b, 0, d * BELT_S); beltRecenter(b, d); } else beltTo(b, {p: d * BELT_S}, 170, () => beltRecenter(b, d)); } const box = document.querySelector(U.animW === 'home' ? '#mc' : U.animW === 'ag' ? '#agw' : U.animW === 'droits' ? '#dw' : U.animW === 'reg' ? '#rw' : U.animW === 'imp' ? '#impw' : '#payc'); if (box) (box.matches('[data-anim]') ? [box] : box.querySelectorAll('[data-anim]')).forEach(e => { e.classList.remove('anR', 'anL'); void e.offsetWidth; e.classList.add(U.anim === 'R' ? 'anR' : 'anL'); }); U.anim = null; }
 const pickCur = w => w === 'imp' ? (U.impYm || ymAdd(CURYM, -1)) : w === 'tax' ? (U.taxYm || ymAdd(CURYM, -1)) : w === 'home' ? (U.homeYm || CURYM) : w === 'ag' ? (U.agYm || CURYM) : (U.payYm || ymAdd(CURYM, -1));
 // glissement : le contenu suit le doigt, puis part vers le mois voisin (ou revient en place)
 function bindSwipe(sel, fn) {
   const c = document.querySelector(sel); if (!c || c.dataset.sw) return; c.dataset.sw = 1;
   let x0 = null, y0 = 0, dx = 0, drag = false, T = [];
+  const belt = () => BELT_SW[sel] ? beltOf(BELT_SW[sel]) : null;
   const targets = () => c.matches('[data-anim]') ? [c] : [...c.querySelectorAll('[data-anim]')];
   c.addEventListener('pointerdown', e => { if (e.target.closest('input,select,textarea,.mp,.tile.big')) return; x0 = e.clientX; y0 = e.clientY; dx = 0; drag = false; });
   c.addEventListener('pointermove', e => {
     if (x0 == null) return; dx = e.clientX - x0;
-    if (!drag) { if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(e.clientY - y0) * 1.2) { if (Math.abs(e.clientY - y0) > 12) x0 = null; return; } drag = true; T = targets(); T.forEach(t => { t.classList.remove('anR', 'anL'); t.style.transition = 'none'; }); try { c.setPointerCapture(e.pointerId); } catch (er) {} }
+    if (!drag) { if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(e.clientY - y0) * 1.2) { if (Math.abs(e.clientY - y0) > 12) x0 = null; return; } drag = true; document.documentElement.style.userSelect = 'none'; try { getSelection().removeAllRanges(); } catch (er) {} T = targets(); T.forEach(t => { t.classList.remove('anR', 'anL'); t.style.transition = 'none'; }); try { c.setPointerCapture(e.pointerId); } catch (er) {} }
     const w = c.offsetWidth || 1; T.forEach(t => { t.style.transform = 'translateX(' + dx + 'px)'; t.style.opacity = String(1 - Math.min(.6, Math.abs(dx) / w)); });
+    const b = belt(); if (b) { cancelAnimationFrame(b._raf); beltSet(b, 0, Math.max(-1, Math.min(1, -dx / (w * .5))) * BELT_S); } // le trait suit le doigt vers le point voisin
   });
   const end = () => {
-    if (x0 == null) return; x0 = null; if (!drag) return; drag = false; SWIPED = Date.now();
+    if (x0 == null) return; x0 = null; if (!drag) return; drag = false; SWIPED = Date.now(); document.documentElement.style.userSelect = '';
     const w = c.offsetWidth || 1, go = Math.abs(dx) > Math.min(80, w * .22);
-    if (go) { T.forEach(t => { t.style.transition = 'transform .16s ease-in, opacity .16s ease-in'; t.style.transform = 'translateX(' + (dx < 0 ? -w : w) * .6 + 'px)'; t.style.opacity = '0'; }); setTimeout(() => fn(dx < 0 ? 1 : -1), 150); }
-    else T.forEach(t => { t.style.transition = 'transform .25s cubic-bezier(.2,.8,.2,1), opacity .25s'; t.style.transform = ''; t.style.opacity = ''; });
+    const b = belt();
+    if (go) { T.forEach(t => { t.style.transition = 'transform .16s ease-in, opacity .16s ease-in'; t.style.transform = 'translateX(' + (dx < 0 ? -w : w) * .6 + 'px)'; t.style.opacity = '0'; }); if (b) beltTo(b, {p: (dx < 0 ? 1 : -1) * BELT_S}, 150); setTimeout(() => { if (b) U.beltDone = true; fn(dx < 0 ? 1 : -1); }, 150); }
+    else { T.forEach(t => { t.style.transition = 'transform .25s cubic-bezier(.2,.8,.2,1), opacity .25s'; t.style.transform = ''; t.style.opacity = ''; }); if (b) beltTo(b, {p: 0}, 250); }
   };
   c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
+  c.addEventListener('selectstart', e => { if (x0 != null) e.preventDefault(); });
 }
 let SWIPED = 0;
 document.addEventListener('click', e => { if (Date.now() - SWIPED < 300) { e.stopPropagation(); e.preventDefault(); } }, true);
@@ -3781,7 +3806,7 @@ function startTour(k) {
   endTour();
   const ov = document.createElement('div'); ov.className = 'tov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
   document.documentElement.appendChild(ov); // hors du body : pas touché par le zoom de fitZoom
-  TOUR = {k, steps, i: 0, ov};
+  TOUR = {k, steps, i: 0, ov}; document.documentElement.classList.add('tlock'); // l'écran ne défile pas pendant la visite
   ov.addEventListener('click', e => {
     const a = e.target.closest('[data-t]');
     if (!a) { if (!e.target.closest('.tbub')) endTour(); return; } // toucher le fond = quitter
@@ -3793,7 +3818,13 @@ function startTour(k) {
   });
   tourDraw();
 }
-function endTour() { if (TOUR) { TOUR.ov.remove(); TOUR = null; } }
+function endTour() { if (TOUR) { TOUR.ov.remove(); TOUR = null; document.documentElement.classList.remove('tlock'); } }
+// visite guidée : aucun défilement à la main (doigt, molette, clavier) ; seule la visite déplace l'écran
+const tourBlock = e => { if (TOUR) e.preventDefault(); };
+document.addEventListener('touchmove', tourBlock, {passive: false, capture: true});
+document.addEventListener('wheel', tourBlock, {passive: false, capture: true});
+document.addEventListener('keydown', e => { if (TOUR && [' ', 'PageDown', 'PageUp', 'Home', 'End', 'ArrowDown', 'ArrowUp'].includes(e.key)) e.preventDefault(); }, true);
+window.addEventListener('scroll', () => { if (TOUR && TOUR.y != null && Math.abs(scrollY - TOUR.y) > 1) window.scrollTo(0, TOUR.y); }, {passive: true});
 function tourDraw() {
   if (!TOUR) return;
   const s = TOUR.steps[TOUR.i], n = TOUR.i + 1, N = TOUR.steps.length, ov = TOUR.ov;
@@ -3803,6 +3834,7 @@ function tourDraw() {
   const room = side || !navR ? innerHeight : navR.top;
   const sticky = U.page === 'agenda' && !e.closest('.agtop') ? (document.querySelector('.agtop') || {offsetHeight: 0}).getBoundingClientRect().height : 0;
   if (!e.closest('#nav')) { const r0 = e.getBoundingClientRect(); window.scrollTo(0, Math.max(0, r0.top + scrollY - (s.top != null ? s.top : 70) - sticky)); }
+  TOUR.y = scrollY;
   const r = e.getBoundingClientRect(), pad = 6, top = Math.max(4, r.top - pad), bot = Math.min(e.closest('#nav') ? innerHeight : room, r.bottom + pad);
   ov.innerHTML = '<div class="tspot" style="left:' + (r.left - pad) + 'px;top:' + top + 'px;width:' + (r.width + 2 * pad) + 'px;height:' + Math.max(0, bot - top) + 'px"></div>'
     + '<div class="tbub"><button class="tx" data-t="x" aria-label="Quitter la visite">×</button><b class="tt">' + s.t + '</b><div class="tb">' + s.x + '</div>'
