@@ -195,7 +195,7 @@ table.t th{font-weight:400;color:var(--t2);font-size:12px;text-align:right;paddi
 table.t td{text-align:right;padding:9px 6px;border-top:1px solid var(--line);white-space:nowrap;font-variant-numeric:tabular-nums}
 table.t th:first-child,table.t td:first-child{text-align:left;padding-left:16px;position:sticky;left:0;z-index:2;background:#fff;box-shadow:6px 0 6px -6px rgba(21,32,43,.18)}table.t th:last-child,table.t td:last-child{padding-right:16px}
 table.te td:first-child{white-space:normal;max-width:132px;overflow-wrap:break-word;line-height:1.25}
-table.t tr.tot td{border-top:2px solid var(--ink);font-weight:700}table.t tr.avg td{color:var(--t2)}
+table.t tr.tot td{border-top:2px solid var(--ink);font-weight:700}table.t tr.csr td{border-top:1px dashed var(--t3);color:var(--t2)}table.t tr.avg td{color:var(--t2)}
 table.t td.mo{cursor:pointer}.mo.vert{color:var(--ok)}.mo.ambre{color:var(--amb-t)}.mo.rouge{color:var(--red)}.mo.bleu{color:var(--acc)}
 .foot{font-size:12px;color:var(--t2);line-height:1.5;margin-top:10px}
 .emp{padding:10px 0;border-top:1px solid var(--line)}.emp:first-child{border-top:0}
@@ -2789,9 +2789,9 @@ function empsH(months, title) {
   const nEmp = Object.keys(E).length;
   // congés spectacles : une ligne comme un employeur (net imposable = net, impôt = prélevé sur le bulletin)
   { const e = {brut:0, h:null, j:null, netai:0, netap:0, netimp:0, impot:0, solde:0}; let any = false; // ni heures ni jours : « — »
-    for (const ym of set) { const c = csMonth(ym); if (!c.brut && !c.net) continue; any = true; e.brut += c.brut; e.netai += c.net; e.netimp += c.net; e.netap += c.ap; e.impot += c.pas; e.solde += c.net * persoRate(ym) - c.pas; }
+    for (const ym of set) { if (!csBuls().some(b => ymOf(b.d) === ym)) continue; const c = csMonth(ym); any = true; /* dès qu un bulletin existe, même sans brut ni net saisis (virement reçu seul) */ e.brut += c.brut; e.netai += c.net; e.netimp += c.net; e.netap += c.ap; e.impot += c.pas; e.solde += c.net * persoRate(ym) - c.pas; }
     if (any) E[CSN] = e; }
-  const list = Object.entries(E).sort((x, y) => y[1].brut - x[1].brut);
+  const list = Object.entries(E).filter(([n]) => n !== CSN).sort((x, y) => y[1].brut - x[1].brut); if (E[CSN]) list.push([CSN, E[CSN]]); // congés spectacles en dernier, avant le total
   const tb = list.reduce((s, [, e]) => s + e.brut, 0), th = list.reduce((s, [, e]) => s + e.h, 0), tj = list.reduce((s, [, e]) => s + e.j, 0);
   const T = k => list.reduce((s, [, e]) => s + (e[k] || 0), 0);
   for (const [, e] of list) { e.hp = e.h == null ? null : th ? e.h / th * 100 : 0; e.bp = tb ? e.brut / tb * 100 : 0; e.bh = e.h ? e.brut / e.h : null; }
@@ -2804,7 +2804,7 @@ function empsH(months, title) {
   if (!list.length) return o + '<div class="sub">Aucun emploi sur la période.</div></div>';
   if (U.empColsOpen) o += '<div class="chips" style="margin-bottom:10px">' + EMP_COLS.map(([k, l, sub]) => '<button class="tog' + (cols.includes(k) ? ' on' : '') + '" style="height:34px;font-size:12px" data-a="empCol" data-k="' + k + '">' + l + (sub ? ' ' + sub : '') + '</button>').join('') + '</div>';
   o += '<div class="tbl"><table class="t te"><thead><tr><th>Employeur</th>' + cols.map(k => { const c = EMP_COLS.find(x => x[0] === k); return '<th>' + c[1] + (c[2] ? '<small class="ths' + (c[2] === 'après impôt' ? ' ap' : '') + '">' + c[2] + '</small>' : '') + '</th>'; }).join('') + '</tr></thead><tbody>';
-  for (const [n, e] of list) o += '<tr><td>' + esc(n) + '</td>' + cols.map(k => '<td>' + fmt(k, e[k]) + '</td>').join('') + '</tr>';
+  for (const [n, e] of list) o += '<tr' + (n === CSN ? ' class="csr"' : '') + '><td>' + esc(n) + '</td>' + cols.map(k => '<td>' + fmt(k, e[k]) + '</td>').join('') + '</tr>';
   o += '<tr class="tot"><td>Total</td>' + cols.map(k => '<td>' + fmt(k, tot[k]) + '</td>').join('') + '</tr></tbody></table></div><div class="foot">Faire glisser le tableau pour voir toutes les colonnes.<br>Le net imposable par employeur se reporte sur ta déclaration de revenus.</div></div>';
   return o;
 }
