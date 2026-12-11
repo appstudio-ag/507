@@ -1309,8 +1309,8 @@ function adopt(raw) {
   if (!s.hist || typeof s.hist !== 'object') s.hist = {};
   if (!s.p.histV1) {
     const today = DS(TODAY);
-    for (const k of ['ajmin', 'pmss', 'seuil', 'aeTv', 'aeTb', 'aeTn']) { const o = offAt(k, today); if (has(s.p[k]) && o != null && Math.abs(num(s.p[k]) - o) > 1e-9) (s.hist[k] = s.hist[k] || []).push({id: newId('h'), d: '2000-01-01', v: String(s.p[k])}); }
-    if (has(s.p.smicD) && num(s.p.smic) > 0) (s.hist.smic = s.hist.smic || []).push({id: newId('h'), d: s.p.smicD, v: String(s.p.smic)});
+    for (const k of ['ajmin', 'pmss', 'seuil', 'aeTv', 'aeTb', 'aeTn']) { const o = offAt(k, today); if (has(s.p[k]) && o != null && Math.abs(num(s.p[k]) - o) > 1e-9) (s.hist[k] = s.hist[k] || []).push({id: 'hm-' + k + '-2000', d: '2000-01-01', v: String(s.p[k])}); }
+    if (has(s.p.smicD) && num(s.p.smic) > 0) (s.hist.smic = s.hist.smic || []).push({id: 'hm-smic-' + s.p.smicD, d: s.p.smicD, v: String(s.p.smic)});
     s.p.histV1 = '1';
   }
   s.acts = (s.acts || []).map(o => expandAct(migrate({...o})));
@@ -1325,7 +1325,7 @@ function adopt(raw) {
   }
   // #176 : l'ancien choix unique « taux transmis / neutre » devient un interrupteur sur chaque ligne de taux
   if (!s.p.trV2) { for (const t of s.taux || []) if (t.tr == null) t.tr = s.p.pas === 'perso' ? 'oui' : 'non'; s.p.trV2 = '1'; }
-  for (const t of s.taux || []) if (!t.id) t.id = newId('r');
+  (s.taux || []).forEach((t, i) => { if (!t.id) t.id = 'tm' + i + '-' + (t.d || ''); }); // id identique sur tous les appareils
   // #151 : ancienne attestation Congés Spectacles {an, brut, net, dp} → session avec un premier bulletin
   s.cs = (s.cs || []).map(c => c.bul ? c : {id: c.id, an: c.an, bul: [{id: c.id + 'b', d: c.dp || '', brut: c.brut || '', net: c.net || '', netap: ''}]});
   S = s;
@@ -1348,6 +1348,169 @@ function adopt(raw) {
   return s;
 }
 const packS = () => { const meta = {...S}; delete meta.acts; const acts = S.acts.map(compactAct); const chunks = []; for (let i = 0; i < acts.length; i += 300) chunks.push(acts.slice(i, i + 300)); return {meta, chunks}; };
+
+// ===================================================================
+// #214 SYNCHRONISATION FUSIONNÉE : fiche par fiche, champ par champ
+// Chaque champ porte un tampon d'horloge (heure de Google corrigée + compteur qui ne recule jamais + appareil).
+// À chaque synchro : lecture du Drive, fusion (le tampon le plus récent gagne, champ par champ), écriture si besoin.
+// ===================================================================
+const SYK = '507-sync', TOMB_KEEP = 365 * 864e5;
+// forme des données : tableaux de fiches (id), dictionnaires de fiches, dictionnaires de valeurs
+const SCHEMA = {acts: 'arr', rights: 'arr', cs: 'arr', taux: 'arr', csgs: 'arr', emps: 'obj', convs: 'obj', pay: 'obj', hist: 'harr', convV: 'val', actu: 'val', actuChk: 'val', p: 'val'};
+const RS = '\u001f', RI = '\u001e', EX = '\u001d', WV = '\u001c', MIN_ST = '000000000000';
+const B36 = (n, w) => Math.max(0, Math.floor(n)).toString(36).padStart(w, '0');
+const stMs = st => st ? parseInt(st.slice(0, 9), 36) : 0;
+let SY = null;
+function syLoad() {
+  let o = null; try { o = JSON.parse(localStorage.getItem(SYK) || 'null'); } catch (e) {}
+  // appareil : identifiant tiré à chaque ouverture (deux onglets = deux appareils, jamais le même tampon)
+  const dev = Math.random().toString(36).slice(2, 6).padEnd(4, 'x').replace(/^0/, '1');
+  const snap = recsOf(S);
+  SY = o && o.v === 1 ? {...o, dev, t: decT(o.t, snap)} : {v: 1, dev, m: 0, c: 0, off: 0, t: {}, fd: {}, rd: {}, reset: '', mark: '', rmt: '', pend: true, fresh: true};
+  SY.snap = snap;
+  // premier passage (données d'avant la synchro fusionnée) : tampon minimal, la version du Drive sert de base
+  if (SY.fresh && !Object.keys(SY.t).length) for (const [rk, f] of SY.snap) { const t = SY.t[rk] = {}; for (const k of Object.keys(f)) t[k] = MIN_ST + SY.dev; }
+}
+const sySave = () => { try { const {snap, dev, ...o} = SY; localStorage.setItem(SYK, JSON.stringify({...o, t: encT(SY.t)})); } catch (e) {} };
+// horloge propre à l'appli : heure de l'appareil corrigée par l'heure de Google, et jamais en arrière
+const nowC = () => Date.now() + (SY.off || 0);
+function tick() { const n = Math.floor(nowC()); if (n > SY.m) { SY.m = n; SY.c = 0; } else SY.c++; return B36(SY.m, 9) + B36(SY.c, 3) + SY.dev; }
+function observe(st) { if (!st || st.length < 12) return; const m = parseInt(st.slice(0, 9), 36), c = parseInt(st.slice(9, 12), 36); if (m > SY.m || (m === SY.m && c > SY.c)) { SY.m = m; SY.c = c; } }
+const curSt = () => B36(SY.m, 9) + B36(SY.c, 3) + 'zzzz';
+// tampons compacts : un tampon par fiche (le plus fréquent), plus les champs qui en ont un autre
+function encT(t) { const o = {}; for (const rk of Object.keys(t)) { const r = t[rk], ks = Object.keys(r); if (!ks.length) continue; const cnt = {}; let m = r[ks[0]]; for (const k of ks) { cnt[r[k]] = (cnt[r[k]] || 0) + 1; if (cnt[r[k]] > cnt[m]) m = r[k]; } const ex = {}; let n = 0; for (const k of ks) if (r[k] !== m) { ex[k] = r[k]; n++; } o[rk] = n ? {'': m, ...ex} : m; } return o; }
+function decT(o, R) { const t = {}; for (const rk of Object.keys(o || {})) { const v = o[rk], f = R.get(rk), r = t[rk] = {}; if (!f) continue; for (const k of Object.keys(f)) r[k] = typeof v === 'string' ? v : (v[k] || v['']); } return t; }
+function recsOf(s) {
+  const R = new Map(), obj = (rk, o) => { const f = {[EX]: '1'}; for (const k of Object.keys(o)) if (o[k] !== undefined) f[k] = JSON.stringify(o[k]); R.set(rk, f); };
+  for (const K of Object.keys(s)) {
+    if (K === 'updatedAt' || K === '_sync') continue;
+    const v = s[K], sc = SCHEMA[K];
+    if (sc === 'arr') { for (const it of v || []) if (it && it.id != null) obj(K + RI + it.id, it); continue; }
+    if (sc && v && typeof v === 'object' && !Array.isArray(v)) {
+      for (const sk of Object.keys(v)) {
+        const x = v[sk], rk = K + RS + sk;
+        if (sc === 'harr' && Array.isArray(x) && x.every(e => e && e.id != null)) { for (const e of x) obj(rk + RI + e.id, e); }
+        else if (sc === 'obj' && x && typeof x === 'object' && !Array.isArray(x)) obj(rk, x);
+        else if (x !== undefined) R.set(rk, {[WV]: JSON.stringify(x)});
+      }
+      continue;
+    }
+    if (v !== undefined) R.set(K, {[WV]: JSON.stringify(v)});
+  }
+  return R;
+}
+function buildS(R) {
+  const s = {};
+  for (const [rk, f] of R) {
+    const i = rk.indexOf(RS), j = rk.indexOf(RI), K = rk.slice(0, Math.min(i < 0 ? 1e9 : i, j < 0 ? 1e9 : j, rk.length));
+    let v; if (WV in f) v = JSON.parse(f[WV]); else { v = {}; for (const k of Object.keys(f)) if (k !== EX) v[k] = JSON.parse(f[k]); }
+    if (i < 0 && j < 0) s[K] = v;
+    else if (i < 0) (s[K] = s[K] || []).push(v);
+    else { s[K] = s[K] || {}; if (j > i) { const sk = rk.slice(i + 1, j); (s[K][sk] = s[K][sk] || []).push(v); } else s[K][rk.slice(i + 1)] = v; }
+  }
+  return s;
+}
+// repère les champs modifiés depuis le dernier passage et leur donne un tampon
+function syncStamp() {
+  if (!SY) return false;
+  const R = recsOf(S); let st = null; const T = () => st || (st = tick());
+  for (const [rk, f] of R) {
+    const old = SY.snap.get(rk);
+    for (const k of Object.keys(f)) if (!old || old[k] !== f[k] || !(SY.t[rk] && SY.t[rk][k])) { (SY.t[rk] = SY.t[rk] || {})[k] = T(); if (SY.fd[rk]) delete SY.fd[rk][k]; }
+    if (old) for (const k of Object.keys(old)) if (!(k in f)) { (SY.fd[rk] = SY.fd[rk] || {})[k] = T(); if (SY.t[rk]) delete SY.t[rk][k]; }
+  }
+  for (const rk of SY.snap.keys()) if (!R.has(rk)) { SY.rd[rk] = T(); delete SY.t[rk]; delete SY.fd[rk]; }
+  SY.snap = R; if (st) SY.pend = true; return !!st;
+}
+// tout remplacer partout (restauration d'une sauvegarde, « Tout effacer ») : ce qui est plus ancien disparaît, y compris sur le Drive
+function syncResetAll() {
+  if (!SY) return; SY.reset = tick(); const st = tick();
+  SY.t = {}; SY.fd = {}; SY.rd = {}; SY.snap = recsOf(S);
+  for (const [rk, f] of SY.snap) { const t = SY.t[rk] = {}; for (const k of Object.keys(f)) t[k] = st; }
+  SY.pend = true;
+}
+// fusion de deux états {R, t, fd, rd, reset}
+function syMerge(A, B, opt={}) {
+  const reset = (A.reset || '') > (B.reset || '') ? A.reset : (B.reset || ''), purge = B36(nowC() - TOMB_KEEP, 9);
+  const out = {R: new Map(), t: {}, fd: {}, rd: {}, reset}, info = {conflicts: [], removed: 0};
+  for (const X of [A, B]) for (const [k, v] of Object.entries(X.rd || {})) if (v.slice(0, 9) >= purge && (!out.rd[k] || v > out.rd[k])) out.rd[k] = v;
+  const keys = new Set([...A.R.keys(), ...B.R.keys()]);
+  for (const rk of keys) {
+    const fa = A.R.get(rk), fb = B.R.get(rk), ta = A.t[rk] || {}, tb = B.t[rk] || {}, da = A.fd[rk] || {}, db = B.fd[rk] || {};
+    // appareil resté plus d'un an sans synchro : une fiche déjà synchronisée et absente du Drive a été supprimée entre-temps
+    if (fa && !fb && opt.stale && !out.rd[rk] && Object.values(ta).every(x => x <= opt.stale)) { info.removed++; continue; }
+    const f = {}, t = {}, d = {}; let max = '';
+    for (const k of new Set([...Object.keys(fa || {}), ...Object.keys(fb || {}), ...Object.keys(da), ...Object.keys(db)])) {
+      let best = null, side = '';
+      const cand = (v, st, sd) => { if (st == null) return; if (!best || st > best.st) { best = {v, st}; side = sd; } };
+      if (fa && k in fa) cand(fa[k], ta[k] || '', 'a'); if (fb && k in fb) cand(fb[k], tb[k] || '', 'b');
+      if (da[k]) cand(null, da[k], 'a'); if (db[k]) cand(null, db[k], 'b');
+      if (!best) continue;
+      if (best.v == null) { if (best.st.slice(0, 9) >= purge) d[k] = best.st; }
+      else { f[k] = best.v; t[k] = best.st; if (best.st > max) max = best.st; }
+      if (side === 'b' && opt.mark && fa && k in fa && (ta[k] || '') > opt.mark && fa[k] !== best.v) info.conflicts.push(rk);
+    }
+    const rdel = (out.rd[rk] || '') > reset ? out.rd[rk] : reset;
+    if (!Object.keys(f).length || (rdel && !(max > rdel))) { if (fa) info.removed++; continue; }
+    out.R.set(rk, f); out.t[rk] = t; if (Object.keys(d).length) out.fd[rk] = d;
+  }
+  return {out, info};
+}
+// empreinte d'un état (pour savoir si la fusion change quelque chose d'un côté ou de l'autre)
+function sySig(X) { const a = []; for (const [rk, f] of X.R) { const t = X.t[rk] || {}; for (const k of Object.keys(f)) a.push(rk + RS + k + RS + (t[k] || '') + RS + f[k]); } return a.sort().join('\n') + '|' + Object.keys(X.rd || {}).sort().map(k => k + X.rd[k]).join() + '|' + (X.reset || ''); }
+// état distant → même forme que l'état local (normalisé par adopt, sans toucher à S)
+function syRemote(raw, legacyMs) {
+  const keep = S; let rs; try { rs = adopt(JSON.parse(JSON.stringify(raw))); } finally { S = keep; CACHE = CAPC = null; }
+  const R = recsOf(rs), sy = raw._sync;
+  if (sy && sy.v === 1) { const t = decT(sy.t, R); for (const rk of Object.keys(t)) for (const st of Object.values(t[rk])) observe(st); return {R, t, fd: sy.fd || {}, rd: sy.rd || {}, reset: sy.reset || ''}; }
+  // ancien format (sans tampons) : tout est daté de sa dernière sauvegarde
+  const L = B36(legacyMs || raw.updatedAt || 1, 9) + '000' + '0000', t = {};
+  for (const [rk, f] of R) { t[rk] = {}; for (const k of Object.keys(f)) t[rk][k] = L; }
+  return {R, t, fd: {}, rd: {}, reset: ''};
+}
+const syLocal = () => ({R: SY.snap, t: SY.t, fd: SY.fd, rd: SY.rd, reset: SY.reset});
+// fusionne un état distant dans l'état local ; renvoie {local: l'état local a changé, remote: le distant doit être réécrit}
+let SY_DEFER = null;
+function syncApply(raw, legacyMs) {
+  syncStamp();
+  const L = syLocal(), Rm = syRemote(raw, legacyMs);
+  const stale = SY.mark && stMs(SY.mark) < nowC() - TOMB_KEEP ? SY.mark : '';
+  const {out, info} = syMerge(L, Rm, {mark: SY.mark, stale});
+  const so = sySig(out), local = so !== sySig(L), remote = so !== sySig(Rm);
+  if (local) {
+    // copie de secours avant une grosse suppression ou un conflit venus d'un autre appareil
+    if (info.removed >= 3 || info.conflicts.length) try { localStorage.setItem('507-prev', JSON.stringify({at: Date.now(), n: info.removed, raw: serialize()})); } catch (e) {}
+    const ns = buildS(out.R); ns.updatedAt = Math.max(S.updatedAt || 0, raw.updatedAt || 0);
+    adopt(ns); CACHE = CAPC = null;
+    SY.t = out.t; SY.fd = out.fd; SY.rd = out.rd; SY.reset = out.reset; SY.snap = out.R;
+    syncLinks();
+    syncStamp();
+    try { localStorage.setItem(LSKEY, JSON.stringify(serialize())); } catch (e) {}
+    if (info.conflicts.length) toast('Une même fiche a été modifiée sur deux appareils : la modification la plus récente a été gardée', 4500);
+    else if (info.removed >= 3) toast(plural(info.removed, 'fiche supprimée', 'fiches supprimées') + ' depuis un autre appareil', 3500);
+  }
+  sySave();
+  return {local, remote};
+}
+// données liées : chaque employeur cité par un contrat existe (un virement sans contrat reste rangé, il réapparaît avec son contrat)
+function syncLinks() { for (const a of S.acts) if (a.type === 'emploi' && a.emp && !S.emps[a.emp]) S.emps[a.emp] = {conv: '', baseH: '', baseS: '', rate: '', custom: {}}; }
+window.addEventListener('storage', e => { if (!SY || e.key !== SYK || !e.newValue) return; try { const raw = JSON.parse(localStorage.getItem(LSKEY) || 'null'), o = JSON.parse(e.newValue); if (!raw || !o) return; if (LAYERS.length) { SY_DEFER = true; return; } const r = syncApply({...raw, _sync: {...o, t: o.t}}, 0); if (r.local) renderAll(); } catch (er) {} }); // autre onglet
+const syncOn = () => CLOUD.mode === 'claude' || (CLOUD.mode === 'drive' && driveOn());
+function syncDone() { SY.pend = false; SY.mark = curSt(); SY.fresh = false; sySave(); }
+
+// #214 restaurer une sauvegarde : elle remplace tout, sur cet appareil et sur le Drive (donc sur les autres appareils), après confirmation
+function restoreAsk(o) {
+  const n = (o.acts || []).length, when = o.updatedAt ? ' du ' + fD(DS(Math.floor(o.updatedAt / 864e5))) : '';
+  const L = {html: () => '<div class="sheet dlg"><div class="box">' + sheet({title: 'Restaurer la sauvegarde ?', body: '<div class="sub" style="margin-bottom:10px">Sauvegarde' + when + ' : ' + plural(n, 'activité', 'activités') + '.</div><div class="fwarn">Elle remplace toutes tes données actuelles' + (syncOn() ? ', sur cet appareil et dans ta sauvegarde en ligne, donc aussi sur tes autres appareils' : '') + '. Ce qui a été saisi depuis cette sauvegarde sera perdu.</div>', foot: '<button class="btn p" style="background:var(--red);border-color:var(--red)" data-a="ok">Remplacer mes données</button><button class="btn" data-a="close">Annuler</button>'}).replace('class="sheet ', 'style="display:flex;flex-direction:column;min-height:0;flex:1" class="') + '</div></div>',
+    act: a => { if (a !== 'ok') return; try { localStorage.setItem('507-prev', JSON.stringify({at: Date.now(), n: 0, raw: serialize()})); } catch (e) {} const keep = {...o}; delete keep._sync; adopt(keep); syncResetAll(); closeLayer(L); changed(); toast('Sauvegarde restaurée : ' + plural(S.acts.length, 'activité', 'activités')); }};
+  openLayer(L);
+}
+// annuler la dernière synchro (copie gardée avant une grosse suppression, un conflit ou une restauration)
+function syncUndo() {
+  let b = null; try { b = JSON.parse(localStorage.getItem('507-prev') || 'null'); } catch (e) {}
+  if (!b || !b.raw) return toast('Rien à annuler');
+  const keep = {...b.raw}; delete keep._sync; adopt(keep); syncResetAll(); localStorage.removeItem('507-prev'); changed(); toast('Données remises comme avant le ' + fD(DS(Math.floor(b.at / 864e5))));
+}
 
 // ---------- import Orlaim (texte tabulé) ----------
 function parseOrlaim(txt) {
@@ -1416,9 +1579,10 @@ function changed(noRender) {
   clearTimeout(saveT); saveT = setTimeout(saveLocal, 250);
   if (!noRender) renderAll();
 }
-function saveLocal() {
+function saveLocal() { saveLocal0(); if (typeof cloudPush === 'function') cloudPush(); }
+function saveLocal0() {
+  syncStamp(); sySave();
   try { localStorage.setItem(LSKEY, JSON.stringify(serialize())); } catch (e) { toast('Stockage local plein ou indisponible'); }
-  if (typeof cloudPush === 'function') cloudPush();
 }
 let toastT = null;
 function toast(msg, ms=2200) { const t = $('#toast'), ok = /enregistré/i.test(msg) && msg.length < 40; t.innerHTML = (ok ? '<span class="tok">' + I.check + '</span>' : '') + esc(msg); t.classList.toggle('ok', ok); t.classList.remove('on'); void t.offsetWidth; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); } // #196·10
@@ -1524,7 +1688,7 @@ function fxCollapse(id, cb) {
 // ---------- couches (fenêtres) ----------
 const LAYERS = [];
 function openLayer(L) { L.el = document.createElement('div'); L.el.dataset.layer = LAYERS.length; $('#layers').appendChild(L.el); LAYERS.push(L); if (FXFROM) { L.fxFrom = FXFROM; FXFROM = null; } drawLayer(L); document.body.style.overflow = 'hidden'; if (L.fxFrom) fxSheetIn(L); return L; }
-function closeLayer(L) { L = L || LAYERS[LAYERS.length-1]; const i = LAYERS.indexOf(L); if (i < 0) return; LAYERS.splice(i, 1); if (L.fxFrom && !RM()) fxSheetOut(L); else L.el.remove(); if (!LAYERS.length) document.body.style.overflow = ''; renderAll(); }
+function closeLayer(L) { L = L || LAYERS[LAYERS.length-1]; const i = LAYERS.indexOf(L); if (i < 0) return; LAYERS.splice(i, 1); if (L.fxFrom && !RM()) fxSheetOut(L); else L.el.remove(); if (!LAYERS.length) { document.body.style.overflow = ''; if (SY_DEFER) { SY_DEFER = null; setTimeout(cloudSync, 300); } } renderAll(); }
 // un redessin déclenché pendant un appui (blur → change) est reporté au relâchement, sinon le toucher serait perdu
 let PDOWN = false;
 document.addEventListener('pointerdown', () => { PDOWN = true; }, true);
@@ -2872,12 +3036,12 @@ function settingsInput(L, el, ev) {
 function settingsAct(L, n, el) {
   if (n === 'tourAgain') { closeLayer(L); go('home'); setTimeout(() => startTour('welcome'), 300); return; }
   if (n === 'bkFile') { saveFile(bkName(), JSON.stringify(serialize()), 'application/json').then(ok => { if (!ok) return; S.p.lastFile = DS(TODAY); changed(true); drawLayer(L); toast('Sauvegarde enregistrée (' + plural(S.acts.length, 'activité', 'activités') + ')'); }); return; }
-  if (n === 'bkOpen') { pickFile('.json,application/json', txt => { try { const o = JSON.parse(txt); if (!o || !Array.isArray(o.acts)) throw 0; adopt(o); changed(); toast('Sauvegarde restaurée : ' + plural(S.acts.length, 'activité', 'activités')); } catch (e) { toast('Fichier non reconnu'); } }); return; }
+  if (n === 'bkOpen') { pickFile('.json,application/json', txt => { let o; try { o = JSON.parse(txt); if (!o || !Array.isArray(o.acts)) throw 0; } catch (e) { return toast('Fichier non reconnu'); } restoreAsk(o); }); return; } // #214 restauration : remplace tout, partout, après confirmation
   if (n === 'instHow') return openInstall();
   if (n === 'bkCopy') { copyText(JSON.stringify(serialize())).then(ok => toast(ok ? 'Sauvegarde copiée (' + S.acts.length + ' activités)' : 'Copie impossible')); return; }
   if (n === 'bkRestore') { openTextDlg('Importer une sauvegarde', 'Colle ici le texte copié avec « Exporter ». Tes données actuelles seront remplacées.', 'Importer', txt => { try { const o = JSON.parse(txt); if (!o || !Array.isArray(o.acts)) throw 0; adopt(o); changed(); toast('Sauvegarde importée : ' + S.acts.length + ' activités'); return true; } catch (e) { toast('Texte non reconnu'); return false; } }); return; }
   if (n === 'orlaim') { openTextDlg('Importer CSV', 'Choisis un fichier CSV ou colle le tableau (colonnes séparées par des points-virgules, virgules ou tabulations ; première ligne = en-têtes « du, au, type, employeur, heures, brut, cachets, net… »). Les contrats déjà présents sont ignorés.', 'Importer', txt => { const l = parseOrlaim(txt); const keys = new Set(S.acts.map(dupKey)); let n2 = 0; for (const a of l) { if (keys.has(dupKey(a))) continue; keys.add(dupKey(a)); S.acts.push(a); n2++; } changed(); toast(n2 + ' activité(s) importée(s), ' + (l.length - n2) + ' doublon(s) ignoré(s)', 3500); return true; }, true); return; }
-  if (n === 'wipe') { if (U.delArm !== 'wipe') { U.delArm = 'wipe'; drawLayer(L); setTimeout(() => { if (U.delArm === 'wipe') { U.delArm = null; if (LAYERS.includes(L)) drawLayer(L); } }, 3500); return; } U.delArm = null; const pr = S.p.prenom; S = blankS(); S.p.prenom = pr; changed(); toast('Toutes les données ont été effacées'); return; }
+  if (n === 'wipe') { if (U.delArm !== 'wipe') { U.delArm = 'wipe'; drawLayer(L); setTimeout(() => { if (U.delArm === 'wipe') { U.delArm = null; if (LAYERS.includes(L)) drawLayer(L); } }, 3500); return; } U.delArm = null; const pr = S.p.prenom; S = blankS(); S.p.prenom = pr; syncResetAll(); changed(); toast('Toutes les données ont été effacées' + (syncOn() ? ', ici et sur tes autres appareils' : '')); return; }
   if (n === 'demo') { loadDemo(); changed(); toast('Données d\'exemple chargées'); return; }
   if (n === 'rtab') return regGo(L, 0, el.dataset.v);
   if (n === 'histOpen') return openHist();
@@ -2887,6 +3051,7 @@ function settingsAct(L, n, el) {
   if (n === 'pset') { S.p[el.dataset.k] = el.dataset.v; changed(); return; }
   if (n === 'login') return cloudLogin();
   if (n === 'logout') return cloudLogout();
+  if (n === 'syncUndo') { closeLayer(L); return syncUndo(); }
 }
 async function copyText(t) {
   try { await navigator.clipboard.writeText(t); return true; } catch (e) {
@@ -3342,7 +3507,9 @@ const DKEY = '507-drive', DTOK = '507-drive-tok';
 const CLOUD = {mode: null, last: 0, status: '', pushT: null, tc: null, tok: null, exp: 0, fileId: null, busy: false, dirty: false, need: false};
 const driveOn = () => localStorage.getItem(DKEY) === '1';
 const tokOk = () => CLOUD.tok && Date.now() < CLOUD.exp - 60000;
-function cloudH() {
+function undoH() { let b = null; try { b = JSON.parse(localStorage.getItem('507-prev') || 'null'); } catch (e) {} if (!b || Date.now() - b.at > 7 * 864e5) return ''; return '<button class="li" data-a="syncUndo" style="margin-top:8px"><div class="sp"><b>Revenir à avant la dernière synchro</b><span>copie du ' + fD(DS(Math.floor(b.at / 864e5))) + (b.n ? ' · ' + plural(b.n, 'fiche supprimée', 'fiches supprimées') + ' depuis un autre appareil' : '') + '</span></div>' + I.right + '</button>'; }
+function cloudH() { return cloudH0() + undoH(); }
+function cloudH0() {
   if (CLOUD.mode === 'claude') return '<div class="row"><span class="sub">Synchronisé avec le stockage de ton compte Claude' + (CLOUD.last ? ' · ' + agoTxt(CLOUD.last) : '') + '</span></div>';
   const err = CLOUD.status ? '<div class="small" style="color:var(--red);margin-top:6px">' + esc(CLOUD.status) + '</div>' : '';
   if (!driveOn()) return '<div class="row"><span class="sub sp">Sauvegarde automatique dans ton Google Drive, pour retrouver tes données sur un autre appareil. Personne d\'autre, pas même le développeur, n\'y a accès.</span><button class="btn s" data-a="login">Connecter Google Drive</button></div>' + err;
@@ -3373,13 +3540,9 @@ async function cloudInit() {
   if (window.storage && typeof window.storage.get === 'function') {
     CLOUD.mode = 'claude';
     try {
-      const st = await window.storage.get('state'); if (st && st.value) {
-        const meta = JSON.parse(st.value); const acts = [];
-        for (let i = 0; ; i++) { const c = await window.storage.get('acts' + i).catch(() => null); if (!c || !c.value) break; acts.push(...JSON.parse(c.value)); }
-        if ((meta.updatedAt || 0) > (S.updatedAt || 0)) { adopt({...meta, acts}); CACHE = CAPC = null; localStorage.setItem(LSKEY, JSON.stringify(serialize())); renderAll(); }
-      }
-      CLOUD.last = Date.now();
+      await cloudSync();
     } catch (e) {}
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) cloudSync(); });
     return;
   }
   CLOUD.mode = 'drive';
@@ -3387,8 +3550,9 @@ async function cloudInit() {
   if (!driveOn()) return;
   try { const t = JSON.parse(localStorage.getItem(DTOK) || 'null'); if (t && t.e > Date.now() + 60000) { CLOUD.tok = t.t; CLOUD.exp = t.e; } } catch (e) {}
   gisLoad().then(gisClient).catch(() => {});
-  if (tokOk()) cloudPull(); else { CLOUD.need = true; renderAll(); }
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && driveOn() && tokOk() && !CLOUD.busy) cloudPull(); });
+  if (tokOk()) cloudSync(); else { CLOUD.need = true; renderAll(); }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && driveOn() && tokOk()) cloudSync(); });
+  setInterval(() => { if (!document.hidden && driveOn() && tokOk()) cloudSync(); }, 60000); // autre appareil : ses changements arrivent dans la minute
 }
 // #209 Google déconnecté à l'ouverture : page de connexion (à chaque ouverture), avec un bouton pour continuer hors ligne
 const googleOff = () => CLOUD.mode === 'drive' && (!driveOn() || CLOUD.need || !tokOk());
@@ -3420,6 +3584,7 @@ async function cloudLogin() {
 }
 async function cloudLogout() {
   if (CLOUD.tok && window.google && google.accounts && google.accounts.oauth2) try { google.accounts.oauth2.revoke(CLOUD.tok, () => {}); } catch (e) {}
+  if (SY) { SY.rmt = ''; sySave(); }
   localStorage.removeItem(DKEY); localStorage.removeItem(DKEY + '-last'); try { localStorage.removeItem(DTOK); } catch (e) {}
   Object.assign(CLOUD, {tok: null, exp: 0, fileId: null, last: 0, need: false, status: ''}); renderAll(); toast('Google Drive déconnecté. Tes données restent sur ce téléphone.');
 }
@@ -3435,49 +3600,72 @@ async function driveFind() {
   const r = await gfetch('https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=' + q + '&fields=files(id,appProperties,modifiedTime)&orderBy=modifiedTime%20desc');
   const f = (await r.json()).files || []; return f[0] || null;
 }
-async function cloudPull(first) {
-  if (CLOUD.busy) return; CLOUD.busy = true; renderAll();
+function driveDone() { CLOUD.last = Date.now(); localStorage.setItem(DKEY + '-last', String(CLOUD.last)); CLOUD.status = ''; renderAll(); }
+function driveErr(e) { if (e.message !== 'jeton') CLOUD.status = 'Synchronisation en attente (' + (navigator.onLine === false ? 'hors ligne' : e.message) + ')'; renderAll(); }
+// #214 synchro : lire → fusionner → écrire si besoin (jamais d'écrasement à l'aveugle)
+async function cloudPull(first) { await cloudSync(); if (first && !CLOUD.status) toast('Sauvegarde synchronisée avec ton Google Drive'); }
+async function cloudSync() {
+  if (!SY || !CLOUD.mode || (CLOUD.mode === 'drive' && !driveOn())) return;
+  if (CLOUD.busy) { CLOUD.dirty = true; return; }
+  // une fenêtre de saisie est ouverte : la fusion attend sa fermeture (sinon la saisie en cours pourrait viser des données remplacées)
+  if (LAYERS.length) { SY_DEFER = true; return; }
+  CLOUD.busy = true; CLOUD.dirty = false; let res = {local: false};
   try {
+    clearTimeout(saveT); saveLocal0();
+    if (CLOUD.mode === 'claude') res = await claudeSync(); else res = await driveSync();
+    CLOUD.busy = false; driveDone();
+  } catch (e) { CLOUD.busy = false; driveErr(e); }
+  if (res.local) renderAll();
+  if (CLOUD.dirty) cloudPush();
+}
+async function driveSync() {
+  let res = {local: false, remote: true};
+  for (let n = 0; ; n++) {
     const f = await driveFind();
     if (f) {
       CLOUD.fileId = f.id;
-      const ru = +((f.appProperties || {}).updatedAt || 0);
-      if (ru > (S.updatedAt || 0)) {
-        const raw = await (await gfetch('https://www.googleapis.com/drive/v3/files/' + f.id + '?alt=media')).json();
-        adopt(raw); S.updatedAt = ru; CACHE = CAPC = null; localStorage.setItem(LSKEY, JSON.stringify(serialize()));
-        CLOUD.busy = false; driveDone(); toast('Données récupérées depuis ton Google Drive'); return;
-      }
-      if (ru === (S.updatedAt || 0)) { CLOUD.busy = false; driveDone(); return; }
-    }
-    CLOUD.busy = false; await cloudWrite(); if (first) toast('Sauvegarde enregistrée dans ton Google Drive');
-  } catch (e) { CLOUD.busy = false; driveErr(e); }
+      if (f.modifiedTime === SY.rmt) res = {local: res.local, remote: SY.pend}; // rien de neuf sur le Drive depuis la dernière synchro
+      else { const raw = await (await gfetch('https://www.googleapis.com/drive/v3/files/' + f.id + '?alt=media')).json(); const r = syncApply(raw, +((f.appProperties || {}).updatedAt || 0)); res = {local: res.local || r.local, remote: r.remote}; }
+    } else res.remote = true;
+    if (!res.remote) { SY.rmt = f.modifiedTime; syncDone(); return res; }
+    // garde-fou : le Drive a-t-il changé pendant la fusion ? (autre appareil) → on recommence
+    if (f && n < 3) { const f2 = await driveFind(); if (f2 && f2.modifiedTime !== f.modifiedTime) continue; }
+    const w = await driveUpload(); SY.rmt = w.modifiedTime || ''; syncDone(); return res;
+  }
 }
-function driveDone() { CLOUD.last = Date.now(); localStorage.setItem(DKEY + '-last', String(CLOUD.last)); CLOUD.status = ''; renderAll(); }
-function driveErr(e) { if (e.message !== 'jeton') CLOUD.status = 'Synchronisation en attente (' + (navigator.onLine === false ? 'hors ligne' : e.message) + ')'; renderAll(); }
-async function cloudWrite() {
-  if (CLOUD.mode === 'claude') {
-    const {meta, chunks} = packS();
-    await window.storage.set('state', JSON.stringify(meta));
+// premier passage : en partant sur le Drive, les données d'avant la synchro fusionnée deviennent la base du Drive
+// (elles l'emportent ensuite sur les données « premier passage » d'un autre appareil, qui n'ajoute que ce qui manque)
+function syBase() { const base = B36(Math.min(S.updatedAt || nowC(), nowC()), 9) + '000' + '0000'; for (const rk of Object.keys(SY.t)) for (const k of Object.keys(SY.t[rk])) if (SY.t[rk][k].startsWith(MIN_ST)) SY.t[rk][k] = base; }
+function syncRaw() { syBase(); return {...serialize(), _sync: {v: 1, t: encT(SY.t), fd: SY.fd, rd: SY.rd, reset: SY.reset}}; }
+async function driveUpload() {
+  const up = String(Math.max(Date.now(), S.updatedAt || 0)), meta = {name: GFILE, mimeType: 'application/json', appProperties: {updatedAt: up}};
+  if (!CLOUD.fileId) meta.parents = ['appDataFolder'];
+  const bnd = '507b' + Math.random().toString(36).slice(2);
+  const body = '--' + bnd + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify(meta) + '\r\n--' + bnd + '\r\nContent-Type: application/json\r\n\r\n' + JSON.stringify(syncRaw()) + '\r\n--' + bnd + '--';
+  const url = 'https://www.googleapis.com/upload/drive/v3/files' + (CLOUD.fileId ? '/' + CLOUD.fileId : '') + '?uploadType=multipart&fields=id,modifiedTime';
+  const t0 = Date.now(), r = await gfetch(url, {method: CLOUD.fileId ? 'PATCH' : 'POST', headers: {'Content-Type': 'multipart/related; boundary=' + bnd}, body}), t1 = Date.now();
+  const j = await r.json(); CLOUD.fileId = j.id || CLOUD.fileId;
+  // horloge propre à l'appli : l'heure d'enregistrement donnée par Google corrige l'heure de l'appareil
+  const sv = Date.parse(j.modifiedTime || ''); if (sv && t1 - t0 < 10000) { SY.off = Math.round(sv - (t0 + t1) / 2); if (Math.abs(SY.off) > 120000 && !CLOUD.offWarn) { CLOUD.offWarn = true; toast('L\'heure de cet appareil a ' + Math.round(Math.abs(SY.off) / 60000) + ' min d\'écart : la synchronisation utilise l\'heure de Google', 4500); } }
+  return j;
+}
+async function claudeSync() {
+  const st = await window.storage.get('state').catch(() => null); let res = {local: false, remote: true};
+  if (st && st.value) {
+    const meta = JSON.parse(st.value), acts = [];
+    for (let i = 0; ; i++) { const c = await window.storage.get('acts' + i).catch(() => null); if (!c || !c.value) break; acts.push(...JSON.parse(c.value)); }
+    res = syncApply({...meta, acts}, meta.updatedAt || 0);
+  }
+  if (res.remote) {
+    const {meta, chunks} = packS(); meta._sync = syncRaw()._sync;
     for (let i = 0; i < chunks.length; i++) await window.storage.set('acts' + i, JSON.stringify(chunks[i]));
     try { await window.storage.delete('acts' + chunks.length); } catch (e) {}
-    CLOUD.last = Date.now(); return;
+    await window.storage.set('state', JSON.stringify(meta)); // l'état en dernier : il référence les fiches déjà écrites
   }
-  if (CLOUD.mode !== 'drive' || !driveOn()) return;
-  if (CLOUD.busy) { CLOUD.dirty = true; return; }
-  CLOUD.busy = true; CLOUD.dirty = false;
-  try {
-    const up = String(S.updatedAt || Date.now()), meta = {name: GFILE, mimeType: 'application/json', appProperties: {updatedAt: up}};
-    if (!CLOUD.fileId) { const f = await driveFind(); if (f) CLOUD.fileId = f.id; else meta.parents = ['appDataFolder']; }
-    const bnd = '507b' + Math.random().toString(36).slice(2);
-    const body = '--' + bnd + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify(meta) + '\r\n--' + bnd + '\r\nContent-Type: application/json\r\n\r\n' + JSON.stringify(serialize()) + '\r\n--' + bnd + '--';
-    const url = 'https://www.googleapis.com/upload/drive/v3/files' + (CLOUD.fileId ? '/' + CLOUD.fileId : '') + '?uploadType=multipart&fields=id';
-    const r = await gfetch(url, {method: CLOUD.fileId ? 'PATCH' : 'POST', headers: {'Content-Type': 'multipart/related; boundary=' + bnd}, body});
-    CLOUD.fileId = (await r.json()).id || CLOUD.fileId;
-    CLOUD.busy = false; driveDone();
-  } catch (e) { CLOUD.busy = false; driveErr(e); }
-  if (CLOUD.dirty) cloudPush();
+  syncDone(); return res;
 }
-function cloudPush() { if (!CLOUD.mode || (CLOUD.mode === 'drive' && !driveOn())) return; clearTimeout(CLOUD.pushT); CLOUD.pushT = setTimeout(() => cloudWrite().catch(() => {}), 2000); }
+async function cloudWrite() { return cloudSync(); }
+function cloudPush() { if (!CLOUD.mode || (CLOUD.mode === 'drive' && !driveOn())) return; clearTimeout(CLOUD.pushT); CLOUD.pushT = setTimeout(() => cloudSync().catch(() => {}), 2000); }
 
 // ===================================================================
 // DONNÉES D'EXEMPLE
@@ -3582,6 +3770,7 @@ function boot() {
   let raw = null;
   try { raw = JSON.parse(localStorage.getItem(LSKEY) || 'null'); } catch (e) {}
   adopt(raw);
+  syLoad(); sySave();
   try { localStorage.setItem(LSKEY, JSON.stringify(serialize())); } catch (e) {}
   renderPage();
   const tick = () => { if (refreshToday()) { CACHE = CAPC = null; renderAll(); } };
@@ -3630,7 +3819,7 @@ function flipRender(fn) {
   document.querySelectorAll('.tile').forEach(t => { const b = before[t.dataset.k], a = t.getBoundingClientRect(); if (!b) { t.animate([{opacity: 0}, {opacity: 1}], 250); return; }
     t.animate([{transformOrigin: 'top left', transform: 'translate(' + (b.left - a.left) + 'px,' + (b.top - a.top) + 'px) scale(' + (b.width / a.width) + ',' + (b.height / a.height) + ')'}, {transformOrigin: 'top left', transform: 'none'}], {duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)'}); });
 }
-window.__app = {get S() { return S; }, heuresRet, heuresOf, pAt, paramList, get MINIMA() { return MINIMA; }, calc: () => calc(), openFiche, openHist, setToday: s => { setToday(s); CACHE = CAPC = null; renderAll(); }, toggleChk, render: () => { CACHE = CAPC = null; renderAll(); }, alerts, isPlanned, calcBrut, blankAct, tilesForMonth};
+window.__app = {get S() { return S; }, get SY() { return SY; }, changed: () => changed(), sync: () => cloudSync(), get CLOUD() { return CLOUD; }, restoreNow: o => { adopt(o); syncResetAll(); changed(); }, wipeNow: () => { S = blankS(); syncResetAll(); changed(); }, heuresRet, heuresOf, pAt, paramList, get MINIMA() { return MINIMA; }, calc: () => calc(), openFiche, openHist, setToday: s => { setToday(s); CACHE = CAPC = null; renderAll(); }, toggleChk, render: () => { CACHE = CAPC = null; renderAll(); }, alerts, isPlanned, calcBrut, blankAct, tilesForMonth};
 
 // ---------- #145 fichiers : enregistrer / ouvrir ----------
 function bkName() { return '507-sauvegarde-' + DS(TODAY) + '.json'; }
