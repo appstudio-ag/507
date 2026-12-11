@@ -1717,7 +1717,8 @@ function segSlide() {
   const x1 = r1.left - gr.left; if (Math.abs(x1 - F.x) < 1 && Math.abs(r1.width - F.w) < 1) return;
   g.querySelectorAll('.segp').forEach(x => x.remove());
   const pl = document.createElement('i'); pl.className = 'segp';
-  Object.assign(pl.style, {top: (r1.top - gr.top) + 'px', height: r1.height + 'px', left: '0px', width: r1.width + 'px'});
+  const cs = getComputedStyle(n), gb = parseFloat(getComputedStyle(g).borderLeftWidth) || 0, gt = parseFloat(getComputedStyle(g).borderTopWidth) || 0;
+  Object.assign(pl.style, {top: (r1.top - gr.top - gt) + 'px', height: r1.height + 'px', left: -gb + 'px', width: r1.width + 'px', borderRadius: cs.borderRadius}); // même forme et même hauteur que le bouton : seules la position et la largeur changent
   g.classList.add('segs'); g.prepend(pl);
   const a = pl.animate([{transform: 'translateX(' + F.x + 'px)', width: F.w + 'px'}, {transform: 'translateX(' + x1 + 'px)', width: r1.width + 'px'}], {duration: 300, easing: 'cubic-bezier(.3,.7,.2,1)', fill: 'both'});
   const lab = [...g.querySelectorAll('button')];
