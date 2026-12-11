@@ -945,8 +945,10 @@ const csList = () => csBuls().map(b => ({...b, dp: b.d}));
 const csRecv = b => b.recv && (b.amts || []).some(has) ? r2(b.amts.reduce((s, v) => s + num(v), 0)) : null;
 // net après impôt connu : saisi, sinon virement reçu ; sinon estimé avec le taux t
 const csAp = b => has(b.netap) ? num(b.netap) : csRecv(b);
-const csMonth = (ym, t) => { let b = 0, n = 0, ap = 0, pas = 0; t = t == null ? persoRate(ym) : t; for (const x of csBuls()) if (ymOf(x.d) === ym) { const nn = num(x.net), k = csAp(x); b += num(x.brut); n += nn; if (k != null) { ap += k; pas += Math.max(0, nn - k); } else { ap += nn * (1 - t); pas += nn * t; } } return {brut: b, net: n, ap: r2(ap), pas: r2(pas)}; };
-const csNetYear = y => { let n = 0; for (const b of csBuls()) if (String(b.d).slice(0,4) === String(y)) n += num(b.net); return n; };
+// net imposable du bulletin : saisi, sinon le net avant impôt
+const csNI = b => has(b.nimp) ? num(b.nimp) : num(b.net);
+const csMonth = (ym, t) => { let b = 0, n = 0, ni = 0, ap = 0, pas = 0; t = t == null ? persoRate(ym) : t; for (const x of csBuls()) if (ymOf(x.d) === ym) { const nn = num(x.net), xi = csNI(x), k = csAp(x); b += num(x.brut); n += nn; ni += xi; if (k != null) { ap += k; pas += Math.max(0, nn - k); } else { ap += nn - xi * t; pas += xi * t; } } return {brut: b, net: n, ni, ap: r2(ap), pas: r2(pas)}; };
+const csNetYear = y => { let n = 0; for (const b of csBuls()) if (String(b.d).slice(0,4) === String(y)) n += csNI(b); return n; };
 // tuile virement d'un bulletin Congés Spectacles (mois de la date du bulletin) ; attendu = net après impôt, sinon net avant impôt ; la saisie est la même que dans le bulletin
 const csKey = b => ymOf(b.d) + '|' + CSN + '|' + b.id;
 function csTiles(ym) {
@@ -2628,7 +2630,7 @@ const EMP_DEF = ['h','brut','netimp'];
 function revRow(ym, sim, ms) {
   const m = ms[ym] || {}, s = sim[ym] || {}, t = persoRate(ym), after = S.p.revAI === 'apres', c = csMonth(ym);
   const aNI = s.areNetImp || 0, aPas = s.arePas || 0; // #118 ARE : net imposable et impôt prélevé par France Travail
-  const netimp = (m.netimp || 0) + c.net + aNI, impot = (m.impot || 0) + aPas + c.pas; // #151 impôt prélevé sur les congés spectacles
+  const netimp = (m.netimp || 0) + c.ni + aNI, impot = (m.impot || 0) + aPas + c.pas; // #151 impôt prélevé sur les congés spectacles
   const sal = after ? (m.net || 0) - (m.netimp || 0) * t : (m.net || 0);
   const cs = after ? c.ap : c.net; // #151 net après impôt saisi (ou virement reçu), sinon estimé
   const are = s.areReal ? (after ? s.areRecv : s.are) : after ? (s.are || 0) - aNI * t : (s.are || 0); // #161 ARE reçue = montant réel
@@ -2789,7 +2791,7 @@ function empsH(months, title) {
   const nEmp = Object.keys(E).length;
   // congés spectacles : une ligne comme un employeur (net imposable = net, impôt = prélevé sur le bulletin)
   { const e = {brut:0, h:null, j:null, netai:0, netap:0, netimp:0, impot:0, solde:0}; let any = false; // ni heures ni jours : « — »
-    for (const ym of set) { if (!csBuls().some(b => ymOf(b.d) === ym)) continue; const c = csMonth(ym); any = true; /* dès qu un bulletin existe, même sans brut ni net saisis (virement reçu seul) */ e.brut += c.brut; e.netai += c.net; e.netimp += c.net; e.netap += c.ap; e.impot += c.pas; e.solde += c.net * persoRate(ym) - c.pas; }
+    for (const ym of set) { if (!csBuls().some(b => ymOf(b.d) === ym)) continue; const c = csMonth(ym); any = true; /* dès qu un bulletin existe, même sans brut ni net saisis (virement reçu seul) */ e.brut += c.brut; e.netai += c.net; e.netimp += c.ni; e.netap += c.ap; e.impot += c.pas; e.solde += c.ni * persoRate(ym) - c.pas; }
     if (any) E[CSN] = e; }
   const list = Object.entries(E).filter(([n]) => n !== CSN).sort((x, y) => y[1].brut - x[1].brut); if (E[CSN]) list.push([CSN, E[CSN]]); // congés spectacles en dernier, avant le total
   const tb = list.reduce((s, [, e]) => s + e.brut, 0), th = list.reduce((s, [, e]) => s + e.h, 0), tj = list.reduce((s, [, e]) => s + e.j, 0);
@@ -3003,10 +3005,10 @@ function impData(y, sim) {
   for (const [ym, x] of Object.entries(sim)) if (ym.slice(0, 4) === String(y) && ym < CURYM && (x.are || 0) > 0) add(ym, FT, {lab: 'ARE<br><small class="ils">' + (x.areReal ? (x.areAvis ? 'avis ' : 'reçue ') + fE(x.areRecv, 2) + (has((S.pay[ym + '|' + FT] || {}).avisP) ? '' : ' · impôt non saisi') : 'estimée') + '</small>', d: ym + '-99', ni: x.areNetImp || 0, pr: x.arePas || 0, np: 0, k: 'ft|' + ym, ft: true, est: !x.areReal || !has((S.pay[ym + '|' + FT] || {}).avisP)});
   for (const c of (S.cs || [])) for (const b of (c.bul || [])) {
     if (!has(b.d) || String(b.d).slice(0, 4) !== String(y)) continue;
-    const ym = ymOf(b.d), lab = b.d.slice(8, 10) + '/' + b.d.slice(5, 7), nn = num(b.net);
+    const ym = ymOf(b.d), lab = b.d.slice(8, 10) + '/' + b.d.slice(5, 7), nn = num(b.net), ni = csNI(b);
     if (!has(b.netap)) { add(ym, CSN, {lab, d: b.d, miss: true, cs: true, sid: c.id}); continue; }
     const imp = r2(nn - num(b.netap)), t = persoRate(ym);
-    add(ym, CSN, {lab, d: b.d, ni: nn, pr: imp > .005 ? imp : 0, np: imp > .005 ? 0 : r2(nn * t), k: 'cs|' + b.id, cs: true, sid: c.id});
+    add(ym, CSN, {lab, d: b.d, ni, pr: imp > .005 ? imp : 0, np: imp > .005 ? 0 : r2(ni * t), k: 'cs|' + b.id, cs: true, sid: c.id});
   }
   return M;
 }
@@ -3364,7 +3366,7 @@ function taxAre(yr) { const sim = calc().sim; let are = 0; for (let k = 0; k < 1
 function taxTotals(yr) {
   const rows = taxRows(yr), sal = r2(rows.reduce((s, r) => s + r.v, 0)), approx = rows.some(r => r.miss.length), are = taxAre(yr);
   const ms = calc().ms; let solde = 0;
-  for (let k = 1; k <= 12; k++) { const m = yr + '-' + String(k).padStart(2, '0'), x = ms[m] || {}; const sa = calc().sim[m] || {}; const cm = csMonth(m); solde += persoRate(m) * ((x.netimp || 0) + cm.net + (sa.areNetImp || 0)) - (x.impot || 0) - (sa.arePas || 0) - cm.pas; }
+  for (let k = 1; k <= 12; k++) { const m = yr + '-' + String(k).padStart(2, '0'), x = ms[m] || {}; const sa = calc().sim[m] || {}; const cm = csMonth(m); solde += persoRate(m) * ((x.netimp || 0) + cm.ni + (sa.areNetImp || 0)) - (x.impot || 0) - (sa.arePas || 0) - cm.pas; }
   return {sal, are, ae: taxAE(yr).ni, approx, solde: r2(solde)};
 }
 function openTax(yr) {
@@ -4013,6 +4015,7 @@ function openCs(id) {
       b += '<div style="margin:14px 0 6px;padding-top:10px;border-top:1px solid var(--line)"><div class="row" style="margin-bottom:8px"><b class="sp">Bulletin ' + (i + 1) + '</b>' + (v.bul.length > 1 ? '<button class="ib" data-a="csDel" data-i="' + i + '" aria-label="Supprimer ce bulletin">' + I.trash + '</button>' : '') + '</div>';
       b += '<div class="g2" style="align-items:end"><div class="fld"><label for="cs-d' + i + '">Date</label><input id="cs-d' + i + '" class="inp" type="date" data-f="b.' + i + '.d" value="' + esc(x.d || '') + '"></div><div class="fld"><label for="cs-b' + i + '">Brut (€)</label><input id="cs-b' + i + '" class="inp" inputmode="decimal" data-f="b.' + i + '.brut" value="' + esc(x.brut || '') + '"></div></div>';
       b += '<div class="g2" style="align-items:end"><div class="fld"><label for="cs-n' + i + '">Net à payer avant impôt (€)</label><input id="cs-n' + i + '" class="inp" inputmode="decimal" data-f="b.' + i + '.net" value="' + esc(x.net || '') + '"></div><div class="fld"><label for="cs-a' + i + '">Net à payer après impôt (€)</label><input id="cs-a' + i + '" class="inp" inputmode="decimal" data-f="b.' + i + '.netap" value="' + esc(x.netap || '') + '"></div></div>';
+      b += '<div class="fld"><label for="cs-i' + i + '">Net imposable (€)</label><input id="cs-i' + i + '" class="inp" inputmode="decimal" data-f="b.' + i + '.nimp" value="' + esc(x.nimp || '') + '" placeholder="' + (has(x.net) ? esc(x.net) + ' (net avant impôt)' : '') + '"><span class="hint">sert au calcul de l\'impôt ; vide = net avant impôt</span></div>';
       b += '<div class="fld"><label for="cs-r' + i + '">Virement reçu (€)</label><input id="cs-r' + i + '" class="inp" inputmode="decimal" data-f="b.' + i + '.recv" value="' + esc(recvTxt(x)) + '"></div></div>';
     });
     b += '<a class="lnk" style="font-size:14px" data-a="csAdd">+ Ajouter un bulletin</a>';
@@ -4030,7 +4033,7 @@ function openCs(id) {
     if (n === 'csDel') { v.bul.splice(+el.dataset.i, 1); drawLayer(L); return; }
     if (n === 'del') { if (!arm) { arm = true; drawLayer(L); return; } S.cs.splice(S.cs.indexOf(cur), 1); closeLayer(L); CACHE = CAPC = null; changed(); return; }
     if (n === 'ok') {
-      v.bul = v.bul.filter(x => ['d', 'brut', 'net', 'netap'].some(f => has(x[f])) || x.recv);
+      v.bul = v.bul.filter(x => ['d', 'brut', 'net', 'nimp', 'netap'].some(f => has(x[f])) || x.recv);
       if (v.bul.some(x => !has(x.d))) return toast('Saisis la date de chaque bulletin');
       if (cur) Object.assign(cur, v); else S.cs.push(v);
       closeLayer(L); CACHE = CAPC = null; changed(); return;
