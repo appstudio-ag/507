@@ -52,7 +52,7 @@ h1.pt{font:700 22px/1.2 var(--txt);margin:6px 0 14px}
 .seg{display:flex;background:#E6E9EF;border-radius:14px;padding:4px;gap:2px}
 .seg button{flex:1;height:38px;border-radius:11px;font-weight:500;color:var(--t2);padding:0 10px;white-space:nowrap}
 .seg button.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 0 0 1px var(--line)}
-.seg.segs{position:relative}.seg.segs button{position:relative;z-index:1}.seg.segs button.on{background:transparent;box-shadow:none}.segp{position:absolute;z-index:0;background:#fff;border-radius:11px;box-shadow:0 0 0 1px var(--line);transform-origin:left center;pointer-events:none}
+.seg.segs{position:relative}.seg.segs button{position:relative;z-index:1}.seg.segs button.on{background:transparent;box-shadow:none}.segp{position:absolute;z-index:0;background:#fff;border-radius:11px;box-shadow:0 0 0 1px var(--line);pointer-events:none;will-change:transform,width}
 .fld{display:flex;flex-direction:column;gap:5px;margin-bottom:10px}.fld>label,.lbl{font-size:12px;color:var(--t2)}
 .fld .hint{font-size:11px;color:var(--t3);margin-top:-3px}
 .inp,select.inp,textarea.inp{width:100%;min-width:0;height:48px;border:1px solid var(--in);border-radius:14px;padding:0 14px;background:#fff;font-size:16px;outline:none}
@@ -1644,22 +1644,39 @@ function fxPageIn() {
   const ic = document.querySelector('#nav [data-p="' + U.page + '"] svg');
   if (ic) ic.animate([{transform: 'scale(1)'}, {transform: 'scale(1.14) translateY(-1px)'}, {transform: 'scale(1)'}], {duration: 220, easing: 'ease-in-out'});
 }
-// 7 · dépliage en douceur, flèche qui tourne
+// 7 · dépliage en douceur : hauteur, marge de l'en-tête, flèche et résumé suivent la même courbe, sans saut à la fin
+const EASE_ACC = 'cubic-bezier(.4,0,.2,1)';
 function fxToggle(root, sel, opening, apply, chev) {
   if (RM()) return apply();
-  const spin = (c, from, to) => { if (c) c.animate([{transform: 'rotate(' + from + 'deg)'}, {transform: 'rotate(' + to + 'deg)'}], {duration: 260, easing: EASE_OUT}); };
+  const spin = (c, from, to, d) => { if (c) c.animate([{transform: 'rotate(' + from + 'deg)'}, {transform: 'rotate(' + to + 'deg)'}], {duration: d, easing: EASE_ACC}); };
+  const dur = h => Math.round(Math.min(420, Math.max(240, 190 + h * .35)));
+  const hdrOf = el => { const h = el && el.previousElementSibling; return h && h.classList.contains('colh') ? h : null; };
   if (!opening) {
     const el = root.querySelector(sel); if (!el) return apply();
-    spin(chev(), 0, 180);
+    const hd = hdrOf(el), mb = hd ? parseFloat(getComputedStyle(hd).marginBottom) || 0 : 0, h = el.offsetHeight, d = dur(h + mb);
+    spin(chev(), 0, 180, d);
     el.style.overflow = 'hidden';
-    const a = el.animate([{height: el.offsetHeight + 'px', opacity: 1}, {height: '0px', opacity: 0, paddingTop: '0px', paddingBottom: '0px', marginTop: '0px', marginBottom: '0px'}], {duration: 240, easing: EASE_OUT, fill: 'forwards'});
-    a.onfinish = apply; return;
+    if (mb) hd.animate([{marginBottom: mb + 'px'}, {marginBottom: '0px'}], {duration: d, easing: EASE_ACC, fill: 'forwards'});
+    el.animate([{opacity: 1}, {opacity: 0, offset: .55}, {opacity: 0}], {duration: d, easing: 'linear', fill: 'forwards'});
+    const a = el.animate([{height: h + 'px'}, {height: '0px'}], {duration: d, easing: EASE_ACC, fill: 'forwards'});
+    a.onfinish = () => {
+      apply();
+      const nh = root.querySelector(sel.replace(/ > \.colb$/, '') + ' .colsum') || null; // résumé qui revient
+      if (nh) nh.animate([{opacity: 0}, {opacity: 1}], {duration: 180, easing: 'ease-out'});
+    };
+    return;
   }
+  // résumé de l'en-tête : il s'efface en fondu au lieu de disparaître d'un coup
+  const el0 = root.querySelector(sel.replace(/ > \.colb$/, '') + ' .colsum'), ghost = el0 && el0.cloneNode(true), gr = el0 && el0.getBoundingClientRect();
   apply();
   const el = root.querySelector(sel); if (!el) return;
-  spin(chev(), 180, 0);
-  const h = el.offsetHeight; el.style.overflow = 'hidden';
-  const a = el.animate([{height: '0px', opacity: 0}, {height: h + 'px', opacity: 1}], {duration: 280, easing: EASE_OUT});
+  const hd = hdrOf(el), mb = hd ? parseFloat(getComputedStyle(hd).marginBottom) || 0 : 0, h = el.offsetHeight, d = dur(h + mb);
+  spin(chev(), 180, 0, d);
+  if (ghost && hd) { const hr = hd.getBoundingClientRect(); hd.style.position = 'relative'; Object.assign(ghost.style, {position: 'absolute', left: (gr.left - hr.left) + 'px', top: (gr.top - hr.top) + 'px', pointerEvents: 'none', margin: 0}); hd.appendChild(ghost); ghost.animate([{opacity: 1}, {opacity: 0}], {duration: 160, easing: 'ease-out', fill: 'forwards'}).onfinish = () => ghost.remove(); }
+  el.style.overflow = 'hidden';
+  if (mb) hd.animate([{marginBottom: '0px'}, {marginBottom: mb + 'px'}], {duration: d, easing: EASE_ACC});
+  el.animate([{opacity: 0, transform: 'translateY(-6px)'}, {opacity: 0, transform: 'translateY(-6px)', offset: .15}, {opacity: 1, transform: 'none'}], {duration: d, easing: EASE_ACC});
+  const a = el.animate([{height: '0px'}, {height: h + 'px'}], {duration: d, easing: EASE_ACC});
   a.onfinish = () => { el.style.overflow = ''; };
 }
 // 8 · petit rebond des cases ; interrupteurs : seul le bouton glisse ; choix .seg : la pastille glisse (après re-rendu)
@@ -1679,25 +1696,35 @@ document.addEventListener('click', e => {
     return fxLater(() => { const m = find(), s = m && m.querySelector('.sw'); if (!s) return; const on = s.classList.contains('on'); if (on === was) return; const i = s.querySelector('i'); if (i) i.animate([{transform: 'translateX(' + (was ? 16 : 0) + 'px)'}, {transform: 'translateX(' + (on ? 16 : 0) + 'px)'}], {duration: 220, easing: EASE_OUT}); s.animate([{backgroundColor: was ? 'var(--acc)' : '#CBD2DC'}, {backgroundColor: on ? 'var(--acc)' : '#CBD2DC'}], {duration: 220, easing: 'ease-out'}); });
   }
   const sb = e.target.closest('.seg:not(.sego) button');
-  if (sb) { // #12 : la pastille blanche glisse de l'ancien choix au nouveau
+  if (sb) { // #12 : on note la position de l'ancien choix ; le glissement part juste après le re-rendu, avant l'affichage
     const g = sb.parentElement, o = g.querySelector('button.on'); if (!o || o === sb) return;
-    const gr = g.getBoundingClientRect(), r0 = o.getBoundingClientRect(), find = fxFinder(g);
-    return fxLater(() => {
-      const g2 = find(); if (!g2 || !g2.classList.contains('seg')) return;
-      const n = g2.querySelector('button.on'); if (!n) return;
-      const g2r = g2.getBoundingClientRect(), r1 = n.getBoundingClientRect();
-      if (Math.abs(g2r.width - gr.width) > 2) return;
-      const pl = document.createElement('i'); pl.className = 'segp';
-      Object.assign(pl.style, {left: (r1.left - g2r.left) + 'px', top: (r1.top - g2r.top) + 'px', width: r1.width + 'px', height: r1.height + 'px'});
-      g2.classList.add('segs'); g2.prepend(pl);
-      const a = pl.animate([{transform: 'translateX(' + (r0.left - gr.left - (r1.left - g2r.left)) + 'px) scaleX(' + (r0.width / r1.width) + ')'}, {transform: 'none'}], {duration: 260, easing: EASE_OUT});
-      const end = () => { pl.remove(); g2.classList.remove('segs'); }; a.onfinish = end; a.oncancel = end;
-    });
+    const gr = g.getBoundingClientRect(), r0 = o.getBoundingClientRect();
+    const F = SEG_FX = {find: fxFinder(g), x: r0.left - gr.left, w: r0.width, gw: gr.width};
+    setTimeout(() => { if (SEG_FX === F) segSlide(); }, 0); // si le clic a été arrêté en route
+    return;
   }
   const t = e.target.closest(FX_BOUNCE); if (!t) return;
   const box = t.closest('.chk') || t, find = fxFinder(box);
   fxLater(() => { const m = find(); if (!m) return; const tg = m.querySelector('.tck') || m; tg.animate([{transform: 'scale(1)'}, {transform: 'scale(1.14)'}, {transform: 'scale(.96)'}, {transform: 'scale(1)'}], {duration: 320, easing: 'ease-out'}); });
 }, true);
+let SEG_FX = null;
+function segSlide() {
+  const F = SEG_FX; SEG_FX = null; if (!F) return;
+  const g = F.find(); if (!g || !g.classList.contains('seg')) return;
+  const n = g.querySelector('button.on'); if (!n) return;
+  const gr = g.getBoundingClientRect(), r1 = n.getBoundingClientRect();
+  if (Math.abs(gr.width - F.gw) > 2) return;
+  const x1 = r1.left - gr.left; if (Math.abs(x1 - F.x) < 1 && Math.abs(r1.width - F.w) < 1) return;
+  g.querySelectorAll('.segp').forEach(x => x.remove());
+  const pl = document.createElement('i'); pl.className = 'segp';
+  Object.assign(pl.style, {top: (r1.top - gr.top) + 'px', height: r1.height + 'px', left: '0px', width: r1.width + 'px'});
+  g.classList.add('segs'); g.prepend(pl);
+  const a = pl.animate([{transform: 'translateX(' + F.x + 'px)', width: F.w + 'px'}, {transform: 'translateX(' + x1 + 'px)', width: r1.width + 'px'}], {duration: 300, easing: 'cubic-bezier(.3,.7,.2,1)', fill: 'both'});
+  const lab = [...g.querySelectorAll('button')];
+  lab.forEach(b => b.style.transition = 'color .3s');
+  const end = () => { pl.remove(); g.classList.remove('segs'); lab.forEach(b => b.style.transition = ''); }; a.onfinish = end; a.oncancel = end;
+}
+window.addEventListener('click', () => { if (SEG_FX) segSlide(); }); // après les actions de l'appli (re-rendu synchrone)
 // 11 · contrat enregistré qui s'illumine, contrat supprimé qui se replie
 function fxGlow(id) {
   if (RM()) return;
