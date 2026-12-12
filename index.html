@@ -713,11 +713,24 @@ const aeNatOf = a => AE_AB[a.aeNat] ? a.aeNat : 'bnc';
 // nouvelle facture : nature de l'activité = dernier choix fait (sinon celle de la dernière facture)
 function lastAeNat() { if (AE_AB[S.p.aeNatLast]) return S.p.aeNatLast; const l = S.acts.filter(x => isAE(x) && AE_AB[x.aeNat]).sort((x, y) => (x.start || '') < (y.start || '') ? 1 : -1); return l.length ? l[0].aeNat : 'bnc'; }
 const aeCotRate = (nat, d) => pAt(AE_TK[nat], d) / 100; // #212 taux daté
+// V20 : facture comptée à la date d'encaissement (URSSAF, impôts, actualisation France Travail) ; pas encore payée : fin de la mission
+const fPc = v => fN(v, Math.abs(v * 10 - Math.round(v * 10)) < 1e-6 ? 1 : 2);
+const aeDate = a => has(a.reglement) ? a.reglement : (a.end || a.start || DS(TODAY));
+const aeYm = a => ymOf(aeDate(a));
+// contribution à la formation professionnelle (CFP) : commerce 0,1 %, profession libérale 0,2 %
+const AE_CFP = {vente: .001, bic: .001, bnc: .002};
+// versement libératoire de l'impôt : 1 % vente, 1,7 % services BIC, 2,2 % BNC ; option choisie par année (Réglages)
+const AE_VL = {vente: .01, bic: .017, bnc: .022};
+const vlOn = d => !!(S.p.aeVL || {})[String(d).slice(0, 4)];
+// ACRE : réduction des cotisations sociales jusqu'à la fin du 3e trimestre civil qui suit la création ; 50 % (création avant le 1/7/2026), 25 % ensuite
+function acreEnd() { const c = S.p.aeCrea; if (!/^\d{4}-\d\d-\d\d$/.test(c || '')) return ''; const y = +c.slice(0, 4), q = Math.floor((+c.slice(5, 7) - 1) / 3) + 3, yy = y + Math.floor(q / 4), m = (q % 4) * 3 + 3; return DS(ymLast(yy + '-' + String(m).padStart(2, '0'))); }
+const acreRed = () => (S.p.aeCrea || '') < '2026-07-01' ? .5 : .25;
+const acreF = d => S.p.aeAcre === '1' && acreEnd() && d >= S.p.aeCrea && d <= acreEnd() ? 1 - acreRed() : 1;
 // #128 SMIC horaire brut daté (service-public A17008) ; une valeur saisie dans Réglages s'ajoute à partir de sa date
 // #128 / #212 SMIC horaire brut daté (minima.json + valeurs saisies dans Réglages)
 const smicList = () => paramList('smic').map(e => [e.d, e.v]);
 const smicAt = d => pAt('smic', d);
-const aeHeures = a => num(a.brut) > 0 ? Math.ceil(num(a.brut) / smicAt(a.start || a.end || DS(TODAY))) : 0;
+const aeHeures = a => num(a.brut) > 0 ? Math.ceil(num(a.brut) / smicAt(aeDate(a))) : 0;
 // heures estimées (saisies sur le contrat ou calculées) / #201 heures du bulletin : prioritaires pour tous les calculs
 const heuresEst = a => isAE(a) ? aeHeures(a) : has(a.heures) ? num(a.heures) : (a.type === 'emploi' ? autoHeures(a) : 0);
 const hasHb = a => a.type === 'emploi' && !isAE(a) && String(a.nbul) !== '0' && has(a.heuresb);
@@ -886,7 +899,7 @@ const bulManquant = a => a.type === 'emploi' && !isAE(a) && !isPaidElsewhere(a) 
 function nets(a) {
   const brut = brutOf(a);
   if (a.type !== 'emploi') return {brut, netai:0, netimp:0, prelev:0, netpaye:0, est:false, impot:0};
-  if (isAE(a)) { const ca = num(a.brut), nat = aeNatOf(a), ni = r2(ca * (1 - AE_AB[nat])), cot = r2(ca * aeCotRate(nat, a.start)); return {brut: ca, netai: r2(ca - cot), cot, netimp: ni, prelev: 0, netpaye: ca, est: false, impot: 0, ae: true}; }
+  if (isAE(a)) { const ca = num(a.brut), nat = aeNatOf(a), d = aeDate(a), ni = r2(ca * (1 - AE_AB[nat])), cot = r2(ca * aeCotRate(nat, d) * acreF(d)), cfp = r2(ca * AE_CFP[nat]), vl = vlOn(d) ? r2(ca * AE_VL[nat]) : 0; return {brut: ca, netai: r2(ca - cot - cfp), cot, cfp, vl, vlOn: vlOn(d), acre: acreF(d) < 1, netimp: ni, prelev: 0, netpaye: ca, est: false, impot: 0, ae: true}; }
   if (isPaidElsewhere(a)) return {brut, netai:0, netimp:0, prelev:0, netpaye:0, est:false, impot:0, zero:true};
   const eNai = !has(a.netai), netai = eNai ? r2(brut * .77) : num(a.netai);
   const netimp = has(a.netimp) ? num(a.netimp) : r2(netai + brut * .9825 * .029);
@@ -957,12 +970,12 @@ function monthStats() {
     // impôt du contrat : réel si le bulletin est saisi (net avant impôt et net payé), sinon prélèvement estimé (taux transmis ou taux neutre)
     const real = has(a.netai) && has(a.netpaye), imp = N.ae || N.zero || a.type !== 'emploi' ? 0 : real ? N.impot : N.prelev;
     const s = D(a.start), e = D(a.end || a.start), tot = e - s + 1;
-    for (const sh of monthShares(a)) {
+    for (const sh of (N.ae ? [{ym: aeYm(a), f: 1}] : monthShares(a))) {
       const m = g(sh.ym);
       // #208 auto-entrepreneur : « autres revenus » (après cotisations URSSAF), à part des salaires
-      if (N.ae) { m.autre = (m.autre || 0) + N.netai * sh.f; m.autreCA = (m.autreCA || 0) + N.brut * sh.f; m.autreNI = (m.autreNI || 0) + N.netimp * sh.f; }
+      if (N.ae) { m.autre = (m.autre || 0) + N.netai * sh.f; m.autreCA = (m.autreCA || 0) + N.brut * sh.f; if (N.vlOn) m.autreVL = (m.autreVL || 0) + N.vl * sh.f; else m.autreNI = (m.autreNI || 0) + N.netimp * sh.f; }
       else { m.brut += N.brut * sh.f; m.net += N.netai * sh.f; }
-      m.netimp += N.netimp * sh.f; m.impot += imp * sh.f; if (imp && !real) m.impEst = true;
+      if (!N.vlOn) m.netimp += N.netimp * sh.f; /* versement libératoire : impôt déjà payé avec l'URSSAF, hors du reste à payer */ m.impot += imp * sh.f; if (imp && !real) m.impEst = true;
       m.heures += h * sh.f; m.hret += hr * sh.f; m.bcum = (m.bcum || 0) + bc * sh.f;
       if (N.est) m.approx = true;
       if (N.ae) continue;
@@ -1926,9 +1939,9 @@ const COL_HELP = {
   nav: 'Net avant impôt de tes bulletins (estimé sinon), congés spectacles inclus. Ni l\'ARE, ni les factures.',
   netimp: 'Net imposable des salaires et congés spectacles, de l\'ARE, et des factures après abattement (71, 50 ou 34 %).',
   aav: 'Allocation nette du mois (après CSG et CRDS), avant impôt. Montant reçu si tu l\'as saisi, sinon estimé.',
-  fbrut: 'Montant facturé (chiffre d\'affaires) de tes factures d\'auto-entrepreneur.',
-  autre: 'Factures moins les cotisations URSSAF, avant impôt sur le revenu. 1 000 € facturés en BNC donnent 744 €.',
-  fnap: 'Factures nettes moins l\'impôt à ton taux personnel sur leur montant imposable (après abattement de 71, 50 ou 34 %).',
+  fbrut: 'Montant facturé (chiffre d\'affaires) de tes factures d\'auto-entrepreneur, compté le mois où la facture est payée.',
+  autre: 'Factures moins les cotisations URSSAF et la formation professionnelle, avant impôt sur le revenu. 1 000 € facturés en BNC donnent 742 €.',
+  fnap: 'Factures nettes moins l\'impôt : le versement libératoire si tu l\'as choisi, sinon ton taux personnel sur leur montant imposable (après abattement de 71, 50 ou 34 %).',
   rav: 'Salaire net + ARE nette + autres revenus, avant impôt.',
   nap: 'Salaire net moins l\'impôt calculé à ton taux personnel. Peut différer du net payé du bulletin si ton employeur a prélevé à un autre taux (taux neutre par exemple).',
   aap: 'ARE reçue si tu l\'as saisie, sinon ARE moins l\'impôt à ton taux.',
@@ -2573,8 +2586,15 @@ function aeH(a) {
   const h = aeHeures(a), N = nets(a);
   let o = '<div class="card"><h3>Facture</h3><div class="fld"><label for="f-b">Montant facturé (chiffre d\'affaires, €)</label><input id="f-b" class="inp big" inputmode="decimal" data-f="brut" value="' + esc(a.brut) + '"></div>';
   o += '<div class="lbl" style="margin:10px 0 6px">Nature de l\'activité</div>' + segH('aeNat', [['vente', 'vente 71 %'], ['bic', 'service 50 %'], ['bnc', 'BNC 34 %']], a.aeNat || 'bnc', 'data-a="fset"');
-  o += '<div class="bl" style="margin-top:12px"><div class="kv"><span>Heures déclarées à France Travail</span><b>' + fH(h) + ' h</b></div><div class="kv"><span>Cotisations URSSAF (' + fN(aeCotRate(aeNatOf(a), a.start) * 100, 1) + ' %)</span><b class="n">−' + fE(N.cot, 2) + '</b></div><div class="kv"><span>Revenu après cotisations</span><b class="n">' + fE(N.netai, 2) + '</b></div><div class="kv"><span>Montant imposable (après abattement)</span><b class="n">' + fE(N.netimp, 2) + '</b></div></div>';
-  o += '<div class="sub" style="margin-top:8px">À l\'actualisation, déclare le montant facturé avant abattement. France Travail le divise par le SMIC horaire brut (' + fE(smicAt(a.start || DS(TODAY)), 2) + ') pour trouver tes heures, qui réduisent tes jours payés. Elles ne comptent pas pour les 507 h.</div>';
+  const nat = aeNatOf(a), d = aeDate(a), kv = (l, v) => '<div class="kv"><span>' + l + '</span><b class="n">' + v + '</b></div>';
+  o += '<div class="bl" style="margin-top:12px"><div class="kv"><span>Heures déclarées à France Travail</span><b>' + fH(h) + ' h</b></div>';
+  o += kv('Cotisations URSSAF (' + fPc(aeCotRate(nat, d) * acreF(d) * 100) + ' %' + (N.acre ? ', avec l\'ACRE' : '') + ')', '−' + fE(N.cot, 2));
+  o += kv('Formation professionnelle (' + fN(AE_CFP[nat] * 100, 1) + ' %)', '−' + fE(N.cfp, 2));
+  o += kv('Revenu après cotisations', fE(N.netai, 2));
+  if (N.vlOn) o += kv('Impôt, versement libératoire (' + fN(AE_VL[nat] * 100, 1) + ' %)', '−' + fE(N.vl, 2)) + kv('Revenu après impôt', fE(r2(N.netai - N.vl), 2));
+  else o += kv('Montant imposable (après abattement)', fE(N.netimp, 2));
+  o += '</div>';
+  o += '<div class="sub" style="margin-top:8px">La facture compte le mois où elle est payée (' + monthName(aeYm(a)) + ' ' + aeYm(a).slice(0, 4) + (has(a.reglement) ? '' : ', fin de la mission tant que la date de paiement n\'est pas saisie') + ') : c\'est ce mois-là que tu la déclares à l\'URSSAF et à l\'actualisation France Travail. France Travail divise le montant facturé par le SMIC horaire brut (' + fE(smicAt(d), 2) + ') pour trouver tes heures, qui réduisent tes jours payés. Elles ne comptent pas pour les 507 h.</div>';
   o += '<div class="fld" style="margin-top:12px"><label for="f-rg">Date de paiement de la facture</label><input id="f-rg" type="date" class="inp" data-f="reglement" data-reg="1" value="' + esc(a.reglement) + '"></div></div>';
   return o;
 }
@@ -2807,7 +2827,7 @@ function revRow(ym, sim, ms) {
   const are = s.areReal ? (after ? s.areRecv : s.are) : after ? (s.are || 0) - aNI * t : (s.are || 0); // #161 ARE reçue = montant réel
   const salTD = after ? (m.netToDate || 0) * (1 - (m.net ? sNI * t / m.net : 0)) : (m.netToDate || 0);
   // auto-entrepreneur : après cotisations URSSAF ; après impôt = moins l'impôt estimé à ton taux sur le revenu imposable (après abattement)
-  const autreAv = autreOn() ? (m.autre || 0) : 0, autreAp = autreOn() ? (m.autre || 0) - (m.autreNI || 0) * t : 0, autre = after ? autreAp : autreAv;
+  const autreAv = autreOn() ? (m.autre || 0) : 0, autreAp = autreOn() ? (m.autre || 0) - (m.autreNI || 0) * t - (m.autreVL || 0) : 0, autre = after ? autreAp : autreAv;
   const salAv = (m.net || 0) + c.net, salAp = (m.net || 0) - sNI * t + c.ap;
   const areAv = s.are || 0, areAp = s.areReal ? (s.areRecv || 0) : (s.are || 0) - aNI * t;
   const tab = {nav: salAv, nap: salAp, aav: areAv, aap: areAp, rav: salAv + areAv + autreAv, rap: salAp + areAp + autreAp, autre: autreAv, fbrut: autreOn() ? (m.autreCA || 0) : 0, fnap: autreAp};
@@ -2953,13 +2973,13 @@ function empsH(months, title) {
   const set = new Set(months), E = {};
   for (const a of S.acts) {
     if (a.type !== 'emploi' || !a.start || (isAE(a) && !autreOn())) continue;
-    const sh = monthShares(a).filter(s => set.has(s.ym)); if (!sh.length) continue;
+    const sh = (isAE(a) ? [{ym: aeYm(a), f: 1}] : monthShares(a)).filter(s => set.has(s.ym)); if (!sh.length) continue;
     const f = sh.reduce((s, x) => s + x.f, 0), N = nets(a), name = (a.emp || '—').trim() || '—';
     const e = E[name] || (E[name] = {brut:0, h:0, j:0, netai:0, netap:0, netimp:0, impot:0, solde:0});
-    for (const x of sh) e.netap += (N.netai - N.netimp * persoRate(x.ym)) * x.f; // après impôt à ton taux, comme le tableau des revenus
+    for (const x of sh) e.netap += (N.netai - (N.vlOn ? N.vl : N.netimp * persoRate(x.ym))) * x.f; // après impôt à ton taux, comme le tableau des revenus
     const imp = N.ae || N.zero ? 0 : has(a.netai) && has(a.netpaye) ? N.impot : N.prelev; // bulletin pas saisi : prélèvement estimé
     e.brut += N.brut * f; e.h += heuresCumul(a) * f; e.netai += N.netai * f; e.netimp += N.netimp * f; e.impot += imp * f;
-    e.solde += (N.netimp * persoRate(sh[0].ym) - imp) * f;
+    if (!N.vlOn) e.solde += (N.netimp * persoRate(sh[0].ym) - imp) * f;
     e.j += dayList(a).filter(d => set.has(ymOf(DS(d)))).length;
   }
   const nEmp = Object.keys(E).length;
@@ -3337,7 +3357,14 @@ function settingsH() {
   b += '<div class="sub" style="margin:-2px 0 10px">Pour changer un montant, utilise « Ajouter un changement » en haut : le nouveau montant s\'applique à partir de la date choisie, les mois d\'avant gardent l\'ancien. Le SMIC horaire sert à convertir tes factures en heures.</div>';
   b += '<div class="lbl" style="margin-bottom:6px">CSG sur l\'allocation</div>' + segH('csg', [['plein', 'Taux plein'], ['reduit', 'Réduit'], ['exo', 'Exonéré']], p.csg, 'data-a="pset"') + '</div>';
   // #131 cotisations URSSAF du micro-entrepreneur
-  b += '<div class="card"><h3>Auto-entrepreneur · cotisations URSSAF</h3><div class="g2">' + f('aeTv', 'Vente (%)') + f('aeTb', 'Services BIC (%)') + f('aeTn', 'BNC (%)') + '</div><div class="sub">Pourcentage du montant facturé. Il est retiré de tes revenus pour afficher ce qu\'il te reste vraiment.</div></div>';
+  b += '<div class="card"><h3>Auto-entrepreneur</h3><div class="g2">' + f('aeTv', 'Vente (%)') + f('aeTb', 'Services BIC (%)') + f('aeTn', 'BNC (%)') + '</div><div class="sub">Pourcentage du montant facturé. Il est retiré de tes revenus pour afficher ce qu\'il te reste vraiment. S\'y ajoute la contribution à la formation professionnelle : 0,1&nbsp;% en vente et services BIC, 0,2&nbsp;% en BNC.</div>';
+  // V20 versement libératoire (par année) et ACRE
+  const y0 = +CURYM.slice(0, 4), aeYs = [...new Set([...S.acts.filter(isAE).map(a => +aeDate(a).slice(0, 4)), y0, y0 + 1])].filter(Boolean).sort((x, y) => x - y), vl = p.aeVL || {};
+  b += '<hr class="sep"><div class="lbl" style="margin:0 0 6px">Versement libératoire de l\'impôt</div><div class="chips" style="gap:6px;flex-wrap:wrap">' + aeYs.map(y => '<button class="tog' + (vl[y] ? ' on' : '') + '" data-a="aeVL" data-y="' + y + '" aria-pressed="' + !!vl[y] + '">' + y + '</button>').join('') + '</div><div class="sub" style="margin-top:6px">Coche les années où tu as choisi cette option auprès de l\'URSSAF. L\'impôt est alors payé avec tes cotisations : 1&nbsp;% en vente, 1,7&nbsp;% en services BIC, 2,2&nbsp;% en BNC. Tes factures sortent du reste à payer de l\'onglet Impôts. Possible si ton revenu fiscal de référence d\'il y a deux ans ne dépasse pas environ 29 300 € par part ; option à demander avant le 30 septembre de l\'année d\'avant.</div>';
+  const ae1 = acreEnd(), acOn = p.aeAcre === '1';
+  b += '<hr class="sep"><div class="fld"><label for="s-crea">Date de création de l\'auto-entreprise</label><input id="s-crea" type="date" class="inp" data-p="aeCrea" value="' + esc(p.aeCrea || '') + '"></div>';
+  b += '<button class="swl" data-a="pset" data-k="aeAcre" data-v="' + (acOn ? '' : '1') + '" role="switch" aria-checked="' + acOn + '"><span class="sw' + (acOn ? ' on' : '') + '"><i></i></span>J\'ai obtenu l\'ACRE</button>';
+  b += '<div class="sub" style="margin-top:6px">' + (acOn && ae1 ? 'Cotisations URSSAF réduites de ' + Math.round(acreRed() * 100) + ' % sur les factures payées du ' + fD(p.aeCrea) + ' au ' + fD(ae1) + '.' : acOn ? 'Saisis la date de création pour appliquer la réduction.' : 'Réduction des cotisations la première année : 50&nbsp;% pour une création avant le 1er juillet 2026, 25&nbsp;% ensuite, jusqu\'à la fin du 3e trimestre qui suit la création. À demander à l\'URSSAF dans les 60 jours.') + '</div></div>';
   const nMine = Object.values(S.hist || {}).reduce((t, l) => t + l.length, 0);
   b += '<button class="li" data-a="histOpen" style="margin-bottom:12px"><div class="sp"><b>Historique des paramètres</b><span>' + (nMine ? plural(nMine, 'changement saisi', 'changements saisis') + ' · ' : '') + 'chaque changement, sa date et sa valeur, modifiables</span></div>' + I.right + '</button>';
   b += '<div class="sub" style="margin:0 4px 12px">Minima officiels à jour du ' + fD(MINIMA.maj || '') + '.</div>';
@@ -3350,14 +3377,14 @@ function settingsH() {
   if (ek.length) { const q = sugNorm(U.empQ || ''); b += '<div class="card"><h3>Employeurs</h3><div class="srch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input class="inp" data-q="emp" autocomplete="off" placeholder="Rechercher un employeur" aria-label="Rechercher un employeur" value="' + esc(U.empQ || '') + '"></div>'; for (const e of ek) { const x = S.emps[e] || {}; b += '<button class="li" data-a="empEdit" data-n="' + esc(sugNorm(e)) + '" data-e="' + esc(e) + '"' + (q && !sugNorm(e).includes(q) ? ' hidden' : '') + '><div class="sp"><b>' + esc(e) + '</b><span>' + (x.conv ? CONV_DEF[x.conv].name : 'aucune convention') + ' · base ' + fH(num(x.baseH) || (x.conv && num(convRules(x.conv, DS(TODAY)).baseH)) || 8) + ' h' + (num(x.baseS) ? ' · ' + fE(num(x.baseS), 2) + '/j' : num(x.rate) ? ' · ' + fE(num(x.rate), 2) + '/h' : '') + '</span></div>' + I.right + '</button>'; } b += '<div class="sub" id="empNone"' + (q && !ek.some(e => sugNorm(e).includes(q)) ? '' : ' hidden') + '>Aucun employeur ne correspond.</div></div>'; }
   }
   b += '</div>';
-  b += '<div class="foot" style="margin:4px">⚠ ' + AVERT + '<br>507 · version V19.8</div>';
+  b += '<div class="foot" style="margin:4px">⚠ ' + AVERT + '<br>507 · version V20.0</div>';
   return sheet({title: 'Réglages', body: b, back: true});
 }
 function settingsInput(L, el, ev) {
   if (el.dataset.q === 'emp') { U.empQ = el.value; const q = sugNorm(el.value); let n = 0; L.el.querySelectorAll('[data-a=empEdit]').forEach(x => { const ok = !q || x.dataset.n.includes(q); x.hidden = !ok; if (ok) n++; }); const nn = L.el.querySelector('#empNone'); if (nn) nn.hidden = n > 0; return; }
   const k = el.dataset.p; if (!k) return;
   S.p[k] = el.value; changed(true); CACHE = CAPC = null;
-  if (ev.type === 'change') renderPage();
+  if (ev.type === 'change') { renderPage(); if (k === 'aeCrea') drawLayer(L); }
 }
 function settingsAct(L, n, el) {
   if (n === 'tourAgain') { closeLayer(L); go('home'); setTimeout(() => startTour('welcome'), 300); return; }
@@ -3375,6 +3402,7 @@ function settingsAct(L, n, el) {
   if (n === 'convEdit') return openConv(el.dataset.k);
   if (n === 'empEdit') return openEmp(el.dataset.e, () => drawLayer(L));
   if (n === 'pset') { S.p[el.dataset.k] = el.dataset.v; changed(); return; }
+  if (n === 'aeVL') { const v = S.p.aeVL = {...(S.p.aeVL || {})}, y = el.dataset.y; if (v[y]) delete v[y]; else v[y] = 1; changed(); return; }
   if (n === 'login') return cloudLogin();
   if (n === 'logout') return cloudLogout();
   if (n === 'syncUndo') { closeLayer(L); return syncUndo(); }
@@ -3550,7 +3578,7 @@ function openConv(k) {
 // ===================================================================
 // ---------- page « Préparer ma déclaration d'impôt » (#58, option C : tableau à cocher) ----------
 // année de paiement = date de règlement si saisie, sinon mois du contrat
-const payYear = a => String(has(a.reglement) ? a.reglement : (payPer(a) + '-01')).slice(0, 4);
+const payYear = a => String(isAE(a) ? aeDate(a) : has(a.reglement) ? a.reglement : (payPer(a) + '-01')).slice(0, 4);
 function taxRows(yr) {
   const E = {};
   for (const a of S.acts) {
@@ -3565,11 +3593,13 @@ function taxRows(yr) {
 }
 // #129 auto-entrepreneur (régime micro, sans versement libératoire) : chiffre d'affaires encaissé dans l'année, par nature (2042-C-PRO)
 const AE_CASE = {vente: ['5KO', 'Ventes de marchandises'], bic: ['5KP', 'Prestations de services (BIC)'], bnc: ['5HQ', 'Activités libérales (BNC)']};
+const AE_CASE_VL = {vente: '5TA', bic: '5TB', bnc: '5TE'}; // avec versement libératoire
 function taxAE(yr) {
   const T = {};
-  for (const a of S.acts) { if (!isAE(a) || !a.start || payYear(a) !== yr) continue; const n = aeNatOf(a), t = T[n] || (T[n] = {ca: 0, ni: 0}); t.ca += num(a.brut); t.ni += nets(a).netimp; }
-  const rows = Object.keys(AE_CASE).filter(n => T[n]).map(n => ({k: 'ae:' + n, nat: n, box: AE_CASE[n][0], lbl: AE_CASE[n][1], ca: r2(T[n].ca), ni: r2(T[n].ni)}));
-  return {rows, ca: r2(rows.reduce((s, r) => s + r.ca, 0)), ni: r2(rows.reduce((s, r) => s + r.ni, 0))};
+  for (const a of S.acts) { if (!isAE(a) || !a.start || payYear(a) !== yr) continue; const N = nets(a), n = aeNatOf(a) + (N.vlOn ? ':vl' : ''), t = T[n] || (T[n] = {ca: 0, ni: 0}); t.ca += num(a.brut); t.ni += N.netimp; }
+  const rows = [];
+  for (const n of Object.keys(AE_CASE)) for (const vl of [false, true]) { const t = T[n + (vl ? ':vl' : '')]; if (t) rows.push({k: 'ae:' + n + (vl ? ':vl' : ''), nat: n, vl, box: vl ? AE_CASE_VL[n] : AE_CASE[n][0], lbl: AE_CASE[n][1] + (vl ? ', versement libératoire' : ''), ca: r2(t.ca), ni: vl ? 0 : r2(t.ni)}); }
+  return {rows, ca: r2(rows.reduce((s, r) => s + r.ca, 0)), ni: r2(rows.reduce((s, r) => s + r.ni, 0)), vl: rows.some(r => r.vl)};
 }
 // ARE versées dans l'année : décembre N-1 à novembre N (payées le mois suivant)
 function taxAre(yr) { const sim = calc().sim; let are = 0; for (let k = 0; k < 12; k++) { const m = ymAdd(yr + '-01', k - 1); are += (sim[m] || {}).areNetImp || 0; } return r2(are); }
@@ -3622,7 +3652,7 @@ function taxH(yr, flash, showMiss) {
     if (!rows.length) b += '<div class="card tx-t">';
     b += '<div class="tx-r tx-h" style="margin-top:14px"><span></span><span>Auto-entrepreneur</span><span>Chiffre d\'affaires</span></div>';
     for (const r of AE.rows) b += '<div class="tx-r">' + rnd(!!chk[r.k], r.k) + '<span class="tx-e">' + r.lbl + ' · case ' + r.box + '</span>' + cv(r.k, amt(r.ca), fE(r.ca)) + '</div>';
-    b += '<div class="sub" style="margin:2px 0 4px">Montant facturé encaissé en ' + yr + ', avant abattement : les impôts appliquent eux-mêmes l\'abattement (' + AE.rows.map(r => Math.round(AE_AB[r.nat] * 100) + ' %').join(', ') + '). Imposable après abattement : ~' + fE(AE.ni) + '. Avec le versement libératoire, les cases sont 5TA, 5TB et 5TE.</div>';
+    b += '<div class="sub" style="margin:2px 0 4px">Montant facturé encaissé en ' + yr + ', avant abattement : les impôts appliquent eux-mêmes l\'abattement (' + AE.rows.map(r => Math.round(AE_AB[r.nat] * 100) + ' %').join(', ') + '). ' + (AE.ni ? 'Imposable après abattement : ~' + fE(AE.ni) + '. ' : '') + (AE.vl ? 'Avec le versement libératoire, l\'impôt est déjà payé avec tes cotisations : ce montant sert seulement à calculer le taux de tes autres revenus.' : 'Avec le versement libératoire, les cases sont 5TA, 5TB et 5TE.') + '</div>';
     if (!rows.length) b += '</div>';
   }
   if (rows.length) {
@@ -3642,7 +3672,8 @@ function openDeclare(ym) {
   }, input: () => {}};
   openLayer(L);
 }
-function declActs(ym) { return S.acts.filter(a => a.type === 'emploi' && (a.per || ymOf(a.start)) === ym && a.start).sort((a, b) => a.start < b.start ? -1 : a.start > b.start ? 1 : 0); }
+const aeActsOf = ym => S.acts.filter(a => isAE(a) && a.start && num(a.brut) > 0 && aeYm(a) === ym);
+function declActs(ym) { return S.acts.filter(a => a.type === 'emploi' && !isAE(a) && (a.per || ymOf(a.start)) === ym && a.start).sort((a, b) => a.start < b.start ? -1 : a.start > b.start ? 1 : 0); }
 function toggleChk(ym, key) {
   const acts = declActs(ym);
   const set = new Set(S.actuChk[ym] || []);
@@ -3682,6 +3713,17 @@ function declareH(ym, flash) {
       for (const [emp, e] of Object.entries(E)) { const on = set.has('e:' + emp); b += '<div class="dr' + (on ? ' done' : '') + '"><div class="sp" style="min-width:0"><div class="de">' + (emp ? cv('E' + emp, emp) : '—') + ' <span class="sub" style="font-weight:400">· ' + plural(e.n, 'contrat') + '</span></div><div class="dv">' + cv('E' + emp + 'h', copyNum(e.h), copyNum(e.h) + ' h') + '<span class="dot">·</span>' + cv('E' + emp + 'b', copyMoney(e.b), fN(e.b, 2) + ' €') + '</div></div>' + rnd(on, 'e:' + emp, 'Employeur saisi') + '</div>'; }
       b += '</div>';
     }
+  }
+  // V20 auto-entreprise : chiffre d'affaires encaissé dans le mois (actualisation France Travail et déclaration URSSAF)
+  const AEm = aeActsOf(ym);
+  if (AEm.length) {
+    const ca = r2(AEm.reduce((t, a) => t + num(a.brut), 0)), byN = {}; let du = 0;
+    for (const a of AEm) { const N = nets(a), n = aeNatOf(a); byN[n] = (byN[n] || 0) + num(a.brut); du += N.cot + N.cfp + N.vl; }
+    const on = set.has('ae'), NL = {vente: 'vente', bic: 'services BIC', bnc: 'BNC'};
+    b += '<div class="lbl" style="margin:14px 4px 6px">Auto-entreprise · factures payées en ' + monthName(ym) + '</div><div class="card dl">';
+    b += '<div class="dr' + (on ? ' done' : '') + '"><div class="sp" style="min-width:0"><div class="de">France Travail · chiffre d\'affaires</div><div class="dv">' + cv('aeCA', copyMoney(ca), fN(ca, 2) + ' €') + '<span class="dot">·</span><span class="mut">' + plural(AEm.length, 'facture') + '</span></div></div>' + rnd(on, 'ae', 'Saisi') + '</div>';
+    b += '<div class="dr"><div class="sp" style="min-width:0"><div class="de">URSSAF · à déclarer</div><div class="dv">' + Object.entries(byN).map(([n, v]) => '<span class="mut">' + NL[n] + '</span>' + cv('aeU' + n, copyMoney(r2(v)), fN(v, 2) + ' €')).join('<span class="dot">·</span>') + '</div><div class="sub" style="margin-top:4px">à payer : ' + fE(r2(du), 2) + ' (cotisations, formation' + (AEm.some(a => nets(a).vlOn) ? ', impôt libératoire' : '') + ')</div></div></div>';
+    b += '</div>';
   }
   if (others.length) {
     b += '<div class="lbl" style="margin:14px 4px 6px">Autres situations</div><div class="card dl">';
