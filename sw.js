@@ -1,5 +1,5 @@
 // Service worker 507 — le nom du cache reprend la version affichée (Réglages) : à changer à chaque mise à jour
-const CACHE = 'intermittence-v19.4';
+const CACHE = 'intermittence-v19.5';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './minima.json'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).catch(() => {})); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('intermittence-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

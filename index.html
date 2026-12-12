@@ -1585,7 +1585,8 @@ function parseOrlaim(txt) {
   const out = [];
   for (const l of lines) {
     const c = splitL(l);
-    const start = toISO(c[iDu]); if (!start) continue;
+    const start = toISO(c[iDu]);
+    if (!start) { if (c.length === 1 && out.length && iO >= 0 && l.trim()) { const p = out[out.length - 1]; p.note = (p.note ? p.note + '\n' : '') + l.trim(); } continue; } // note écrite sur plusieurs lignes
     const end = toISO(c[iAu]) || start;
     const t = (c[iT] || '').trim().toLowerCase(), pc = iP >= 0 ? (c[iP] || '').trim().toLowerCase() : '';
     const type = /^fo|forma/.test(t) ? 'formation' : /mala|pater|^ma$/.test(t) ? 'maladie' : /accid|^at$/.test(t) ? 'at' : /mater|adop|^mt$/.test(t) ? 'maternite' : /susp/.test(t) ? 'suspension' : 'emploi';
@@ -3308,7 +3309,7 @@ function settingsH() {
   if (ek.length) { const q = sugNorm(U.empQ || ''); b += '<div class="card"><h3>Employeurs</h3><div class="srch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input class="inp" data-q="emp" autocomplete="off" placeholder="Rechercher un employeur" aria-label="Rechercher un employeur" value="' + esc(U.empQ || '') + '"></div>'; for (const e of ek) { const x = S.emps[e] || {}; b += '<button class="li" data-a="empEdit" data-n="' + esc(sugNorm(e)) + '" data-e="' + esc(e) + '"' + (q && !sugNorm(e).includes(q) ? ' hidden' : '') + '><div class="sp"><b>' + esc(e) + '</b><span>' + (x.conv ? CONV_DEF[x.conv].name : 'aucune convention') + ' · base ' + fH(num(x.baseH) || (x.conv && num(convRules(x.conv, DS(TODAY)).baseH)) || 8) + ' h' + (num(x.baseS) ? ' · ' + fE(num(x.baseS), 2) + '/j' : num(x.rate) ? ' · ' + fE(num(x.rate), 2) + '/h' : '') + '</span></div>' + I.right + '</button>'; } b += '<div class="sub" id="empNone"' + (q && !ek.some(e => sugNorm(e).includes(q)) ? '' : ' hidden') + '>Aucun employeur ne correspond.</div></div>'; }
   }
   b += '</div>';
-  b += '<div class="foot" style="margin:4px">Outil indicatif, non lié à France Travail : seule ta notification fait foi.<br>507 · version V19.4</div>';
+  b += '<div class="foot" style="margin:4px">Outil indicatif, non lié à France Travail : seule ta notification fait foi.<br>507 · version V19.5</div>';
   return sheet({title: 'Réglages', body: b, back: true});
 }
 function settingsInput(L, el, ev) {
