@@ -2850,7 +2850,8 @@ function revMonths(sim, ms, info, years) {
   o += '<div class="kf"><b class="n">' + fE(T('rev')) + '</b><span>revenu net' + (ev != null ? ' · ' + (ev >= 0 ? '+' : '−') + fN(Math.abs(ev) * 100) + ' % vs ' + (cur === 'droit' ? 'période précédente' : (+cur - 1)) : '') + '</span></div>';
   o += '<div class="kf"><b class="n">' + fE(T('net') + T('cs')) + '</b><span>salaires nets' + (T('cs') ? ', congés spect. inclus (' + fE(T('cs')) + ')' : '') + ' · ' + fE(T('brut')) + ' bruts</span></div>';
   o += '<div class="kf"><b class="n" style="color:var(--vio-t)">' + fE(T('are')) + '</b><span>allocations nettes · ' + plural(Math.round(T('areJ')), 'jour') + '</span></div>';
-  o += '<div class="kf"><b class="n" style="color:' + (T('solde') > 0 ? 'var(--red)' : 'var(--ok)') + '">' + fE(T('solde')) + '</b><span>solde d\'impôt à prévoir · prélevé ou à prélever ' + fE(T('impot')) + '</span></div></div>';
+  { const sd = cur === 'droit' ? T('solde') : impSolde(cur, sim).solde; /* année civile : même reste à payer que l'onglet Impôts */
+    o += '<div class="kf"><b class="n" style="color:' + (sd > 0 ? 'var(--red)' : 'var(--ok)') + '">' + fE(sd) + '</b><span>' + (cur === 'droit' ? 'solde d\'impôt à prévoir · prélevé ou à prélever ' + fE(T('impot')) : 'reste à payer sur l\'impôt ' + cur + ' (détail dans l\'onglet Impôts)') + '</span></div></div>'; }
   // carte de détail du mois (mois touché, sinon mois en cours)
   const selYm = months.includes(U.revSel) ? U.revSel : (months.includes(CURYM) ? CURYM : months[months.length-1]);
   const r = rows[months.indexOf(selYm)];
@@ -2934,6 +2935,7 @@ function revYearsH(sim, ms, years) {
     const o = {y, rows, complete: !rows.some(r => r.fut || r.cur), futRev: rows.filter(r => r.fut).reduce((s, r) => s + r.rev, 0) + rows.filter(r => r.cur).reduce((s, r) => s + r.rev - r.salTD - r.are, 0)};
     for (const k of new Set([...REV_COLS.map(c => c[0]), 'net', 'cs', 'are', 'rev', 'autreS'])) o[k] = sumRows(rows, k);
     o.cap = rows.some(r => r.cap);
+    o.solde = impSolde(y, sim).solde; // reste à payer de l'année (revenus payés dans l'année)
     return o;
   });
   const cy = +CURYM.slice(0,4), C = Y.find(x => x.y === cy) || Y[Y.length-1], P0 = Y.find(x => x.y === C.y - 1);
@@ -3131,6 +3133,25 @@ function impData(y, sim) {
   }
   return M;
 }
+// reste à payer de l'impôt d'une année : revenus payés dans l'année (comme la déclaration), même base que la carte Impôt.
+// base = bulletins saisis et ARE versée (ton taux × net imposable − prélevé) ; est = bulletins pas encore saisis, contrats et ARE à venir ; ae = auto-entreprise
+function impSolde(y, sim) {
+  y = String(y); sim = sim || calc().sim;
+  let base = 0, est = 0, nEst = 0, ae = 0;
+  const M = impData(y, sim);
+  for (const [ym, m] of Object.entries(M)) { const t = persoRate(ym); for (const L of Object.values(m)) for (const r of L) if (!r.miss) base += t * r.ni - r.pr; }
+  for (const a of S.acts) {
+    if (a.type !== 'emploi' || isAE(a) || isPaidElsewhere(a) || !a.start || payYear(a) !== y) continue;
+    const ii = impInfo(a); if (ii && D(a.start) <= TODAY) continue; // déjà dans la base
+    const N = nets(a), t = persoRate(ymOf(a.end || a.start));
+    est += t * N.netimp - (ii ? (ii.prel ? ii.amt : 0) : N.prelev); if (!ii) nEst++;
+  }
+  for (const [ym, x] of Object.entries(sim)) { const pm = ymAdd(ym, 1); if (pm.slice(0, 4) !== y || ym < CURYM || !((x.are || 0) > 0)) continue; est += persoRate(pm) * (x.areNetImp || 0) - (x.arePas || 0); } // ARE pas encore versée
+  for (const c of (S.cs || [])) for (const b of (c.bul || [])) { if (!has(b.d) || String(b.d).slice(0, 4) !== y || has(b.netap)) continue; const t = persoRate(ymOf(b.d)), ni = csNI(b), k = csAp(b); est += t * ni - (k != null ? Math.max(0, num(b.net) - k) : ni * t); nEst++; }
+  const ms = calc().ms; for (let k = 1; k <= 12; k++) { const ym = y + '-' + String(k).padStart(2, '0'); ae += persoRate(ym) * ((ms[ym] || {}).autreNI || 0); }
+  if (ae) ae -= num((S.p.aeAc || {})[y]);
+  return {solde: r2(base + est + ae), base: r2(base), est: r2(est), nEst, ae: r2(ae)};
+}
 function impAlert(k, w, ym) { return '<div class="impal"><b>' + plural(k, 'bulletin pas encore saisi', 'bulletins pas encore saisis') + '</b> : ' + (k > 1 ? 'saisis-les' : 'saisis-le') + ' pour connaître l\'impôt exact' + w + '. <a class="lnk" style="font-size:13px" data-a="impMiss" data-m="' + ym + '" data-y="' + String(ym).slice(0, 4) + '">Voir les bulletins manquants ›</a></div>'; }
 // #14 page dédiée : tous les bulletins manquants de l'année fiscale (revenus de y)
 function impMissList(y) {
@@ -3168,9 +3189,9 @@ function impPage(y, sim, only) {
   let o = '<div class="card wide"><div class="ct"><span>Impôt ' + y + '</span>' + (t ? '<span class="pill" style="font-size:12px">taux ' + fN(t * 100, 1) + ' %</span>' : '') + '</div>';
   o += '<div class="ig2"><div><div class="sub">Prélevé</div><b class="n" style="font-size:22px;color:var(--ok)">' + fE(TP, 2) + '</b></div><div><div class="sub">Non prélevé</div><b class="n" style="font-size:22px;color:' + (TN ? 'var(--red)' : 'var(--ink)') + '">' + fE(TN, 2) + '</b></div></div>';
   o += '<div class="sub" style="margin-top:8px">Net imposable ' + fE(TI, 2) + (TN ? ' · le non prélevé sera à payer au solde de l\'impôt.' : '') + '</div>';
-  // reste à payer estimé : même calcul que le solde de la page Revenus (ton taux × net imposable − impôt prélevé ou à prélever)
-  const ms = calc().ms; let solde = 0; for (let k = 1; k <= 12; k++) solde += revRow(y + '-' + String(k).padStart(2, '0'), sim, ms).solde;
-  o += '<div class="row" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line);align-items:baseline;gap:8px"><span class="sp" style="font-size:14px">Reste à payer estimé</span><b class="n" style="font-size:17px;color:' + (solde > .5 ? 'var(--red)' : 'var(--ok)') + '">' + fE(solde) + '</b></div><div class="sub" style="margin-top:2px">ton taux × net imposable de ' + y + ' − impôt prélevé ou à prélever. C\'est le solde de la page Revenus.</div>';
+  // reste à payer estimé : base de la carte (ton taux × net imposable − prélevé) + estimations, détaillées dessous
+  const IS = impSolde(y, sim), solde = IS.solde;
+  o += '<div class="row" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line);align-items:baseline;gap:8px"><span class="sp" style="font-size:14px">Reste à payer estimé</span><b class="n" style="font-size:17px;color:' + (solde > .5 ? 'var(--red)' : 'var(--ok)') + '">' + fE(solde) + '</b></div><div class="sub" style="margin-top:2px">ton taux × net imposable − prélevé' + (Math.abs(IS.est) >= .5 || Math.abs(IS.ae) >= .5 ? ' = ' + fE(IS.base) + (Math.abs(IS.est) >= .5 ? ', + ' + fE(IS.est) + ' estimés pour les bulletins pas encore saisis et les revenus à venir' : '') + (Math.abs(IS.ae) >= .5 ? ', + ' + fE(IS.ae) + ' pour l\'auto-entreprise' : '') : '') + '.</div>';
   // auto-entrepreneur : acomptes d'impôt prélevés sur ton compte (impots.gouv), déduits du solde
   const aeAc = (S.p.aeAc || {})[y];
   if (taxAE(String(y)).rows.length || has(aeAc)) o += '<div class="fld" style="margin:12px 0 0"><label for="imp-ac">Acomptes d\'impôt auto-entrepreneur payés en ' + y + ' (€)</label><input id="imp-ac" class="inp" inputmode="decimal" data-a2="aeAc" data-y="' + y + '" value="' + esc(aeAc || '') + '"><span class="hint">total prélevé sur ton compte par les impôts (impots.gouv › Gérer mon prélèvement à la source) ; déduit du reste à payer</span></div>';
@@ -3272,7 +3293,7 @@ function settingsH() {
   if (ek.length) { const q = sugNorm(U.empQ || ''); b += '<div class="card"><h3>Employeurs</h3><div class="srch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input class="inp" data-q="emp" autocomplete="off" placeholder="Rechercher un employeur" aria-label="Rechercher un employeur" value="' + esc(U.empQ || '') + '"></div>'; for (const e of ek) { const x = S.emps[e] || {}; b += '<button class="li" data-a="empEdit" data-n="' + esc(sugNorm(e)) + '" data-e="' + esc(e) + '"' + (q && !sugNorm(e).includes(q) ? ' hidden' : '') + '><div class="sp"><b>' + esc(e) + '</b><span>' + (x.conv ? CONV_DEF[x.conv].name : 'aucune convention') + ' · base ' + fH(num(x.baseH) || (x.conv && num(convRules(x.conv, DS(TODAY)).baseH)) || 8) + ' h' + (num(x.baseS) ? ' · ' + fE(num(x.baseS), 2) + '/j' : num(x.rate) ? ' · ' + fE(num(x.rate), 2) + '/h' : '') + '</span></div>' + I.right + '</button>'; } b += '<div class="sub" id="empNone"' + (q && !ek.some(e => sugNorm(e).includes(q)) ? '' : ' hidden') + '>Aucun employeur ne correspond.</div></div>'; }
   }
   b += '</div>';
-  b += '<div class="foot" style="margin:4px">Outil indicatif, non lié à France Travail : seule ta notification fait foi.<br>507 · version V19.1</div>';
+  b += '<div class="foot" style="margin:4px">Outil indicatif, non lié à France Travail : seule ta notification fait foi.<br>507 · version V19.2</div>';
   return sheet({title: 'Réglages', body: b, back: true});
 }
 function settingsInput(L, el, ev) {
@@ -3490,9 +3511,7 @@ function taxAre(yr) { const sim = calc().sim; let are = 0; for (let k = 0; k < 1
 // totaux communs à la carte de l'accueil et à la page impôts
 function taxTotals(yr) {
   const rows = taxRows(yr), sal = r2(rows.reduce((s, r) => s + r.v, 0)), approx = rows.some(r => r.miss.length), are = taxAre(yr);
-  const ms = calc().ms; let solde = 0;
-  for (let k = 1; k <= 12; k++) { const m = yr + '-' + String(k).padStart(2, '0'), x = ms[m] || {}; const sa = calc().sim[m] || {}; const cm = csMonth(m); solde += persoRate(m) * ((x.netimp || 0) + cm.ni + (sa.areNetImp || 0)) - (x.impot || 0) - (sa.arePas || 0) - cm.pas; }
-  return {sal, are, ae: taxAE(yr).ni, approx, solde: r2(solde)};
+  return {sal, are, ae: taxAE(yr).ni, approx, solde: impSolde(yr).solde};
 }
 function openTax(yr) {
   let flash = null, showMiss = false;
