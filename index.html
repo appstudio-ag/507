@@ -809,8 +809,7 @@ function calcBrut(a) {
   const lv = [[R.t1h, R.t1p], [R.t2h, R.t2p], [R.t3h, R.t3p]].filter(x => has(x[0]) && num(x[0]) > 0).map(x => ({t: num(x[0]) - 1, p: num(x[1]) / 100, x:0, v:0}));
   // majorations calculées jour par jour (#181 : sans cumul, chaque jour ne garde que la plus forte)
   const cumA = !(R.cumulA === false || R.cumulA === 'false');
-  const days = list.map(() => ({sup: lv.map(() => ({x:0, p:0})), supP:0, nh:0, nP:0, sp:{}, spP:0}));
-  let plus = 0;
+  const days = list.map(() => ({sup: lv.map(() => ({x:0, p:0, plus:0})), supP:0, plain:0, nh:0, nP:0, sp:{}, spP:0}));
   dh.forEach((h, i) => {
     const D = days[i];
     const cuts = [0, h, bh, ...lv.map(l => l.t)].filter(c => c >= 0 && c <= h).sort((x, y) => x - y);
@@ -818,7 +817,7 @@ function calcBrut(a) {
       const s0 = cuts[k], s1 = cuts[k+1], len = s1 - s0; if (len <= 0) continue;
       let li = -1; lv.forEach((l, q) => { if (s0 >= l.t - 1e-9) li = q; });
       const beyond = s0 >= bh - 1e-9;
-      if (beyond) plus += len; // heures au-delà de la base : payées au taux horaire, la majoration vient en plus
+      if (beyond) { if (li >= 0) D.sup[li].plus += len; else D.plain += len; } // heures au-delà de la base : taux horaire (+ majoration de leur tranche)
       if (li >= 0) { D.sup[li].x += len; D.sup[li].p += len * rr * lv[li].p; D.supP += len * rr * lv[li].p; }
     }
   });
@@ -834,12 +833,16 @@ function calcBrut(a) {
     const best = Math.max(D.supP, D.nP, D.spP);
     if (best <= 0) continue;
     const keep = D.supP === best ? 'sup' : D.nP === best ? 'nuit' : 'sp';
-    if (keep !== 'sup') { D.sup.forEach(o => { o.x = 0; o.p = 0; }); D.supP = 0; }
+    if (keep !== 'sup') { D.sup.forEach(o => { D.plain += o.plus; o.x = 0; o.p = 0; o.plus = 0; }); D.supP = 0; }
     if (keep !== 'nuit') { D.nh = 0; D.nP = 0; }
     if (keep !== 'sp') { D.sp = {}; D.spP = 0; }
   }
-  if (plus > 1e-9) add('Heures en plus (' + fH(plus) + ' h)', plus * rr);
-  lv.forEach((l, q) => { const x = days.reduce((t, D) => t + D.sup[q].x, 0), v = days.reduce((t, D) => t + D.sup[q].p, 0); if (x > 1e-9) add('Majoration heures sup. (' + fH(x) + ' h à +' + fN(l.p * 100) + ' %)', v); });
+  // une ligne par tranche d'heures sup. : taux horaire + majoration ; les heures en plus sans tranche gardent leur ligne
+  { const pl = days.reduce((t, D) => t + D.plain, 0); if (pl > 1e-9) add('Heures en plus sans majoration (' + fH(r2(pl)) + ' h × ' + fE(rr, 2) + ')', pl * rr); }
+  lv.forEach((l, q) => {
+    const x = days.reduce((t, D) => t + D.sup[q].x, 0), pl = days.reduce((t, D) => t + D.sup[q].plus, 0), v = days.reduce((t, D) => t + D.sup[q].p, 0);
+    if (x > 1e-9) add('Heures sup. à +' + fN(l.p * 100) + ' % (' + fH(r2(x)) + ' h' + (Math.abs(x - pl) < 1e-9 ? ' × ' + fE(rr * (1 + l.p), 2) : '') + ')', pl * rr + v);
+  });
   { const nh = days.reduce((t, D) => t + D.nh, 0); if (nP && nh > 0) add('Nuit ' + fH(r2(nh)) + ' h (' + R.nDeb + '–' + R.nFin + ', +' + fN(nP * 100) + ' %)', days.reduce((t, D) => t + D.nP, 0)); }
   const sp = {};
   list.forEach((d, i) => { for (const [x, v] of Object.entries(days[i].sp)) { sp[x] = sp[x] || {h:0, v:0}; sp[x].h += dh[i]; sp[x].v += v; } });
@@ -2301,6 +2304,14 @@ function syncAuto(a) {
   const c = calcBrut(a);
   if (c.ok) { a.brutc = sNum(c.total); if (a.auto) a.brut = sNum(c.total); }
 }
+// primes (voyage + autre) : les changer n'ajoute ou ne retire que leur montant au brut, sans toucher aux heures
+function primesOf(a) { const e = empOf(a), R = convRules(e.conv, a.start, e.custom) || {}; return (a.voy === 'simple' ? num(R.vAS) : a.voy === 'ar' ? num(R.vAR) : 0) + num(a.prime); }
+function syncPrime(a, p0) {
+  if (a.type !== 'emploi') return;
+  const c = calcBrut(a); if (!c.ok) return;
+  a.brutc = sNum(c.total);
+  if (a.auto) a.brut = has(a.brut) ? sNum(r2(num(a.brut) + primesOf(a) - p0)) : sNum(c.total);
+}
 function lastCoffre(emp, exceptId) {
   const l = S.acts.filter(b => b.id !== exceptId && b.type === 'emploi' && (b.emp||'').trim() === emp.trim() && has(b.coffre)).sort((x, y) => (x.start||'') < (y.start||'') ? -1 : 1);
   return l.length ? l[l.length-1].coffre : '';
@@ -2606,7 +2617,7 @@ function ficheInput(L, F, el, ev) {
     if (has(v) && k !== 'reglement') a.docs.bulletin = true;
   }
   else if (k === 'start' || k === 'end') { a[k] = v; if (k === 'start' && (!a.end || a.end < v)) a.end = v; if (F.isNew || a.per === ymOf(F.origStart || '')) a.per = v ? ymOf(a.start) : ''; a.jours = ''; a.days = []; }
-  else { a[k] = v; if (['hdeb', 'hfin', 'pmidi', 'psoir', 'cachets', 'nuit', 'prime', 'voy'].includes(k)) syncAuto(a); }
+  else { const pk = k === 'prime' || k === 'voy', p0 = pk ? primesOf(a) : 0; a[k] = v; if (pk) syncPrime(a, p0); else if (['hdeb', 'hfin', 'pmidi', 'psoir', 'cachets', 'nuit'].includes(k)) syncAuto(a); }
   if (el.tagName === 'TEXTAREA' || (k === 'emp' && ev.type === 'input') || k === 'coffre' || k === 'prod') return; // pas de redessin pendant la frappe libre
   drawLayer(L);
 }
@@ -2630,7 +2641,7 @@ function ficheAct(L, F, n, el, ev) {
   if (n === 'horAll') { const list = dayList(a); while (a.days.length < list.length) a.days.push({}); const d0 = a.days[0] || {}; const hd = d0.hdeb || a.hdeb, hf = d0.hfin || a.hfin; a.hdeb = hd; a.hfin = hf; list.forEach((d, i) => { const x = a.days[i] = a.days[i] || {}; if (!x.date) x.date = DS(d); x.hdeb = hd; x.hfin = hf; if (d0.mpmidi) { x.pmidi = d0.pmidi; x.mpmidi = true; } if (d0.mpsoir) { x.psoir = d0.psoir; x.mpsoir = true; } }); syncAuto(a); toast('Horaires appliqués à ' + plural(list.length, 'jour')); return drawLayer(L); }
   if (n === 'colTog') { F.open = F.open || {}; const k = el.dataset.k, sel = '.colh[data-k="' + k + '"]'; return fxToggle(L.el, '.colc:has(> ' + sel + ') > .colb', !F.open[k], () => { F.open[k] = !F.open[k]; drawLayer(L); }, () => L.el.querySelector(sel + ' > svg')); } // #196·7
   if (n === 'recalc') { a.auto = true; syncAuto(a); return drawLayer(L); }
-  if (n === 'fset') { a[el.dataset.k] = el.dataset.v; syncAuto(a); return drawLayer(L); }
+  if (n === 'fset') { const k = el.dataset.k, p0 = k === 'voy' ? primesOf(a) : 0; a[k] = el.dataset.v; if (k === 'voy') syncPrime(a, p0); else syncAuto(a); return drawLayer(L); }
   if (n === 'nbul') {
     const v = el.dataset.v;
     if (String(a.nbul) === v) { a.nbul = ''; a.docs.bulletin = false; }
@@ -4045,7 +4056,7 @@ function flipRender(fn) {
   document.querySelectorAll('.tile').forEach(t => { const b = before[t.dataset.k], a = t.getBoundingClientRect(); if (!b) { t.animate([{opacity: 0}, {opacity: 1}], 250); return; }
     const k = ZK(t); t.animate([{transformOrigin: 'top left', transform: 'translate(' + (b.left - a.left) * k + 'px,' + (b.top - a.top) * k + 'px) scale(' + (b.width / a.width) + ',' + (b.height / a.height) + ')'}, {transformOrigin: 'top left', transform: 'none'}], {duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)'}); });
 }
-window.__app = {get S() { return S; }, get SY() { return SY; }, changed: () => changed(), sync: () => cloudSync(), get CLOUD() { return CLOUD; }, restoreNow: o => { adopt(o); syncResetAll(); changed(); }, wipeNow: () => { S = blankS(); syncResetAll(); changed(); }, heuresRet, heuresOf, pAt, paramList, get MINIMA() { return MINIMA; }, calc: () => calc(), openFiche, openHist, setToday: s => { setToday(s); CACHE = CAPC = null; renderAll(); }, toggleChk, render: () => { CACHE = CAPC = null; renderAll(); }, alerts, isPlanned, calcBrut, blankAct, tilesForMonth};
+window.__app = {get S() { return S; }, get SY() { return SY; }, changed: () => changed(), sync: () => cloudSync(), get CLOUD() { return CLOUD; }, restoreNow: o => { adopt(o); syncResetAll(); changed(); }, wipeNow: () => { S = blankS(); syncResetAll(); changed(); }, heuresRet, heuresOf, pAt, paramList, get MINIMA() { return MINIMA; }, calc: () => calc(), calcBrut, openFiche, openHist, setToday: s => { setToday(s); CACHE = CAPC = null; renderAll(); }, toggleChk, render: () => { CACHE = CAPC = null; renderAll(); }, alerts, isPlanned, calcBrut, blankAct, tilesForMonth};
 
 // ---------- #145 fichiers : enregistrer / ouvrir ----------
 function bkName() { return '507-sauvegarde-' + DS(TODAY) + '.json'; }
