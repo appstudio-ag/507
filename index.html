@@ -721,7 +721,36 @@ const aeYm = a => ymOf(aeDate(a));
 const AE_CFP = {vente: .001, bic: .001, bnc: .002};
 // versement libératoire de l'impôt : 1 % vente, 1,7 % services BIC, 2,2 % BNC ; option choisie par année (Réglages)
 const AE_VL = {vente: .01, bic: .017, bnc: .022};
-const vlOn = d => !!(S.p.aeVL || {})[String(d).slice(0, 4)];
+// périodes d'option {d: première année, f: dernière année ('' = en cours)} ; réglées dans Revenus › Impôts
+function vlPer() {
+  if (Array.isArray(S.p.aeVLp)) return S.p.aeVLp;
+  const ys = Object.keys(S.p.aeVL || {}).map(Number).sort((a, b) => a - b), out = []; /* ancienne option par année (V20.0) */
+  for (const y of ys) { const l = out[out.length - 1]; if (l && +l.f === y - 1) l.f = String(y); else out.push({d: String(y), f: String(y)}); }
+  return out;
+}
+const vlOn = d => { const y = +String(d).slice(0, 4); return vlPer().some(p => y >= +p.d && (!has(p.f) || y <= +p.f)); };
+// les périodes restent dans l'ordre et sans chevauchement
+function vlSave(P) {
+  P = P.filter(p => has(p.d)).map(p => ({d: String(p.d), f: has(p.f) && +p.f >= +p.d ? String(p.f) : ''})).sort((a, b) => a.d - b.d);
+  const out = []; for (const p of P) { const l = out[out.length - 1]; if (l && (!has(l.f) || +p.d <= +l.f)) continue; out.push(p); }
+  S.p.aeVLp = out; delete S.p.aeVL; changed();
+}
+function vlCardH() {
+  const P = vlPer(); if (!P.length && !S.acts.some(isAE)) return '';
+  const y0 = +CURYM.slice(0, 4), aeY = S.acts.filter(isAE).map(a => +aeDate(a).slice(0, 4)).filter(Boolean), lo = Math.min(y0, ...aeY, ...P.map(p => +p.d)), hi = y0 + 1, on = P.length > 0;
+  const opt = (a, b, v) => { let x = ''; for (let y = a; y <= b; y++) x += '<option value="' + y + '"' + (String(v) === String(y) ? ' selected' : '') + '>' + y + '</option>'; return x; };
+  let o = '<div class="card wide"><div class="ct"><span>Auto-entreprise · versement libératoire</span></div>';
+  o += '<button class="swl" data-a="vlTog" role="switch" aria-checked="' + on + '"><span class="sw' + (on ? ' on' : '') + '"><i></i></span>J\'ai choisi le versement libératoire</button>';
+  P.forEach((p, i) => {
+    const a = i ? +P[i - 1].f + 1 : lo;
+    o += '<div class="g2" style="margin-top:10px"><div class="fld"><label>Depuis le 1er janvier</label><select class="inp" data-a2="vlD" data-i="' + i + '">' + opt(Math.min(a, +p.d), hi, p.d) + '</select></div><div class="fld"><label>Jusqu\'au 31 décembre</label><select class="inp" data-a2="vlF" data-i="' + i + '"><option value=""' + (has(p.f) ? '' : ' selected') + '>en cours</option>' + opt(+p.d, hi, p.f) + '</select></div></div>';
+    if (i) o += '<a class="lnk" style="font-size:13px" data-a="vlDel" data-i="' + i + '">Supprimer cette période</a>';
+  });
+  const last = P[P.length - 1];
+  if (on && has(last.f) && +last.f < hi) o += '<a class="lnk" style="font-size:13px;display:block;margin-top:8px" data-a="vlAdd">+ Ajouter une période</a>';
+  o += '<div class="sub" style="margin-top:8px">' + (on ? 'Pour les factures payées pendant cette période, l\'impôt (1&nbsp;% vente, 1,7&nbsp;% services BIC, 2,2&nbsp;% BNC) est payé avec tes cotisations URSSAF : il est retiré de tes factures nettes après impôt et elles sortent du reste à payer.' : 'Option à demander à l\'URSSAF avant le 30 septembre pour l\'année suivante, si ton revenu fiscal de référence d\'il y a deux ans ne dépasse pas environ 29 300 € par part. Elle se renouvelle toute seule chaque année.') + '</div></div>';
+  return o;
+}
 // ACRE : réduction des cotisations sociales jusqu'à la fin du 3e trimestre civil qui suit la création ; 50 % (création avant le 1/7/2026), 25 % ensuite
 function acreEnd() { const c = S.p.aeCrea; if (!/^\d{4}-\d\d-\d\d$/.test(c || '')) return ''; const y = +c.slice(0, 4), q = Math.floor((+c.slice(5, 7) - 1) / 3) + 3, yy = y + Math.floor(q / 4), m = (q % 4) * 3 + 3; return DS(ymLast(yy + '-' + String(m).padStart(2, '0'))); }
 const acreRed = () => (S.p.aeCrea || '') < '2026-07-01' ? .5 : .25;
@@ -3271,7 +3300,7 @@ function impPage(y, sim, only) {
   const aeAc = (S.p.aeAc || {})[y];
   if (taxAE(String(y)).rows.length || has(aeAc)) o += '<div class="fld" style="margin:12px 0 0"><label for="imp-ac">Acomptes d\'impôt auto-entrepreneur payés en ' + y + ' (€)</label><input id="imp-ac" class="inp" inputmode="decimal" data-a2="aeAc" data-y="' + y + '" value="' + esc(aeAc || '') + '"><span class="hint">total prélevé sur ton compte par les impôts (impots.gouv › Gérer mon prélèvement à la source) ; déduit du reste à payer</span></div>';
   o += (TM ? impAlert(TM, ' de l\'année', firstMiss) : '') + '</div>';
-  return {year: o, month: impMonthH(M, only, chk)};
+  return {year: o + vlCardH(), month: impMonthH(M, only, chk)};
 }
 // #168 option C : un bloc par employeur (total toujours visible), bulletins dépliables ; #167 lien vers le contrat sur chaque bulletin
 function impMonthH(M, ym, chk) {
@@ -3359,8 +3388,7 @@ function settingsH() {
   // #131 cotisations URSSAF du micro-entrepreneur
   b += '<div class="card"><h3>Auto-entrepreneur</h3><div class="g2">' + f('aeTv', 'Vente (%)') + f('aeTb', 'Services BIC (%)') + f('aeTn', 'BNC (%)') + '</div><div class="sub">Pourcentage du montant facturé. Il est retiré de tes revenus pour afficher ce qu\'il te reste vraiment. S\'y ajoute la contribution à la formation professionnelle : 0,1&nbsp;% en vente et services BIC, 0,2&nbsp;% en BNC.</div>';
   // V20 versement libératoire (par année) et ACRE
-  const y0 = +CURYM.slice(0, 4), aeYs = [...new Set([...S.acts.filter(isAE).map(a => +aeDate(a).slice(0, 4)), y0, y0 + 1])].filter(Boolean).sort((x, y) => x - y), vl = p.aeVL || {};
-  b += '<hr class="sep"><div class="lbl" style="margin:0 0 6px">Versement libératoire de l\'impôt</div><div class="chips" style="gap:6px;flex-wrap:wrap">' + aeYs.map(y => '<button class="tog' + (vl[y] ? ' on' : '') + '" data-a="aeVL" data-y="' + y + '" aria-pressed="' + !!vl[y] + '">' + y + '</button>').join('') + '</div><div class="sub" style="margin-top:6px">Coche les années où tu as choisi cette option auprès de l\'URSSAF. L\'impôt est alors payé avec tes cotisations : 1&nbsp;% en vente, 1,7&nbsp;% en services BIC, 2,2&nbsp;% en BNC. Tes factures sortent du reste à payer de l\'onglet Impôts. Possible si ton revenu fiscal de référence d\'il y a deux ans ne dépasse pas environ 29 300 € par part ; option à demander avant le 30 septembre de l\'année d\'avant.</div>';
+  b += '<div class="sub" style="margin-top:6px">Le versement libératoire se règle dans Revenus › Impôts.</div>';
   const ae1 = acreEnd(), acOn = p.aeAcre === '1';
   b += '<hr class="sep"><div class="fld"><label for="s-crea">Date de création de l\'auto-entreprise</label><input id="s-crea" type="date" class="inp" data-p="aeCrea" value="' + esc(p.aeCrea || '') + '"></div>';
   b += '<button class="swl" data-a="pset" data-k="aeAcre" data-v="' + (acOn ? '' : '1') + '" role="switch" aria-checked="' + acOn + '"><span class="sw' + (acOn ? ' on' : '') + '"><i></i></span>J\'ai obtenu l\'ACRE</button>';
@@ -3377,7 +3405,7 @@ function settingsH() {
   if (ek.length) { const q = sugNorm(U.empQ || ''); b += '<div class="card"><h3>Employeurs</h3><div class="srch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input class="inp" data-q="emp" autocomplete="off" placeholder="Rechercher un employeur" aria-label="Rechercher un employeur" value="' + esc(U.empQ || '') + '"></div>'; for (const e of ek) { const x = S.emps[e] || {}; b += '<button class="li" data-a="empEdit" data-n="' + esc(sugNorm(e)) + '" data-e="' + esc(e) + '"' + (q && !sugNorm(e).includes(q) ? ' hidden' : '') + '><div class="sp"><b>' + esc(e) + '</b><span>' + (x.conv ? CONV_DEF[x.conv].name : 'aucune convention') + ' · base ' + fH(num(x.baseH) || (x.conv && num(convRules(x.conv, DS(TODAY)).baseH)) || 8) + ' h' + (num(x.baseS) ? ' · ' + fE(num(x.baseS), 2) + '/j' : num(x.rate) ? ' · ' + fE(num(x.rate), 2) + '/h' : '') + '</span></div>' + I.right + '</button>'; } b += '<div class="sub" id="empNone"' + (q && !ek.some(e => sugNorm(e).includes(q)) ? '' : ' hidden') + '>Aucun employeur ne correspond.</div></div>'; }
   }
   b += '</div>';
-  b += '<div class="foot" style="margin:4px">⚠ ' + AVERT + '<br>507 · version V20.0</div>';
+  b += '<div class="foot" style="margin:4px">⚠ ' + AVERT + '<br>507 · version V20.1</div>';
   return sheet({title: 'Réglages', body: b, back: true});
 }
 function settingsInput(L, el, ev) {
@@ -3402,7 +3430,6 @@ function settingsAct(L, n, el) {
   if (n === 'convEdit') return openConv(el.dataset.k);
   if (n === 'empEdit') return openEmp(el.dataset.e, () => drawLayer(L));
   if (n === 'pset') { S.p[el.dataset.k] = el.dataset.v; changed(); return; }
-  if (n === 'aeVL') { const v = S.p.aeVL = {...(S.p.aeVL || {})}, y = el.dataset.y; if (v[y]) delete v[y]; else v[y] = 1; changed(); return; }
   if (n === 'login') return cloudLogin();
   if (n === 'logout') return cloudLogout();
   if (n === 'syncUndo') { closeLayer(L); return syncUndo(); }
@@ -3796,6 +3823,7 @@ function pageInput(el, e) {
   if (n === 'revYear') { S.p.revYear = el.value; changed(); return; }
   if (n === 'revYears') { S.p.revYears = el.value; changed(); return; }
   if (n === 'impY') { S.p.impY = el.value; changed(); return; }
+  if (n === 'vlD' || n === 'vlF') { const P = vlPer().map(p => ({...p})), i = +el.dataset.i; if (!P[i]) return; P[i][n === 'vlD' ? 'd' : 'f'] = el.value; return vlSave(P); }
   if (n === 'simH') { simSet(+el.value, null, true); return softRender(); }
   if (n === 'simSR') { simSet(null, +el.value, true); return softRender(); }
   if (n === 'simHn') { const h = num(el.value); if (h > 0) simSet(h, null, false); return renderPage(); }
@@ -3853,6 +3881,9 @@ function globalAct(n, el, e) {
       U.delArm = null; return fxCollapse(d.id, () => { S.acts = S.acts.filter(x => x.id !== d.id); changed(); toast('Activité supprimée'); }); // #196·11
     }
     case 'pset': S.p[d.k] = d.v; if (d.k === 'revView') U.revYSel = null; return changed();
+    case 'vlTog': return vlSave(vlPer().length ? [] : [{d: CURYM.slice(0, 4), f: ''}]);
+    case 'vlAdd': { const P = vlPer().map(p => ({...p})), l = P[P.length - 1]; if (l && has(l.f)) P.push({d: String(+l.f + 1), f: ''}); return vlSave(P); }
+    case 'vlDel': { const P = vlPer().map(p => ({...p})); P.splice(+d.i, 1); return vlSave(P); }
     case 'dtab': return droitsGo(0, d.v);
     case 'droitsTab': return go('droits', {droitsTab: d.t});
     case 'useg': U[d.k] = d.v; return renderPage();
