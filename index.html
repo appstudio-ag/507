@@ -724,37 +724,50 @@ const CAT_ZERO = ['rg', 'ae'];
 // #206 plafonds des heures retenues pour les 507 h (annexes 8 et 10) : 10 h par jour, 48 h par semaine, 208 h par mois civil,
 // majorés de 20 % (12 h, 58 h, 250 h) quand il y a plusieurs employeurs sur la période ; artistes : 28 cachets par mois au plus.
 // Les plafonds se cumulent : jour, puis semaine, puis mois. Ils ne s'appliquent qu'aux heures retenues pour l'ouverture des droits.
+// Seules les heures au-delà de chaque plafond sont écartées, et ce sont toujours les dernières (ordre chronologique, puis heure de début).
 const CAPS = {d: [10, 12], w: [48, 58], m: [208, 250]}, CACHETS_MAX = 28;
 let CAPC = null;
 function capHoursMap(acts) {
   const list = acts.filter(a => a.type === 'emploi' && !CAT_ZERO.includes(a.cat) && a.start);
-  const cells = []; // {a, d, h, emp}
-  const cach = new Map(); // a -> cachets par mois
-  for (const a of list) {
-    const days = dayList(a); if (!days.length) continue;
-    const H = heuresOf(a), emp = (a.emp || '').trim().toLowerCase() || a.id;
+  const cells = []; // {a, d, h, emp, t (début en minutes), o (ordre)}
+  const cach = []; // {a, ym, v, d (1er jour du mois dans le contrat), o}
+  list.forEach((a, o) => {
+    const days = dayList(a); if (!days.length) return;
+    const H = heuresOf(a), emp = (a.emp || '').trim().toLowerCase() || a.id, {bh} = base(a), hor = hasHoraires(a);
     let per;
-    if (hasHoraires(a)) { const {bh} = base(a); per = days.map((d, i) => { const di = dayInfo(a, i, bh); return di ? di.h : bh; }); const t = per.reduce((x, y) => x + y, 0); per = per.map(x => t > 0 ? x * H / t : H / days.length); }
+    if (hor) { per = days.map((d, i) => { const di = dayInfo(a, i, bh); return di ? di.h : bh; }); const t = per.reduce((x, y) => x + y, 0); per = per.map(x => t > 0 ? x * H / t : H / days.length); }
     else per = days.map(() => H / days.length);
-    days.forEach((d, i) => cells.push({a, d, h: per[i], emp}));
-    const c = num(a.cachets); if (c > 0) { const m = {}; for (const d of days) { const ym = ymOf(DS(d)); m[ym] = (m[ym] || 0) + c / days.length; } cach.set(a, m); }
-  }
-  const capBy = (keyFn, lim) => {
+    days.forEach((d, i) => { const di = hor ? dayInfo(a, i, bh) : null; cells.push({a, d, h: per[i], emp, t: di ? di.s : 0, o, cut: {}}); });
+    const c = num(a.cachets); if (c > 0) { const m = {}; for (const d of days) { const ym = ymOf(DS(d)); if (!m[ym]) m[ym] = {v: 0, d}; m[ym].v += c / days.length; } for (const [ym, x] of Object.entries(m)) cach.push({a, ym, v: x.v, d: x.d, o}); }
+  });
+  cells.sort((x, y) => x.d - y.d || x.t - y.t || x.o - y.o); // ordre chronologique : les dernières heures sont écartées en premier
+  const before = new Map(); for (const c of cells) before.set(c.a, (before.get(c.a) || 0) + c.h);
+  const capBy = (keyFn, lim, ty) => {
     const G = new Map();
     for (const c of cells) { const k = keyFn(c.d); let g = G.get(k); if (!g) G.set(k, g = {t: 0, e: new Set(), c: []}); g.t += c.h; g.e.add(c.emp); g.c.push(c); }
-    for (const g of G.values()) { const L = lim[g.e.size > 1 ? 1 : 0]; if (g.t > L + 1e-9) { const f = L / g.t; for (const c of g.c) c.h *= f; } }
+    for (const g of G.values()) {
+      const L = lim[g.e.size > 1 ? 1 : 0]; if (g.t <= L + 1e-9) continue;
+      let acc = 0;
+      for (const c of g.c) { const keep = Math.max(0, Math.min(c.h, L - acc)), cut = c.h - keep; if (cut > 1e-9) c.cut[ty] = {h: (c.cut[ty] ? c.cut[ty].h : 0) + cut, L}; c.h = keep; acc += keep; }
+    }
   };
-  const before = new Map(); for (const c of cells) before.set(c.a, (before.get(c.a) || 0) + c.h);
-  capBy(d => d, CAPS.d);
-  capBy(d => d - ((wd(d) + 6) % 7), CAPS.w); // semaine du lundi au dimanche
-  capBy(d => ymOf(DS(d)), CAPS.m);
-  const out = new Map();
-  for (const c of cells) out.set(c.a, (out.get(c.a) || 0) + c.h);
-  // cachets : 28 au plus par mois civil, tous contrats confondus
-  const cm = {}; for (const m of cach.values()) for (const [ym, v] of Object.entries(m)) cm[ym] = (cm[ym] || 0) + v;
-  const cachOut = new Map();
-  for (const [a, m] of cach) { let t = 0; for (const [ym, v] of Object.entries(m)) t += cm[ym] > CACHETS_MAX ? v * CACHETS_MAX / cm[ym] : v; cachOut.set(a, t); }
-  return {h: out, c: cachOut, before};
+  capBy(d => d, CAPS.d, 'd');
+  capBy(d => d - ((wd(d) + 6) % 7), CAPS.w, 'w'); // semaine du lundi au dimanche
+  capBy(d => ymOf(DS(d)), CAPS.m, 'm');
+  const out = new Map(), cut = new Map();
+  for (const c of cells) {
+    out.set(c.a, (out.get(c.a) || 0) + c.h);
+    for (const [ty, x] of Object.entries(c.cut)) { const u = cut.get(c.a) || {}; u[ty] = {h: (u[ty] ? u[ty].h : 0) + x.h, L: x.L}; cut.set(c.a, u); }
+  }
+  // cachets : 28 au plus par mois civil, tous contrats confondus ; les derniers contrats du mois sont écartés
+  cach.sort((x, y) => x.d - y.d || x.o - y.o);
+  const cm = {}, cachOut = new Map();
+  for (const x of cach) {
+    const keep = Math.max(0, Math.min(x.v, CACHETS_MAX - (cm[x.ym] || 0))); cm[x.ym] = (cm[x.ym] || 0) + keep;
+    cachOut.set(x.a, (cachOut.get(x.a) || 0) + keep);
+    if (x.v - keep > 1e-9) { const u = cut.get(x.a) || {}; u.c = {h: (u.c ? u.c.h : 0) + x.v - keep, L: CACHETS_MAX}; cut.set(x.a, u); }
+  }
+  return {h: out, c: cachOut, before, cut};
 }
 function capOf(a) {
   if (!CAPC || CAPC.src !== S.acts || CAPC.n !== S.acts.length) { CAPC = capHoursMap(S.acts); CAPC.src = S.acts; CAPC.n = S.acts.length; }
@@ -2487,7 +2500,13 @@ function ficheEmploi(F) {
     }
     // #206 heures retenues pour les 507 h, quand un plafond s'applique
     const hr = heuresRet(a), hb = heuresRetBrut(a);
-    if (hb - hr > .01) c += '<div class="sub" style="margin:4px 0">ⓘ Retenues pour les 507 h : <b>' + fH(r2(hr)) + ' h</b> sur ' + fH(r2(hb)) + ' h (plafonds France Travail : 10 h par jour, 48 h par semaine, 208 h par mois ; 12 h, 58 h et 250 h avec plusieurs employeurs' + (a.cat === 'artiste' ? ' ; 28 cachets par mois' : '') + ').</div>';
+    if (hb - hr > .01) {
+      const u = (capOf(a).cut || new Map()).get(a) || {}, why = [];
+      const multi = {d: 12, w: 58, m: 250};
+      for (const [ty, w] of [['d', 'dans la journée'], ['w', 'dans la semaine'], ['m', 'dans le mois']]) if (u[ty] && u[ty].h > .005) why.push(fH(r2(u[ty].h)) + ' h au-delà de ' + u[ty].L + ' h ' + w + (u[ty].L === multi[ty] ? ' (plusieurs employeurs)' : ''));
+      if (u.c && u.c.h > .005) why.push(fN(r2(u.c.h)) + (u.c.h >= 2 ? ' cachets' : ' cachet') + ' au-delà de ' + u.c.L + ' dans le mois');
+      c += '<div class="sub" style="margin:4px 0">ⓘ Retenues pour les 507 h : <b>' + fH(r2(hr)) + ' h</b> sur ' + fH(r2(hb)) + ' h. Non retenues (plafonds France Travail) : ' + (why.length ? why.join(', ') : 'heures en trop') + '.</div>';
+    }
     c += '<hr class="sep"><div class="fld"><label for="f-cf" style="display:flex;align-items:center;gap:6px">' + I.safe.replace('class="ic"', 'class="ic" style="width:16px;height:16px;color:var(--acc);flex:none"') + 'Coffre-fort numérique</label><input id="f-cf" class="inp" data-f="coffre" data-sug="coffres" autocomplete="off" value="' + esc(a.coffre) + '" placeholder="Non spécifié"></div>';
     SUGS.coffres = [...new Set(S.acts.map(x => (x.coffre || '').trim()).filter(Boolean))].sort((x, y) => x.localeCompare(y, 'fr'));
     const chkI = on => '<span class="tck">' + (on ? '✓' : '') + '</span>';
