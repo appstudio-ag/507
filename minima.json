@@ -8,6 +8,18 @@
   "aeTv": "Cotisations URSSAF micro-entrepreneur, vente (%)",
   "aeTb": "Cotisations URSSAF micro-entrepreneur, services BIC (%)",
   "aeTn": "Cotisations URSSAF micro-entrepreneur, BNC (%)",
+  "aeFv": "Formation professionnelle micro-entrepreneur, vente (% du chiffre d'affaires)",
+  "aeFb": "Formation professionnelle micro-entrepreneur, services BIC (%)",
+  "aeFn": "Formation professionnelle micro-entrepreneur, BNC (%)",
+  "aeVv": "Versement libératoire de l'impôt, vente (%)",
+  "aeVb": "Versement libératoire de l'impôt, services BIC (%)",
+  "aeVn": "Versement libératoire de l'impôt, BNC (%)",
+  "vlRfr": "Plafond de revenu fiscal de référence par part pour le versement libératoire (€), daté du 1er janvier de l'année d'application",
+  "acre": "Réduction ACRE des cotisations (%), selon la date de création de l'auto-entreprise",
+  "tvaS": "Franchise de TVA, services : seuil (€ de chiffre d'affaires annuel)",
+  "tvaST": "Franchise de TVA, services : seuil de tolérance (€)",
+  "tvaV": "Franchise de TVA, vente : seuil (€)",
+  "tvaVT": "Franchise de TVA, vente : seuil de tolérance (€)",
   "neutre": "Grille du taux neutre de prélèvement à la source : [limite mensuelle en €, taux en %] ; null = au-delà",
   "conventions": "Règles des conventions collectives ; « versions » = changements datés {\"d\": date, \"vals\": {...}}",
   "abat": "Abattement des contrats courts au taux neutre (€ par mois) : moitié du SMIC mensuel net imposable"
@@ -110,6 +122,86 @@
    [
     "2026-01-01",
     25.6
+   ]
+  ],
+  "aeFv": [
+   [
+    "2000-01-01",
+    0.1
+   ]
+  ],
+  "aeFb": [
+   [
+    "2000-01-01",
+    0.1
+   ]
+  ],
+  "aeFn": [
+   [
+    "2000-01-01",
+    0.2
+   ]
+  ],
+  "aeVv": [
+   [
+    "2000-01-01",
+    1
+   ]
+  ],
+  "aeVb": [
+   [
+    "2000-01-01",
+    1.7
+   ]
+  ],
+  "aeVn": [
+   [
+    "2000-01-01",
+    2.2
+   ]
+  ],
+  "vlRfr": [
+   [
+    "2026-01-01",
+    29315
+   ],
+   [
+    "2027-01-01",
+    29579
+   ]
+  ],
+  "acre": [
+   [
+    "2020-01-01",
+    50
+   ],
+   [
+    "2026-07-01",
+    25
+   ]
+  ],
+  "tvaS": [
+   [
+    "2000-01-01",
+    37500
+   ]
+  ],
+  "tvaST": [
+   [
+    "2000-01-01",
+    41250
+   ]
+  ],
+  "tvaV": [
+   [
+    "2000-01-01",
+    85000
+   ]
+  ],
+  "tvaVT": [
+   [
+    "2000-01-01",
+    93500
    ]
   ],
   "abat": [

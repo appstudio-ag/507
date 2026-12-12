@@ -1,4 +1,4 @@
-# 507 — V20.4
+# 507 — V20.5
 
 Application web progressive (PWA) en un seul fichier `index.html`, sans framework ni étape de build, construite d'après le cahier des charges du 08/12/2026.
 
@@ -7,11 +7,10 @@ Application web progressive (PWA) en un seul fichier `index.html`, sans framewor
 | Fichier | Rôle |
 |---|---|
 | `index.html` | Toute l'interface, les calculs et le stockage |
-| `sw.js` | Service worker (cache `intermittence-v20.4`, même numéro que la version affichée) |
-| `minima.json` | Minima officiels : SMIC, plafond Sécu, AJ minimale, seuil CSG, cotisations auto-entrepreneur, taux neutre, conventions. **Seul fichier à modifier quand un montant officiel change** |
+| `sw.js` | Service worker (cache `intermittence-v20.5`, même numéro que la version affichée) |
+| `minima.json` | Minima officiels : SMIC, plafond Sécu, AJ minimale, seuil CSG, taux neutre, conventions, et pour l'auto-entreprise : cotisations, formation professionnelle, versement libératoire (taux et plafond de revenu fiscal), ACRE, seuils de franchise de TVA. **Seul fichier à modifier quand un montant officiel change** |
 | `manifest.webmanifest` | « 507 · intermittents du spectacle », standalone, portrait, icônes 192/512 maskable |
-| `firebase-config.js` | Identifiants Firebase ; objet vide = cloud désactivé |
-| `firestore.rules` | Accès à `users/{uid}/**` réservé au propriétaire |
+| `confidentialite.html` | Page de confidentialité (données, sauvegarde Google Drive) |
 | `icon-192.png`, `icon-512.png` | Logo « 507 » blanc sur carré encre, jauge ambre |
 | `.nojekyll` | Pour que GitHub Pages serve les fichiers tels quels |
 
@@ -37,17 +36,16 @@ Forme `V<majeur>.<mineur>`, affichée dans Réglages et dans `CACHE` (`sw.js`).
 2. Ajouter une ligne `["AAAA-MM-JJ", valeur]` à la fin de la liste concernée (par exemple `"smic"`), avec la date d'entrée en vigueur.
 3. Changer `"maj"` (date de la mise à jour), puis enregistrer (« Commit changes »).
 
+Le plafond de revenu fiscal du versement libératoire (`vlRfr`) change chaque année : ajouter la ligne de l'année suivante, datée du 1er janvier, dès qu'il est publié. L'ACRE (`acre`) est datée par la date de création de l'auto-entreprise.
+
 L'appli relit ce fichier à chaque ouverture. Les nouveaux montants ne s'appliquent qu'à partir de leur date : les mois passés gardent les anciens. Pas besoin de changer `sw.js` pour une simple mise à jour des minima.
 
-## Synchronisation cloud (facultative)
+## Sauvegarde Google Drive (facultative)
 
-1. Créer un projet Firebase, activer Authentication › Google et Firestore.
-2. Copier les identifiants web dans `firebase-config.js`.
-3. Publier `firestore.rules` dans Firestore › Règles.
-4. Ajouter `<compte>.github.io` aux domaines autorisés de Firebase Auth.
+La sauvegarde et la synchronisation entre appareils passent par le Google Drive de chaque utilisateur, dans un dossier caché réservé à l'appli (`drive.appdata`). Aucun serveur. Seul le client OAuth de l'étape 5 ci-dessus est à configurer.
 
 ## Pour essayer sans données
 
 Réglages (bouton en haut à droite de l'accueil) › onglet Compte › « Charger des données d'exemple ». Le bouton n'apparaît que si l'appli est vide.
 
-Outil indicatif, non lié à France Travail : seule ta notification fait foi.
+507 est un outil d'aide : il ne fait en aucun cas foi. Seules les données des organismes officiels font foi et sont reconnues : celles des impôts, de France Travail et de tes employeurs.
