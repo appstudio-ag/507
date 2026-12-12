@@ -721,6 +721,30 @@ const aeYm = a => ymOf(aeDate(a));
 const AE_CFP = {vente: .001, bic: .001, bnc: .002};
 // versement libératoire de l'impôt : 1 % vente, 1,7 % services BIC, 2,2 % BNC ; option choisie par année (Réglages)
 const AE_VL = {vente: .01, bic: .017, bnc: .022};
+// TVA : franchise en base jusqu'aux seuils (services 37 500 €, tolérance 41 250 € ; vente 85 000 €, tolérance 93 500 €) ; au-delà, TVA 20 % sur les factures émises depuis la date choisie
+const TVA_S = {serv: [37500, 41250], vente: [85000, 93500]}, TVA_R = .2;
+const aeEmis = a => a.end || a.start || '';
+const tvaOn = a => has(S.p.aeTVA) && aeEmis(a) >= S.p.aeTVA;
+// chiffre d'affaires de l'année (hors taxe, encaissé) par rapport aux seuils ; over = facture qui fait dépasser la tolérance
+function tvaState(y) {
+  y = String(y); const L = S.acts.filter(a => isAE(a) && a.start && num(a.brut) > 0 && payYear(a) === y).sort((a, b) => aeDate(a) < aeDate(b) ? -1 : aeDate(a) > aeDate(b) ? 1 : 0), out = {};
+  const hasV = L.some(a => aeNatOf(a) === 'vente'), hasS = L.some(a => aeNatOf(a) !== 'vente');
+  for (const k of ['serv', 'vente']) {
+    if (k === 'serv' ? !hasS : !hasV) continue;
+    let ca = 0, over = '';
+    for (const a of L) { if (k === 'serv' && aeNatOf(a) === 'vente') continue; ca += num(a.brut); if (!over && ca > TVA_S[k][1]) over = aeEmis(a); }
+    out[k] = {ca: r2(ca), s: TVA_S[k][0], t: TVA_S[k][1], over};
+  }
+  return out;
+}
+// date proposée quand on active la TVA
+function tvaSuggest() {
+  const y0 = +CURYM.slice(0, 4), cur = Object.values(tvaState(y0)), prev = Object.values(tvaState(y0 - 1));
+  const o = cur.find(g => g.over); if (o) return o.over;
+  if (prev.some(g => g.ca > g.s)) return y0 + '-01-01';
+  if (cur.some(g => g.ca > g.s)) return (y0 + 1) + '-01-01';
+  return DS(TODAY);
+}
 // périodes d'option {d: première année, f: dernière année ('' = en cours)} ; réglées dans Revenus › Impôts
 function vlPer() {
   if (Array.isArray(S.p.aeVLp)) return S.p.aeVLp;
@@ -735,11 +759,29 @@ function vlSave(P) {
   const out = []; for (const p of P) { const l = out[out.length - 1]; if (l && (!has(l.f) || +p.d <= +l.f)) continue; out.push(p); }
   S.p.aeVLp = out; delete S.p.aeVL; changed();
 }
-function vlCardH() {
-  const P = vlPer(); if (!P.length && !S.acts.some(isAE)) return '';
+function aeCardH(y) {
+  const P = vlPer(); if (!P.length && !S.acts.some(isAE) && !has(S.p.aeTVA)) return '';
+  let o = '<div class="card wide"><div class="ct"><span>Auto-entreprise</span></div>';
+  // jauge de la franchise de TVA
+  const T = tvaState(y), tv = has(S.p.aeTVA), tvY = tv && S.p.aeTVA <= y + '-12-31';
+  for (const [k, g] of Object.entries(T)) {
+    const pc = g.ca / g.s, col = g.ca > g.s ? 'var(--red)' : pc >= .8 ? 'var(--amb)' : 'var(--ok)';
+    o += '<div class="lbl" style="margin:0 0 4px">Chiffre d\'affaires ' + y + (k === 'serv' && T.vente ? ', services' : k === 'vente' && T.serv ? ', total' : '') + '</div><div class="row" style="align-items:baseline;gap:8px"><b class="n" style="font-size:18px">' + fE(g.ca) + '</b><span class="sub">sur ' + fE(g.s) + ' (franchise de TVA)</span></div><div class="prog" style="margin:6px 0 6px"><b style="width:' + Math.min(100, pc * 100).toFixed(1) + '%;background:' + col + '"></b></div>';
+    const msg = tvY ? 'Tu factures la TVA depuis le ' + fD(S.p.aeTVA) + '.'
+      : g.over ? '<b style="color:var(--red)">Seuil de tolérance (' + fE(g.t) + ') dépassé</b> : tu dois facturer la TVA dès ta facture du ' + fD(g.over) + '.'
+      : g.ca > g.s ? '<b style="color:var(--red)">Seuil dépassé</b> : tu factureras la TVA à partir du 1er janvier ' + (y + 1) + ', et tout de suite si tu dépasses ' + fE(g.t) + ' cette année.'
+      : pc >= .8 ? '<b style="color:var(--amb-t)">Proche du seuil</b> : au-delà de ' + fE(g.s) + ', tu factureras la TVA l\'année suivante ; au-delà de ' + fE(g.t) + ', tout de suite.'
+      : 'Tu es en franchise de TVA : pas de TVA sur tes factures, avec la mention « TVA non applicable, art. 293 B du CGI ».';
+    o += '<div class="sub" style="margin-bottom:10px">' + msg + '</div>';
+  }
+  o += '<button class="swl" data-a="tvaTog" role="switch" aria-checked="' + tv + '"><span class="sw' + (tv ? ' on' : '') + '"><i></i></span>Je facture la TVA</button>';
+  if (tv) o += '<div class="fld" style="margin-top:8px"><label for="imp-tva">Depuis le</label><input id="imp-tva" type="date" class="inp" data-a2="aeTVA" value="' + esc(S.p.aeTVA) + '"></div><div class="sub">Tes factures émises depuis cette date sont saisies hors taxe : l\'appli ajoute la TVA à 20&nbsp;% (à reverser aux impôts) et attend le total TTC sur ton compte. Cotisations, impôt et France Travail restent calculés sur le hors taxe.</div>';
+  return o + '<hr class="sep">' + vlSecH(P) + '</div>';
+}
+function vlSecH(P) {
   const y0 = +CURYM.slice(0, 4), aeY = S.acts.filter(isAE).map(a => +aeDate(a).slice(0, 4)).filter(Boolean), lo = Math.min(y0, ...aeY, ...P.map(p => +p.d)), hi = y0 + 1, on = P.length > 0;
   const opt = (a, b, v) => { let x = ''; for (let y = a; y <= b; y++) x += '<option value="' + y + '"' + (String(v) === String(y) ? ' selected' : '') + '>' + y + '</option>'; return x; };
-  let o = '<div class="card wide"><div class="ct"><span>Auto-entreprise · versement libératoire</span></div>';
+  let o = '';
   o += '<button class="swl" data-a="vlTog" role="switch" aria-checked="' + on + '"><span class="sw' + (on ? ' on' : '') + '"><i></i></span>J\'ai choisi le versement libératoire</button>';
   P.forEach((p, i) => {
     const a = i ? +P[i - 1].f + 1 : lo;
@@ -748,7 +790,7 @@ function vlCardH() {
   });
   const last = P[P.length - 1];
   if (on && has(last.f) && +last.f < hi) o += '<a class="lnk" style="font-size:13px;display:block;margin-top:8px" data-a="vlAdd">+ Ajouter une période</a>';
-  o += '<div class="sub" style="margin-top:8px">' + (on ? 'Pour les factures payées pendant cette période, l\'impôt (1&nbsp;% vente, 1,7&nbsp;% services BIC, 2,2&nbsp;% BNC) est payé avec tes cotisations URSSAF : il est retiré de tes factures nettes après impôt et elles sortent du reste à payer.' : 'Option à demander à l\'URSSAF avant le 30 septembre pour l\'année suivante, si ton revenu fiscal de référence d\'il y a deux ans ne dépasse pas environ 29 300 € par part. Elle se renouvelle toute seule chaque année.') + '</div></div>';
+  o += '<div class="sub" style="margin-top:8px">' + (on ? 'Pour les factures payées pendant cette période, l\'impôt (1&nbsp;% vente, 1,7&nbsp;% services BIC, 2,2&nbsp;% BNC) est payé avec tes cotisations URSSAF : il est retiré de tes factures nettes après impôt et elles sortent du reste à payer.' : 'Option à demander à l\'URSSAF avant le 30 septembre pour l\'année suivante, si ton revenu fiscal de référence d\'il y a deux ans ne dépasse pas environ 29 300 € par part. Elle se renouvelle toute seule chaque année.') + '</div>';
   return o;
 }
 // ACRE : réduction des cotisations sociales jusqu'à la fin du 3e trimestre civil qui suit la création ; 50 % (création avant le 1/7/2026), 25 % ensuite
@@ -928,7 +970,7 @@ const bulManquant = a => a.type === 'emploi' && !isAE(a) && !isPaidElsewhere(a) 
 function nets(a) {
   const brut = brutOf(a);
   if (a.type !== 'emploi') return {brut, netai:0, netimp:0, prelev:0, netpaye:0, est:false, impot:0};
-  if (isAE(a)) { const ca = num(a.brut), nat = aeNatOf(a), d = aeDate(a), ni = r2(ca * (1 - AE_AB[nat])), cot = r2(ca * aeCotRate(nat, d) * acreF(d)), cfp = r2(ca * AE_CFP[nat]), vl = vlOn(d) ? r2(ca * AE_VL[nat]) : 0; return {brut: ca, netai: r2(ca - cot - cfp), cot, cfp, vl, vlOn: vlOn(d), acre: acreF(d) < 1, netimp: ni, prelev: 0, netpaye: ca, est: false, impot: 0, ae: true}; }
+  if (isAE(a)) { const ca = num(a.brut), nat = aeNatOf(a), d = aeDate(a), ni = r2(ca * (1 - AE_AB[nat])), cot = r2(ca * aeCotRate(nat, d) * acreF(d)), cfp = r2(ca * AE_CFP[nat]), vl = vlOn(d) ? r2(ca * AE_VL[nat]) : 0, tva = tvaOn(a) ? r2(ca * TVA_R) : 0; return {brut: ca, netai: r2(ca - cot - cfp), cot, cfp, vl, vlOn: vlOn(d), acre: acreF(d) < 1, tva, netimp: ni, prelev: 0, netpaye: r2(ca + tva), est: false, impot: 0, ae: true}; }
   if (isPaidElsewhere(a)) return {brut, netai:0, netimp:0, prelev:0, netpaye:0, est:false, impot:0, zero:true};
   const eNai = !has(a.netai), netai = eNai ? r2(brut * .77) : num(a.netai);
   const netimp = has(a.netimp) ? num(a.netimp) : r2(netai + brut * .9825 * .029);
@@ -2613,10 +2655,10 @@ function ficheEmploi(F) {
 // #122 auto-entrepreneur : montant facturé, nature, heures retenues par France Travail
 function aeH(a) {
   const h = aeHeures(a), N = nets(a);
-  let o = '<div class="card"><h3>Facture</h3><div class="fld"><label for="f-b">Montant facturé (chiffre d\'affaires, €)</label><input id="f-b" class="inp big" inputmode="decimal" data-f="brut" value="' + esc(a.brut) + '"></div>';
+  let o = '<div class="card"><h3>Facture</h3><div class="fld"><label for="f-b">Montant facturé ' + (tvaOn(a) ? 'hors taxe' : '(chiffre d\'affaires') + ', €' + (tvaOn(a) ? '' : ')') + '</label><input id="f-b" class="inp big" inputmode="decimal" data-f="brut" value="' + esc(a.brut) + '"></div>';
   o += '<div class="lbl" style="margin:10px 0 6px">Nature de l\'activité</div>' + segH('aeNat', [['vente', 'vente 71 %'], ['bic', 'service 50 %'], ['bnc', 'BNC 34 %']], a.aeNat || 'bnc', 'data-a="fset"');
   const nat = aeNatOf(a), d = aeDate(a), kv = (l, v) => '<div class="kv"><span>' + l + '</span><b class="n">' + v + '</b></div>';
-  o += '<div class="bl" style="margin-top:12px"><div class="kv"><span>Heures déclarées à France Travail</span><b>' + fH(h) + ' h</b></div>';
+  o += '<div class="bl" style="margin-top:12px">' + (N.tva ? kv('TVA 20&nbsp;% à reverser aux impôts', '+' + fE(N.tva, 2)) + kv('Total TTC payé par le client', fE(N.netpaye, 2)) : '') + '<div class="kv"><span>Heures déclarées à France Travail</span><b>' + fH(h) + ' h</b></div>';
   o += kv('Cotisations URSSAF (' + fPc(aeCotRate(nat, d) * acreF(d) * 100) + ' %' + (N.acre ? ', avec l\'ACRE' : '') + ')', '−' + fE(N.cot, 2));
   o += kv('Formation professionnelle (' + fN(AE_CFP[nat] * 100, 1) + ' %)', '−' + fE(N.cfp, 2));
   o += kv('Revenu après cotisations', fE(N.netai, 2));
@@ -3300,7 +3342,7 @@ function impPage(y, sim, only) {
   const aeAc = (S.p.aeAc || {})[y];
   if (taxAE(String(y)).rows.length || has(aeAc)) o += '<div class="fld" style="margin:12px 0 0"><label for="imp-ac">Acomptes d\'impôt auto-entrepreneur payés en ' + y + ' (€)</label><input id="imp-ac" class="inp" inputmode="decimal" data-a2="aeAc" data-y="' + y + '" value="' + esc(aeAc || '') + '"><span class="hint">total prélevé sur ton compte par les impôts (impots.gouv › Gérer mon prélèvement à la source) ; déduit du reste à payer</span></div>';
   o += (TM ? impAlert(TM, ' de l\'année', firstMiss) : '') + '</div>';
-  return {year: o + vlCardH(), month: impMonthH(M, only, chk)};
+  return {year: o + aeCardH(y), month: impMonthH(M, only, chk)};
 }
 // #168 option C : un bloc par employeur (total toujours visible), bulletins dépliables ; #167 lien vers le contrat sur chaque bulletin
 function impMonthH(M, ym, chk) {
@@ -3405,7 +3447,7 @@ function settingsH() {
   if (ek.length) { const q = sugNorm(U.empQ || ''); b += '<div class="card"><h3>Employeurs</h3><div class="srch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input class="inp" data-q="emp" autocomplete="off" placeholder="Rechercher un employeur" aria-label="Rechercher un employeur" value="' + esc(U.empQ || '') + '"></div>'; for (const e of ek) { const x = S.emps[e] || {}; b += '<button class="li" data-a="empEdit" data-n="' + esc(sugNorm(e)) + '" data-e="' + esc(e) + '"' + (q && !sugNorm(e).includes(q) ? ' hidden' : '') + '><div class="sp"><b>' + esc(e) + '</b><span>' + (x.conv ? CONV_DEF[x.conv].name : 'aucune convention') + ' · base ' + fH(num(x.baseH) || (x.conv && num(convRules(x.conv, DS(TODAY)).baseH)) || 8) + ' h' + (num(x.baseS) ? ' · ' + fE(num(x.baseS), 2) + '/j' : num(x.rate) ? ' · ' + fE(num(x.rate), 2) + '/h' : '') + '</span></div>' + I.right + '</button>'; } b += '<div class="sub" id="empNone"' + (q && !ek.some(e => sugNorm(e).includes(q)) ? '' : ' hidden') + '>Aucun employeur ne correspond.</div></div>'; }
   }
   b += '</div>';
-  b += '<div class="foot" style="margin:4px">⚠ ' + AVERT + '<br>507 · version V20.1</div>';
+  b += '<div class="foot" style="margin:4px">⚠ ' + AVERT + '<br>507 · version V20.2</div>';
   return sheet({title: 'Réglages', body: b, back: true});
 }
 function settingsInput(L, el, ev) {
@@ -3745,11 +3787,11 @@ function declareH(ym, flash) {
   const AEm = aeActsOf(ym);
   if (AEm.length) {
     const ca = r2(AEm.reduce((t, a) => t + num(a.brut), 0)), byN = {}; let du = 0;
-    for (const a of AEm) { const N = nets(a), n = aeNatOf(a); byN[n] = (byN[n] || 0) + num(a.brut); du += N.cot + N.cfp + N.vl; }
+    let tva = 0; for (const a of AEm) { const N = nets(a), n = aeNatOf(a); byN[n] = (byN[n] || 0) + num(a.brut); du += N.cot + N.cfp + N.vl; tva += N.tva; }
     const on = set.has('ae'), NL = {vente: 'vente', bic: 'services BIC', bnc: 'BNC'};
     b += '<div class="lbl" style="margin:14px 4px 6px">Auto-entreprise · factures payées en ' + monthName(ym) + '</div><div class="card dl">';
     b += '<div class="dr' + (on ? ' done' : '') + '"><div class="sp" style="min-width:0"><div class="de">France Travail · chiffre d\'affaires</div><div class="dv">' + cv('aeCA', copyMoney(ca), fN(ca, 2) + ' €') + '<span class="dot">·</span><span class="mut">' + plural(AEm.length, 'facture') + '</span></div></div>' + rnd(on, 'ae', 'Saisi') + '</div>';
-    b += '<div class="dr"><div class="sp" style="min-width:0"><div class="de">URSSAF · à déclarer</div><div class="dv">' + Object.entries(byN).map(([n, v]) => '<span class="mut">' + NL[n] + '</span>' + cv('aeU' + n, copyMoney(r2(v)), fN(v, 2) + ' €')).join('<span class="dot">·</span>') + '</div><div class="sub" style="margin-top:4px">à payer : ' + fE(r2(du), 2) + ' (cotisations, formation' + (AEm.some(a => nets(a).vlOn) ? ', impôt libératoire' : '') + ')</div></div></div>';
+    b += '<div class="dr"><div class="sp" style="min-width:0"><div class="de">URSSAF · à déclarer</div><div class="dv">' + Object.entries(byN).map(([n, v]) => '<span class="mut">' + NL[n] + '</span>' + cv('aeU' + n, copyMoney(r2(v)), fN(v, 2) + ' €')).join('<span class="dot">·</span>') + '</div><div class="sub" style="margin-top:4px">à payer : ' + fE(r2(du), 2) + ' (cotisations, formation' + (AEm.some(a => nets(a).vlOn) ? ', impôt libératoire' : '') + ')' + (tva ? ' · TVA collectée : ' + fE(r2(tva), 2) + ' (à reverser aux impôts)' : '') + '</div></div></div>';
     b += '</div>';
   }
   if (others.length) {
@@ -3823,6 +3865,7 @@ function pageInput(el, e) {
   if (n === 'revYear') { S.p.revYear = el.value; changed(); return; }
   if (n === 'revYears') { S.p.revYears = el.value; changed(); return; }
   if (n === 'impY') { S.p.impY = el.value; changed(); return; }
+  if (n === 'aeTVA') { S.p.aeTVA = el.value; return changed(); }
   if (n === 'vlD' || n === 'vlF') { const P = vlPer().map(p => ({...p})), i = +el.dataset.i; if (!P[i]) return; P[i][n === 'vlD' ? 'd' : 'f'] = el.value; return vlSave(P); }
   if (n === 'simH') { simSet(+el.value, null, true); return softRender(); }
   if (n === 'simSR') { simSet(null, +el.value, true); return softRender(); }
@@ -3881,6 +3924,7 @@ function globalAct(n, el, e) {
       U.delArm = null; return fxCollapse(d.id, () => { S.acts = S.acts.filter(x => x.id !== d.id); changed(); toast('Activité supprimée'); }); // #196·11
     }
     case 'pset': S.p[d.k] = d.v; if (d.k === 'revView') U.revYSel = null; return changed();
+    case 'tvaTog': S.p.aeTVA = has(S.p.aeTVA) ? '' : tvaSuggest(); return changed();
     case 'vlTog': return vlSave(vlPer().length ? [] : [{d: CURYM.slice(0, 4), f: ''}]);
     case 'vlAdd': { const P = vlPer().map(p => ({...p})), l = P[P.length - 1]; if (l && has(l.f)) P.push({d: String(+l.f + 1), f: ''}); return vlSave(P); }
     case 'vlDel': { const P = vlPer().map(p => ({...p})); P.splice(+d.i, 1); return vlSave(P); }
