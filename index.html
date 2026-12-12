@@ -3309,7 +3309,7 @@ function settingsH() {
   if (ek.length) { const q = sugNorm(U.empQ || ''); b += '<div class="card"><h3>Employeurs</h3><div class="srch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input class="inp" data-q="emp" autocomplete="off" placeholder="Rechercher un employeur" aria-label="Rechercher un employeur" value="' + esc(U.empQ || '') + '"></div>'; for (const e of ek) { const x = S.emps[e] || {}; b += '<button class="li" data-a="empEdit" data-n="' + esc(sugNorm(e)) + '" data-e="' + esc(e) + '"' + (q && !sugNorm(e).includes(q) ? ' hidden' : '') + '><div class="sp"><b>' + esc(e) + '</b><span>' + (x.conv ? CONV_DEF[x.conv].name : 'aucune convention') + ' · base ' + fH(num(x.baseH) || (x.conv && num(convRules(x.conv, DS(TODAY)).baseH)) || 8) + ' h' + (num(x.baseS) ? ' · ' + fE(num(x.baseS), 2) + '/j' : num(x.rate) ? ' · ' + fE(num(x.rate), 2) + '/h' : '') + '</span></div>' + I.right + '</button>'; } b += '<div class="sub" id="empNone"' + (q && !ek.some(e => sugNorm(e).includes(q)) ? '' : ' hidden') + '>Aucun employeur ne correspond.</div></div>'; }
   }
   b += '</div>';
-  b += '<div class="foot" style="margin:4px">Outil indicatif, non lié à France Travail : seule ta notification fait foi.<br>507 · version V19.5</div>';
+  b += '<div class="foot" style="margin:4px">Outil indicatif, non lié à France Travail : seule ta notification fait foi.<br>507 · version V19.6</div>';
   return sheet({title: 'Réglages', body: b, back: true});
 }
 function settingsInput(L, el, ev) {
@@ -3821,6 +3821,33 @@ function gisLoad() {
   if (CLOUD.gisP) return CLOUD.gisP;
   return CLOUD.gisP = new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.onload = ok; s.onerror = () => { CLOUD.gisP = null; ko(new Error('hors ligne')); }; document.head.appendChild(s); });
 }
+// iPhone/iPad, appli installée sur l'écran d'accueil : la fenêtre Google ne s'ouvre pas ou ne revient pas à l'appli.
+// On passe par une redirection : la page Google s'ouvre dans l'appli, puis revient sur l'appli avec le jeton (#access_token=…).
+// L'adresse de l'appli doit figurer dans les « URI de redirection autorisés » du client OAuth (console Google Cloud).
+const iosApp = () => (navigator.standalone === true || matchMedia('(display-mode: standalone)').matches) && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+const appUrl = () => location.origin + location.pathname.replace(/index\.html$/, '');
+function oauthRedirect() {
+  const st = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  try { localStorage.setItem('507-oauth', st); } catch (e) {}
+  const q = new URLSearchParams({client_id: GCLIENT, redirect_uri: appUrl(), response_type: 'token', scope: GSCOPE, include_granted_scopes: 'true', state: st});
+  if (!driveOn()) q.set('prompt', 'consent');
+  location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + q;
+}
+// retour de la redirection : null si rien à lire, sinon true/false = première connexion ou non
+function oauthReturn() {
+  const h = location.hash; if (!/access_token=|error=/.test(h)) return null;
+  const p = new URLSearchParams(h.slice(1));
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  let st = null; try { st = localStorage.getItem('507-oauth'); localStorage.removeItem('507-oauth'); } catch (e) {}
+  if (p.get('error')) { CLOUD.status = p.get('error') === 'access_denied' ? 'Connexion refusée. Vérifie que ton adresse Google fait partie des testeurs de l\'appli.' : 'Connexion impossible (' + p.get('error') + ')'; return null; }
+  if (!st || p.get('state') !== st) { CLOUD.status = 'Connexion impossible (réponse Google inattendue). Réessaie.'; return null; }
+  if (!(p.get('scope') || '').split(' ').includes(GSCOPE)) { CLOUD.status = 'Coche l\'accès à Google Drive pour que la sauvegarde fonctionne.'; return null; }
+  const first = !driveOn();
+  CLOUD.tok = p.get('access_token'); CLOUD.exp = Date.now() + (+p.get('expires_in') || 3600) * 1000; CLOUD.need = false; CLOUD.status = '';
+  try { localStorage.setItem(DTOK, JSON.stringify({t: CLOUD.tok, e: CLOUD.exp})); } catch (e) {}
+  localStorage.setItem(DKEY, '1');
+  return first;
+}
 function gisClient() {
   if (CLOUD.tc) return CLOUD.tc;
   CLOUD.tc = google.accounts.oauth2.initTokenClient({client_id: GCLIENT, scope: GSCOPE, callback: r => {
@@ -3844,11 +3871,12 @@ async function cloudInit() {
     return;
   }
   CLOUD.mode = 'drive';
+  const ret = oauthReturn(); // retour de la connexion par redirection (iPhone)
   CLOUD.last = +localStorage.getItem(DKEY + '-last') || 0;
-  if (!driveOn()) return;
+  if (!driveOn()) { if (CLOUD.status) renderAll(); return; }
   try { const t = JSON.parse(localStorage.getItem(DTOK) || 'null'); if (t && t.e > Date.now() + 60000) { CLOUD.tok = t.t; CLOUD.exp = t.e; } } catch (e) {}
-  gisLoad().then(gisClient).catch(() => {});
-  if (tokOk()) cloudSync(); else { CLOUD.need = true; renderAll(); }
+  if (!iosApp()) gisLoad().then(gisClient).catch(() => {});
+  if (ret != null && tokOk()) cloudPull(ret); else if (tokOk()) cloudSync(); else { CLOUD.need = true; renderAll(); }
   document.addEventListener('visibilitychange', () => { if (!document.hidden && driveOn() && tokOk()) cloudSync(); });
   setInterval(() => { if (!document.hidden && driveOn() && tokOk()) cloudSync(); }, 60000); // autre appareil : ses changements arrivent dans la minute
 }
@@ -3861,6 +3889,7 @@ function gateCheck() {
   if (!want) { if (g) g.remove(); return; }
   const again = driveOn();
   const h = '<div class="gin"><div class="glogo">507</div><h1>' + (again ? 'Reconnecte-toi à Google' : 'Connecte-toi à Google') + '</h1><p>' + (again ? 'Ta session Google a expiré. Reconnecte-toi pour que tes données continuent d\'être sauvegardées dans ton Google Drive.' : 'Tes données sont sauvegardées dans ton Google Drive : tu ne les perds pas si tu changes de téléphone, et tu les retrouves sur tous tes appareils. Personne d\'autre, pas même le développeur, n\'y a accès.') + '</p>' + (CLOUD.status ? '<div class="gerr">' + esc(CLOUD.status) + '</div>' : '') + '<button class="btn p w" data-a="gateLogin">' + GLOGO + 'Se connecter avec Google</button><button class="btn w gofl" data-a="gateOff">Continuer hors ligne</button><div class="sub" style="margin-top:6px">Hors ligne, tes données restent seulement sur cet appareil.</div></div>';
+  if (!iosApp()) gisLoad().catch(() => {}); // script Google prêt avant l'appui : la fenêtre s'ouvre dès le premier toucher
   if (!g) { g = document.createElement('div'); g.id = 'gate'; g.setAttribute('role', 'dialog'); g.setAttribute('aria-modal', 'true'); document.body.appendChild(g); }
   if (g.dataset.h !== h) { g.innerHTML = h; g.dataset.h = h; }
 }
@@ -3874,6 +3903,7 @@ document.addEventListener('click', e => {
 async function cloudLogin() {
   if (CLOUD.mode !== 'drive') return;
   CLOUD.status = '';
+  if (iosApp()) { toast('Ouverture de Google…'); return oauthRedirect(); }
   if (window.google && google.accounts && google.accounts.oauth2) { gisClient().requestAccessToken({prompt: driveOn() ? '' : 'consent'}); return; }
   // première fois : le script Google se charge, puis on ouvre la fenêtre (un 2e appui peut être nécessaire sur iPhone)
   toast('Connexion à Google…');

@@ -1,4 +1,4 @@
-# 507 — V19.5
+# 507 — V19.6
 
 Application web progressive (PWA) en un seul fichier `index.html`, sans framework ni étape de build, construite d'après le cahier des charges du 08/12/2026.
 
@@ -7,7 +7,7 @@ Application web progressive (PWA) en un seul fichier `index.html`, sans framewor
 | Fichier | Rôle |
 |---|---|
 | `index.html` | Toute l'interface, les calculs et le stockage |
-| `sw.js` | Service worker (cache `intermittence-v19.5`, même numéro que la version affichée) |
+| `sw.js` | Service worker (cache `intermittence-v19.6`, même numéro que la version affichée) |
 | `minima.json` | Minima officiels : SMIC, plafond Sécu, AJ minimale, seuil CSG, cotisations auto-entrepreneur, taux neutre, conventions. **Seul fichier à modifier quand un montant officiel change** |
 | `manifest.webmanifest` | « 507 · intermittents du spectacle », standalone, portrait, icônes 192/512 maskable |
 | `firebase-config.js` | Identifiants Firebase ; objet vide = cloud désactivé |
@@ -29,6 +29,7 @@ Forme `V<majeur>.<mineur>`, affichée dans Réglages et dans `CACHE` (`sw.js`).
 2. Settings › Pages : source « Deploy from a branch », branche `main`, dossier `/ (root)`. Cocher « Enforce HTTPS ».
 3. L'appli est servie sur `https://<compte>.github.io/<depot>/`. Tous les chemins sont relatifs.
 4. À chaque nouvelle version : mettre le même numéro dans `CACHE` (`sw.js`) et dans le pied de page de Réglages (`index.html`), pour que les téléphones la récupèrent.
+5. Console Google Cloud › Identifiants › client OAuth : l'adresse de l'appli (`https://<compte>.github.io/<depot>/`) doit figurer dans les **origines JavaScript autorisées** et dans les **URI de redirection autorisés**. La redirection sert à la connexion sur iPhone quand l'appli est installée sur l'écran d'accueil.
 
 ## Mettre à jour les minima officiels
 
