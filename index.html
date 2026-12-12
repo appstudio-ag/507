@@ -760,8 +760,10 @@ function vlSave(P) {
   S.p.aeVLp = out; delete S.p.aeVL; changed();
 }
 function aeCardH(y) {
-  const P = vlPer(); if (!P.length && !S.acts.some(isAE) && !has(S.p.aeTVA)) return '';
-  let o = '<div class="card wide"><div class="ct"><span>Auto-entreprise</span></div>';
+  const P = vlPer(), open = U.aeOpen != null ? U.aeOpen : S.acts.some(isAE); /* replié tant qu'aucune facture n'est saisie */
+  let o = '<div class="card wide"><button class="acc-h" data-a="aeCard" aria-expanded="' + open + '" style="margin:-10px 0 ' + (open ? '4px' : '-10px') + '"><span>Auto-entreprise</span>' + (open ? I.up : I.down) + '</button>';
+  if (!open) return o + '</div>';
+  o += vlSecH(P) + '<hr class="sep">';
   // jauge de la franchise de TVA
   const T = tvaState(y), tv = has(S.p.aeTVA), tvY = tv && S.p.aeTVA <= y + '-12-31';
   for (const [k, g] of Object.entries(T)) {
@@ -776,7 +778,7 @@ function aeCardH(y) {
   }
   o += '<button class="swl" data-a="tvaTog" role="switch" aria-checked="' + tv + '"><span class="sw' + (tv ? ' on' : '') + '"><i></i></span>Je facture la TVA</button>';
   if (tv) o += '<div class="fld" style="margin-top:8px"><label for="imp-tva">Depuis le</label><input id="imp-tva" type="date" class="inp" data-a2="aeTVA" value="' + esc(S.p.aeTVA) + '"></div><div class="sub">Tes factures émises depuis cette date sont saisies hors taxe : l\'appli ajoute la TVA à 20&nbsp;% (à reverser aux impôts) et attend le total TTC sur ton compte. Cotisations, impôt et France Travail restent calculés sur le hors taxe.</div>';
-  return o + '<hr class="sep">' + vlSecH(P) + '</div>';
+  return o + '</div>';
 }
 function vlSecH(P) {
   const y0 = +CURYM.slice(0, 4), aeY = S.acts.filter(isAE).map(a => +aeDate(a).slice(0, 4)).filter(Boolean), lo = Math.min(y0, ...aeY, ...P.map(p => +p.d)), hi = y0 + 1, on = P.length > 0;
@@ -3447,7 +3449,7 @@ function settingsH() {
   if (ek.length) { const q = sugNorm(U.empQ || ''); b += '<div class="card"><h3>Employeurs</h3><div class="srch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input class="inp" data-q="emp" autocomplete="off" placeholder="Rechercher un employeur" aria-label="Rechercher un employeur" value="' + esc(U.empQ || '') + '"></div>'; for (const e of ek) { const x = S.emps[e] || {}; b += '<button class="li" data-a="empEdit" data-n="' + esc(sugNorm(e)) + '" data-e="' + esc(e) + '"' + (q && !sugNorm(e).includes(q) ? ' hidden' : '') + '><div class="sp"><b>' + esc(e) + '</b><span>' + (x.conv ? CONV_DEF[x.conv].name : 'aucune convention') + ' · base ' + fH(num(x.baseH) || (x.conv && num(convRules(x.conv, DS(TODAY)).baseH)) || 8) + ' h' + (num(x.baseS) ? ' · ' + fE(num(x.baseS), 2) + '/j' : num(x.rate) ? ' · ' + fE(num(x.rate), 2) + '/h' : '') + '</span></div>' + I.right + '</button>'; } b += '<div class="sub" id="empNone"' + (q && !ek.some(e => sugNorm(e).includes(q)) ? '' : ' hidden') + '>Aucun employeur ne correspond.</div></div>'; }
   }
   b += '</div>';
-  b += '<div class="foot" style="margin:4px">⚠ ' + AVERT + '<br>507 · version V20.2</div>';
+  b += '<div class="foot" style="margin:4px">⚠ ' + AVERT + '<br>507 · version V20.3</div>';
   return sheet({title: 'Réglages', body: b, back: true});
 }
 function settingsInput(L, el, ev) {
@@ -3924,6 +3926,7 @@ function globalAct(n, el, e) {
       U.delArm = null; return fxCollapse(d.id, () => { S.acts = S.acts.filter(x => x.id !== d.id); changed(); toast('Activité supprimée'); }); // #196·11
     }
     case 'pset': S.p[d.k] = d.v; if (d.k === 'revView') U.revYSel = null; return changed();
+    case 'aeCard': U.aeOpen = !(U.aeOpen != null ? U.aeOpen : S.acts.some(isAE)); return renderPage();
     case 'tvaTog': S.p.aeTVA = has(S.p.aeTVA) ? '' : tvaSuggest(); return changed();
     case 'vlTog': return vlSave(vlPer().length ? [] : [{d: CURYM.slice(0, 4), f: ''}]);
     case 'vlAdd': { const P = vlPer().map(p => ({...p})), l = P[P.length - 1]; if (l && has(l.f)) P.push({d: String(+l.f + 1), f: ''}); return vlSave(P); }

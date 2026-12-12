@@ -1,4 +1,4 @@
-# 507 — V20.2
+# 507 — V20.3
 
 Application web progressive (PWA) en un seul fichier `index.html`, sans framework ni étape de build, construite d'après le cahier des charges du 08/12/2026.
 
@@ -7,7 +7,7 @@ Application web progressive (PWA) en un seul fichier `index.html`, sans framewor
 | Fichier | Rôle |
 |---|---|
 | `index.html` | Toute l'interface, les calculs et le stockage |
-| `sw.js` | Service worker (cache `intermittence-v20.2`, même numéro que la version affichée) |
+| `sw.js` | Service worker (cache `intermittence-v20.3`, même numéro que la version affichée) |
 | `minima.json` | Minima officiels : SMIC, plafond Sécu, AJ minimale, seuil CSG, cotisations auto-entrepreneur, taux neutre, conventions. **Seul fichier à modifier quand un montant officiel change** |
 | `manifest.webmanifest` | « 507 · intermittents du spectacle », standalone, portrait, icônes 192/512 maskable |
 | `firebase-config.js` | Identifiants Firebase ; objet vide = cloud désactivé |
