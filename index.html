@@ -408,9 +408,9 @@ table.it td:first-child{text-align:left}table.it .il{color:var(--t2);overflow:hi
 .qbtn{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--line);color:var(--t2);font:700 13px/1 var(--txt);border:0;padding:0;margin-left:6px;vertical-align:middle;flex:none;cursor:pointer}
 .qbtn.pg{width:30px;height:30px;font-size:15px;margin:0 4px}
 .dark .qbtn{background:rgba(255,255,255,.15);color:#fff}
-.tov{position:fixed;inset:0;z-index:200;font:400 14px/1.45 var(--txt);color:var(--ink)}
+.tov{position:fixed;inset:0;z-index:200;font:400 14px/1.45 var(--txt);color:var(--ink);pointer-events:none}.tbg{position:fixed;inset:0;pointer-events:auto}
 .tspot{position:fixed;border-radius:16px;box-shadow:0 0 0 9999px rgba(21,32,43,.55);pointer-events:none;transition:all .2s ease}
-.tbub{position:fixed;background:#fff;border-radius:16px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.tbub{position:fixed;pointer-events:auto;background:#fff;border-radius:16px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
 .tbub .tt{display:block;font-size:15px;margin-bottom:4px;padding-right:30px}
 .tbub .tx{position:absolute;top:8px;right:8px;width:30px;height:30px;border-radius:50%;background:var(--bg);color:var(--t2);border:0;font-size:18px;line-height:1;cursor:pointer}
 .tbub .tm{display:inline-block;margin:8px 0 0;font-size:13px}
@@ -4275,7 +4275,14 @@ function tourDraw() {
   if (!e.closest('#nav')) { const r0 = e.getBoundingClientRect(); window.scrollTo(0, Math.max(0, r0.top + scrollY - (s.top != null ? s.top : 70) - sticky)); }
   TOUR.y = scrollY;
   const r = e.getBoundingClientRect(), pad = 6, top = Math.max(4, r.top - pad), bot = Math.min(e.closest('#nav') ? innerHeight : room, r.bottom + pad);
-  ov.innerHTML = '<div class="tspot" style="left:' + (r.left - pad) + 'px;top:' + top + 'px;width:' + (r.width + 2 * pad) + 'px;height:' + Math.max(0, bot - top) + 'px"></div>'
+  /* zone glissable (carrousel, mois…) du bloc en surbrillance : laissée accessible au doigt */
+  const sw = [...(e.matches('[data-sw]') ? [e] : []), ...e.querySelectorAll('[data-sw]')].map(z => z.getBoundingClientRect()).filter(q => q.width && q.height);
+  let hole = '';
+  if (sw.length) {
+    const L = Math.max(r.left - pad, Math.min(...sw.map(q => q.left))), R = Math.min(r.right + pad, Math.max(...sw.map(q => q.right))), T = Math.max(top, Math.min(...sw.map(q => q.top))), B = Math.min(bot, Math.max(...sw.map(q => q.bottom)));
+    if (R > L && B > T) hole = ';clip-path:polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,' + L + 'px ' + T + 'px,' + R + 'px ' + T + 'px,' + R + 'px ' + B + 'px,' + L + 'px ' + B + 'px,' + L + 'px ' + T + 'px)';
+  }
+  ov.innerHTML = '<div class="tbg" style="' + hole.slice(1) + '"></div><div class="tspot" style="left:' + (r.left - pad) + 'px;top:' + top + 'px;width:' + (r.width + 2 * pad) + 'px;height:' + Math.max(0, bot - top) + 'px"></div>'
     + '<div class="tbub"><button class="tx" data-t="x" aria-label="Quitter la visite">×</button><b class="tt">' + s.t + '</b><div class="tb">' + s.x + '</div>'
     + (s.more ? '<a class="lnk tm" data-t="m">' + (s.moreL || 'En savoir plus') + ' ›</a>' : '')
     + '<div class="tf"><span class="tn">' + n + ' / ' + N + '</span>' + (n > 1 ? '<button class="tq" data-t="p">Retour</button>' : '<button class="tq" data-t="x">Quitter</button>') + '<button class="tnx" data-t="n">' + (n === N ? 'Terminer' : 'Suivant') + '</button></div><span class="tar"></span></div>';
@@ -4289,6 +4296,10 @@ function tourDraw() {
   const f = ov.querySelector('.tnx'); if (f) f.focus({preventScroll: true});
 }
 window.addEventListener('resize', () => { if (TOUR) tourDraw(); });
+// pendant la visite : on peut glisser dans le bloc en surbrillance, mais pas toucher ses boutons ; après un glissement, la surbrillance suit le bloc
+window.addEventListener('click', e => { if (TOUR && !TOUR.ov.contains(e.target)) { e.preventDefault(); e.stopPropagation(); } }, true);
+window.addEventListener('pointerdown', e => { if (TOUR && !TOUR.ov.contains(e.target) && e.target.closest && e.target.closest('input,select,textarea')) e.preventDefault(); }, true);
+window.addEventListener('pointerup', e => { if (TOUR && !TOUR.ov.contains(e.target)) setTimeout(() => { if (TOUR) tourDraw(); }, 420); }, true);
 document.addEventListener('keydown', e => { if (!TOUR) return; if (e.key === 'Escape') endTour(); else if (e.key === 'ArrowRight') { e.preventDefault(); TOUR.ov.querySelector('.tnx').click(); } else if (e.key === 'ArrowLeft' && TOUR.i > 0) { TOUR.i--; tourDraw(); } }, true);
 // 1er lancement : visite d'accueil (une seule fois)
 function maybeWelcome() { try { if (localStorage.getItem('507-tour-w')) return; } catch (e) { return; } if (U.page !== 'home' || LAYERS.length) return; setTimeout(() => { if (!TOUR && !LAYERS.length && U.page === 'home') startTour('welcome'); }, 600); }
