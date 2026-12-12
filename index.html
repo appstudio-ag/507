@@ -1567,14 +1567,15 @@ function syncUndo() {
 
 // ---------- import Orlaim (texte tabulé) ----------
 function parseOrlaim(txt) {
-  const lines = txt.split(/\r?\n/).filter(l => l.trim());
+  const lines = String(txt || '').replace(/^\ufeff/, '').split(/\r?\n/).filter(l => l.trim());
   if (!lines.length) return [];
   const sep = lines[0].includes('\t') ? '\t' : lines[0].includes(';') ? ';' : ','; // #120 CSV : tabulation, point-virgule ou virgule
   const splitL = l => { const o = []; let cur = '', q = false; for (const ch of l) { if (ch === '"') q = !q; else if (ch === sep && !q) { o.push(cur); cur = ''; } else cur += ch; } o.push(cur); return o; };
-  const hd = splitL(lines[0]).map(h => h.trim().toLowerCase());
+  const hd = splitL(lines[0]).map(h => h.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/^date (de |d')?/, '').trim()); // « Date de début » → « debut »
   const idx = n => hd.findIndex(h => n.some(x => h === x || h.startsWith(x)));
-  const iDu = idx(['du', 'début', 'debut']), iAu = idx(['au', 'fin']), iT = idx(['type']), iE = idx(['employeur', 'organisme', 'emp']), iH = idx(['heures', 'h']), iB = idx(['brut', 'salaire brut']), iC = idx(['cachets', 'cachet']), iN = idx(['net']);
-  const toISO = s => { s = (s||'').trim(); let m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/); if (m) { const y = m[3].length === 2 ? '20' + m[3] : m[3]; return y + '-' + m[2].padStart(2,'0') + '-' + m[1].padStart(2,'0'); } m = s.match(/^\d{4}-\d{2}-\d{2}$/); return m ? s : ''; };
+  const iDu = idx(['du', 'debut']), iAu = idx(['au', 'fin']), iT = idx(['type']), iE = idx(['employeur', 'organisme', 'emp']), iH = idx(['heures', 'h']), iB = idx(['brut', 'salaire brut']), iC = idx(['cachets', 'cachet']), iN = idx(['net']);
+  const toISO = s => { s = (s||'').trim(); let m = s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})(?:\s.*)?$/); if (m) { const y = m[3].length === 2 ? '20' + m[3] : m[3]; return y + '-' + m[2].padStart(2,'0') + '-' + m[1].padStart(2,'0'); } m = s.match(/^(\d{4}-\d{2}-\d{2})/); return m ? m[1] : ''; };
+  const amt = v => String(v || '').replace(/[€\s\u00a0\u202f]/g, ''); // « 600,50 € » → « 600,50 »
   const out = [];
   for (const l of lines.slice(1)) {
     const c = splitL(l);
@@ -1584,8 +1585,8 @@ function parseOrlaim(txt) {
     const type = /forma/.test(t) ? 'formation' : /mala|pater/.test(t) ? 'maladie' : /accid/.test(t) ? 'at' : /mater|adop/.test(t) ? 'maternite' : /susp/.test(t) ? 'suspension' : 'emploi';
     const a = blankAct(type);
     a.id = newId('o'); a.start = start; a.end = end; a.per = ymOf(start);
-    a.emp = (c[iE] || '').trim(); a.heures = iH >= 0 ? (c[iH] || '').trim() : ''; a.brut = iB >= 0 ? (c[iB] || '').trim() : ''; a.brutc = a.brut; a.auto = false;
-    if (iC >= 0) a.cachets = (c[iC] || '').trim(); if (iN >= 0) a.netai = (c[iN] || '').trim(); if (has(a.netai) && has(a.brut)) a.brutb = a.brut;
+    a.emp = (c[iE] || '').trim(); a.heures = iH >= 0 ? amt(c[iH]) : ''; a.brut = iB >= 0 ? amt(c[iB]) : ''; a.brutc = a.brut; a.auto = false;
+    if (iC >= 0) a.cachets = amt(c[iC]); if (iN >= 0) a.netai = amt(c[iN]); if (has(a.netai) && has(a.brut)) a.brutb = a.brut;
     a.hAuto = false;
     if (/artiste/.test(t)) a.cat = 'artiste'; else if (/auto|micro|factur/.test(t)) a.cat = 'ae'; else if (/r[ée]gime g|\brg\b/.test(t)) a.cat = 'rg';
     a.jours = String(Math.max(1, Math.min(actDur(a), Math.round(num(a.heures) / 8) || 1)));
@@ -3259,16 +3260,18 @@ function settingsH() {
   const p = S.p, rt = RTABS.some(x => x[0] === U.regTab) ? U.regTab : 'compte';
   let b = '<div class="seg sego" id="rseg"><i class="ind"></i>' + RTABS.map(([v, l]) => '<button data-a="rtab" data-v="' + v + '" class="' + (v === rt ? 'on' : '') + '">' + l + '</button>').join('') + '</div><div style="height:12px"></div><div id="rw" data-anim>';
   if (rt === 'compte') {
-  // #145 sauvegarde en fichier
-  const lf = p.lastFile, lfd = lf ? Math.round(TODAY - D(lf)) : null;
-  b += '<div class="card"><div class="ct"><span>Sauvegarde</span>' + (lf ? '<span class="pill ' + (lfd > 30 ? 'amb' : 'ok') + '">' + (lfd < 1 ? 'faite aujourd\'hui' : 'il y a ' + plural(lfd, 'jour', 'jours')) + '</span>' : '<span class="pill amb">jamais faite</span>') + '</div><div class="sub" style="margin:-6px 0 10px">Un fichier avec toutes tes données : contrats, virements, droits et réglages.</div><button class="btn p w" data-a="bkFile">Télécharger la sauvegarde</button><div class="sub" style="text-align:center;margin:6px 0 8px;font-size:12px">' + bkName() + '</div><button class="btn o w" data-a="bkOpen">Restaurer depuis un fichier</button></div>';
-  b += lexCardH(); // #171
+  // Réglages › Compte : le compte d'abord, puis la sauvegarde, puis le reste
   b += '<div class="card"><h3>Compte</h3>' + cloudH();
   b += '<div class="fld" style="margin-top:10px"><label>Prénom (accueil)</label><input class="inp" data-p="prenom" value="' + esc(p.prenom) + '"></div>';
   b += '<div class="g2" style="margin-top:4px"><button class="btn s" data-a="orlaim">Importer CSV</button><button class="btn s d" data-a="wipe">' + (U.delArm === 'wipe' ? 'Toucher encore' : 'Tout effacer') + '</button></div>';
   if (!S.acts.length) b += '<button class="btn s w o" style="margin-top:10px" data-a="demo">Charger des données d\'exemple</button>';
   b += '<button class="li" data-a="instHow" style="margin-top:8px"><div class="sp"><b>Installer l\'appli sur mon téléphone</b><span>' + (instState().standalone ? 'déjà installée ✓' : 'en 3 gestes, depuis ton navigateur') + '</span></div>' + I.right + '</button>';
+  b += '<button class="li" data-a="shareApp"><div class="sp"><b>Partager l\'appli</b><span>envoyer le lien à un ou une collègue</span></div>' + I.right + '</button>';
   b += '</div>';
+  // #145 sauvegarde en fichier
+  const lf = p.lastFile, lfd = lf ? Math.round(TODAY - D(lf)) : null;
+  b += '<div class="card"><div class="ct"><span>Sauvegarde</span>' + (lf ? '<span class="pill ' + (lfd > 30 ? 'amb' : 'ok') + '">' + (lfd < 1 ? 'faite aujourd\'hui' : 'il y a ' + plural(lfd, 'jour', 'jours')) + '</span>' : '<span class="pill amb">jamais faite</span>') + '</div><div class="sub" style="margin:-6px 0 10px">Un fichier avec toutes tes données : contrats, virements, droits et réglages.</div><button class="btn p w" data-a="bkFile">Télécharger la sauvegarde</button><div class="sub" style="text-align:center;margin:6px 0 8px;font-size:12px">' + bkName() + '</div><button class="btn o w" data-a="bkOpen">Restaurer depuis un fichier</button></div>';
+  b += lexCardH(); // #171
   }
   if (rt === 'calc') {
   // #212 chaque paramètre affiche la valeur en vigueur aujourd'hui ; la modifier crée une nouvelle valeur datée du jour (Historique)
@@ -3293,7 +3296,7 @@ function settingsH() {
   if (ek.length) { const q = sugNorm(U.empQ || ''); b += '<div class="card"><h3>Employeurs</h3><div class="srch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input class="inp" data-q="emp" autocomplete="off" placeholder="Rechercher un employeur" aria-label="Rechercher un employeur" value="' + esc(U.empQ || '') + '"></div>'; for (const e of ek) { const x = S.emps[e] || {}; b += '<button class="li" data-a="empEdit" data-n="' + esc(sugNorm(e)) + '" data-e="' + esc(e) + '"' + (q && !sugNorm(e).includes(q) ? ' hidden' : '') + '><div class="sp"><b>' + esc(e) + '</b><span>' + (x.conv ? CONV_DEF[x.conv].name : 'aucune convention') + ' · base ' + fH(num(x.baseH) || (x.conv && num(convRules(x.conv, DS(TODAY)).baseH)) || 8) + ' h' + (num(x.baseS) ? ' · ' + fE(num(x.baseS), 2) + '/j' : num(x.rate) ? ' · ' + fE(num(x.rate), 2) + '/h' : '') + '</span></div>' + I.right + '</button>'; } b += '<div class="sub" id="empNone"' + (q && !ek.some(e => sugNorm(e).includes(q)) ? '' : ' hidden') + '>Aucun employeur ne correspond.</div></div>'; }
   }
   b += '</div>';
-  b += '<div class="foot" style="margin:4px">Outil indicatif, non lié à France Travail : seule ta notification fait foi.<br>507 · version V19.2</div>';
+  b += '<div class="foot" style="margin:4px">Outil indicatif, non lié à France Travail : seule ta notification fait foi.<br>507 · version V19.3</div>';
   return sheet({title: 'Réglages', body: b, back: true});
 }
 function settingsInput(L, el, ev) {
@@ -3309,7 +3312,7 @@ function settingsAct(L, n, el) {
   if (n === 'instHow') return openInstall();
   if (n === 'bkCopy') { copyText(JSON.stringify(serialize())).then(ok => toast(ok ? 'Sauvegarde copiée (' + S.acts.length + ' activités)' : 'Copie impossible')); return; }
   if (n === 'bkRestore') { openTextDlg('Importer une sauvegarde', 'Colle ici le texte copié avec « Exporter ». Tes données actuelles seront remplacées.', 'Importer', txt => { try { const o = JSON.parse(txt); if (!o || !Array.isArray(o.acts)) throw 0; adopt(o); changed(); toast('Sauvegarde importée : ' + S.acts.length + ' activités'); return true; } catch (e) { toast('Texte non reconnu'); return false; } }); return; }
-  if (n === 'orlaim') { openTextDlg('Importer CSV', 'Choisis un fichier CSV ou colle le tableau (colonnes séparées par des points-virgules, virgules ou tabulations ; première ligne = en-têtes « du, au, type, employeur, heures, brut, cachets, net… »). Les contrats déjà présents sont ignorés.', 'Importer', txt => { const l = parseOrlaim(txt); const keys = new Set(S.acts.map(dupKey)); let n2 = 0; for (const a of l) { if (keys.has(dupKey(a))) continue; keys.add(dupKey(a)); S.acts.push(a); n2++; } changed(); toast(n2 + ' activité(s) importée(s), ' + (l.length - n2) + ' doublon(s) ignoré(s)', 3500); return true; }, true); return; }
+  if (n === 'orlaim') { openTextDlg('Importer CSV', 'Choisis un fichier CSV ou colle le tableau (colonnes séparées par des points-virgules, virgules ou tabulations ; première ligne = en-têtes « du, au, type, employeur, heures, brut, cachets, net… »). Les contrats déjà présents sont ignorés.', 'Importer', txt => { const l = parseOrlaim(txt); if (!l.length) { toast('Aucune ligne reconnue : la 1re ligne doit contenir les en-têtes (du, au, employeur…) et les dates être au format jj/mm/aaaa', 4500); return false; } const keys = new Set(S.acts.map(dupKey)); let n2 = 0; for (const a of l) { if (keys.has(dupKey(a))) continue; keys.add(dupKey(a)); S.acts.push(a); n2++; } changed(); toast(n2 + ' activité(s) importée(s), ' + (l.length - n2) + ' doublon(s) ignoré(s)', 3500); return true; }, true); return; }
   if (n === 'wipe') { if (U.delArm !== 'wipe') { U.delArm = 'wipe'; drawLayer(L); setTimeout(() => { if (U.delArm === 'wipe') { U.delArm = null; if (LAYERS.includes(L)) drawLayer(L); } }, 3500); return; } U.delArm = null; const pr = S.p.prenom; S = blankS(); S.p.prenom = pr; syncResetAll(); changed(); toast('Toutes les données ont été effacées' + (syncOn() ? ', ici et sur tes autres appareils' : '')); return; }
   if (n === 'demo') { loadDemo(); changed(); toast('Données d\'exemple chargées'); return; }
   if (n === 'rtab') return regGo(L, 0, el.dataset.v);
@@ -3321,6 +3324,14 @@ function settingsAct(L, n, el) {
   if (n === 'login') return cloudLogin();
   if (n === 'logout') return cloudLogout();
   if (n === 'syncUndo') { closeLayer(L); return syncUndo(); }
+  if (n === 'shareApp') return shareApp();
+}
+// partager l'appli : feuille de partage du téléphone, sinon lien copié
+function shareApp() {
+  const url = location.href.split('#')[0].split('?')[0].replace(/index\.html$/, '');
+  const d = {title: '507', text: '507 · l\'appli pour suivre tes heures, tes droits et ton intermittence', url};
+  if (navigator.share) return navigator.share(d).catch(() => {});
+  copyText(url).then(ok => toast(ok ? 'Lien copié : ' + url : 'Copie impossible', 3500));
 }
 async function copyText(t) {
   try { await navigator.clipboard.writeText(t); return true; } catch (e) {
@@ -3331,7 +3342,7 @@ async function copyText(t) {
 function openTextDlg(title, hint, okLbl, onOk, file) {
   let val = '';
   const L = {html: () => '<div class="sheet dlg"><div class="box">' + sheet({title, body: '<div class="sub" style="margin-bottom:10px">' + hint + '</div>' + (file ? '<label class="btn s" style="margin-bottom:10px;display:inline-flex;cursor:pointer">Choisir un fichier CSV<input type="file" accept=".csv,.txt,.tsv,text/csv,text/plain" data-file="1" style="display:none"></label>' : '') + '<textarea class="inp" rows="10" data-f="t" style="font-family:monospace;font-size:13px">' + esc(val) + '</textarea>', foot: '<button class="btn p" data-a="ok">' + okLbl + '</button><button class="btn" data-a="close">Annuler</button>'}).replace('class="sheet ', 'style="display:flex;flex-direction:column;min-height:0;flex:1" class="') + '</div></div>',
-    input: el => { if (el.dataset.file) { const f = el.files && el.files[0]; if (f) f.text().then(t => { val = t; drawLayer(L); }); return; } val = el.value; }, act: n => { if (n === 'ok' && onOk(val)) closeLayer(L); }};
+    input: el => { if (el.dataset.file) { const f = el.files && el.files[0]; if (f) f.arrayBuffer().then(buf => { let t = new TextDecoder('utf-8').decode(buf); if (t.includes('\ufffd')) t = new TextDecoder('windows-1252').decode(buf); val = t.replace(/^\ufeff/, ''); drawLayer(L); }); return; } /* CSV Excel : UTF-8 ou Windows-1252 */ val = el.value; }, act: n => { if (n === 'ok' && onOk(val)) closeLayer(L); }};
   openLayer(L);
 }
 
@@ -3657,7 +3668,7 @@ document.addEventListener('change', e => {
   const el = e.target, L = layerOf(el);
   if (el.dataset.a === 'recv' && L) { L.act('recv', el, e); return; }
   if (el.dataset.a2) return pageInput(el, e);
-  if (L && (el.dataset.f || el.dataset.p || el.dataset.hp) && L.input) return L.input(el, e);
+  if (L && (el.dataset.f || el.dataset.p || el.dataset.hp || el.dataset.file) && L.input) return L.input(el, e); // data-file : fichier choisi (import CSV)
 });
 // #124 champ heure : redessiner à la sortie du champ (sauf si on touche un bouton, qui redessine lui-même)
 document.addEventListener('focusout', e => {
