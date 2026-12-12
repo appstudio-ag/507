@@ -1926,7 +1926,9 @@ const COL_HELP = {
   nav: 'Net avant impôt de tes bulletins (estimé sinon), congés spectacles inclus. Ni l\'ARE, ni les factures.',
   netimp: 'Net imposable des salaires et congés spectacles, de l\'ARE, et des factures après abattement (71, 50 ou 34 %).',
   aav: 'Allocation nette du mois (après CSG et CRDS), avant impôt. Montant reçu si tu l\'as saisi, sinon estimé.',
-  autre: 'Factures d\'auto-entrepreneur, moins les cotisations URSSAF. Ce n\'est pas le montant facturé : 1 000 € facturés en BNC donnent 744 €.',
+  fbrut: 'Montant facturé (chiffre d\'affaires) de tes factures d\'auto-entrepreneur.',
+  autre: 'Factures moins les cotisations URSSAF, avant impôt sur le revenu. 1 000 € facturés en BNC donnent 744 €.',
+  fnap: 'Factures nettes moins l\'impôt à ton taux personnel sur leur montant imposable (après abattement de 71, 50 ou 34 %).',
   rav: 'Salaire net + ARE nette + autres revenus, avant impôt.',
   nap: 'Salaire net moins l\'impôt calculé à ton taux personnel. Peut différer du net payé du bulletin si ton employeur a prélevé à un autre taux (taux neutre par exemple).',
   aap: 'ARE reçue si tu l\'as saisie, sinon ARE moins l\'impôt à ton taux.',
@@ -1944,7 +1946,7 @@ const EMP_HELP = {
 };
 const colHelpH = (cols, H) => '<p>Contrats à cheval sur deux mois : leurs montants sont répartis au prorata des jours. Montants estimés tant que le bulletin n\'est pas saisi.</p>' + cols.map(([k, l, l2]) => H[k] ? '<p><b>' + l + (l2 ? ' ' + l2 : '') + '</b> : ' + H[k] + '</p>' : '').join('');
 const HELP = {
-  revCols: ['Colonnes du tableau', () => colHelpH(REV_COLS.filter(c => c[0] !== 'autre' || autreOn()), COL_HELP)],
+  revCols: ['Colonnes du tableau', () => colHelpH(REV_COLS.filter(c => colOn(c[0])), COL_HELP)],
   empCols: ['Colonnes du tableau', () => colHelpH(EMP_COLS, EMP_HELP)],
   home: ['Accueil', '<p><b>Carte du mois</b> : ce que tu as gagné ce mois-ci (salaires et allocation), tes jours indemnisés et tes heures travaillées. Glisse à gauche ou à droite pour changer de mois, ou touche le mois pour en choisir un.</p><p><b>Carrousel</b> : ta déclaration mensuelle, tes 507 heures et tes impôts. Glisse pour passer de l\'un à l\'autre.</p><p><b>Virements reçus</b> : une tuile par employeur. Touche une tuile pour saisir le virement reçu. La couleur te dit où tu en es : gris, virement à saisir ; orange, bulletin à compléter ; rouge, le montant reçu ne correspond pas ; vert, tout est bon. En pointillé : une partie sera payée avec les contrats du mois suivant. Si elle n\'est pas arrivée en même temps que leur paye (à la fin du mois d\'après), la tuile passe en rouge.</p><p><b>Plus bas</b> : tes heures sur l\'année et l\'évolution de tes droits.</p>'],
   agenda: ['Agenda', '<p>Tous tes contrats du mois, du premier au dernier jour. Glisse à gauche ou à droite pour changer de mois, ou touche le mois pour en choisir un.</p><p>Touche un contrat pour l\'ouvrir ou le modifier. <b>Dupliquer</b> crée un contrat identique, pratique pour un employeur régulier.</p><p>Trait bleu foncé : contrat passé. Bleu clair : contrat à venir.</p><p>La carte <b>France Travail</b>, en haut du mois, sert à recopier ton avis de paiement : jours indemnisés, ARE nette versée et impôt prélevé. Ces chiffres remplacent l\'estimation de l\'appli. Elle est grisée les mois sans indemnité estimée, mais tu peux quand même la remplir.</p>'],
@@ -2777,19 +2779,22 @@ function duplicate(id) {
 // colonnes du tableau, indépendantes du choix avant / après impôt du résumé ; congés spectacles inclus dans les salaires
 // [clé, libellé, sous-titre de l'en-tête, groupe]
 const REV_COLS = [['h','Heures','','act'],['hr','Heures retenues','','act'],['jours','Travail j','','act'],['areJ','ARE j','','act'],['fr','Franchises','','act'],
-  ['brut','Salaire brut','','av'],['nav','Salaire net','avant impôt','av'],['netimp','Net imposable','','av'],['aav','ARE nette','avant impôt','av'],['autre','Autres revenus','','av'],['rav','Revenu net','avant impôt','av'],
-  ['nap','Salaire net','après impôt','ap'],['aap','ARE nette','après impôt','ap'],['rap','Revenu net','après impôt','ap'],
+  ['brut','Salaire brut','','av'],['nav','Salaire net','avant impôt','av'],['netimp','Net imposable','','av'],['aav','ARE nette','avant impôt','av'],['fbrut','Factures','brut','av'],['autre','Factures nettes','avant impôt','av'],['rav','Revenu net','avant impôt','av'],
+  ['nap','Salaire net','après impôt','ap'],['aap','ARE nette','après impôt','ap'],['fnap','Factures nettes','après impôt','ap'],['rap','Revenu net','après impôt','ap'],
   ['impot','Impôt payé','ou estimé','imp'],['solde','Solde impôt','','imp']];
 const REV_GRP = [['act','Activité'],['av','Avant impôt'],['ap','Après impôt'],['imp','Impôt']];
 const REV_DEF = ['h','hr','brut','nav','nap','aav','rav','solde'];
-const REV_ORDER = ['h','hr','jours','areJ','fr','brut','nav','nap','netimp','aav','aap','autre','rav','rap','impot','solde']; // ordre des colonnes dans le tableau : avant et après impôt côte à côte
+const REV_ORDER = ['h','hr','jours','areJ','fr','brut','nav','nap','netimp','aav','aap','fbrut','autre','fnap','rav','rap','impot','solde']; // ordre des colonnes dans le tableau : avant et après impôt côte à côte
 const revColsSel = () => {
   const c = new Set(S.p.revCols && S.p.revCols.length ? S.p.revCols : REV_DEF); if (c.has('fc') || c.has('fs')) { c.delete('fc'); c.delete('fs'); c.add('fr'); } if (!S.p.revHr && c.has('h')) c.add('hr'); /* nouvelle colonne : affichée une première fois à côté des heures */
   for (const [o, n] of [['net', 'nav'], ['are', 'aav'], ['rev', 'rav']]) if (c.has(o)) { c.delete(o); c.add(n); } c.delete('cs'); // anciennes colonnes (suivaient l'interrupteur) ; congés spect. désormais dans les salaires
   if (!S.p.revAp && c.has('nav')) c.add('nap'); /* salaire net après impôt : affiché une première fois */
+  if (!S.p.revFac && (c.has('autre') || S.acts.some(isAE))) { c.add('fbrut'); c.add('autre'); c.add('fnap'); } /* colonnes des factures : affichées une première fois avec les factures nettes */
   return c;
 };
 const autreOn = () => S.p.revAutre !== 'non';
+const FAC_K = ['fbrut', 'autre', 'fnap']; // colonnes des factures (auto-entrepreneur) : masquées si les autres revenus sont exclus
+const colOn = k => !FAC_K.includes(k) || autreOn();
 const EMP_COLS = [['h','Heures'],['hp','% heures'],['bh','Brut €/h'],['brut','Salaire brut'],['bp','% brut'],['netai','Salaire net','avant impôt'],['netap','Salaire net','après impôt'],['netimp','Net imposable'],['solde','Solde impôt'],['impot','Impôt payé','ou estimé'],['j','Travail j']];
 const EMP_DEF = ['h','brut','netimp'];
 function revRow(ym, sim, ms) {
@@ -2805,7 +2810,7 @@ function revRow(ym, sim, ms) {
   const autreAv = autreOn() ? (m.autre || 0) : 0, autreAp = autreOn() ? (m.autre || 0) - (m.autreNI || 0) * t : 0, autre = after ? autreAp : autreAv;
   const salAv = (m.net || 0) + c.net, salAp = (m.net || 0) - sNI * t + c.ap;
   const areAv = s.are || 0, areAp = s.areReal ? (s.areRecv || 0) : (s.are || 0) - aNI * t;
-  const tab = {nav: salAv, nap: salAp, aav: areAv, aap: areAp, rav: salAv + areAv + autreAv, rap: salAp + areAp + autreAp, autre: autreAv};
+  const tab = {nav: salAv, nap: salAp, aav: areAv, aap: areAp, rav: salAv + areAv + autreAv, rap: salAp + areAp + autreAp, autre: autreAv, fbrut: autreOn() ? (m.autreCA || 0) : 0, fnap: autreAp};
   return {...tab, ym, h: m.heures || 0, hr: m.hret || 0, brut: (m.brut || 0) + c.brut, net: sal, netimp, cs, areJ: s.jours || 0, are, autreS: autre, rev: sal + cs + are + autre, solde: t * netimp - impot, impot, jours: m.jours || 0, fc: s.fc || 0, fs: s.fs || 0, fr: (s.fc || 0) + (s.fs || 0) + (s.fw || 0) + (s.fsp || 0), cap: !!s.cap, salTD, hTD: m.hToDate || 0, brutTD: m.brutToDate || 0, fut: ym > CURYM, cur: ym === CURYM};
 }
 // années proposées : de la première à la dernière année qui contient des données
@@ -2931,11 +2936,11 @@ function revMonths(sim, ms, info, years) {
   return o;
 }
 function revTable(title, rows, extra, T) {
-  const sel = revColsSel(), cols = REV_ORDER.filter(k => sel.has(k) && (k !== 'autre' || autreOn()));
+  const sel = revColsSel(), cols = REV_ORDER.filter(k => sel.has(k) && colOn(k));
   const fmt = (k, v) => fN(v);
   let o = '<div class="card wide"><div class="ct"><span>' + title + '<button class="qbtn" data-a="help" data-k="revCols" aria-label="Explication des colonnes">?</button></span><button class="btn s" data-a="revCols">' + I.sliders.replace('class="ic"', 'class="ic" style="width:16px;height:16px"') + 'Colonnes</button></div>';
   o += '<div class="sub" style="margin:-6px 0 10px">Le tableau a ses propres colonnes, avant et/ou après impôt. Congés spectacles inclus dans les salaires.</div>';
-  if (U.revColsOpen) { o += '<div class="colsp">'; for (const [g, gl] of REV_GRP) { const L = REV_COLS.filter(c => c[3] === g && (c[0] !== 'autre' || autreOn())); if (!L.length) continue; o += '<div class="colsg">' + gl + '</div><div class="chips">' + L.map(([k, l]) => '<button class="tog' + (cols.includes(k) ? ' on' : '') + '" style="height:32px;font-size:12px" data-a="revCol" data-k="' + k + '">' + l + '</button>').join('') + '</div>'; } o += '</div>'; }
+  if (U.revColsOpen) { o += '<div class="colsp">'; for (const [g, gl] of REV_GRP) { const L = REV_COLS.filter(c => c[3] === g && colOn(c[0])); if (!L.length) continue; o += '<div class="colsg">' + gl + '</div><div class="chips">' + L.map(([k, l]) => '<button class="tog' + (cols.includes(k) ? ' on' : '') + '" style="height:32px;font-size:12px" data-a="revCol" data-k="' + k + '">' + l + '</button>').join('') + '</div>'; } o += '</div>'; }
   const thH = k => { const c = REV_COLS.find(x => x[0] === k); return '<th>' + (c[2] ? c[1] + '<small class="ths' + (c[3] === 'ap' ? ' ap' : '') + '">' + c[2] + '</small>' : c[1]) + '</th>'; };
   o += '<div class="tbl"><table class="t"><thead><tr><th>' + (title === 'Annuel' ? 'Année' : 'Mois') + '</th>' + cols.map(thH).join('') + '</tr></thead><tbody>';
   for (const r of rows) o += '<tr><td class="mo ' + (r.cls || '') + '" data-a="' + r.act + '" data-k="' + r.key + '">' + r.label + (r.cap ? ' ▲' : '') + '</td>' + cols.map(k => '<td' + (k === 'brut' ? ' style="color:var(--t2)"' : '') + '>' + fmt(k, r[k]) + '</td>').join('') + '</tr>';
@@ -3345,7 +3350,7 @@ function settingsH() {
   if (ek.length) { const q = sugNorm(U.empQ || ''); b += '<div class="card"><h3>Employeurs</h3><div class="srch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input class="inp" data-q="emp" autocomplete="off" placeholder="Rechercher un employeur" aria-label="Rechercher un employeur" value="' + esc(U.empQ || '') + '"></div>'; for (const e of ek) { const x = S.emps[e] || {}; b += '<button class="li" data-a="empEdit" data-n="' + esc(sugNorm(e)) + '" data-e="' + esc(e) + '"' + (q && !sugNorm(e).includes(q) ? ' hidden' : '') + '><div class="sp"><b>' + esc(e) + '</b><span>' + (x.conv ? CONV_DEF[x.conv].name : 'aucune convention') + ' · base ' + fH(num(x.baseH) || (x.conv && num(convRules(x.conv, DS(TODAY)).baseH)) || 8) + ' h' + (num(x.baseS) ? ' · ' + fE(num(x.baseS), 2) + '/j' : num(x.rate) ? ' · ' + fE(num(x.rate), 2) + '/h' : '') + '</span></div>' + I.right + '</button>'; } b += '<div class="sub" id="empNone"' + (q && !ek.some(e => sugNorm(e).includes(q)) ? '' : ' hidden') + '>Aucun employeur ne correspond.</div></div>'; }
   }
   b += '</div>';
-  b += '<div class="foot" style="margin:4px">⚠ ' + AVERT + '<br>507 · version V19.7</div>';
+  b += '<div class="foot" style="margin:4px">⚠ ' + AVERT + '<br>507 · version V19.8</div>';
   return sheet({title: 'Réglages', body: b, back: true});
 }
 function settingsInput(L, el, ev) {
@@ -3822,7 +3827,7 @@ function globalAct(n, el, e) {
     case 'empCols': U.empColsOpen = !U.empColsOpen; return renderPage();
     case 'empCol': { const c = new Set(S.p.empCols && S.p.empCols.length ? S.p.empCols : EMP_DEF); if (!S.p.empAp && c.has('netai')) c.add('netap'); if (c.has(d.k)) c.delete(d.k); else c.add(d.k); S.p.empCols = EMP_COLS.map(x => x[0]).filter(k => c.has(k)); S.p.empAp = '1'; return changed(); }
     case 'revCols': U.revColsOpen = !U.revColsOpen; return renderPage();
-    case 'revCol': { const c = revColsSel(); if (c.has(d.k)) c.delete(d.k); else c.add(d.k); S.p.revCols = REV_COLS.map(x => x[0]).filter(k => c.has(k)); S.p.revHr = '1'; S.p.revAp = '1'; return changed(); }
+    case 'revCol': { const c = revColsSel(); if (c.has(d.k)) c.delete(d.k); else c.add(d.k); S.p.revCols = REV_COLS.map(x => x[0]).filter(k => c.has(k)); S.p.revHr = '1'; S.p.revAp = '1'; S.p.revFac = '1'; return changed(); }
     case 'rightEdit': FORM_NOTIF = true; return editIn(S.rights, d.id, RIGHT_FIELDS, 'Notification France Travail', {cat:'technicien', csg:'plein', wait:'oui'}, 'Saisis les valeurs de ta notification. Si le salaire de référence et les heures sont connus, l\'AJ est recalculée ; sinon l\'AJ nette saisie est utilisée.');
     case 'csEdit': return openCs(d.id);
     case 'tauxEdit': return editIn(S.taux, d.id, [{k:'d', l:'Date d\'application', t:'date'}, {k:'t', l:'Taux (%)', t:'num'}, {k:'tr', l:'Transmis à mes employeurs et à France Travail', t:'select', o:[['oui', 'oui (taux transmis)'], ['non', 'non (taux neutre)']]}], 'Taux d\'imposition', {d: DS(TODAY), tr: 'oui'});
