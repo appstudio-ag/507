@@ -329,9 +329,9 @@ function employeur(P) {
   const NON = /bulletin|salaire|p[ée]riode|date|paiement|paie\b|mode|siret|urssaf|\bape\b|\bnaf\b|code|matricule|n[°o]\s|num[ée]ro|s[ée]curit[ée]|emploi|convention|cedex|^b[âa]t(?:iment)?\b|\d{5}|^\d|:/i;
   for (let i = 0; i <= fin; i++) {
     const l = p1[i];
-    const g = segs(l).find(s => s.x < l.W * .45); if (!g) continue;
+    const g = segs(l).find(s => s.x < l.W * .45 && s.h >= 5); if (!g) continue; // pas le texte minuscule caché (ligne « IDS » chiffrée)
     const t = g.s.replace(/\s+/g, ' ').trim();
-    if (NON.test(t) || !/\p{L}{2}/u.test(t) || t.length > 60) continue;
+    if (NON.test(t) || !/\p{L}{2}/u.test(t) || t.length > 60 || /\||\S{25,}/.test(t)) continue; // ni code (« …=|IDS| », suite sans espace)
     return t;
   }
   return '';
