@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Règles de sécurité (CSP) : seuls le script de cette page (empreinte sha256, à mettre à jour avec outils/maj-csp.py) et les services Google utilisés sont autorisés -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-/OEi/V74DJTev3uGucYzPbVIJ4cXfWIcWAkevhl9oa0=' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://www.googleapis.com https://oauth2.googleapis.com https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-EP5JIJpiOG6AthBz2QzA9G8Wfq0MNzDvTqHGmD3+E4s=' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://www.googleapis.com https://oauth2.googleapis.com https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>507</title>
 <meta name="claude:search" content="Application mobile 507 pour intermittents du spectacle : suivi des contrats, salaires, virements, déclaration mensuelle France Travail, heures vers les 507 h et droits ARE. Interface claire à onglets Accueil, Agenda, Revenus et Droits, avec tableaux et graphiques en barres. Sorte de carnet de régie et de comptabilité personnelle.">
@@ -563,7 +563,7 @@ const copyMoney = n => r2(n).toFixed(2).replace('.', ',');
 const pct = (n, d=0) => fN(n * 100, d) + ' %';
 
 // ---------- état ----------
-const APP_V = '20.17'; // version affichée dans Réglages : même numéro que CACHE dans sw.js
+const APP_V = '20.18'; // version affichée dans Réglages : même numéro que CACHE dans sw.js
 const DEF_P = {ajmin:'31,96', smic:'', smicD:'', aeTv:'12,3', aeTb:'21,2', aeTn:'25,6', pmss:'4005', seuil:'62', csg:'plein', midiDeb:'12:00', midiFin:'14:00', midiDur:'1', soirDeb:'19:00', soirFin:'21:00', soirDur:'1', revView:'m', revYears:'toutes', revAI:'avant', revYear:'', prenom:'', pas:'neutre', impCat:'technicien'};
 const blankS = () => ({acts:[], emps:{}, convs:{}, convV:{}, pay:{}, actu:{}, actuChk:{}, rights:[], cs:[], taux:[], csgs:[], hist:{}, p:{...DEF_P}, updatedAt:0});
 let S = blankS();
@@ -844,7 +844,7 @@ const smicAt = d => pAt('smic', d);
 const aeHeures = a => num(a.brut) > 0 ? Math.ceil(num(a.brut) / smicAt(aeDate(a))) : 0;
 // heures estimées (saisies sur le contrat ou calculées) / #201 heures du bulletin : prioritaires pour tous les calculs
 const heuresEst = a => isAE(a) ? aeHeures(a) : has(a.heures) ? num(a.heures) : (a.type === 'emploi' ? autoHeures(a) : 0);
-const hasHb = a => a.type === 'emploi' && !isAE(a) && String(a.nbul) !== '0' && has(a.heuresb);
+const hasHb = a => a.type === 'emploi' && !isAE(a) && has(a.heuresb); // contrat payé avec un autre : sa part des heures du bulletin
 const heuresOf = a => hasHb(a) ? num(a.heuresb) : heuresEst(a);
 const CAT_ZERO = ['rg', 'ae'];
 // #206 plafonds des heures retenues pour les 507 h (annexes 8 et 10) : 10 h par jour, 48 h par semaine, 208 h par mois civil,
@@ -2522,7 +2522,9 @@ function openFiche(a, opt={}) {
   // #204 à la création : estimation dépliée ; contrat déjà enregistré : estimation repliée, bulletin déplié
   const open = isNew ? {est: true, bul: false, com: false} : {est: false, bul: true, com: has(d.note)};
   const flou = !isNew && joursFlous(d); // jours à préciser : on part des deux bornes de la période
-  const F = {a: d, isNew, open, flou, calOpen: d.type === 'emploi' && (!sel.length || flou), calYm: d.start ? ymOf(d.start) : (U.page === 'agenda' && U.agYm ? U.agYm : CURYM), sel: flou ? [D(d.start), D(d.end)] : sel, horOpen: false, perDay: (d.days || []).some(x => x && (x.hdeb || x.hfin)), origPer: d.per, origStart: d.start};
+  const grp = isNew ? [] : bulGroupe(d); // ce contrat porte le bulletin d'autres contrats : sa fiche montre les totaux
+  const F = {a: d, isNew, grp: grp.length ? {ids: grp.map(b => b.id), w: Object.fromEntries([d, ...grp].map(x => [x.id, {h: num(x.heuresb), b: num(x.brutb)}]))} : null, open, flou, calOpen: d.type === 'emploi' && (!sel.length || flou), calYm: d.start ? ymOf(d.start) : (U.page === 'agenda' && U.agYm ? U.agYm : CURYM), sel: flou ? [D(d.start), D(d.end)] : sel, horOpen: false, perDay: (d.days || []).some(x => x && (x.hdeb || x.hfin)), origPer: d.per, origStart: d.start};
+  for (const f of ['heuresb', 'brutb']) if (grp.length && [d, ...grp].some(x => has(x[f]))) d[f] = sNum(r2([d, ...grp].reduce((t, x) => t + num(x[f]), 0)));
   const L = {kind: 'fiche', F, html: () => ficheH(F), act: (n, el, ev) => ficheAct(L, F, n, el, ev), input: (el, ev) => ficheInput(L, F, el, ev), after: () => tpAfter(L, F)};
   if (isNew && d.cat === 'ae' && !AE_AB[d.aeNat]) d.aeNat = lastAeNat();
   if (isNew) syncAuto(d); // #179 : un contrat déjà enregistré garde son brut et ses heures tant qu'on ne le modifie pas
@@ -2667,7 +2669,7 @@ function ficheEmploi(F) {
   const bulSum = nb === '0' ? 'payé avec un autre contrat' : has(a.netpaye) ? 'net payé ' + fE(num(a.netpaye), 2) : has(a.brutb) ? 'brut ' + fE(num(a.brutb), 2) : 'à saisir';
   o += colCard(F, 'bul', 'Fiche de paie', bulSum, () => {
     let c = '<div class="pcards"><button class="pc' + (nb === '1' ? ' on' : '') + '" data-a="nbul" data-v="1">' + I.doc + '<b>Sa propre fiche</b><span>net à suivre ici</span></button><button class="pc' + (nb === '0' ? ' on' : '') + '" data-a="nbul" data-v="0">' + I.link + '<b>Payé avec un autre contrat</b><span>aucun net ici</span></button></div>';
-    if (nb === '0') c += '<div class="sub" style="margin-top:10px">La paie de cet emploi est gérée dans un autre bulletin.</div>';
+    if (nb === '0') { const po = bulPorteur(a); c += '<div class="sub" style="margin-top:10px">La paie de cet emploi est gérée dans un autre bulletin' + (po ? ', saisi sur le contrat ' + datesPhrase(dayList(po), ymOf(po.start), false, true) + ' (part de ce contrat : ' + [has(a.heuresb) ? fH(num(a.heuresb)) + ' h' : '', has(a.brutb) ? fE(num(a.brutb), 2) + ' brut' : ''].filter(Boolean).join(' · ') + ')' : '') + '.</div>'; }
     else {
       // #201 heures du bulletin ; #202 heures et brut estimés pré-remplis en ambre italique tant que la saisie reste à faire
       const pre = (k, est) => has(a[k]) ? '' : ' placeholder="' + esc(est) + '"';
@@ -2677,9 +2679,10 @@ function ficheEmploi(F) {
       c += '<div class="g2" style="margin-top:12px"><div class="fld"><label for="f-hb">Heures du bulletin</label>' + todo('heuresb') + '<input id="f-hb" class="inp pre' + bulCls(F, 'heuresb') + '" inputmode="decimal" data-f="heuresb" value="' + esc(a.heuresb || '') + '"' + pre('heuresb', hE ? sNum(r2(hE)) : '') + '></div>';
       c += '<div class="fld"><label for="f-bb">Brut du bulletin</label>' + todo('brutb') + '<input id="f-bb" class="inp pre' + bulCls(F, 'brutb') + '" inputmode="decimal" data-f="brutb" value="' + esc(a.brutb || '') + '"' + pre('brutb', num(a.brut) ? sNum(r2(num(a.brut))) : '') + '>';
       // #198 brut du bulletin nettement différent du brut estimé
-      const eb = num(a.brut), bb = num(a.brutb);
+      const eb = F.grp ? [a, ...F.grp.ids.map(id => S.acts.find(x => x.id === id)).filter(Boolean)].reduce((t, x) => t + num(x.brut), 0) : num(a.brut), bb = num(a.brutb);
       if (has(a.brutb) && eb > 0 && Math.abs(bb - eb) > Math.max(30, eb * BRUT_ECART)) c += '<div class="fwarn">⚠ ' + (bb > eb ? '+' : '−') + fN(Math.abs(bb - eb) / eb * 100, 0) + ' % par rapport au brut estimé (' + fE(eb, 2) + '). Vérifie la saisie.</div>';
       c += '</div>';
+      if (F.grp) { const gm = F.grp.ids.map(id => S.acts.find(x => x.id === id)).filter(Boolean); if (gm.length) c += '<div class="sub" style="grid-column:1/-1;margin:-4px 0 6px">ⓘ Totaux du bulletin, qui paie aussi ' + (gm.length > 1 ? 'les contrats ' : 'le contrat ') + gm.map(x => datesPhrase(dayList(x), ymOf(x.start), false, true)).join(', ') + ' : heures et brut sont répartis entre les contrats.</div>'; }
       c += '<div class="fld"><label for="f-na">Net avant impôt</label><input id="f-na" class="inp' + bulCls(F, 'netai') + '" inputmode="decimal" data-f="netai" value="' + esc(a.netai) + '"></div><div class="fld"><label for="f-ni">Net imposable</label><input id="f-ni" class="inp' + bulCls(F, 'netimp') + '" inputmode="decimal" data-f="netimp" value="' + esc(a.netimp) + '"></div>';
       c += '<div class="fld"><label for="f-np">Net payé</label><input id="f-np" class="inp' + bulCls(F, 'netpaye') + '" inputmode="decimal" data-f="netpaye" value="' + esc(a.netpaye) + '"></div>';
       c += '<div class="fld"><label for="f-rg">Date de règlement</label><input id="f-rg" type="date" class="inp' + bulCls(F, 'reglement') + '" data-f="reglement" data-reg="1" value="' + esc(a.reglement) + '">' + (a.regAuto && a.reglement ? '<span class="hint">automatique (virement)</span>' : '') + '</div></div>';
@@ -2690,9 +2693,11 @@ function ficheEmploi(F) {
       c += '<div class="g2" style="margin-top:8px"><div class="fld"><label for="f-hx">HS défiscalisées</label><span class="hint">montant net exonéré</span><input id="f-hx" class="inp' + bulCls(F, 'hsex') + '" inputmode="decimal" data-f="hsex" value="' + esc(a.hsex || '') + '"></div><div class="fld"><label for="f-dp">Dépassement</label><span class="hint">heures de dépassement, brut</span><input id="f-dp" class="inp' + bulCls(F, 'depass') + '" inputmode="decimal" data-f="depass" value="' + esc(a.depass || '') + '"></div></div>';
     }
     // #206 heures retenues pour les 507 h, quand un plafond s'applique
-    const hr = heuresRet(a), hb = heuresRetBrut(a);
+    // bulletin de plusieurs contrats : la part enregistrée de ce contrat, pas le total affiché (rien avant l'enregistrement)
+    const ra = F.grp ? (F.bul ? null : S.acts.find(x => x.id === a.id) || null) : a;
+    const hr = ra ? heuresRet(ra) : 0, hb = ra ? heuresRetBrut(ra) : 0;
     if (hb - hr > .01) {
-      const u = (capOf(a).cut || new Map()).get(a) || {}, why = [];
+      const u = (capOf(ra).cut || new Map()).get(ra) || {}, why = [];
       const multi = {d: 12, w: 58, m: 250};
       for (const [ty, w] of [['d', 'dans la journée'], ['w', 'dans la semaine'], ['m', 'dans le mois']]) if (u[ty] && u[ty].h > .005) why.push(fH(r2(u[ty].h)) + ' h au-delà de ' + u[ty].L + ' h ' + w + (u[ty].L === multi[ty] ? ' (plusieurs employeurs)' : ''));
       if (u.c && u.c.h > .005) why.push(fN(r2(u.c.h)) + (u.c.h >= 2 ? ' cachets' : ' cachet') + ' au-delà de ' + u.c.L + ' dans le mois');
@@ -2897,11 +2902,11 @@ function saveFiche(L, F, quiet) {
     if (!a.per) a.per = ymOf(a.start);
   }
   if (!a.per) a.per = ymOf(a.start);
+  if (F.grp) { bulRepartir(a, F.grp); F.grp = null; } // bulletin qui paie aussi d'autres contrats
   const i = S.acts.findIndex(x => x.id === a.id);
   const saved = clone(a);
   if (i >= 0) S.acts[i] = saved; else S.acts.push(saved);
   if (a.type === 'emploi' && a.emp && !S.emps[a.emp]) S.emps[a.emp] = {conv:'', baseH:'', baseS:'', rate:'', custom:{}};
-  if (F.bulPost) { F.bulPost(); F.bulPost = null; } // bulletin qui paie aussi d'autres contrats
   F.isNew = false;
   changed(true);
   if (!quiet) toast('Enregistré');
@@ -4041,9 +4046,9 @@ function importH(R) {
 }
 // ---------- bulletins de salaire ----------
 // Un bulletin à la fois : il ouvre la fiche du contrat qu'il paie (même employeur, mêmes jours), champs du bulletin remplis,
-// à vérifier puis enregistrer. Sans contrat à ces dates, une nouvelle fiche déjà remplie. Un bulletin mensuel qui couvre
-// plusieurs contrats va sur la fiche ouverte ; à l'enregistrement, les autres passent en « payé avec un autre contrat »,
-// heures et brut répartis.
+// à vérifier puis enregistrer. Sans contrat à ces dates, une nouvelle fiche déjà remplie. Un bulletin qui paie plusieurs
+// contrats va sur le dernier, avec les totaux du bulletin ; à l'enregistrement, les autres passent en « payé avec un autre
+// contrat » et chacun garde sa part des heures et du brut (507 h, plafonds par jour).
 const bulSpan = c => D(c.au) - D(c.du) + 1;
 // jours non datés et moins de jours que la période (ou nombre de jours inconnu avec moins de 8 h par jour) : jours à préciser
 const bulFlou = c => !c.days && bulSpan(c) >= 2 && (c.jours == null ? !(c.heures >= 8 * bulSpan(c)) : c.jours < bulSpan(c));
@@ -4060,11 +4065,11 @@ function bulMatch(c) {
     k = 'maybe';
   }
   M.sort((x, y) => x.start < y.start ? -1 : x.start > y.start ? 1 : 0);
-  return {k, M, car: M.find(a => !isPaidElsewhere(a)) || M[0]};
+  return {k, M, car: M[M.length - 1]}; // le dernier contrat porte le bulletin
 }
-// heures et brut du bulletin répartis entre les contrats qu'il paie : heures datées du bulletin, sinon heures des contrats
+// part de chaque contrat payé par le bulletin : heures datées du bulletin, sinon heures des contrats
 function bulParts(M, c) {
-  const w = M.map(a => c.hJour ? dayList(a).reduce((t, d) => t + (c.hJour[DS(d)] || 0), 0) : heuresOf(a) + 12 * num(a.cachets)), W = w.reduce((t, x) => t + x, 0);
+  const w = M.map(a => c.hJour ? dayList(a).reduce((t, d) => t + (c.hJour[DS(d)] || 0), 0) : heuresEst(a) + 12 * num(a.cachets)), W = w.reduce((t, x) => t + x, 0);
   const part = (tot, i, deja) => i === M.length - 1 ? r2(tot - deja) : r2(tot * (W ? w[i] / W : 1 / M.length));
   let ah = 0, ab = 0;
   return M.map((a, i) => {
@@ -4081,8 +4086,13 @@ function bulOpen(c, ctx) {
     if (c.du && !(a.start <= c.au && (a.end || a.start) >= c.du && (!ds || dayList(a).some(d => ds.has(DS(d)))))) {
       toast('Ce bulletin paie ' + (c.du === c.au ? 'le ' + fD(c.du) : 'du ' + fD(c.du) + ' au ' + fD(c.au)) + ' : ce n\'est pas ce contrat. Importe-le depuis « + ».', 6000); return;
     }
-    const m = bulMatch({...c, emp: a.emp});
-    return bulFill(ctx.L, F0, c, m.k === 'ok' ? m.M.filter(x => x.id !== a.id) : [], 'ok');
+    const m = bulMatch({...c, emp: a.emp}), M = m.k === 'ok' ? m.M : [], der = M[M.length - 1];
+    if (der && der.id !== a.id) { // le bulletin va sur le dernier contrat qu'il paie
+      const o = S.acts.find(x => x.id === a.id);
+      if (!o || JSON.stringify(compactAct(o)) !== JSON.stringify(compactAct(a))) { toast('Ce bulletin va sur le dernier contrat qu\'il paie (' + fDM(der.start) + ') : enregistre d\'abord cette fiche, puis relis le bulletin', 6000); return; }
+      closeLayer(ctx.L); const L = openFiche(der); return bulFill(L, L.F, c, M.filter(x => x.id !== der.id), 'ok');
+    }
+    return bulFill(ctx.L, F0, c, M.filter(x => x.id !== a.id), 'ok');
   }
   if (ctx.L && ctx.F && ctx.F.isNew && !ctx.F.a.emp && !ctx.F.sel.length) closeLayer(ctx.L); // fiche vide ouverte par « + » : remplacée par celle du bulletin
   const m = bulMatch(c);
@@ -4105,9 +4115,9 @@ function bulOpen(c, ctx) {
 }
 function bulFill(L, F, c, autres, k) {
   const a = F.a, avant = {...a};
-  const M = [a, ...autres].sort((x, y) => x.start < y.start ? -1 : x.start > y.start ? 1 : 0), P = bulParts(M, c), p = P[M.indexOf(a)];
-  if (p.h != null) a.heuresb = sNum(p.h);
-  if (p.b != null) a.brutb = sNum(p.b);
+  const M = [a, ...autres].sort((x, y) => x.start < y.start ? -1 : x.start > y.start ? 1 : 0), P = bulParts(M, c);
+  if (c.heures != null) a.heuresb = sNum(c.heures); // totaux du bulletin
+  if (c.brut != null) a.brutb = sNum(c.brut);
   if (c.netai != null) a.netai = sNum(c.netai);
   if (c.netimp != null) a.netimp = sNum(c.netimp);
   if (c.netpaye != null) a.netpaye = sNum(c.netpaye);
@@ -4117,18 +4127,14 @@ function bulFill(L, F, c, autres, k) {
   a.nbul = '1'; a.docs = {...a.docs, bulletin: true};
   // jours datés sur le bulletin : ils remplacent des jours à préciser
   if (!autres.length && c.days && !F.isNew && joursFlous(a)) { const ds = c.days.slice().sort(); Object.assign(a, {start: ds[0], end: ds[ds.length - 1], jours: String(ds.length), days: ds.map(d => ({date: d}))}); F.flou = false; F.sel = dayList(a); F.calOpen = false; }
-  const ok = new Set(BUL_F.filter(([f, x]) => f === 'reglement' ? !!c.paiement : f === 'heuresb' ? p.h != null : f === 'brutb' ? p.b != null : c[x] != null).map(([f]) => f));
+  const ok = new Set(BUL_F.filter(([f, x]) => f === 'reglement' ? !!c.paiement : c[x] != null).map(([f]) => f));
   if (has(a.hsex)) ok.add('hsex'); if (has(a.depass)) ok.add('depass');
   const mq = BUL_F.filter(([f]) => !ok.has(f) && !has(a[f])).map(([f, , l]) => [f, l]);
   if (!a.emp) mq.unshift(['emp', 'employeur']);
   const repl = !F.isNew && BUL_F.concat([['hsex'], ['depass']]).some(([f]) => has(avant[f]) && (f === 'reglement' ? avant[f] !== a[f] : Math.abs(num(avant[f]) - num(a[f])) > .005));
   F.bul = {ok, mq, k, emp: c.emp, autres: autres.slice(), repl, nodate: !c.du};
-  // les autres contrats du bulletin ne changent qu'à l'enregistrement de cette fiche
-  F.bulPost = autres.length ? () => M.forEach((x, i) => {
-    if (x === a) return; const o = S.acts.find(y => y.id === x.id); if (!o) return;
-    o.nbul = '0'; o.docs = {...o.docs, bulletin: true}; for (const f of ['netai', 'netimp', 'netpaye', 'hsex', 'depass']) o[f] = '';
-    if (P[i].h != null) o.heuresb = sNum(P[i].h); if (P[i].b != null) o.brutb = sNum(P[i].b);
-  }) : null;
+  // les autres contrats du bulletin ne changent qu'à l'enregistrement de cette fiche (bulRepartir)
+  if (autres.length) F.grp = {ids: autres.map(x => x.id), w: Object.fromEntries(M.map((x, i) => [x.id, {h: P[i].h || 0, b: P[i].b || 0}]))};
   F.open = {...F.open, bul: true};
   drawLayer(L);
   toast('Bulletin lu : vérifie la fiche de paie, puis enregistre', 4000);
@@ -4141,12 +4147,30 @@ function bulNote(F) {
   const l = ['<b>Rempli avec le bulletin.</b> Vérifie, puis enregistre.'];
   if (B.k === 'maybe') l.push('« ' + esc(B.emp) + ' » sur le bulletin : mêmes dates et même brut que ce contrat. Si ce n\'est pas lui, ferme sans enregistrer.');
   else if (B.emp && F.a.emp && empKey(B.emp) !== empKey(F.a.emp)) l.push('« ' + esc(B.emp) + ' » sur le bulletin.');
-  if (B.autres.length) l.push('Ce bulletin paie aussi ' + (B.autres.length > 1 ? B.autres.length + ' autres contrats' : 'un autre contrat') + ' (' + B.autres.map(per).join(', ') + ') : heures et brut répartis. À l\'enregistrement, ' + (B.autres.length > 1 ? 'ils passeront' : 'il passera') + ' en « payé avec un autre contrat ».');
+  if (B.autres.length) l.push('Ce bulletin paie aussi ' + (B.autres.length > 1 ? 'les contrats ' : 'le contrat ') + B.autres.map(per).join(', ') + ' : les montants sont les totaux du bulletin. À l\'enregistrement, ' + (B.autres.length > 1 ? 'ils passeront' : 'il passera') + ' en « payé avec un autre contrat ».');
   if (B.repl) l.push('Les montants déjà saisis sont remplacés : ferme sans enregistrer pour les garder.');
   if (B.nodate) l.push('<span class="am">Dates non trouvées sur le bulletin : choisis les jours dans le calendrier.</span>');
   const mq = B.mq.filter(([f]) => !has(F.a[f])).map(x => x[1]); // ce qui reste vide
   if (mq.length) l.push('<span class="am">Pas trouvé sur le bulletin : ' + mq.join(', ') + '. À saisir ' + (mq[0] === 'employeur' ? 'dans la fiche' : 'ci-dessous') + ', ou plus tard.</span>');
   return '<div class="bulnote">' + l.map(x => '<div>' + x + '</div>').join('') + '</div>';
+}
+// contrats « payé avec un autre contrat » dont ce contrat porte le bulletin : même employeur, même mois, avec leur part
+const bulGroupe = a => a.type !== 'emploi' || isAE(a) || isPaidElsewhere(a) || !a.per ? [] :
+  S.acts.filter(b => b.id !== a.id && b.type === 'emploi' && !isAE(b) && isPaidElsewhere(b) && b.per === a.per && empSame(b.emp, a.emp) && (has(b.heuresb) || has(b.brutb)));
+const bulPorteur = a => isPaidElsewhere(a) && (has(a.heuresb) || has(a.brutb)) ? S.acts.find(b => b.id !== a.id && bulGroupe(b).some(x => x.id === a.id)) || null : null;
+// fiche du contrat qui porte le bulletin : heures et brut du bulletin (totaux) répartis entre les contrats qu'il paie
+function bulRepartir(a, G) {
+  const M = G.ids.map(id => S.acts.find(x => x.id === id)).filter(Boolean);
+  if (isPaidElsewhere(a)) { const w = G.w[a.id] || {}; a.heuresb = w.h ? sNum(w.h) : ''; a.brutb = w.b ? sNum(w.b) : ''; return; } // ne porte plus le bulletin : reprend sa part
+  const all = [...M, a].sort((x, y) => x.start < y.start ? -1 : x.start > y.start ? 1 : 0);
+  for (const [f, k] of [['heuresb', 'h'], ['brutb', 'b']]) {
+    if (!has(a[f])) { for (const x of M) x[f] = ''; continue; }
+    const T = num(a[f]); let W = all.map(x => (G.w[x.id] || {})[k] || 0), S0 = W.reduce((t, x) => t + x, 0);
+    if (!(S0 > 0)) { W = all.map(x => heuresEst(x) + 12 * num(x.cachets) || 1); S0 = W.reduce((t, x) => t + x, 0); }
+    let deja = 0;
+    all.forEach((x, i) => { const v = i === all.length - 1 ? r2(T - deja) : r2(T * W[i] / S0); deja += v; x[f] = sNum(v); });
+  }
+  for (const x of M) { x.nbul = '0'; x.docs = {...x.docs, bulletin: true}; for (const f of ['netai', 'netimp', 'netpaye', 'hsex', 'depass']) x[f] = ''; }
 }
 const bulCls = (F, f) => !F.bul ? '' : F.bul.ok.has(f) ? ' bul1' : !has(F.a[f]) && F.bul.mq.some(x => x[0] === f) ? ' bul0' : '';
 const aeActsOf = ym => S.acts.filter(a => isAE(a) && a.start && num(a.brut) > 0 && aeYm(a) === ym);
