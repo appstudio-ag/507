@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Règles de sécurité (CSP) : seuls le script de cette page (empreinte sha256, à mettre à jour avec outils/maj-csp.py) et les services Google utilisés sont autorisés -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-C6bGTMsMyuSGAplRlXCRDZHTvZCvWK84Mm0ZldxaM+c=' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://www.googleapis.com https://oauth2.googleapis.com https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-EPaem682gdfYtvF8jINRdLDwPmywjHphv4bySVrl4QA=' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://www.googleapis.com https://oauth2.googleapis.com https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>507</title>
 <meta name="claude:search" content="Application mobile 507 pour intermittents du spectacle : suivi des contrats, salaires, virements, déclaration mensuelle France Travail, heures vers les 507 h et droits ARE. Interface claire à onglets Accueil, Agenda, Revenus et Droits, avec tableaux et graphiques en barres. Sorte de carnet de régie et de comptabilité personnelle.">
@@ -245,11 +245,15 @@ input[type=range]{width:100%;accent-color:var(--acc);height:32px}
 @media (min-width:700px){#app{padding-top:24px}}
 /* téléphone tourné (paysage) : navigation sur le côté ; page Revenus sur toute la largeur, en-tête compact ; tableaux : titres et total toujours visibles */
 @media (orientation:landscape) and (max-height:520px) and (max-width:999px){
-  nav.bar{top:0;bottom:0;right:auto;width:calc(76px + env(safe-area-inset-left));height:auto;padding:6px 0 calc(6px + var(--safe-b)) env(safe-area-inset-left);border-top:0;border-right:1px solid var(--line);flex-direction:column}
+  nav.bar{top:0;bottom:0;left:auto;right:0;width:calc(76px + env(safe-area-inset-right));height:auto;padding:6px env(safe-area-inset-right) calc(6px + var(--safe-b)) 0;border-top:0;border-left:1px solid var(--line);flex-direction:column}
   nav.bar .in{flex-direction:column;height:100%;justify-content:space-evenly;max-width:none}
   nav.bar button{min-height:44px;min-width:0;width:100%;font-size:10px}
   nav.bar button.plus{width:44px;min-width:44px;height:44px;min-height:44px;margin:0 auto}
-  body #app{max-width:none;margin-left:calc(76px + env(safe-area-inset-left));padding:12px max(16px,env(safe-area-inset-right)) calc(24px + var(--safe-b)) 16px}
+  body #app{max-width:none;margin-right:calc(76px + env(safe-area-inset-right));padding:12px 16px calc(24px + var(--safe-b)) max(16px,env(safe-area-inset-left))}
+  .toast{left:calc(50% - 38px);bottom:calc(20px + var(--safe-b))}
+  body[data-rot=l] nav.bar{left:0;right:auto;width:calc(76px + env(safe-area-inset-left));padding:6px 0 calc(6px + var(--safe-b)) env(safe-area-inset-left);border-left:0;border-right:1px solid var(--line)}
+  body[data-rot=l] #app{margin-right:0;margin-left:calc(76px + env(safe-area-inset-left));padding:12px max(16px,env(safe-area-inset-right)) calc(24px + var(--safe-b)) 16px}
+  body[data-rot=l] .toast{left:calc(50% + 38px)}
   body:not([data-p=revenus]) #page{max-width:520px;margin:0 auto}
   body[data-p=revenus] #page>:not(.revh):not(.rcw){max-width:560px;margin-left:auto;margin-right:auto}
   .revh{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:6px}.revh>*{margin:0!important}
@@ -3511,7 +3515,7 @@ function settingsH() {
   if (ek.length) { const q = sugNorm(U.empQ || ''); b += '<div class="card"><h3>Employeurs</h3><div class="srch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input class="inp" data-q="emp" autocomplete="off" placeholder="Rechercher un employeur" aria-label="Rechercher un employeur" value="' + esc(U.empQ || '') + '"></div>'; for (const e of ek) { const x = S.emps[e] || {}; b += '<button class="li" data-a="empEdit" data-n="' + esc(sugNorm(e)) + '" data-e="' + esc(e) + '"' + (q && !sugNorm(e).includes(q) ? ' hidden' : '') + '><div class="sp"><b>' + esc(e) + '</b><span>' + (x.conv ? CONV_DEF[x.conv].name : 'aucune convention') + ' · base ' + fH(num(x.baseH) || (x.conv && num(convRules(x.conv, DS(TODAY)).baseH)) || 8) + ' h' + (num(x.baseS) ? ' · ' + fE(num(x.baseS), 2) + '/j' : num(x.rate) ? ' · ' + fE(num(x.rate), 2) + '/h' : '') + '</span></div>' + I.right + '</button>'; } b += '<div class="sub" id="empNone"' + (q && !ek.some(e => sugNorm(e).includes(q)) ? '' : ' hidden') + '>Aucun employeur ne correspond.</div></div>'; }
   }
   b += '</div>';
-  b += '<div class="foot" style="margin:4px">⚠ ' + AVERT + '<br>507 · version V20.10</div>';
+  b += '<div class="foot" style="margin:4px">⚠ ' + AVERT + '<br>507 · version V20.11</div>';
   return sheet({title: 'Réglages', body: b, back: true});
 }
 function settingsInput(L, el, ev) {
@@ -4317,9 +4321,11 @@ document.addEventListener('focusin', e => { const t = e.target; if (t && t.datas
 document.addEventListener('input', e => { const t = e.target; if (t && t.dataset && t.dataset.sug && document.activeElement === t) sugShow(t); });
 document.addEventListener('focusout', e => { const t = e.target; if (t && t.dataset && t.dataset.sug) setTimeout(() => { if (document.activeElement !== t) sugClose(); }, 120); });
 // #82 mise en page proportionnelle à la largeur de l'écran (référence 390 px)
+function rotSide() { const o = screen.orientation, a = o && typeof o.angle === 'number' ? o.angle : typeof window.orientation === 'number' ? window.orientation : 0; document.body.dataset.rot = ((a % 360) + 360) % 360 === 270 ? 'l' : 'r'; } // paysage : la barre de menus suit le bas du téléphone (à droite s'il a tourné vers la gauche, à gauche s'il a tourné vers la droite)
 function fitZoom() { const iw = window.innerWidth || 390, sc = Math.min(screen.width || iw, screen.height || iw), w = iw >= 1000 ? iw : Math.min(iw, sc), z = w >= 1000 ? 1 : Math.max(.82, Math.min(1.08, w / 390)); document.body.style.zoom = String(Math.round(z * 1000) / 1000); } // paysage : le côté court de l'écran, pour garder la taille du texte du portrait
 function boot() {
-  fitZoom();
+  fitZoom(); rotSide();
+  if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', rotSide); else window.addEventListener('orientationchange', rotSide);
   let raw = null;
   try { raw = JSON.parse(localStorage.getItem(LSKEY) || 'null'); } catch (e) {}
   adopt(raw);
@@ -4330,7 +4336,7 @@ function boot() {
   setInterval(tick, 60000);
   window.addEventListener('focus', tick);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
-  window.addEventListener('resize', () => { fitZoom(); fitCarousel(); if (U.page === 'droits') { U.dtFrom = null; slideSeg(); } const rc = $('#rcar'); if (rc) rc.scrollLeft = (U.revSl || 0) * rc.clientWidth; });
+  window.addEventListener('resize', () => { fitZoom(); rotSide(); fitCarousel(); if (U.page === 'droits') { U.dtFrom = null; slideSeg(); } const rc = $('#rcar'); if (rc) rc.scrollLeft = (U.revSl || 0) * rc.clientWidth; });
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('./sw.js', {scope: './'}).catch(() => {});
   cloudInit().finally(gateCheck);
   minimaFetch(); // #210
