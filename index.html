@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Règles de sécurité (CSP) : seuls le script de cette page (empreinte sha256, à mettre à jour avec outils/maj-csp.py) et les services Google utilisés sont autorisés -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-+5ZoGgaiT1Q9pjYDmBtg/koM9YFtYpS/3vQ5nPVjmKw=' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://www.googleapis.com https://oauth2.googleapis.com https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-hndYGIy4pL1SYUHfP6uQRuzicqAKpjCJr8l86XFtq+E=' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://www.googleapis.com https://oauth2.googleapis.com https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>507</title>
 <meta name="claude:search" content="Application mobile 507 pour intermittents du spectacle : suivi des contrats, salaires, virements, déclaration mensuelle France Travail, heures vers les 507 h et droits ARE. Interface claire à onglets Accueil, Agenda, Revenus et Droits, avec tableaux et graphiques en barres. Sorte de carnet de régie et de comptabilité personnelle.">
@@ -561,7 +561,7 @@ const copyMoney = n => r2(n).toFixed(2).replace('.', ',');
 const pct = (n, d=0) => fN(n * 100, d) + ' %';
 
 // ---------- état ----------
-const APP_V = '20.14'; // version affichée dans Réglages : même numéro que CACHE dans sw.js
+const APP_V = '20.15'; // version affichée dans Réglages : même numéro que CACHE dans sw.js
 const DEF_P = {ajmin:'31,96', smic:'', smicD:'', aeTv:'12,3', aeTb:'21,2', aeTn:'25,6', pmss:'4005', seuil:'62', csg:'plein', midiDeb:'12:00', midiFin:'14:00', midiDur:'1', soirDeb:'19:00', soirFin:'21:00', soirDur:'1', revView:'m', revYears:'toutes', revAI:'avant', revYear:'', prenom:'', pas:'neutre', impCat:'technicien'};
 const blankS = () => ({acts:[], emps:{}, convs:{}, convV:{}, pay:{}, actu:{}, actuChk:{}, rights:[], cs:[], taux:[], csgs:[], hist:{}, p:{...DEF_P}, updatedAt:0});
 let S = blankS();
@@ -631,7 +631,7 @@ const newId = (p='a') => p + Date.now().toString(36) + Math.random().toString(36
 function blankAct(type='emploi') {
   return {id:newId(), type, cat:'technicien', per:'', emp:'', start:'', end:'', jours:'', days:[], hdeb:'', hfin:'', pmidi:'', psoir:'',
     heures:'', cachets:'', hAuto:true, nuit:'', baseh:'', bases:'', taux:'', voy:'', prime:'', brut:'', brutc:'', brutb:'', heuresb:'', auto:true, nbul:'',
-    netai:'', frais:'', netimp:'', netpaye:'', reglement:'', regAuto:false, km:'', docs:{bulletin:false, aem:false}, aem:'initiale', coffre:'', note:'',
+    netai:'', frais:'', netimp:'', netpaye:'', hsex:'', depass:'', reglement:'', regAuto:false, km:'', docs:{bulletin:false, aem:false}, aem:'initiale', coffre:'', note:'',
     remun:false, susp:false, ptp:false, metier:'technicien', carence:'', ald:false, fincontrat:false, aeNat:'', prod:''};
 }
 const ACT_DEF = blankAct();
@@ -2073,6 +2073,7 @@ const EMP_HELP = {
   netap: 'Net avant impôt moins l\'impôt à ton taux personnel. Peut différer du net payé du bulletin.',
   netimp: 'Net imposable : la ligne à reporter sur ta déclaration (factures : après abattement).', solde: 'Ton taux × net imposable − impôt payé ou estimé.',
   impot: 'Impôt prélevé sur les bulletins saisis, estimé sinon. Rien pour les factures.', j: 'Jours travaillés pour cet employeur.',
+  hsex: 'Heures sup. défiscalisées : montant net exonéré saisi sur tes bulletins.', depass: 'Heures de dépassement : montant brut saisi sur tes bulletins.',
 };
 const colHelpH = (cols, H) => '<p>Contrats à cheval sur deux mois : leurs montants sont répartis au prorata des jours. Montants estimés tant que le bulletin n\'est pas saisi.</p><p><b>Couleurs</b> : gris pour les heures et les jours, <b style="color:var(--c-brut)">bleu grisé</b> pour le brut, <b style="color:var(--c-sal)">bleu</b> pour les salaires, <b style="color:var(--c-are)">violet</b> pour l\'ARE, <b style="color:var(--c-fac)">ambre</b> pour les factures, <b style="color:var(--c-imp)">ardoise</b> pour l\'impôt ; le revenu net en gras. Fond gris-bleu : après impôt. Impôt payé en vert ; solde d\'impôt en rouge s\'il reste à payer, en vert sinon.</p>' + cols.map(([k, l, l2]) => H[k] ? '<p><b>' + l + (l2 ? ' ' + l2 : '') + '</b> : ' + H[k] + '</p>' : '').join('');
 const HELP = {
@@ -2086,7 +2087,7 @@ const HELP = {
   simu: ['Simulation', '<p>Pour savoir quand demander ton renouvellement. Compare deux choix : attendre ta date anniversaire, ou demander maintenant avec les heures déjà faites (examen anticipé). Pour chacun, tu vois le montant par jour et la date de début.</p><p>Les curseurs te permettent de tester un autre nombre d\'heures ou un autre salaire.</p>'],
   admin: ['Administration', '<p>Saisis ici les informations de tes documents officiels : tes notifications de droits France Travail, tes attestations de congés spectacles et ton taux d\'impôt. L\'appli s\'en sert pour calculer tes droits et tes revenus.</p><p><b>Congés Spectacles</b> : pour chaque session, ajoute tes bulletins avec leur date. Chacun compte dans tes revenus au mois de sa date et crée une tuile dans Virements reçus pour noter le virement.</p><p><b>Taux d\'imposition</b> : ajoute chaque nouveau taux avec sa date. L\'interrupteur « transmis » indique si ce taux est transmis à tes employeurs et à France Travail (choix fait sur impots.gouv.fr) ; sinon, ils appliquent le taux neutre. Il sert à estimer ton salaire net et tes ARE après impôt.</p>'],
   decl: ['Déclaration mensuelle', '<p>Chaque mois, du 28 au 15 du mois suivant, tu dois actualiser ta situation sur France Travail.</p><p>Touche Déclarer : tes contrats du mois s\'affichent. Touche un nom ou un montant pour le copier, puis colle-le sur le site de France Travail. Coche chaque contrat une fois saisi, puis valide. Tu peux revenir modifier ta déclaration tant que la période est ouverte.</p>'],
-  taxp: ['Préparer ta déclaration', '<p>Pour chaque employeur, le salaire imposable qu\'il t\'a versé dans l\'année. Compare chaque ligne avec ta déclaration pré-remplie et coche-la quand elle correspond. Touche un montant pour le copier.</p><p><b>Allocations chômage</b> : elles se déclarent à part, case 1AP. Vérifie le montant avec l\'attestation envoyée par France Travail.</p><p><b>Auto-entrepreneur</b> : tes factures ne sont pas des salaires. Reporte le chiffre d\'affaires encaissé dans la case de ton activité (5KO ventes, 5KP services, 5HQ libéral) : les impôts retirent eux-mêmes l\'abattement.</p><p><b>Total incomplet</b> : il manque un bulletin de salaire, le total est donc estimé. Remplis le bulletin pour avoir le montant exact.</p>'],
+  taxp: ['Préparer ta déclaration', '<p>Pour chaque employeur, le salaire imposable qu\'il t\'a versé dans l\'année. Compare chaque ligne avec ta déclaration pré-remplie et coche-la quand elle correspond. Touche un montant pour le copier.</p><p><b>Allocations chômage</b> : elles se déclarent à part, case 1AP. Vérifie le montant avec l\'attestation envoyée par France Travail.</p><p><b>Auto-entrepreneur</b> : tes factures ne sont pas des salaires. Reporte le chiffre d\'affaires encaissé dans la case de ton activité (5KO ventes, 5KP services, 5HQ libéral) : les impôts retirent eux-mêmes l\'abattement.</p><p><b>Heures sup. défiscalisées</b> : le total des montants nets exonérés saisis dans tes bulletins, employeur par employeur, va en case 1GH. Ils sont exonérés d\'impôt jusqu\'à 7 500 € par an.</p><p><b>Heures de dépassement</b> : le montant brut saisi dans tes bulletins, par employeur, pour information.</p><p><b>Total incomplet</b> : il manque un bulletin de salaire, le total est donc estimé. Remplis le bulletin pour avoir le montant exact.</p>'],
   frise: ['Tes droits dans le temps', () => {
     const info = calc().info, A = info.ann, ex1 = A ? fDn(A) : 'ta date anniversaire', ex2 = A ? fDn(A - 5) : null, ex3 = A ? fDn(D(addYear(DS(A - 5)))) : null;
     return '<p>Ton droit actuel s\'arrête à ta date anniversaire. Ce jour-là, France Travail regarde si tu as fait 507 heures et renouvelle ton droit.</p><p><b>La date de l\'examen suivant</b> est fixée 12 mois après ton dernier contrat terminé avant ta date anniversaire. Les heures comptées pour cet examen sont celles faites après ce contrat.</p><p><b>Elle est provisoire</b> : l\'appli se base sur les contrats que tu as saisis. Chaque contrat ajouté avant ta date anniversaire la décale.' + (ex2 ? ' Exemple : si ton dernier contrat avant le ' + ex1 + ' finit le ' + ex2 + ', ton examen suivant aura lieu le ' + ex3 + '.' : '') + '</p><p>Si tu travailles le jour de ta date anniversaire, France Travail attend la fin de ce contrat pour faire l\'examen.</p>';
@@ -2681,6 +2682,8 @@ function ficheEmploi(F) {
       if (!has(a.netpaye) && N.netpaye) c += '<div class="sub" style="margin:-2px 0 4px">ⓘ Estimé : net payé ~' + fE(N.netpaye, 2) + '</div>';
       // #155 / #199 : taux non transmis = seulement le montant non prélevé
       { const ii = impInfo(a); if (ii) c += '<div class="sub" style="margin:-2px 0 4px">ⓘ ' + (ii.prel ? 'Impôt prélevé : <b style="color:var(--ok)">' + fE(ii.amt, 2) + '</b> (taux ' + fN(ii.rate * 100, 1) + ' %)' : transmisAt(ymOf(a.end || a.start)) ? 'Impôt non prélevé : <b style="color:var(--red)">' + fE(ii.amt, 2) + '</b> auraient dû être prélevés (taux ' + fN(ii.rate * 100, 1) + ' %)' : 'Impôt non prélevé : <b style="color:var(--red)">' + fE(ii.amt, 2) + '</b>') + '</div>'; }
+      // #212 heures sup. défiscalisées (montant net exonéré) et heures de dépassement (montant brut) : totaux par employeur dans « Préparer ta déclaration »
+      c += '<div class="g2" style="margin-top:8px"><div class="fld"><label for="f-hx">HS défiscalisées</label><span class="hint">montant net exonéré</span><input id="f-hx" class="inp" inputmode="decimal" data-f="hsex" value="' + esc(a.hsex || '') + '"></div><div class="fld"><label for="f-dp">Dépassement</label><span class="hint">heures de dépassement, brut</span><input id="f-dp" class="inp" inputmode="decimal" data-f="depass" value="' + esc(a.depass || '') + '"></div></div>';
     }
     // #206 heures retenues pour les 507 h, quand un plafond s'applique
     const hr = heuresRet(a), hb = heuresRetBrut(a);
@@ -2821,7 +2824,7 @@ function ficheInput(L, F, el, ev) {
     if (ev.type === 'change' || knownEmps()[v.trim()]) { if (F.isNew && !has(a.coffre) && has(v)) a.coffre = lastCoffre(v, a.id); }
     syncAuto(a);
   }
-  else if (['netpaye', 'netai', 'netimp', 'reglement', 'brutb', 'heuresb'].includes(k)) {
+  else if (['netpaye', 'netai', 'netimp', 'reglement', 'brutb', 'heuresb', 'hsex', 'depass'].includes(k)) {
     a[k] = v;
     if (k === 'reglement') { a.regAuto = false; if (el.dataset.tmp && v === el.dataset.tmp && ev.type !== 'change') return; }
     if (has(v) && k !== 'reglement') a.docs.bulletin = true;
@@ -2903,7 +2906,7 @@ function duplicate(id) {
   const s = S.acts.find(x => x.id === id); if (!s) return;
   const d = clone(s);
   d.id = newId();
-  for (const k of ['netai', 'brutb', 'heuresb', 'netimp', 'netpaye', 'reglement', 'note', 'nbul', 'coffre']) d[k] = '';
+  for (const k of ['netai', 'brutb', 'heuresb', 'netimp', 'netpaye', 'hsex', 'depass', 'reglement', 'note', 'nbul', 'coffre']) d[k] = '';
   d.regAuto = false; d.docs = {bulletin:false, aem:false};
   d.coffre = s.coffre || '';
   // #8 contrat indépendant : sans dates (on choisit les jours), le reste est repris
@@ -2934,7 +2937,7 @@ const revColsSel = () => {
 const autreOn = () => S.p.revAutre !== 'non';
 const FAC_K = ['fbrut', 'autre', 'fnap']; // colonnes des factures (auto-entrepreneur) : masquées si les autres revenus sont exclus
 const colOn = k => !FAC_K.includes(k) || autreOn();
-const EMP_COLS = [['h','Heures'],['hp','% heures'],['bh','Brut €/h'],['brut','Salaire brut'],['bp','% brut'],['netai','Salaire net','avant impôt'],['netap','Salaire net','après impôt'],['netimp','Net imposable'],['solde','Solde impôt'],['impot','Impôt payé','ou estimé'],['j','Travail j']];
+const EMP_COLS = [['h','Heures'],['hp','% heures'],['bh','Brut €/h'],['brut','Salaire brut'],['bp','% brut'],['netai','Salaire net','avant impôt'],['netap','Salaire net','après impôt'],['netimp','Net imposable'],['solde','Solde impôt'],['impot','Impôt payé','ou estimé'],['hsex','HS défiscalisées'],['depass','Dépassement','brut'],['j','Travail j']];
 const EMP_DEF = ['h','brut','netimp'];
 function revRow(ym, sim, ms) {
   const m = ms[ym] || {}, s = sim[ym] || {}, t = persoRate(ym), after = S.p.revAI === 'apres', c = csMonth(ym);
@@ -3098,7 +3101,7 @@ function revMonths(sim, ms, info, years) {
   return [o, revTable('Revenus par mois', rows.map(x => ({...x, label: monthCap(x.ym), cls: x.fut ? 'bleu' : monthPayColor(x.ym), act: 'revMonth', key: x.ym})), [], T, false), empsH(months)];
 }
 // #A couleur d'une colonne (titre et chiffres) : sa famille ; après impôt : ton plus foncé sur fond gris-bleu
-const COLC = {h: 'act', hr: 'act', jours: 'act', hp: 'act', j: 'act', areJ: 'are', fr: 'are', aav: 'are', aap: 'are2', brut: 'brut', bh: 'brut', bp: 'brut', nav: 'sal', netai: 'sal', nap: 'sal2', netap: 'sal2', netimp: 'imp', fbrut: 'fac', autre: 'fac', fnap: 'fac2', rav: 'rev', rap: 'rev', impot: 'imp', solde: 'imp'};
+const COLC = {h: 'act', hr: 'act', jours: 'act', hp: 'act', j: 'act', areJ: 'are', fr: 'are', aav: 'are', aap: 'are2', brut: 'brut', bh: 'brut', bp: 'brut', nav: 'sal', netai: 'sal', nap: 'sal2', netap: 'sal2', netimp: 'imp', fbrut: 'fac', autre: 'fac', fnap: 'fac2', rav: 'rev', rap: 'rev', impot: 'imp', solde: 'imp', hsex: 'imp', depass: 'brut'};
 const AP_K = new Set(['nap', 'aap', 'fnap', 'rap', 'netap']);
 const colC = k => 'var(--c-' + (COLC[k] || 'act') + ')';
 const colTh = (k, l, sub) => '<th' + (AP_K.has(k) ? ' class="ap"' : '') + '><span class="cth" style="color:' + colC(k) + '">' + l + '</span>' + (sub ? '<small class="ths' + (AP_K.has(k) ? ' ap' : '') + '">' + sub + '</small>' : '') + '</th>';
@@ -3131,10 +3134,11 @@ function empsH(months, title) {
     if (a.type !== 'emploi' || !a.start || (isAE(a) && !autreOn())) continue;
     const sh = (isAE(a) ? [{ym: aeYm(a), f: 1}] : monthShares(a)).filter(s => set.has(s.ym)); if (!sh.length) continue;
     const f = sh.reduce((s, x) => s + x.f, 0), N = nets(a), name = (a.emp || '—').trim() || '—';
-    const e = E[name] || (E[name] = {brut:0, h:0, j:0, netai:0, netap:0, netimp:0, impot:0, solde:0});
+    const e = E[name] || (E[name] = {brut:0, h:0, j:0, netai:0, netap:0, netimp:0, impot:0, solde:0, hsex:0, depass:0});
     for (const x of sh) e.netap += (N.netai - (N.vlOn ? N.vl : N.netimp * persoRate(x.ym))) * x.f; // après impôt à ton taux, comme le tableau des revenus
     const imp = N.ae || N.zero ? 0 : has(a.netai) && has(a.netpaye) ? N.impot : N.prelev; // bulletin pas saisi : prélèvement estimé
     e.brut += N.brut * f; e.h += heuresCumul(a) * f; e.netai += N.netai * f; e.netimp += N.netimp * f; e.impot += imp * f;
+    if (!N.zero) { e.hsex += num(a.hsex) * f; e.depass += num(a.depass) * f; }
     if (!N.vlOn) e.solde += (N.netimp * persoRate(sh[0].ym) - imp) * f;
     e.j += dayList(a).filter(d => set.has(ymOf(DS(d)))).length;
   }
@@ -3147,7 +3151,7 @@ function empsH(months, title) {
   const tb = list.reduce((s, [, e]) => s + e.brut, 0), th = list.reduce((s, [, e]) => s + e.h, 0), tj = list.reduce((s, [, e]) => s + e.j, 0);
   const T = k => list.reduce((s, [, e]) => s + (e[k] || 0), 0);
   for (const [, e] of list) { e.hp = e.h == null ? null : th ? e.h / th * 100 : 0; e.bp = tb ? e.brut / tb * 100 : 0; e.bh = e.h ? e.brut / e.h : null; }
-  const tot = {h: th, hp: 100, bh: th ? tb / th : null, brut: tb, bp: 100, netai: T('netai'), netap: T('netap'), netimp: T('netimp'), solde: T('solde'), impot: T('impot'), j: tj};
+  const tot = {h: th, hp: 100, bh: th ? tb / th : null, brut: tb, bp: 100, netai: T('netai'), netap: T('netap'), netimp: T('netimp'), solde: T('solde'), impot: T('impot'), hsex: T('hsex'), depass: T('depass'), j: tj};
   const cs0 = new Set(S.p.empCols && S.p.empCols.length ? S.p.empCols : EMP_DEF); if (!S.p.empAp && cs0.has('netai')) cs0.add('netap'); /* nouvelle colonne : affichée une première fois à côté du net */
   const cols = EMP_COLS.map(c => c[0]).filter(k => cs0.has(k));
   const fmt = (k, v) => v == null ? '—' : k === 'hp' || k === 'bp' || k === 'bh' ? fN(v, 1) : k === 'j' ? String(v) : fN(v);
@@ -3744,6 +3748,18 @@ function taxRows(yr) {
   const cs = csNetYear(yr); if (cs) rows.push({k: 'cs', emp: 'Congés Spectacles', v: r2(cs), miss: [], n: 0});
   return rows;
 }
+// #212 heures sup. défiscalisées (case 1GH, exonérées jusqu'à 7 500 € par an) et heures de dépassement (brut, pour information), par employeur, année de paiement
+const HS_PLAF = 7500;
+function taxHS(yr) {
+  const E = {};
+  for (const a of S.acts) {
+    if (a.type !== 'emploi' || !a.start || payYear(a) !== yr || isAE(a) || isPaidElsewhere(a)) continue;
+    const hs = num(a.hsex), dp = num(a.depass); if (!hs && !dp) continue;
+    const name = (a.emp || '—').trim() || '—', e = E[name] || (E[name] = {hs: 0, dp: 0}); e.hs += hs; e.dp += dp;
+  }
+  const rows = Object.entries(E).map(([emp, e]) => ({emp, hs: r2(e.hs), dp: r2(e.dp)}));
+  return {hs: rows.filter(r => r.hs).sort((x, y) => y.hs - x.hs), dp: rows.filter(r => r.dp).sort((x, y) => y.dp - x.dp), tHs: r2(rows.reduce((s, r) => s + r.hs, 0)), tDp: r2(rows.reduce((s, r) => s + r.dp, 0))};
+}
 // #129 auto-entrepreneur (régime micro, sans versement libératoire) : chiffre d'affaires encaissé dans l'année, par nature (2042-C-PRO)
 const AE_CASE = {vente: ['5KO', 'Ventes de marchandises'], bic: ['5KP', 'Prestations de services (BIC)'], bnc: ['5HQ', 'Activités libérales (BNC)']};
 const AE_CASE_VL = {vente: '5TA', bic: '5TB', bnc: '5TE'}; // avec versement libératoire
@@ -3791,6 +3807,25 @@ function taxH(yr, flash, showMiss) {
     for (const r of rows) b += '<div class="tx-r">' + rnd(!!chk[r.k], r.k) + '<span class="tx-e">' + esc(r.emp) + (r.miss.length ? ' <span style="color:var(--amb-t)" title="bulletin manquant">⚠</span>' : '') + '</span>' + cv(r.k, amt(r.v), (r.miss.length ? '~' : '') + fE(r.v)) + '</div>';
     b += '<div class="tx-r tx-tot"><span></span><span>Total salaires · case 1AJ</span>' + cv('tot', amt(tot), (approx ? '~' : '') + fE(tot)) + '</div>';
   }
+  // #212 heures sup. défiscalisées et heures de dépassement, par employeur
+  const HS = taxHS(yr);
+  if (HS.hs.length || HS.dp.length) {
+    if (!rows.length) b += '<div class="card tx-t">';
+    if (HS.hs.length) {
+      b += '<div class="tx-r tx-h" style="margin-top:14px"><span></span><span>Heures sup. défiscalisées</span><span>Net exonéré</span></div>';
+      for (const r of HS.hs) b += '<div class="tx-r">' + rnd(!!chk['hs:' + r.emp], 'hs:' + r.emp) + '<span class="tx-e">' + esc(r.emp) + '</span>' + cv('hs:' + r.emp, amt(r.hs), fE(r.hs)) + '</div>';
+      b += '<div class="tx-r tx-tot"><span></span><span>Total · case 1GH</span>' + cv('hs', amt(HS.tHs), fE(HS.tHs)) + '</div>';
+      b += HS.tHs > HS_PLAF ? '<div class="tx-w" style="margin:6px 0 4px"><span class="ic-w">⚠</span><div class="sp"><b>Plus de ' + fE(HS_PLAF) + '</b> : les heures sup. ne sont exonérées que jusqu\'à ' + fE(HS_PLAF) + ' par an, la part au-dessus (' + fE(r2(HS.tHs - HS_PLAF)) + ') est imposable. Vérifie la case 1GH de ta déclaration pré-remplie.</div></div>'
+        : '<div class="sub" style="margin:2px 0 4px">Montants saisis dans tes bulletins. Exonérés d\'impôt jusqu\'à ' + fE(HS_PLAF) + ' par an.</div>';
+    }
+    if (HS.dp.length) {
+      b += '<div class="tx-r tx-h" style="margin-top:14px"><span></span><span>Heures de dépassement</span><span>Brut</span></div>';
+      for (const r of HS.dp) b += '<div class="tx-r"><span></span><span class="tx-e">' + esc(r.emp) + '</span>' + cv('dp:' + r.emp, amt(r.dp), fE(r.dp)) + '</div>';
+      if (HS.dp.length > 1) b += '<div class="tx-r tx-tot"><span></span><span>Total</span>' + cv('dp', amt(HS.tDp), fE(HS.tDp)) + '</div>';
+      b += '<div class="sub" style="margin:2px 0 4px">Montants bruts saisis dans tes bulletins, pour information.</div>';
+    }
+    if (!rows.length) b += '</div>';
+  }
   // allocations chômage (ARE) payées dans l'année : mois de décembre N-1 à novembre N (versées début du mois suivant)
   const are = taxAre(yr);
   if (are > 0) {
@@ -3809,7 +3844,7 @@ function taxH(yr, flash, showMiss) {
     if (!rows.length) b += '</div>';
   }
   if (rows.length) {
-    const all = rows.length + (are > 0 ? 1 : 0) + AE.rows.length, nc = rows.filter(r => chk[r.k]).length + (are > 0 && chk.are ? 1 : 0) + AE.rows.filter(r => chk[r.k]).length, gt = tot + are + AE.ni;
+    const all = rows.length + (are > 0 ? 1 : 0) + AE.rows.length + HS.hs.length, nc = rows.filter(r => chk[r.k]).length + (are > 0 && chk.are ? 1 : 0) + AE.rows.filter(r => chk[r.k]).length + HS.hs.filter(r => chk['hs:' + r.emp]).length, gt = tot + are + AE.ni;
     if (are > 0 || AE.rows.length) b += '<div class="tx-r tx-tot" style="border-top:1.5px solid var(--ink);margin-top:6px"><span></span><span>Total imposable</span>' + cv('all', amt(gt), '~' + fE(gt)) + '</div>';
     b += '<div class="sub" style="margin-top:8px">' + nc + ' sur ' + all + ' vérifié' + (nc > 1 ? 's' : '') + ' avec la déclaration pré-remplie · touche un montant pour le copier</div></div>';
   }
@@ -4842,6 +4877,8 @@ const FH = {
   'Net avant impôt': 'Ce que tu touches avant le prélèvement de l\'impôt. Sur ton bulletin : « Net à payer avant impôt sur le revenu ».',
   'Net imposable': 'Le montant sur lequel ton impôt est calculé. Sur ton bulletin : « Net imposable » ou « Montant net imposable ».',
   'Net payé': 'Ce qui arrive vraiment sur ton compte, en bas de ton bulletin. La différence avec le net avant impôt, c\'est ton impôt prélevé.',
+  'HS défiscalisées': 'Les heures supplémentaires non imposées. Sur ton bulletin : « Montant net des heures supplémentaires exonérées ». Ce montant n\'est pas imposé, jusqu\'à 7 500 € par an. Le total par employeur est dans « Préparer ma déclaration » (case 1GH).',
+  'Dépassement': 'Le montant brut des heures de dépassement écrit sur ton bulletin. Le total par employeur est dans « Préparer ma déclaration » et dans le tableau des revenus par employeur.',
   'Mois de rattachement': 'Le mois où tu déclares ce contrat à France Travail. En général, le mois où il commence.',
   'Date de règlement': 'Le jour où le salaire est arrivé sur ton compte. Il sert à ranger tes revenus au bon mois.',
   'Documents reçus': 'Coche ce que tu as reçu. L\'AEM est l\'attestation de ton employeur pour France Travail ; le GUSO est le guichet des employeurs occasionnels. Tu en as besoin pour ton dossier.',

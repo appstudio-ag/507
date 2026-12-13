@@ -1,4 +1,4 @@
-# 507 — V20.14
+# 507 — V20.15
 
 Application web progressive (PWA) en un seul fichier `index.html`, sans framework ni étape de build, construite d'après le cahier des charges du 08/12/2026. Seule exception : le lecteur de PDF (`pdf/`), un module facultatif chargé uniquement quand on importe un document.
 
@@ -7,7 +7,7 @@ Application web progressive (PWA) en un seul fichier `index.html`, sans framewor
 | Fichier | Rôle |
 |---|---|
 | `index.html` | Toute l'interface, les calculs et le stockage |
-| `sw.js` | Service worker (cache `intermittence-v20.14`, même numéro que la version affichée) |
+| `sw.js` | Service worker (cache `intermittence-v20.15`, même numéro que la version affichée) |
 | `minima.json` | Minima officiels : SMIC, plafond Sécu, AJ minimale, seuil CSG, taux neutre, conventions, et pour l'auto-entreprise : cotisations, formation professionnelle, versement libératoire (taux et plafond de revenu fiscal), ACRE, seuils de franchise de TVA. **Seul fichier à modifier quand un montant officiel change** |
 | `manifest.webmanifest` | « 507 · intermittents du spectacle », standalone, portrait et paysage, icônes 192/512 maskable |
 | `pdf/lecteur.js` | Lecteur de PDF : lit le texte sur l'appareil, reconnaît le document et rend seulement les champs utiles (voir « Import de PDF ») |
