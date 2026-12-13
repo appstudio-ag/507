@@ -60,35 +60,6 @@ async function lignesDe(doc) {
   return {lignes: out, pos};
 }
 
-// diagnostic anonyme, pour comprendre un document mal lu sans le voir : la place de chaque morceau de texte,
-// avec seulement les mots courants d'un bulletin ou d'un justificatif, les montants et les dates.
-// Tout le reste (noms, adresses, numéros, codes) est remplacé par ▪.
-const MOTS = new Set(('a au aux avant apres annee annuel annuelle avantage avantages abattement accident accidents accord allegement allegements apec ' +
-  'assurance autre autres base banque brut brute bruts bulletin cadre categorie chomage classification code coefficient coll collective complementaire ' +
-  'compl conges contrat contrats contribution contributions conv convention cotis cotisation cotisations cout csg crds cumul cumuls d date dates de ' +
-  'deces deductible deduire defiscalisees deplafonnee depassement des designation dimanche discontinus dont du due dues duree effectue elements element ' +
-  'emploi employeur en entree et euros evolution exoneration exonerations exonerees exoneres famille ferie fin fiscal fiscale forfait frais gain gains ' +
-  'global h hc heure heures horaire hs imposable imposables impot impots incapacite indemnite information informations intermittent intermittents ' +
-  'interet intitule invalidite jour journee journees journalieres jours l la le les libelle liee limitation maj majoration majorations maladie ' +
-  'maternite mensuel mode montant montants mois msa n naf net nets niveau no nombre non nuit objet ou paie paiement par part patronale patronales ' +
-  'pas paye payee payees payer payes periode personnalise personnalisee plafond plafonnee plages pour position prelevement preleve prevues prime ' +
-  'primes production professionnelles professionnel quantite rappel regle reglement remuneration repas retenue retenues retraite revenu revenus ' +
-  'salaire salaires salarie salariale salariales salarial salariee secu securite situation social sociale sociales sortie soumise source spectacle ' +
-  'spectacles statut statutaires suppression sur supp suppl sup supplementaires taux technicien total totaux tranche travail travaille travailles ' +
-  'travaillees trav unitaire un une valeur verse virement vos votre').split(' '));
-const SANS = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-function anonyme(t) {
-  return t.split(/\s+/).filter(Boolean).map(w => {
-    if (/^-?\d+(?:[.,]\d+)?-?%?$/.test(w) && (/[.,]/.test(w) || w.replace(/\D/g, '').length <= 3 || /^(19|20)\d\d$/.test(w))) return w; // montant, petit nombre, année
-    if (/^\d{1,2}\/\d{1,2}\/\d{2,4}$/.test(w)) return w; // date
-    const m = w.match(/^([^\p{L}\d]*)([\p{L}'’.\/]+?)([^\p{L}\d]*)$/u);
-    if (m && m[2].split(/['’.\/]/).every(x => !x || MOTS.has(SANS(x)))) return w;
-    if (/^[^\p{L}\d]+$/u.test(w)) return w; // ponctuation seule
-    return '▪';
-  }).join(' ').replace(/(▪ ?)+/g, '▪ ').trim();
-}
-export const diagnostic = pos => pos.map(l => 'p' + l.p + ' ' + Math.round(l.y) + ' | ' + l.it.map(it => Math.round(it.x) + ':' + anonyme(it.s)).join(' | ')).join('\n');
-
 const delai = ms => new Promise((_, rej) => setTimeout(() => rej(Object.assign(new Error('délai'), {code: 'delai'})), ms));
 
 // lire(fichier) → {ok: true, doc} ou {ok: false, err: 'taille' | 'pages' | 'mdp' | 'illisible' | 'vide' | 'inconnu' | 'delai' | 'module'}
@@ -119,12 +90,11 @@ export async function lire(file) {
   }
   if (!lignes.length) return {ok: false, err: 'vide'}; // PDF scanné (image) : pas de texte à lire
   const texte = lignes.join('\n');
-  const diag = () => diagnostic(pos); // calculé seulement si on le demande
   for (const nom of FORMATS) {
     const f = await import(url('./formats/' + nom + '.js'));
     if (!f.reconnait(texte)) continue;
     const doc = f.extrait(lignes, pos);
-    if (doc) return {ok: true, doc, diag};
+    if (doc) return {ok: true, doc};
   }
-  return {ok: false, err: 'inconnu', diag};
+  return {ok: false, err: 'inconnu'};
 }
