@@ -122,21 +122,24 @@ export function extrait(lignes, pos) {
 
   // ---------- montants ----------
   doc.netai = val([/net\s*(?:[àa]\s*)?payer\s*avant\s*(?:l['’]\s*)?imp[ôo]ts?(?:\s*sur\s*le\s*revenu)?/i, {suivante: true}]);
+  if (doc.netai == null) { const r = rangee(P, /netapayeravantlimpo|netapayeravantimpo|netpayeravantimpo/); if (r) doc.netai = r[0]; }
   doc.brut = val([/\*+\s*brut\s*\*+/i, {}], [/^(?:\d+\s+)?montant\s+brut\b/i, {}], [/\bsalaire\s+brut\b/i, {dernier: true}],
     [/r[ée]mun[ée]ration\s+brute\b[^\d]*/i, {dernier: true}], [/\bbrut\s+(?:imposable|imp[ôo]ts?|mois)\b/i, {}]);
   const HSX = /exon[ée]r|d[ée]fiscalis|heures\s*(?:compl|supp?l?)/i; // « montant net imposable des heures compl/suppl exonérées » : un autre montant
   doc.netimp = val([/montant\s*net\s*imposable/i, {exclure: HSX}], [/(?:^|\s)net\s+imposable(?=\s+-?\d)/i, {exclure: HSX}], [/\bnet\s+fiscal\b(?!\s+tom)/i, {}], [/\bnet\s+mois\b/i, {}]);
   if (doc.netimp == null) doc.netimp = dessous(P, /^(?:montant\s+)?net\s*imposable\s*:?$/i); // case ou panneau : valeur sous l'intitulé
   if (doc.netimp == null) doc.netimp = colonne(P, /net\s+imp(?:osable|\.)/i, /^(mensuel|mois|p[ée]riode)\b/i);
+  if (doc.netimp == null) { const r = rangee(P, /^montantnetimposable$/); if (r) doc.netimp = r[0]; } // montant, puis cumul annuel
   // impôt prélevé : base, taux, montant (+ cumul) ; le taux se reconnaît à ses 3 ou 4 décimales
   { const r = apres(/imp[ôo]t\s*sur\s*le\s*revenu\s*pr[ée]lev[ée]/i);
     if (r) {
       const t = (L[r.i].slice(L[r.i].search(/pr[ée]lev[ée]/i)).replace(/\d+(?:[.,]\d+)?\s*%/g, ' ').match(NUM) || []).filter(x => /[.,]\d/.test(x));
       const k = t.findIndex(x => /[.,]\d{3,4}-?$/.test(x)); // le taux
       doc.pas = k >= 0 && k + 1 < t.length ? nb(t[k + 1]) : t.length >= 3 ? nb(t[2]) : t.length === 1 ? nb(t[0]) : null;
-    } }
+    }
+    if (doc.pas == null) { const v = rangee(P, /impotsurlerevenupreleve/); if (v) doc.pas = v.length >= 3 ? v[2] : v.length === 1 ? v[0] : null; } } // base, taux, montant, cumul
   doc.netpaye = val([/\bnet\s*pay[ée](?:\s*en\s*euros)?\s*:?/i, {}]);
-  if (doc.netpaye == null) doc.netpaye = dessous(P, /^net\s*pay[ée](?:\s*en\s*euros)?\s*:?$/i); // case : valeur sous l'intitulé
+  if (doc.netpaye == null) doc.netpaye = dessous(P, /^net\s*pay[ée](?:\s*en\s*euros)?\s*:?$/i, undefined, {motif: /^netpaye(?:eneuros)?$/}); // case : valeur sous l'intitulé
   if (doc.netpaye == null) doc.netpaye = val([/\bnet\s*pay[ée](?:\s*en\s*euros)?\s*:?/i, {suivante: true}], [/montant\s+net\s+[àa]\s+payer\s*\(en\s+euros\)/i, {}],
     [/(?:^|\s)net\s+[àa]\s+payer(?!\s+avant)(?:\s+en\s+euros)?\s*:?/i, {suivante: true, exclure: /avant\s*imp/i}]);
   secours(doc, L, tout);
@@ -163,6 +166,7 @@ export function extrait(lignes, pos) {
     if (!m || /cotisation|csg|crds|all[ée]gement|[ée]cr[ée]tement/i.test(l)) continue;
     const n = montants(l.slice(m.index + m[0].length)); if (n.length) doc.hsex = n[0];
   }
+  if (doc.hsex == null) { const r = rangee(P, /heures(?:compl|supp?l?)\w*exoner/, {exclure: /cotisation|csg|crds|allegement/}); if (r) doc.hsex = r[0]; }
   { let t = 0, any = false;
     for (const l of L) { if (!/d[ée]passement/i.test(l) || /cumul|exon/i.test(l)) continue; const n = montants(l); if (n.length >= 2 && n[n.length - 1] > 0) { t += n[n.length - 1]; any = true; } }
     if (any) doc.depass = r2(t); }
@@ -244,13 +248,38 @@ function segs(l) {
   }
   return out;
 }
+// intitulé reconnu sans tenir compte des blancs ni des accents (« NET A PA YER », « Mont ant net im posable ») : « netapayer… »
+const cle = s => sansAcc(s).replace(/[^a-z0-9]/g, '');
+// texte caché fait de code (ligne « IDS » chiffrée…) : transparent pour la recherche d'une valeur
+const code = g => /\||\S{25,}/.test(g.s);
+// montants de la rangée d'un intitulé, de gauche à droite : textes à droite de l'intitulé, à sa hauteur, même s'ils ne sont pas
+// exactement sur la même ligne de base (montant centré dans sa case, intitulé posé en bas de la sienne, police plus grande).
+// motif : expression cherchée dans cle(morceau)
+function rangee(P, motif, {exclure = null} = {}) {
+  for (let i = 0; i < P.length; i++) for (const g of segs(P[i])) {
+    const k = cle(g.s), m = k.match(motif); if (!m || (exclure && exclure.test(k))) continue;
+    const c = [];
+    for (let j = Math.max(0, i - 6); j < Math.min(P.length, i + 7); j++) {
+      if (P[j].p !== P[i].p) continue;
+      const dy = Math.abs(P[j].y - P[i].y);
+      for (const t of segs(P[j])) {
+        if (t.x < g.x + g.w - 1 || code(t) || dy > Math.max(g.h, t.h) * .8) continue;
+        const n = seulsMontants(t.s); if (n) n.forEach(v => c.push({x: t.x, dy, v}));
+      }
+    }
+    if (!c.length) continue;
+    const d0 = Math.min(...c.map(x => x.dy)); // une seule rangée : la plus proche
+    return c.filter(x => x.dy <= d0 + 1.5).sort((a, b) => a.x - b.x).map(x => x.v);
+  }
+  return null;
+}
 // valeur écrite sous son intitulé (case, panneau à droite) : premier texte juste en dessous, au droit de l'intitulé ;
 // si c'est autre chose qu'une valeur, l'intitulé n'a pas de valeur en dessous
-function dessous(P, tete, lit = s => { const n = seulsMontants(s); return n && n.length === 1 ? n[0] : null; }) {
-  for (let i = 0; i < P.length; i++) for (const g of segs(P[i]).filter(g => tete.test(g.s))) {
+function dessous(P, tete, lit = s => { const n = seulsMontants(s); return n && n.length === 1 ? n[0] : null; }, {motif = null} = {}) {
+  for (let i = 0; i < P.length; i++) for (const g of segs(P[i]).filter(g => tete.test(g.s) || (motif && motif.test(cle(g.s))))) {
     const tol = g.h * 2;
     for (let j = i + 1; j < P.length && P[j].p === P[i].p && P[i].y - P[j].y <= g.h * 4; j++) {
-      const t = segs(P[j]).find(t => t.x < g.x + g.w + tol && t.x + t.w > g.x - tol); if (!t) continue;
+      const t = segs(P[j]).find(t => t.x < g.x + g.w + tol && t.x + t.w > g.x - tol && !code(t) && t.h >= g.h * .5); if (!t) continue;
       const v = lit(t.s); if (v != null) return v;
       break;
     }
