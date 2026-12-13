@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Règles de sécurité (CSP) : seuls le script de cette page (empreinte sha256, à mettre à jour avec outils/maj-csp.py) et les services Google utilisés sont autorisés -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-TrOcb6yjEUBy6TeqwCm+ZD4mh+rqm5VH6QH9nwyuwZU=' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://www.googleapis.com https://oauth2.googleapis.com https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-0ZvsLd+Nd0kJ7gULF777f2WgiPYVRIt8QR0IOe3/lv8=' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://www.googleapis.com https://oauth2.googleapis.com https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>507</title>
 <meta name="claude:search" content="Application mobile 507 pour intermittents du spectacle : suivi des contrats, salaires, virements, déclaration mensuelle France Travail, heures vers les 507 h et droits ARE. Interface claire à onglets Accueil, Agenda, Revenus et Droits, avec tableaux et graphiques en barres. Sorte de carnet de régie et de comptabilité personnelle.">
@@ -201,6 +201,12 @@ table.te td:first-child{white-space:normal;max-width:132px;overflow-wrap:break-w
 table.t tr.tot td{border-top:2px solid var(--ink);font-weight:700}table.t tr.csr td{border-top:1px dashed var(--t3);color:var(--t2)}table.t tr.avg td{color:var(--t2)}
 table.t td.mo{cursor:pointer}.mo.vert{color:var(--ok)}.mo.ambre{color:var(--amb-t)}.mo.rouge{color:var(--red)}.mo.bleu{color:var(--acc)}
 .foot{font-size:12px;color:var(--t2);line-height:1.5;margin-top:10px}
+/* carrousel de la page Revenus : onglets, puis les trois pages côte à côte (défilement natif, une page à la fois) */
+.rtabs{position:relative;display:flex;margin:2px 0 12px;border-bottom:1px solid var(--line)}
+.rtabs button{flex:1;min-width:0;height:42px;font:600 14px var(--txt);color:var(--t2);background:none;border:0;padding:0 4px;cursor:pointer}.rtabs button.on{color:var(--ink)}
+.rtabs .ind{position:absolute;left:0;bottom:-1px;width:33.334%;height:3px;pointer-events:none}.rtabs .ind::after{content:"";display:block;width:56px;height:3px;margin:0 auto;border-radius:2px;background:var(--acc)}
+.rcar{display:flex;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;margin:0 -16px}.rcar::-webkit-scrollbar{display:none}
+.rsl{flex:0 0 100%;min-width:0;box-sizing:border-box;padding:0 16px;scroll-snap-align:start;scroll-snap-stop:always}
 .emp{padding:10px 0;border-top:1px solid var(--line)}.emp:first-child{border-top:0}
 .emp .t{display:flex;justify-content:space-between;font-weight:500;font-size:15px}.emp .t b{font-family:var(--num)}
 .emp .br{height:4px;border-radius:2px;background:var(--gray-c);margin:5px 0}.emp .br i{display:block;height:100%;border-radius:2px;background:var(--acc)}
@@ -388,13 +394,13 @@ table.it td:first-child{text-align:left}table.it .il{color:var(--t2);overflow:hi
   #page>.row:first-child,#page>#dseg,#page>#dseg+div{column-span:all}
   #page[data-p=agenda]{column-count:1;max-width:760px;margin:0 auto}
   #page[data-p=revenus]{column-count:auto;display:grid;grid-template-columns:340px 300px 1fr;gap:16px;align-items:center}
-  #page[data-p=revenus]>.row,#page[data-p=revenus]>.card,#page[data-p=revenus]>.revh{grid-column:1/-1}#page[data-p=revenus]>.revh{max-width:640px}
-  #page[data-p=revenus]>.card:not(.wide){display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:4px 24px;align-items:start}
-  #page[data-p=revenus]>.card:not(.wide) .g2{grid-column:1/-1;grid-template-columns:repeat(4,1fr);margin-bottom:12px}
-  #page[data-p=revenus]>.card:not(.wide) .chart{grid-column:1;grid-row:2}
-  #page[data-p=revenus]>.card:not(.wide) .det{grid-column:2;grid-row:2;margin-top:0!important}
-  #page[data-p=revenus]>.card:not(.wide)>:not(.g2):not(.chart):not(.det){grid-column:1}
-  #page[data-p=revenus]>.card:not(.wide):not(:has(.det))>*{grid-column:1/-1}
+  #page[data-p=revenus]>.row,#page[data-p=revenus]>.card,#page[data-p=revenus]>.revh,#page[data-p=revenus]>.rcw{grid-column:1/-1;min-width:0}#page[data-p=revenus]>.revh{max-width:640px}
+  #page[data-p=revenus] .rsl>.card:not(.wide){display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:4px 24px;align-items:start}
+  #page[data-p=revenus] .rsl>.card:not(.wide) .g2{grid-column:1/-1;grid-template-columns:repeat(4,1fr);margin-bottom:12px}
+  #page[data-p=revenus] .rsl>.card:not(.wide) .chart{grid-column:1;grid-row:2}
+  #page[data-p=revenus] .rsl>.card:not(.wide) .det{grid-column:2;grid-row:2;margin-top:0!important}
+  #page[data-p=revenus] .rsl>.card:not(.wide)>:not(.g2):not(.chart):not(.det){grid-column:1}
+  #page[data-p=revenus] .rsl>.card:not(.wide):not(:has(.det))>*{grid-column:1/-1}
   #page[data-p=droits]{column-count:1}#page[data-p=droits] #dw{column-count:2;column-gap:24px}
   .sheet .hd,.sheet .bd>.in{max-width:560px}
   #page .card.wide{column-span:all}
@@ -1948,6 +1954,7 @@ function afterPage() {
     agStatAnim();
   }
   if (U.page === 'revenus' && S.p.revTab === 'imp') bindSwipe('#impw', d => monthGo('imp', d)); // #165
+  if (U.page === 'revenus' && S.p.revTab !== 'imp') revCarInit();
   if (U.page === 'droits') { bindSwipe('#dw', d => droitsGo(d)); slideSeg(); }
 }
 
@@ -2032,7 +2039,7 @@ const HELP = {
   empCols: ['Colonnes du tableau', () => colHelpH(EMP_COLS, EMP_HELP)],
   home: ['Accueil', '<p><b>Carte du mois</b> : ce que tu as gagné ce mois-ci (salaires et allocation), tes jours indemnisés et tes heures travaillées. Glisse à gauche ou à droite pour changer de mois, ou touche le mois pour en choisir un.</p><p><b>Carrousel</b> : ta déclaration mensuelle, tes 507 heures et tes impôts. Glisse pour passer de l\'un à l\'autre.</p><p><b>Virements reçus</b> : une tuile par employeur. Touche une tuile pour saisir le virement reçu. La couleur te dit où tu en es : gris, virement à saisir ; orange, bulletin à compléter ; rouge, le montant reçu ne correspond pas ; vert, tout est bon. En pointillé : une partie sera payée avec les contrats du mois suivant. Si elle n\'est pas arrivée en même temps que leur paye (à la fin du mois d\'après), la tuile passe en rouge.</p><p><b>Plus bas</b> : tes heures sur l\'année et l\'évolution de tes droits.</p>'],
   agenda: ['Agenda', '<p>Tous tes contrats du mois, du premier au dernier jour. Glisse à gauche ou à droite pour changer de mois, ou touche le mois pour en choisir un.</p><p>Touche un contrat pour l\'ouvrir ou le modifier. <b>Dupliquer</b> crée un contrat identique, pratique pour un employeur régulier.</p><p>Trait bleu foncé : contrat passé. Bleu clair : contrat à venir.</p><p>La carte <b>France Travail</b>, en haut du mois, sert à recopier ton avis de paiement : jours indemnisés, ARE nette versée et impôt prélevé. Ces chiffres remplacent l\'estimation de l\'appli. Elle est grisée les mois sans indemnité estimée, mais tu peux quand même la remplir.</p>'],
-  revenus: ['Revenus', '<p>Ce que tu as gagné, mois par mois ou année par année : salaires, allocations, congés spectacles et impôt.</p><p><b>Montants après impôt</b> : active l\'interrupteur pour voir tes revenus une fois le prélèvement à la source retiré.</p><p><b>Mois / Années</b> : choisis le détail mois par mois ou année par année.</p><p>Touche une barre du graphique pour voir le détail du mois. Le tableau par employeur t\'aide pour ta déclaration d\'impôts. Le bouton <b>Colonnes</b> choisit les infos affichées.</p>'],
+  revenus: ['Revenus', '<p>Ce que tu as gagné, mois par mois ou année par année : salaires, allocations, congés spectacles et impôt.</p><p><b>Trois pages</b> : le résumé avec son graphique, le tableau de tes revenus et le tableau par employeur. Glisse vers la gauche ou la droite, ou touche leur titre.</p><p><b>Année et Mois / Années</b>, en haut, valent pour les trois pages.</p><p><b>Avant impôt / Après impôt</b>, dans le résumé, affiche tes revenus une fois le prélèvement à la source retiré. Les tableaux ont leurs propres colonnes.</p><p>Touche une barre du graphique pour voir le détail du mois. Le tableau par employeur t\'aide pour ta déclaration d\'impôts. Le bouton <b>Colonnes</b> de chaque tableau choisit les infos affichées.</p>'],
   impots: ['Impôts', '<p>Le détail de ton impôt prélevé à la source, bulletin par bulletin, rangé au mois du contrat. Un mois s\'affiche à la fois : glisse à gauche ou à droite pour changer de mois, ou touche le mois pour en choisir un. La carte du haut fait le total de l\'année et ne bouge pas.</p><p>Chaque employeur affiche son total. Coche la case de l\'employeur une fois ses bulletins vérifiés. S\'il a plusieurs bulletins, touche son nom pour les voir et les cocher un par un. Touche une date pour ouvrir le contrat.</p><p><b>Prélevé</b> (en vert) : l\'impôt retenu sur ton bulletin. <b>Non prélevé</b> (en rouge) : l\'impôt non retenu sur ton bulletin, calculé à ton taux. Il sera à payer au solde de ton impôt l\'année suivante.</p><p>Un bulletin pas encore saisi ne compte pas : saisis-le dans le contrat pour avoir le montant exact.</p><p>Coche chaque ligne une fois vérifiée sur ton bulletin.</p>'],
   statut: ['Statut', '<p>Pour renouveler tes droits, il te faut 507 heures sur 12 mois. La barre montre où tu en es : en noir les heures déjà faites, en bleu clair celles prévues. Le trait orange marque les 507 heures.</p><p>Tu vois aussi ton prochain droit : montant par jour, date de début et date de fin.</p><p>Dans Admin, la carte Franchises montre les jours de franchise déjà passés et ceux qu\'il reste : pendant ces jours, France Travail ne te verse rien.</p>'],
   simu: ['Simulation', '<p>Pour savoir quand demander ton renouvellement. Compare deux choix : attendre ta date anniversaire, ou demander maintenant avec les heures déjà faites (examen anticipé). Pour chacun, tu vois le montant par jour et la date de début.</p><p>Les curseurs te permettent de tester un autre nombre d\'heures ou un autre salaire.</p>'],
@@ -2933,8 +2940,32 @@ PAGES.revenus = function () {
   // #142 récapitulatif annuel (PDF / tableur) en bas de la page
   const ry = view === 'm' ? (/^\d{4}$/.test(revCur(years, info)) ? revCur(years, info) : CURYM.slice(0, 4)) : CURYM.slice(0, 4);
   const rc = '<div class="card"><div class="ct"><span>Récapitulatif ' + ry + '</span><span class="pill acc">PDF · tableur</span></div><div class="sub" style="margin:-6px 0 10px">Contrats, heures, revenus et ARE de l\'année, pour un comptable, une banque ou un dossier de logement.</div><div class="g2"><button class="btn s p" data-a="recap" data-y="' + ry + '" data-f="pdf">Télécharger le PDF</button><button class="btn s" data-a="recap" data-y="' + ry + '" data-f="csv">Tableur (CSV)</button></div></div>';
-  return o + (view === 'm' ? revMonths(sim, ms, info, years) : revYearsH(sim, ms, years)) + rc;
+  return o + revCarH(view === 'm' ? revMonths(sim, ms, info, years) : revYearsH(sim, ms, years)) + rc;
 };
+// carrousel : résumé (graphique), tableau des revenus, tableau par employeur ; l'année et Mois / Années restent au-dessus, hors du carrousel
+const REV_SL = ['Résumé', 'Tableau', 'Employeurs'];
+function revCarH(T) {
+  const i = U.revSl || 0;
+  return '<div class="rcw"><div class="rtabs" role="tablist" aria-label="Pages des revenus">' + REV_SL.map((l, k) => '<button role="tab" data-a="revSl" data-i="' + k + '" aria-selected="' + (k === i) + '" class="' + (k === i ? 'on' : '') + '">' + l + '</button>').join('') + '<i class="ind" style="transform:translateX(' + i * 100 + '%)"></i></div>'
+    + '<div class="rcar" id="rcar">' + T.map((t, k) => '<div class="rsl" role="tabpanel" aria-label="' + REV_SL[k] + '">' + t + '</div>').join('') + '</div></div>';
+}
+// la page suit le doigt (défilement natif) : l'onglet et la hauteur suivent ; une fois la page posée, on remonte au début si on était plus bas
+function revCarInit() {
+  const c = $('#rcar'); if (!c) return;
+  const P = [...c.children], tabs = [...document.querySelectorAll('.rtabs button')], ind = document.querySelector('.rtabs .ind'), W = () => c.clientWidth || 1;
+  const paint = p => {
+    p = Math.max(0, Math.min(P.length - 1, p)); const i = Math.floor(p), j = Math.min(P.length - 1, i + 1), f = p - i, a = P[i].offsetHeight, b = P[j].offsetHeight;
+    c.style.height = Math.round(a + (b - a) * f) + 'px'; ind.style.transform = 'translateX(' + p * 100 + '%)';
+    const k = Math.round(p); tabs.forEach((t, n) => { t.classList.toggle('on', n === k); t.setAttribute('aria-selected', String(n === k)); });
+  };
+  c.scrollLeft = (U.revSl || 0) * W(); paint(U.revSl || 0);
+  let tm;
+  c.addEventListener('scroll', () => {
+    paint(c.scrollLeft / W()); clearTimeout(tm);
+    tm = setTimeout(() => { const k = Math.round(c.scrollLeft / W()); if (k === (U.revSl || 0)) return; U.revSl = k; const t = document.querySelector('.rtabs'), r = t && t.getBoundingClientRect(); if (r && r.top < 0) window.scrollBy({top: r.top - 8, behavior: calmMotion() ? 'auto' : 'smooth'}); }, 120);
+  }, {passive: true});
+  if (window.ResizeObserver) { const ro = new ResizeObserver(() => { if (!c.isConnected) return ro.disconnect(); paint(c.scrollLeft / W()); }); P.forEach(x => ro.observe(x)); ro.observe(c); }
+}
 // données du récapitulatif : 12 mois (avant impôt) + liste des contrats de l'année
 function recapData(y) {
   const {sim, ms} = calc(), keep = S.p.revAI; S.p.revAI = 'avant';
@@ -3020,9 +3051,7 @@ function revMonths(sim, ms, info, years) {
   });
   o += '</div></div><div class="xl">' + rows.map(x => '<span class="' + (x.ym === U.revSel ? 'on' : '') + '">' + monthName(x.ym)[0].toUpperCase() + '</span>').join('') + '</div></div>';
   o += '<div class="legend"><span><i style="background:var(--acc)"></i>salaires</span>' + (T('cs') ? '<span><i style="background:' + CS_COL + '"></i>congés spectacles</span>' : '') + '<span><i style="background:var(--vio)"></i>ARE</span>' + (T('autre') ? '<span><i style="background:var(--amb)"></i>autres revenus</span>' : '') + '<span><i style="background:var(--pale2)"></i>reste prévu du mois</span></div><div class="sub" style="margin-top:8px">touche une barre pour le détail, touche-la encore pour l\'effacer</div></div>';
-  o += revTable('Mensuel', rows.map(x => ({...x, label: monthCap(x.ym), cls: x.fut ? 'bleu' : monthPayColor(x.ym), act: 'revMonth', key: x.ym})), [], T);
-  o += empsH(months);
-  return o;
+  return [o, revTable('Mensuel', rows.map(x => ({...x, label: monthCap(x.ym), cls: x.fut ? 'bleu' : monthPayColor(x.ym), act: 'revMonth', key: x.ym})), [], T), empsH(months)];
 }
 function revTable(title, rows, extra, T) {
   const sel = revColsSel(), cols = REV_ORDER.filter(k => sel.has(k) && colOn(k));
@@ -3104,12 +3133,11 @@ function revYearsH(sim, ms, years) {
   o += '<div class="legend"><span><i style="background:var(--acc)"></i>salaires</span>' + (T0('cs') ? '<span><i style="background:' + CS_COL + '"></i>congés spectacles</span>' : '') + '<span><i style="background:var(--vio)"></i>ARE</span>' + (T0('autreS') ? '<span><i style="background:var(--amb)"></i>autres revenus</span>' : '') + '<span><i style="background:var(--pale2)"></i>à venir</span><span>montants en milliers d\'euros</span></div></div>';
   const T = k => Y.reduce((s, x) => s + x[k], 0);
   const avgRow = {label: 'Moyenne / an'}; for (const [k] of REV_COLS) avgRow[k] = comp.length ? comp.reduce((s, x) => s + x[k], 0) / comp.length : 0;
-  o += revTable('Annuel', Y.map(x => ({...x, label: String(x.y), cls: x.y > cy ? 'bleu' : '', act: 'revYearRow', key: x.y})), [avgRow], T);
+  const tb = revTable('Annuel', Y.map(x => ({...x, label: String(x.y), cls: x.y > cy ? 'bleu' : '', act: 'revYearRow', key: x.y})), [avgRow], T);
   // tableau Employeurs : cumul sur toute la période choisie ; une barre touchée le limite à son année
   const eYs = sel ? [sel.y] : ys, eMonths = [];
   for (const y of eYs) for (let k = 1; k <= 12; k++) eMonths.push(y + '-' + String(k).padStart(2, '0'));
-  o += empsH(eMonths, sel ? String(sel.y) : (ys.length > 1 ? ys[0] + '–' + ys[ys.length - 1] : String(ys[0])));
-  return o;
+  return [o, tb, empsH(eMonths, sel ? String(sel.y) : (ys.length > 1 ? ys[0] + '–' + ys[ys.length - 1] : String(ys[0])))];
 }
 
 // ===================================================================
@@ -3445,7 +3473,7 @@ function settingsH() {
   if (ek.length) { const q = sugNorm(U.empQ || ''); b += '<div class="card"><h3>Employeurs</h3><div class="srch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input class="inp" data-q="emp" autocomplete="off" placeholder="Rechercher un employeur" aria-label="Rechercher un employeur" value="' + esc(U.empQ || '') + '"></div>'; for (const e of ek) { const x = S.emps[e] || {}; b += '<button class="li" data-a="empEdit" data-n="' + esc(sugNorm(e)) + '" data-e="' + esc(e) + '"' + (q && !sugNorm(e).includes(q) ? ' hidden' : '') + '><div class="sp"><b>' + esc(e) + '</b><span>' + (x.conv ? CONV_DEF[x.conv].name : 'aucune convention') + ' · base ' + fH(num(x.baseH) || (x.conv && num(convRules(x.conv, DS(TODAY)).baseH)) || 8) + ' h' + (num(x.baseS) ? ' · ' + fE(num(x.baseS), 2) + '/j' : num(x.rate) ? ' · ' + fE(num(x.rate), 2) + '/h' : '') + '</span></div>' + I.right + '</button>'; } b += '<div class="sub" id="empNone"' + (q && !ek.some(e => sugNorm(e).includes(q)) ? '' : ' hidden') + '>Aucun employeur ne correspond.</div></div>'; }
   }
   b += '</div>';
-  b += '<div class="foot" style="margin:4px">⚠ ' + AVERT + '<br>507 · version V20.8</div>';
+  b += '<div class="foot" style="margin:4px">⚠ ' + AVERT + '<br>507 · version V20.9</div>';
   return sheet({title: 'Réglages', body: b, back: true});
 }
 function settingsInput(L, el, ev) {
@@ -3941,6 +3969,7 @@ function globalAct(n, el, e) {
     case 'empCols': U.empColsOpen = !U.empColsOpen; return renderPage();
     case 'empCol': { const c = new Set(S.p.empCols && S.p.empCols.length ? S.p.empCols : EMP_DEF); if (!S.p.empAp && c.has('netai')) c.add('netap'); if (c.has(d.k)) c.delete(d.k); else c.add(d.k); S.p.empCols = EMP_COLS.map(x => x[0]).filter(k => c.has(k)); S.p.empAp = '1'; return changed(); }
     case 'revCols': U.revColsOpen = !U.revColsOpen; return renderPage();
+    case 'revSl': { const c = $('#rcar'), i = +d.i; if (!c) { U.revSl = i; return renderPage(); } return c.scrollTo({left: i * c.clientWidth, behavior: calmMotion() ? 'auto' : 'smooth'}); }
     case 'revCol': { const c = revColsSel(); if (c.has(d.k)) c.delete(d.k); else c.add(d.k); S.p.revCols = REV_COLS.map(x => x[0]).filter(k => c.has(k)); S.p.revHr = '1'; S.p.revAp = '1'; S.p.revFac = '1'; return changed(); }
     case 'rightEdit': FORM_NOTIF = true; return editIn(S.rights, d.id, RIGHT_FIELDS, 'Notification France Travail', {cat:'technicien', csg:'plein', wait:'oui'}, 'Saisis les valeurs de ta notification. Si le salaire de référence et les heures sont connus, l\'AJ est recalculée ; sinon l\'AJ nette saisie est utilisée.');
     case 'csEdit': return openCs(d.id);
@@ -4464,9 +4493,9 @@ const TOURS = {
   ],
   revenus: [
     {sel: '.revh .seg', t: 'Revenus ou impôts', x: 'Choisis ce que tu veux voir : ce que tu as gagné, ou le détail de ton impôt prélevé à la source.'},
-    {sel: '.revh', t: 'Période et affichage', x: 'Choisis l\'année, puis le détail mois par mois ou année par année. Le choix « Avant impôt / Après impôt », dans la carte du résumé, affiche tes revenus une fois l\'impôt retiré. Les tableaux gardent leurs propres colonnes.', top: 12},
-    {sel: '#page .card:not(.wide)', t: 'Ton année en un coup d\'œil', x: 'Le total de tes revenus et le graphique mois par mois. Les congés spectacles sont inclus dans tes salaires. Touche une barre pour voir le détail du mois.'},
-    {sel: '#emps', t: 'Par employeur', x: 'Ce que chaque employeur t\'a versé, et tes congés spectacles en dernière ligne. Pratique pour vérifier ta déclaration d\'impôts. « Colonnes » choisit les infos affichées.'},
+    {sel: '.revh', t: 'Période et affichage', x: 'Choisis l\'année, puis le détail mois par mois ou année par année. Ces choix valent pour les trois pages en dessous.', top: 12},
+    {sel: '.rtabs', t: 'Trois pages', x: 'Le résumé, le tableau de tes revenus et le tableau par employeur (pratique pour ta déclaration d\'impôts). Glisse vers la gauche ou la droite, ou touche un titre. Dans chaque tableau, « Colonnes » choisit les infos affichées.'},
+    {sel: '#rcar .rsl:first-child > .card', t: 'Ton année en un coup d\'œil', x: 'Le total de tes revenus et le graphique mois par mois. Les congés spectacles sont inclus dans tes salaires. « Avant impôt / Après impôt » affiche tes revenus une fois l\'impôt retiré. Touche une barre pour voir le détail du mois.'},
     {card: 'Récapitulatif', t: 'Récapitulatif', x: 'Télécharge toute ton année (contrats, heures, revenus, allocations) en PDF ou en tableur.'},
   ],
   impots: [
