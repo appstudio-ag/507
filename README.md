@@ -1,4 +1,4 @@
-# 507 — V20.9
+# 507 — V20.10
 
 Application web progressive (PWA) en un seul fichier `index.html`, sans framework ni étape de build, construite d'après le cahier des charges du 08/12/2026.
 
@@ -7,7 +7,7 @@ Application web progressive (PWA) en un seul fichier `index.html`, sans framewor
 | Fichier | Rôle |
 |---|---|
 | `index.html` | Toute l'interface, les calculs et le stockage |
-| `sw.js` | Service worker (cache `intermittence-v20.9`, même numéro que la version affichée) |
+| `sw.js` | Service worker (cache `intermittence-v20.10`, même numéro que la version affichée) |
 | `minima.json` | Minima officiels : SMIC, plafond Sécu, AJ minimale, seuil CSG, taux neutre, conventions, et pour l'auto-entreprise : cotisations, formation professionnelle, versement libératoire (taux et plafond de revenu fiscal), ACRE, seuils de franchise de TVA. **Seul fichier à modifier quand un montant officiel change** |
 | `manifest.webmanifest` | « 507 · intermittents du spectacle », standalone, portrait, icônes 192/512 maskable |
 | `outils/maj-csp.py` | Met à jour l'empreinte du script dans les règles de sécurité (voir « Sécurité ») |
