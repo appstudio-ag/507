@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Règles de sécurité (CSP) : seuls le script de cette page (empreinte sha256, à mettre à jour avec outils/maj-csp.py) et les services Google utilisés sont autorisés -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-0ZvsLd+Nd0kJ7gULF777f2WgiPYVRIt8QR0IOe3/lv8=' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://www.googleapis.com https://oauth2.googleapis.com https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-wXbo8Ev1qwDfC9txbgvvz3nC42jxOwKdw+UIHZlLvCE=' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://www.googleapis.com https://oauth2.googleapis.com https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>507</title>
 <meta name="claude:search" content="Application mobile 507 pour intermittents du spectacle : suivi des contrats, salaires, virements, déclaration mensuelle France Travail, heures vers les 507 h et droits ARE. Interface claire à onglets Accueil, Agenda, Revenus et Droits, avec tableaux et graphiques en barres. Sorte de carnet de régie et de comptabilité personnelle.">
@@ -517,7 +517,7 @@ const r2 = n => Math.round((n + Number.EPSILON) * 100) / 100;
 const NF = {};
 const nf = d => NF[d] || (NF[d] = new Intl.NumberFormat('fr-FR', {minimumFractionDigits:d, maximumFractionDigits:d}));
 const thin = s => s.replace(/[   ]/g, ' ');
-const fN = (n, d=0) => thin(nf(d).format(n || 0));
+const fN = (n, d=0) => { const t = thin(nf(d).format(n || 0)); return /^[-\u2212]0(,0+)?$/.test(t) ? t.slice(1) : t; }; // pas de « -0 » pour un tout petit montant négatif arrondi
 const fE = (n, d=0) => fN(n, d) + ' €';
 const fH = n => { n = r2(n||0); return Number.isInteger(n) ? fN(n) : thin(new Intl.NumberFormat('fr-FR',{maximumFractionDigits:2}).format(n)); };
 const fD = s => s ? s.slice(8,10) + '/' + s.slice(5,7) + '/' + s.slice(0,4) : '';
