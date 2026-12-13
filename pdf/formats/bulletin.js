@@ -17,13 +17,13 @@ const dateDe = n => new Date(n * 864e5).toISOString().slice(0, 10);
 const r2 = x => Math.round(x * 100) / 100;
 
 // ---------- nombres ----------
-const D = '(\\d{2})\\/(\\d{2})\\/(\\d{4})';
+const D = '(\\d{2})[\\/.](\\d{2})[\\/.](\\d{4})'; // « 14/09/2026 » ou « 14.09.2026 »
 const DATE = new RegExp(D);
-const NUM = /-?\d{1,3}(?:[ ]\d{3})+(?:[.,]\d+)?-?|-?\d+(?:[.,]\d+)?-?/g; // « 1 204,70 », « 35.5450 », « 5216- »
-const nb = t => { const neg = /-/.test(t); const v = +t.replace(/[\s-]/g, '').replace(',', '.'); return isFinite(v) ? (neg ? -v : v) : null; };
+const NUM = /-?\d{1,3}(?:\.\d{3})+,\d+-?|-?\d{1,3}(?:[ ]\d{3})+(?:[.,]\d+)?-?|-?\d+(?:[.,]\d+)?-?/g; // « 1 204,70 », « 1.147,25 », « 35.5450 », « 5216- »
+const nb = t => { const neg = /-/.test(t); const v = +t.replace(/[\s-]/g, '').replace(/\.(?=\d{3}(?:\.|,))/g, '').replace(',', '.'); return isFinite(v) ? (neg ? -v : v) : null; };
 // montants d'un bout de ligne (avec décimales) ; sans les dates, les pourcentages et les codes
 function montants(s) {
-  const t = String(s || '').replace(/\d{1,2}\/\d{1,2}\/\d{2,4}/g, ' ').replace(/\d+(?:[.,]\d+)?\s*%/g, ' ').replace(/\(([^)]*)\)/g, ' ');
+  const t = String(s || '').replace(/\d{1,2}([\/.])\d{1,2}\1\d{2,4}/g, ' ').replace(/\d+(?:[.,]\d+)?\s*%/g, ' ').replace(/\(([^)]*)\)/g, ' ');
   const out = (t.match(NUM) || []).filter(x => /[.,]\d/.test(x)).map(nb).filter(x => x != null);
   if (out.length) return out;
   // vieux bulletins imprimés sur formulaire : la virgule est un trait du cadre, le texte donne « 654 39 »
@@ -56,10 +56,12 @@ export function extrait(lignes, pos) {
   const val = (...essais) => { for (const [re, o] of essais) { const r = apres(re, o); if (r) return r.v; } return null; };
 
   // ---------- montants ----------
-  doc.netai = val([/net\s*(?:[àa]\s*)?payer\s*avant\s*imp[ôo]ts?(?:\s*sur\s*le\s*revenu)?/i, {suivante: true}]);
+  doc.netai = val([/net\s*(?:[àa]\s*)?payer\s*avant\s*(?:l['’]\s*)?imp[ôo]ts?(?:\s*sur\s*le\s*revenu)?/i, {suivante: true}]);
   doc.brut = val([/\*+\s*brut\s*\*+/i, {}], [/^(?:\d+\s+)?montant\s+brut\b/i, {}], [/\bsalaire\s+brut\b/i, {dernier: true}],
     [/r[ée]mun[ée]ration\s+brute\b[^\d]*/i, {dernier: true}], [/\bbrut\s+(?:imposable|imp[ôo]ts?|mois)\b/i, {}]);
-  doc.netimp = val([/montant\s*net\s*imposable/i, {}], [/(?:^|\s)net\s+imposable(?=\s+-?\d)/i, {}], [/\bnet\s+fiscal\b(?!\s+tom)/i, {}], [/\bnet\s+mois\b/i, {}]);
+  const HSX = /exon[ée]r|d[ée]fiscalis|heures\s*(?:compl|supp?l?)/i; // « montant net imposable des heures compl/suppl exonérées » : un autre montant
+  doc.netimp = val([/montant\s*net\s*imposable/i, {exclure: HSX}], [/(?:^|\s)net\s+imposable(?=\s+-?\d)/i, {exclure: HSX}], [/\bnet\s+fiscal\b(?!\s+tom)/i, {}], [/\bnet\s+mois\b/i, {}]);
+  if (doc.netimp == null) doc.netimp = dessous(P, /^(?:montant\s+)?net\s*imposable\s*:?$/i); // case ou panneau : valeur sous l'intitulé
   if (doc.netimp == null) doc.netimp = colonne(P, /net\s+imp(?:osable|\.)/i, /^(mensuel|mois|p[ée]riode)\b/i);
   // impôt prélevé : base, taux, montant (+ cumul) ; le taux se reconnaît à ses 3 ou 4 décimales
   { const r = apres(/imp[ôo]t\s*sur\s*le\s*revenu\s*pr[ée]lev[ée]/i);
@@ -75,6 +77,17 @@ export function extrait(lignes, pos) {
   if (doc.netpaye == null && doc.netai != null && doc.pas === 0) doc.netpaye = doc.netai;
   if (doc.brut != null && doc.netai != null && doc.brut < doc.netai) doc.brut = null; // lu de travers
   if (doc.netimp != null && doc.netai != null && (doc.netimp < doc.netai * .5 || (doc.brut != null && doc.netimp > doc.brut * 1.2))) doc.netimp = null;
+  // tableau du bas aux en-têtes illisibles (coupés, ou dessinés dans un bandeau) : ligne de montants qui commence par le brut
+  // (« Mensuel 1 288.58 667.50 1 044.64 … ») ; le net imposable y est le montant proche du net avant impôt + CSG/CRDS non déductibles
+  if (doc.netimp == null && doc.brut != null && doc.netai != null) {
+    const vise = doc.netai + doc.brut * .029;
+    for (const l of L) {
+      const n = seulsMontants(l.replace(/^(?:mensuel|mois|p[ée]riode)\s*:?\s*/i, ''));
+      if (!n || n.length < 3 || Math.abs(n[0] - doc.brut) > .005) continue;
+      const c = n.slice(1).filter(v => v >= doc.netai * .85 && v <= doc.brut).sort((x, y) => Math.abs(x - vise) - Math.abs(y - vise));
+      if (c.length && Math.abs(c[0] - vise) <= doc.netai * .1) { doc.netimp = c[0]; break; }
+    }
+  }
 
   // heures sup. exonérées (montant net du mois) et heures de dépassement (brut)
   for (let i = 0; i < L.length && doc.hsex == null; i++) {
@@ -90,7 +103,8 @@ export function extrait(lignes, pos) {
   // ---------- date de paiement ----------
   { let m = tout.match(new RegExp('date\\s+de\\s+paie(?:ment)?\\s*:?\\s*' + D, 'i')) || tout.match(new RegExp('paiement(?:\\s+effectu[ée])?\\s+le\\s*:?\\s*' + D, 'i')) || tout.match(new RegExp('pay[ée]\\s+le\\s*:?\\s*' + D, 'i'));
     if (m) doc.paiement = iso(m[1], m[2], m[3]);
-    else if ((m = tout.match(/date\s+de\s+paiement\s*:?\s*(\d{1,2})\s+([a-zéû]+)\s+(\d{4})/i))) doc.paiement = iso(m[1], MOIS.indexOf(sansAcc(m[2])) + 1, m[3]); }
+    else if ((m = tout.match(/date\s+de\s+paiement\s*:?\s*(\d{1,2})\s+([a-zéû]+)\s+(\d{4})/i))) doc.paiement = iso(m[1], MOIS.indexOf(sansAcc(m[2])) + 1, m[3]);
+    else doc.paiement = dessous(P, /^date\s+de\s+(?:paie(?:ment)?|r[èe]glement)\s*:?$/i, s => { const d = s.trim().match(new RegExp('^' + D + '$')); return d ? iso(d[1], d[2], d[3]) || null : null; }) || ''; }
 
   // ---------- jours et heures ----------
   { const j1 = apres(/nombre\s+de\s+jour\(?s?\)?[^:\d]*:?/i) || apres(/jours\s+travaill[ée]s(?:\s+intermittents?)?/i);
@@ -98,7 +112,7 @@ export function extrait(lignes, pos) {
     else { let t = 0, any = false; for (const l of L) { const m = l.match(/^(?:\d{3,7}\s+)?(?:jours|journ[ée]es?)\b(?!\s*pay)/i); if (!m) continue; const n = montants(l.slice(m[0].length)); if (n.length && n[0] > 0 && n[0] <= 31) { t += n[0]; any = true; } }
       if (any) doc.jours = t; else { const r = apres(/jours\s+pay[ée]s\s*:?/i); if (r) doc.jours = r.v; } }
     if (doc.jours != null && (doc.jours <= 0 || doc.jours > 31 || doc.jours % 1)) doc.jours = null; }
-  doc.heures = val([/(?<!\.)\bheures\s+pay[ée]es\s*:?/i, {}], [/\bheures\s+travaill[ée]es\s*:?/i, {}], [/\bhoraire\s+travaill[ée]\b/i, {}]);
+  doc.heures = val([/(?<!\.)\bheures\s+pay[ée]es\s*:?/i, {}], [/\bheures\s+travaill[ée]es\s*:?/i, {}], [/\bheures\s+d[ée]clar[ée]es\s*:?/i, {}], [/\bhoraire\s+travaill[ée]\b/i, {}]);
   if (doc.heures == null) doc.heures = colonne(P, /(?<=^(?:brut\s*)?)heures$/i, /^-?\d/, {memeLigne: /^brut(?:\s*heures)?$/i}); // petit tableau « Brut | Heures »
   if (doc.heures == null) { const i = L.findIndex(l => /^heures\b.*\btrav/i.test(l)); if (i >= 0) { const r = apres(/^p[ée]riode\b/i, {i0: i + 1}); if (r && r.i <= i + 3) doc.heures = r.v; } }
   if (doc.heures == null) { let t = 0, any = false; for (const l of L) { const m = l.match(/\(\s*n[°o]\s*objet[^)]*\)/i); if (!m) continue; const n = montants(l.slice(m.index + m[0].length)); if (n.length >= 2) { t += n[0]; any = true; } } if (any) doc.heures = r2(t); }
@@ -143,14 +157,37 @@ function secours(doc, L, tout) {
   if (doc.netpaye == null && doc.pas == null && !/net\s*pay/i.test(tout) && N.slice(iNet + 1).some(n => n && n.some(v => Math.abs(v - na) < .005))) doc.netpaye = na; // même montant plus bas : net payé
 }
 
+// morceaux de texte d'une ligne, réunis quand ils se touchent (« Net » « imposable » → « Net imposable ») ; un morceau qui
+// contient de grands blancs (police à chasse fixe, ligne entière d'un seul tenant) est coupé là, chaque partie à sa place
+function segs(l) {
+  const parts = [];
+  for (const it of l.it) { const cw = it.w / (it.s.length || 1); for (const m of it.s.matchAll(/\S+(?: \S+)*/g)) parts.push({x: it.x + cw * m.index, w: cw * m[0].length, h: it.h || 10, s: m[0]}); }
+  const out = []; let cur = null;
+  for (const g of parts) { if (cur && g.x - (cur.x + cur.w) < Math.max(8, g.h * 1.2)) { cur.s += ' ' + g.s; cur.w = g.x + g.w - cur.x; } else { cur = {...g}; out.push(cur); } }
+  return out;
+}
+// valeur écrite sous son intitulé (case, panneau à droite) : premier texte juste en dessous, au droit de l'intitulé ;
+// si c'est autre chose qu'une valeur, l'intitulé n'a pas de valeur en dessous
+function dessous(P, tete, lit = s => { const n = seulsMontants(s); return n && n.length === 1 ? n[0] : null; }) {
+  for (let i = 0; i < P.length; i++) for (const g of segs(P[i]).filter(g => tete.test(g.s))) {
+    const tol = g.h * 2;
+    for (let j = i + 1; j < P.length && P[j].p === P[i].p && P[i].y - P[j].y <= g.h * 4; j++) {
+      const t = segs(P[j]).find(t => t.x < g.x + g.w + tol && t.x + t.w > g.x - tol); if (!t) continue;
+      const v = lit(t.s); if (v != null) return v;
+      break;
+    }
+  }
+  return null;
+}
+
 // valeur d'un tableau : colonne dont l'en-tête correspond à « tete », ligne qui commence par « ligne »
 // (ou la ligne juste sous l'en-tête) ; on prend le nombre le plus proche de l'en-tête horizontalement
 function colonne(P, tete, ligne, {memeLigne = null} = {}) {
   for (let i = 0; i < P.length; i++) {
-    const l = P[i], k = l.it.findIndex(it => tete.test(it.s)); if (k < 0) continue;
+    const l = P[i], it0 = l.it.find(it => tete.test(it.s)) || segs(l).find(g => tete.test(g.s)); if (!it0) continue; // « Net » « imposable » : deux morceaux
     if (memeLigne && !l.it.some(it => memeLigne.test(it.s))) continue;
     // plusieurs en-têtes peuvent former un seul morceau de texte : on situe l'intitulé dans le morceau
-    const it0 = l.it[k], mm = it0.s.match(tete), n0 = it0.s.length || 1;
+    const mm = it0.s.match(tete), n0 = it0.s.length || 1;
     const h = {x: it0.x + it0.w * mm.index / n0, w: it0.w * mm[0].length / n0}, cx = h.x + h.w / 2;
     for (let j = i + 1; j < Math.min(P.length, i + 4) && P[j].p === l.p; j++) {
       const r = P[j]; if (!(ligne.test(r.s) || (memeLigne && j === i + 1))) continue;
@@ -203,7 +240,8 @@ function periode(doc, L, P, tout) {
   const [a, b] = U.length ? [U[0][0], U[U.length - 1][1]] : E; // période connue, jours à préciser si moins de jours que la période
   doc.du = a; doc.au = b;
   const sp = jour(b) - jour(a) + 1;
-  if (nj != null && nj >= sp) { doc.jours = sp; doc.days = null; }
+  if (sp === 1 && (nj == null || nj === 1)) { doc.days = [a]; doc.jours = 1; } // un seul jour : c'est le jour travaillé
+  else if (nj != null && nj >= sp) { doc.jours = sp; doc.days = null; }
 }
 
 // employeur : en haut à gauche, au-dessus du SIRET ; on saute le titre, l'adresse et les numéros
@@ -213,9 +251,7 @@ function employeur(P) {
   const NON = /bulletin|salaire|p[ée]riode|date|paiement|paie\b|mode|siret|urssaf|\bape\b|\bnaf\b|code|matricule|n[°o]\s|num[ée]ro|s[ée]curit[ée]|emploi|convention|cedex|^b[âa]t(?:iment)?\b|\d{5}|^\d|:/i;
   for (let i = 0; i <= fin; i++) {
     const l = p1[i];
-    const segs = []; let cur = null;
-    for (const it of l.it) { if (cur && it.x - (cur.x + cur.w) < Math.max(8, (it.h || 10) * 1.2)) { cur.s += ' ' + it.s; cur.w = it.x + it.w - cur.x; } else { cur = {x: it.x, w: it.w, s: it.s}; segs.push(cur); } }
-    const g = segs.find(s => s.x < l.W * .45); if (!g) continue;
+    const g = segs(l).find(s => s.x < l.W * .45); if (!g) continue;
     const t = g.s.replace(/\s+/g, ' ').trim();
     if (NON.test(t) || !/\p{L}{2}/u.test(t) || t.length > 60) continue;
     return t;

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Règles de sécurité (CSP) : seuls le script de cette page (empreinte sha256, à mettre à jour avec outils/maj-csp.py) et les services Google utilisés sont autorisés -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-EP5JIJpiOG6AthBz2QzA9G8Wfq0MNzDvTqHGmD3+E4s=' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://www.googleapis.com https://oauth2.googleapis.com https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rPtIDrlx/rQ91W+YQXpi7Nde+DhfLq2Bxb3Vm3tWAeA=' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://www.googleapis.com https://oauth2.googleapis.com https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>507</title>
 <meta name="claude:search" content="Application mobile 507 pour intermittents du spectacle : suivi des contrats, salaires, virements, déclaration mensuelle France Travail, heures vers les 507 h et droits ARE. Interface claire à onglets Accueil, Agenda, Revenus et Droits, avec tableaux et graphiques en barres. Sorte de carnet de régie et de comptabilité personnelle.">
@@ -302,6 +302,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:32px}
 .dr .rd{flex:none}
 .pimp{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#fff;border:1px dashed var(--in);border-radius:16px;padding:12px 14px;margin:0 0 12px;color:var(--ink)}
 .pimp .ic{width:22px;height:22px;color:var(--acc);flex:none}.pimp>.ic:last-child{width:18px;height:18px;color:var(--t3)}
+.pfic{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--t2);margin:0 4px 10px;overflow-wrap:anywhere}.pfic .ic{width:16px;height:16px;flex:none;color:var(--acc)}.bulnote .pfic{margin:0 0 6px}
 .bulnote{background:var(--acc-l);border-radius:12px;padding:10px 12px;margin:12px 0 0;font-size:13px;line-height:1.4;color:var(--ink);scroll-margin-top:12px}.bulnote>div+div{margin-top:5px}.bulnote .am{color:var(--amb-t2)}
 .inp.bul1{background:var(--ok-l);border-color:var(--ok-b)}.inp.bul0{border-color:var(--amb);box-shadow:0 0 0 1px var(--amb) inset}
 .pimp .sp{display:flex;flex-direction:column;gap:2px;min-width:0}.pimp b{font-size:15px}.pimp .sp>span{font-size:13px;color:var(--t2)}
@@ -563,7 +564,7 @@ const copyMoney = n => r2(n).toFixed(2).replace('.', ',');
 const pct = (n, d=0) => fN(n * 100, d) + ' %';
 
 // ---------- état ----------
-const APP_V = '20.18'; // version affichée dans Réglages : même numéro que CACHE dans sw.js
+const APP_V = '20.19'; // version affichée dans Réglages : même numéro que CACHE dans sw.js
 const DEF_P = {ajmin:'31,96', smic:'', smicD:'', aeTv:'12,3', aeTb:'21,2', aeTn:'25,6', pmss:'4005', seuil:'62', csg:'plein', midiDeb:'12:00', midiFin:'14:00', midiDur:'1', soirDeb:'19:00', soirFin:'21:00', soirDur:'1', revView:'m', revYears:'toutes', revAI:'avant', revYear:'', prenom:'', pas:'neutre', impCat:'technicien'};
 const blankS = () => ({acts:[], emps:{}, convs:{}, convV:{}, pay:{}, actu:{}, actuChk:{}, rights:[], cs:[], taux:[], csgs:[], hist:{}, p:{...DEF_P}, updatedAt:0});
 let S = blankS();
@@ -3919,14 +3920,19 @@ function pdfPick(ctx) {
   PDF_IN.onchange = () => { const f = PDF_IN.files && PDF_IN.files[0]; PDF_IN.value = ''; if (f) pdfRead(f, ctx); };
   PDF_IN.click();
 }
+// nom du fichier, raccourci au milieu s'il est long (« Bulletin_de_paie_2026…_septembre.pdf »)
+const pdfNom = f => { const n = String(f && f.name || '').trim() || 'document.pdf'; return n.length > 46 ? n.slice(0, 28) + '…' + n.slice(-15) : n; };
+const ficH = n => n ? '<div class="pfic">' + I.doc + '<span>' + esc(n) + '</span></div>' : '';
 // un document à la fois : justificatif France Travail → écran de vérification ; bulletin de salaire → fiche du contrat
 async function pdfRead(f, ctx) {
-  toast('Lecture du PDF sur ton téléphone…', 60000);
+  const nom = pdfNom(f);
+  toast('Lecture de « ' + nom + ' » sur ton téléphone…', 60000);
   let m, r;
   try { m = await import('./pdf/lecteur.js?v=' + APP_V); }
   catch (e) { toast(PDF_ERR.module, 5000); return; }
   try { r = await m.lire(f); } catch (e) { r = {ok: false, err: 'illisible'}; }
-  if (!r.ok) { toast(PDF_ERR[r.err] || PDF_ERR.illisible, 6000); return; }
+  if (!r.ok) { toast('« ' + nom + ' » : ' + (PDF_ERR[r.err] || PDF_ERR.illisible), 6000); return; }
+  r.doc.fichier = nom;
   if (r.doc.type === 'ft-dsm') {
     if (ctx.F && !ctx.F.isNew) { toast('C\'est un justificatif France Travail : importe-le depuis « + »', 5000); return; }
     if (!r.doc.contrats.length) { toast('Aucune activité salariée dans ce justificatif', 5000); return; }
@@ -4010,7 +4016,7 @@ function importH(R) {
   const d = R.doc, rows = R.rows, catOf = r => R.cat === 'mix' ? r.cat : R.cat;
   const H = rows.reduce((t, r) => t + impH(r.c), 0), B = rows.reduce((t, r) => t + (r.c.brut || 0), 0), T = d.total;
   const okT = !T || (T.n === rows.length && Math.abs(T.heures - H) < .05 && Math.abs(T.brut - B) <= 1 + .5 * rows.length);
-  let b = '<div class="card"><div class="ct"><span>' + capF(monthName(d.mois)) + ' ' + d.mois.slice(0, 4) + '</span><span class="pill ' + (okT ? 'ok' : 'amb') + '">' + (okT ? '✓ total conforme' : '⚠ total à vérifier') + '</span></div>';
+  let b = ficH(d.fichier) + '<div class="card"><div class="ct"><span>' + capF(monthName(d.mois)) + ' ' + d.mois.slice(0, 4) + '</span><span class="pill ' + (okT ? 'ok' : 'amb') + '">' + (okT ? '✓ total conforme' : '⚠ total à vérifier') + '</span></div>';
   b += '<div class="sub">' + plural(rows.length, 'activité') + ' · ' + fH(H) + ' h · ' + fN(B) + ' €' + (d.valideLe ? '<br>Déclaration validée le ' + fD(d.valideLe) : '') + (d.paiementLe ? ' · paiement prévu le ' + fD(d.paiementLe) : '') + '</div>';
   if (!okT) b += '<div class="small" style="color:var(--amb-t)">Le total du justificatif (' + plural(T.n, 'activité') + ' · ' + fH(T.heures) + ' h · ' + fN(T.brut) + ' €) ne correspond pas à la lecture : vérifie les lignes avant d\'ajouter.</div>';
   if (d.autres.length) b += '<div class="small" style="color:var(--amb-t)">' + plural(d.autres.length, 'autre activité', 'autres activités') + ' (non salariée…) : non importée' + (d.autres.length > 1 ? 's' : '') + ', à saisir à la main.</div>';
@@ -4061,8 +4067,8 @@ function bulMatch(c) {
   let M = near.filter(a => empSame(a.emp, c.emp) && touche(a)), k = 'ok';
   if (!M.length) {
     M = near.filter(a => touche(a) && c.brut != null && Math.abs(brutOf(a) - c.brut) <= 1 && a.start >= c.du && (a.end || a.start) <= c.au);
-    if (M.length !== 1) return {k: 'new', M: []};
-    k = 'maybe';
+    if (M.length === 1) k = 'maybe';
+    else { M = near.filter(a => a.start === c.du && (a.end || a.start) === c.au); if (M.length !== 1) return {k: 'new', M: []}; k = 'dates'; } // employeur écrit autrement : un seul contrat aux mêmes dates
   }
   M.sort((x, y) => x.start < y.start ? -1 : x.start > y.start ? 1 : 0);
   return {k, M, car: M[M.length - 1]}; // le dernier contrat porte le bulletin
@@ -4132,7 +4138,7 @@ function bulFill(L, F, c, autres, k) {
   const mq = BUL_F.filter(([f]) => !ok.has(f) && !has(a[f])).map(([f, , l]) => [f, l]);
   if (!a.emp) mq.unshift(['emp', 'employeur']);
   const repl = !F.isNew && BUL_F.concat([['hsex'], ['depass']]).some(([f]) => has(avant[f]) && (f === 'reglement' ? avant[f] !== a[f] : Math.abs(num(avant[f]) - num(a[f])) > .005));
-  F.bul = {ok, mq, k, emp: c.emp, autres: autres.slice(), repl, nodate: !c.du};
+  F.bul = {ok, mq, k, emp: c.emp, autres: autres.slice(), repl, nodate: !c.du, fic: c.fichier || ''};
   // les autres contrats du bulletin ne changent qu'à l'enregistrement de cette fiche (bulRepartir)
   if (autres.length) F.grp = {ids: autres.map(x => x.id), w: Object.fromEntries(M.map((x, i) => [x.id, {h: P[i].h || 0, b: P[i].b || 0}]))};
   F.open = {...F.open, bul: true};
@@ -4145,14 +4151,14 @@ function bulNote(F) {
   const B = F.bul; if (!B) return '';
   const per = x => joursFlous(x) ? 'du ' + fDM(x.start) + ' au ' + fDM(x.end) : datesPhrase(dayList(x), ymOf(x.start), false, true);
   const l = ['<b>Rempli avec le bulletin.</b> Vérifie, puis enregistre.'];
-  if (B.k === 'maybe') l.push('« ' + esc(B.emp) + ' » sur le bulletin : mêmes dates et même brut que ce contrat. Si ce n\'est pas lui, ferme sans enregistrer.');
+  if (B.k === 'maybe' || B.k === 'dates') l.push('« ' + esc(B.emp) + ' » sur le bulletin : mêmes dates' + (B.k === 'maybe' ? ' et même brut' : '') + ' que ce contrat. Si ce n\'est pas lui, ferme sans enregistrer.');
   else if (B.emp && F.a.emp && empKey(B.emp) !== empKey(F.a.emp)) l.push('« ' + esc(B.emp) + ' » sur le bulletin.');
   if (B.autres.length) l.push('Ce bulletin paie aussi ' + (B.autres.length > 1 ? 'les contrats ' : 'le contrat ') + B.autres.map(per).join(', ') + ' : les montants sont les totaux du bulletin. À l\'enregistrement, ' + (B.autres.length > 1 ? 'ils passeront' : 'il passera') + ' en « payé avec un autre contrat ».');
   if (B.repl) l.push('Les montants déjà saisis sont remplacés : ferme sans enregistrer pour les garder.');
   if (B.nodate) l.push('<span class="am">Dates non trouvées sur le bulletin : choisis les jours dans le calendrier.</span>');
   const mq = B.mq.filter(([f]) => !has(F.a[f])).map(x => x[1]); // ce qui reste vide
   if (mq.length) l.push('<span class="am">Pas trouvé sur le bulletin : ' + mq.join(', ') + '. À saisir ' + (mq[0] === 'employeur' ? 'dans la fiche' : 'ci-dessous') + ', ou plus tard.</span>');
-  return '<div class="bulnote">' + l.map(x => '<div>' + x + '</div>').join('') + '</div>';
+  return '<div class="bulnote">' + ficH(B.fic) + l.map(x => '<div>' + x + '</div>').join('') + '</div>';
 }
 // contrats « payé avec un autre contrat » dont ce contrat porte le bulletin : même employeur, même mois, avec leur part
 const bulGroupe = a => a.type !== 'emploi' || isAE(a) || isPaidElsewhere(a) || !a.per ? [] :
