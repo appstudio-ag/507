@@ -1,4 +1,4 @@
-# 507 — V20.7
+# 507 — V20.8
 
 Application web progressive (PWA) en un seul fichier `index.html`, sans framework ni étape de build, construite d'après le cahier des charges du 08/12/2026.
 
@@ -7,7 +7,7 @@ Application web progressive (PWA) en un seul fichier `index.html`, sans framewor
 | Fichier | Rôle |
 |---|---|
 | `index.html` | Toute l'interface, les calculs et le stockage |
-| `sw.js` | Service worker (cache `intermittence-v20.7`, même numéro que la version affichée) |
+| `sw.js` | Service worker (cache `intermittence-v20.8`, même numéro que la version affichée) |
 | `minima.json` | Minima officiels : SMIC, plafond Sécu, AJ minimale, seuil CSG, taux neutre, conventions, et pour l'auto-entreprise : cotisations, formation professionnelle, versement libératoire (taux et plafond de revenu fiscal), ACRE, seuils de franchise de TVA. **Seul fichier à modifier quand un montant officiel change** |
 | `manifest.webmanifest` | « 507 · intermittents du spectacle », standalone, portrait, icônes 192/512 maskable |
 | `outils/maj-csp.py` | Met à jour l'empreinte du script dans les règles de sécurité (voir « Sécurité ») |
@@ -29,13 +29,13 @@ Forme `V<majeur>.<mineur>`, affichée dans Réglages et dans `CACHE` (`sw.js`).
 2. Settings › Pages : source « Deploy from a branch », branche `main`, dossier `/ (root)`. Cocher « Enforce HTTPS ».
 3. L'appli est servie sur `https://<compte>.github.io/<depot>/`. Tous les chemins sont relatifs.
 4. À chaque nouvelle version : mettre le même numéro dans `CACHE` (`sw.js`) et dans le pied de page de Réglages (`index.html`), pour que les téléphones la récupèrent, puis lancer `python3 outils/maj-csp.py` (voir « Sécurité »).
-5. Console Google Cloud › Identifiants › client OAuth : l'adresse de l'appli (`https://<compte>.github.io/<depot>/`) doit figurer dans les **origines JavaScript autorisées** et dans les **URI de redirection autorisés**. La redirection sert à la connexion sur iPhone quand l'appli est installée sur l'écran d'accueil.
+5. Console Google Cloud › Identifiants › client OAuth : l'adresse de l'appli (`https://<compte>.github.io/<depot>/`) doit figurer dans les **origines JavaScript autorisées** et dans les **URI de redirection autorisés**. La redirection sert à la connexion quand l'appli est installée sur l'écran d'accueil (iPhone et Android) ; dans un navigateur, la connexion passe par une fenêtre Google.
 
 ## Sécurité
 
-- **Règles de sécurité du navigateur (CSP)** : *désactivées temporairement depuis la V20.7 (mises en commentaire en tête de `index.html`) après un problème de connexion Google sur Android ; à réactiver une fois la cause trouvée.* Quand elles sont actives : le navigateur n'exécute que le script de la page, reconnu par son empreinte `sha256`, et la bibliothèque de connexion Google. L'appli ne peut contacter que son propre site, Google Drive, le service de révocation de Google et Google Fonts. Un code glissé dans un fichier importé (CSV, et plus tard PDF) ne peut donc ni s'exécuter ni envoyer de données ailleurs.
+- **Règles de sécurité du navigateur (CSP)**, en tête de `index.html` : le navigateur n'exécute que le script de la page, reconnu par son empreinte `sha256`, et la bibliothèque de connexion Google. L'appli ne peut contacter que son propre site, Google Drive, le service de révocation de Google et Google Fonts. Un code glissé dans un fichier importé (CSV, et plus tard PDF) ne peut donc ni s'exécuter ni envoyer de données ailleurs.
 - **Après toute modification du script de `index.html`**, lancer `python3 outils/maj-csp.py` : sinon le navigateur bloque le script et l'appli affiche « 507 n'a pas pu démarrer ». Modifier `minima.json` ne demande rien.
-- **Google Drive** : seule l'autorisation `drive.appdata` est demandée (dossier caché propre à l'appli). Le jeton dure une heure au plus et il est révoqué chez Google à la déconnexion, y compris sur iPhone. Le code anti-usurpation de la connexion par redirection est tiré avec le générateur aléatoire sûr du navigateur.
+- **Google Drive** : seule l'autorisation `drive.appdata` est demandée (dossier caché propre à l'appli). Le jeton dure une heure au plus et il est révoqué chez Google à la déconnexion, y compris dans l'appli installée. Le code anti-usurpation de la connexion par redirection est tiré avec le générateur aléatoire sûr du navigateur.
 
 ## Mettre à jour les minima officiels
 
