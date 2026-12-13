@@ -55,28 +55,40 @@ function recolleur() {
 export const reconnait = texte => /bulletin\s+de\s+(paie|salaire)/i.test(texte) || (/net\s+[àa]\s+payer/i.test(texte) && /brut/i.test(texte));
 
 // Plusieurs bulletins dans un même PDF (un par contrat, souvent de plusieurs pages) : on coupe le PDF en bulletins.
-// Un bulletin commence à une page « Page 1/… », à une page qui porte le titre « Bulletin de paie » après une page qui
-// finit un bulletin (net à payer, net payé), ou au titre d'une autre période que celle du bulletin en cours.
-// Un morceau sans net lu (annexe, cumuls, mentions) reste avec le bulletin voisin. Rend la liste des bulletins lus.
+// Un bulletin finit à la page où le net à payer a un montant : une case « Net à payer » vide (première page d'un bulletin
+// de deux pages) ne finit rien. Après une fin, une page qui porte le titre « Bulletin de paie » en commence un autre ;
+// une page sans titre (annexe, mentions) reste avec le bulletin d'avant. Un bulletin commence aussi à une page « Page 1/… »
+// ou au titre d'une autre période. Rend la liste des bulletins lus.
+const NET_FIN = /\bnet\s*(?:[àa]\s*)?payer(?:\s*avant\s*(?:l['’]\s*)?imp[ôo]ts?(?:\s*sur\s*le\s*revenu)?)?|\bnet\s*pay[ée](?:\s*en\s*euros)?/i;
 export function extraitTous(lignes, pos) {
   const pages = [...new Set(pos.map(l => l.p))];
   const lit = ps => { const k = pos.map((l, i) => ps.includes(l.p) ? i : -1).filter(i => i >= 0); return extrait(k.map(i => lignes[i]), k.map(i => pos[i])); };
   if (pages.length < 2) { const d = extrait(lignes, pos); return d ? [d] : []; }
-  const G = []; let cur = null, per0 = '', fin0 = false;
-  for (const p of pages) {
-    const L = pos.filter(l => l.p === p).map(l => l.s), t = L.join('\n');
-    const num = (t.match(/\bpage\s*:?\s*(\d+)\s*(?:\/|sur)\s*\d+/i) || [])[1];
+  const rc = recolleur();
+  const info = pages.map(p => {
+    const P = pos.filter(l => l.p === p).map(l => ({...l, s: rc(l.s)})), L = P.map(l => l.s), t = L.join('\n');
     const titre = /bulletin\s+de\s+(?:paie|salaire)/i.test(t);
-    const per = titre ? perTete(L.slice(0, 20).join('\n')) : '';
-    if (!cur || num === '1' || (titre && fin0) || (per && per0 && per !== per0)) { cur = []; G.push(cur); per0 = ''; }
-    cur.push(p); per0 = per0 || per;
-    fin0 = /net\s*(?:[àa]\s*)?payer|\bnet\s*pay[ée]\b/i.test(t);
+    // net à payer suivi d'un montant (sur la ligne, sur la ligne d'en dessous, ou sous l'intitulé)
+    const fin = L.some((l, i) => { const m = l.match(NET_FIN); if (!m) return false; const r = l.slice(m.index + m[0].length); return /(?:^|\s):?\s*-?\d[\d\s.]*,\d{2}|(?:^|\s)-?\d+\.\d{2}(?!\d)/.test(r) || (!r.trim() && seulNombre(L[i + 1] || '')); }) ||
+      dessous(P, /^net\s*(?:[àa]\s*)?pay(?:er|[ée])(?:\s*en\s*euros)?\s*:?$/i) != null;
+    return {p, titre, fin, num: (t.match(/\bpage\s*:?\s*(\d+)\s*(?:\/|sur)\s*\d+/i) || [])[1], per: titre ? perTete(L.slice(0, 20).join('\n')) : ''};
+  });
+  const titres = info.some(x => x.titre);
+  const G = []; let cur = null, per0 = '';
+  for (const x of info) {
+    const fort = x.num === '1' || (x.per && per0 && x.per !== per0); // début sûr
+    if (!cur || (fort && cur.p.length) || (cur.fin && (x.titre || !titres))) { cur = {p: [], fin: false, fort: !cur || fort}; G.push(cur); per0 = ''; }
+    cur.p.push(x.p); per0 = per0 || x.per;
+    if (x.fin) cur.fin = true;
   }
+  // un morceau sans fin (annexe, bulletin coupé) reste avec le précédent, sauf s'il commence sûrement un autre bulletin
+  const H = [];
+  for (const g of G) if (H.length && !g.fin && !g.fort) H[H.length - 1].p.push(...g.p); else H.push(g);
   const ok = d => !!d && (d.netai != null || d.netpaye != null);
   const out = []; // [pages, bulletin lu]
-  for (const g of G) {
-    const d = lit(g), der = out[out.length - 1];
-    if (der && (!ok(d) || !ok(der[1]))) { der[0] = der[0].concat(g); der[1] = lit(der[0]); } else out.push([g, d]);
+  for (const g of H) {
+    const d = lit(g.p), der = out[out.length - 1];
+    if (der && (!ok(d) || !ok(der[1]))) { der[0] = der[0].concat(g.p); der[1] = lit(der[0]); } else out.push([g.p, d]);
   }
   return out.map(([g, d]) => d && Object.assign(d, {pages: g})).filter(Boolean);
 }
@@ -293,7 +305,7 @@ function periode(doc, L, P, tout) {
       for (let k = 0; k < its.length; k++) {
         const t = its[k].s.match(new RegExp('^' + D + '(?:\\s+(\\d+[.,]\\d+))?$')); if (!t || Math.abs(its[k].x - h.x) > 60) continue;
         const d = iso(t[1], t[2], t[3]), hh = t[4] ? nb(t[4]) : its[k + 1] ? (montants(its[k + 1].s)[0] ?? null) : null;
-        if (d && d >= E[0] && d <= E[1]) hJ[d] = hh;
+        if (d && d <= E[1] && jour(d) >= jour(E[0]) - 92) hJ[d] = hh; // aussi un jour du mois d'avant, payé avec cette période
       }
     }
   }
