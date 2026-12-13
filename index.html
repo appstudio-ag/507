@@ -2,6 +2,8 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<!-- Règles de sécurité (CSP) : seuls le script de cette page (empreinte sha256, à mettre à jour avec outils/maj-csp.py) et les services Google utilisés sont autorisés -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-CQSqAXIcR2IZmbHCGEKIHkunn0jyzS7VjJQWIzKyjao=' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://www.googleapis.com https://oauth2.googleapis.com https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>507</title>
 <meta name="claude:search" content="Application mobile 507 pour intermittents du spectacle : suivi des contrats, salaires, virements, déclaration mensuelle France Travail, heures vers les 507 h et droits ARE. Interface claire à onglets Accueil, Agenda, Revenus et Droits, avec tableaux et graphiques en barres. Sorte de carnet de régie et de comptabilité personnelle.">
@@ -14,6 +16,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
+@keyframes bootShow{to{opacity:1}}
 :root{
   --bg:#F3F4F7;--card:#fff;--line:#E1E4EA;--ink:#15202B;--t2:#5B6675;--t3:#8C95A3;
   --acc:#2346D9;--acc-h:#1A33A3;--acc-l:#E9EDFB;--pale:#A9B8EE;--pale2:#C9D2F5;
@@ -461,7 +464,9 @@ html.tlock,html.tlock body{overflow:hidden;overscroll-behavior:none;touch-action
 <nav class="bar" id="nav"></nav>
 <div id="layers"></div>
 <div class="toast" id="toast"></div>
+<div id="booterr" style="position:fixed;left:16px;right:16px;top:30%;padding:16px 18px;border-radius:16px;background:#fff;border:1px solid #E1E4EA;color:#15202B;font:15px/1.5 system-ui,sans-serif;text-align:center;opacity:0;animation:bootShow .3s 6s forwards">507 n'a pas pu démarrer. Ferme puis rouvre l'appli. Si le problème continue, mets à jour ton navigateur.</div>
 <script type="module">
+document.getElementById('booterr')?.remove(); // le script a démarré : le message de secours n'a plus lieu d'être
 // ===================================================================
 // Intermittence — moteur (données, stockage, calculs). Aucun accès DOM.
 // ===================================================================
@@ -3440,7 +3445,7 @@ function settingsH() {
   if (ek.length) { const q = sugNorm(U.empQ || ''); b += '<div class="card"><h3>Employeurs</h3><div class="srch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input class="inp" data-q="emp" autocomplete="off" placeholder="Rechercher un employeur" aria-label="Rechercher un employeur" value="' + esc(U.empQ || '') + '"></div>'; for (const e of ek) { const x = S.emps[e] || {}; b += '<button class="li" data-a="empEdit" data-n="' + esc(sugNorm(e)) + '" data-e="' + esc(e) + '"' + (q && !sugNorm(e).includes(q) ? ' hidden' : '') + '><div class="sp"><b>' + esc(e) + '</b><span>' + (x.conv ? CONV_DEF[x.conv].name : 'aucune convention') + ' · base ' + fH(num(x.baseH) || (x.conv && num(convRules(x.conv, DS(TODAY)).baseH)) || 8) + ' h' + (num(x.baseS) ? ' · ' + fE(num(x.baseS), 2) + '/j' : num(x.rate) ? ' · ' + fE(num(x.rate), 2) + '/h' : '') + '</span></div>' + I.right + '</button>'; } b += '<div class="sub" id="empNone"' + (q && !ek.some(e => sugNorm(e).includes(q)) ? '' : ' hidden') + '>Aucun employeur ne correspond.</div></div>'; }
   }
   b += '</div>';
-  b += '<div class="foot" style="margin:4px">⚠ ' + AVERT + '<br>507 · version V20.5</div>';
+  b += '<div class="foot" style="margin:4px">⚠ ' + AVERT + '<br>507 · version V20.6</div>';
   return sheet({title: 'Réglages', body: b, back: true});
 }
 function settingsInput(L, el, ev) {
@@ -3977,7 +3982,7 @@ function gisLoad() {
 const iosApp = () => (navigator.standalone === true || matchMedia('(display-mode: standalone)').matches) && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 const appUrl = () => location.origin + location.pathname.replace(/index\.html$/, '');
 function oauthRedirect() {
-  const st = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  const st = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join(''); // code anti-usurpation, tiré au hasard de façon sûre
   try { localStorage.setItem('507-oauth', st); } catch (e) {}
   const q = new URLSearchParams({client_id: GCLIENT, redirect_uri: appUrl(), response_type: 'token', scope: GSCOPE, include_granted_scopes: 'true', state: st});
   if (!driveOn()) q.set('prompt', 'consent');
@@ -4061,7 +4066,8 @@ async function cloudLogin() {
   catch (e) { CLOUD.status = 'Google est injoignable (hors ligne ?)'; renderAll(); }
 }
 async function cloudLogout() {
-  if (CLOUD.tok && window.google && google.accounts && google.accounts.oauth2) try { google.accounts.oauth2.revoke(CLOUD.tok, () => {}); } catch (e) {}
+  // révoque le jeton chez Google, aussi sur iPhone (connexion par redirection, sans la bibliothèque Google)
+  if (CLOUD.tok) try { fetch('https://oauth2.googleapis.com/revoke', {method: 'POST', mode: 'no-cors', keepalive: true, headers: {'Content-Type': 'application/x-www-form-urlencoded'}, body: 'token=' + encodeURIComponent(CLOUD.tok)}).catch(() => {}); } catch (e) {}
   if (SY) { SY.rmt = ''; sySave(); }
   localStorage.removeItem(DKEY); localStorage.removeItem(DKEY + '-last'); try { localStorage.removeItem(DTOK); } catch (e) {}
   Object.assign(CLOUD, {tok: null, exp: 0, fileId: null, last: 0, need: false, status: ''}); renderAll(); toast('Google Drive déconnecté. Tes données restent sur ce téléphone.');
