@@ -10,8 +10,8 @@
 // - texte seulement : pas d'affichage, pas de polices, pas de scripts ni de formulaires du PDF ;
 // - limites : 10 Mo, 20 pages, 20 secondes.
 //
-// Ajouter un type de document : écrire formats/<nom>.js (exporter reconnait(texte) et extrait(lignes, pos)),
-// puis l'ajouter à FORMATS ci-dessous (du plus précis au plus général).
+// Ajouter un type de document : écrire formats/<nom>.js (exporter reconnait(texte) et extrait(lignes, pos) ; extraitTous(lignes, pos)
+// en plus si un PDF peut en contenir plusieurs), puis l'ajouter à FORMATS ci-dessous (du plus précis au plus général).
 // pos : les mêmes lignes avec la position de chaque morceau de texte ({p: page, W: largeur, y, s, it: [{x, w, h, s}]}),
 // pour lire les tableaux en colonnes.
 
@@ -62,7 +62,7 @@ async function lignesDe(doc) {
 
 const delai = ms => new Promise((_, rej) => setTimeout(() => rej(Object.assign(new Error('délai'), {code: 'delai'})), ms));
 
-// lire(fichier) → {ok: true, doc} ou {ok: false, err: 'taille' | 'pages' | 'mdp' | 'illisible' | 'vide' | 'inconnu' | 'delai' | 'module'}
+// lire(fichier) → {ok: true, doc, docs} (docs : tous les documents du PDF, doc le premier) ou {ok: false, err: 'taille' | 'pages' | 'mdp' | 'illisible' | 'vide' | 'inconnu' | 'delai' | 'module'}
 export async function lire(file) {
   if (!file || file.size > LIMITES.octets) return {ok: false, err: 'taille'};
   const data = new Uint8Array(await file.arrayBuffer());
@@ -93,8 +93,8 @@ export async function lire(file) {
   for (const nom of FORMATS) {
     const f = await import(url('./formats/' + nom + '.js'));
     if (!f.reconnait(texte)) continue;
-    const doc = f.extrait(lignes, pos);
-    if (doc) return {ok: true, doc};
+    const docs = f.extraitTous ? f.extraitTous(lignes, pos) : [f.extrait(lignes, pos)].filter(Boolean);
+    if (docs.length) return {ok: true, doc: docs[0], docs};
   }
   return {ok: false, err: 'inconnu'};
 }

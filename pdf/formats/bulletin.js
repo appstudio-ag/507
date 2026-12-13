@@ -36,6 +36,40 @@ const seulNombre = s => /^[-\d\s.,]+(?:€|euros?)?$/i.test(String(s || '').trim
 
 export const reconnait = texte => /bulletin\s+de\s+(paie|salaire)/i.test(texte) || (/net\s+[àa]\s+payer/i.test(texte) && /brut/i.test(texte));
 
+// Plusieurs bulletins dans un même PDF (un par contrat, souvent de plusieurs pages) : on coupe le PDF en bulletins.
+// Un bulletin commence à une page « Page 1/… », à une page qui porte le titre « Bulletin de paie » après une page qui
+// finit un bulletin (net à payer, net payé), ou au titre d'une autre période que celle du bulletin en cours.
+// Un morceau sans net lu (annexe, cumuls, mentions) reste avec le bulletin voisin. Rend la liste des bulletins lus.
+export function extraitTous(lignes, pos) {
+  const pages = [...new Set(pos.map(l => l.p))];
+  const lit = ps => { const k = pos.map((l, i) => ps.includes(l.p) ? i : -1).filter(i => i >= 0); return extrait(k.map(i => lignes[i]), k.map(i => pos[i])); };
+  if (pages.length < 2) { const d = extrait(lignes, pos); return d ? [d] : []; }
+  const G = []; let cur = null, per0 = '', fin0 = false;
+  for (const p of pages) {
+    const L = pos.filter(l => l.p === p).map(l => l.s), t = L.join('\n');
+    const num = (t.match(/\bpage\s*:?\s*(\d+)\s*(?:\/|sur)\s*\d+/i) || [])[1];
+    const titre = /bulletin\s+de\s+(?:paie|salaire)/i.test(t);
+    const per = titre ? perTete(L.slice(0, 20).join('\n')) : '';
+    if (!cur || num === '1' || (titre && fin0) || (per && per0 && per !== per0)) { cur = []; G.push(cur); per0 = ''; }
+    cur.push(p); per0 = per0 || per;
+    fin0 = /net\s*(?:[àa]\s*)?payer|\bnet\s*pay[ée]\b/i.test(t);
+  }
+  const ok = d => !!d && (d.netai != null || d.netpaye != null);
+  const out = []; // [pages, bulletin lu]
+  for (const g of G) {
+    const d = lit(g), der = out[out.length - 1];
+    if (der && (!ok(d) || !ok(der[1]))) { der[0] = der[0].concat(g); der[1] = lit(der[0]); } else out.push([g, d]);
+  }
+  return out.map(([g, d]) => d && Object.assign(d, {pages: g})).filter(Boolean);
+}
+// période annoncée en tête de page (« Du 14.09.2026 Au 14.09.2026 », « Période : Septembre 2026 »), pour comparer deux pages
+function perTete(t) {
+  const m = t.match(new RegExp('\\bdu\\s*:?\\s*' + D + '[\\s\\S]{0,40}?\\bau\\s*:?\\s*' + D, 'i'));
+  if (m) return m.slice(1).join('');
+  const n = t.match(/p[ée]riode\s*:?\s*([a-zéû]+\s+\d{4})/i);
+  return n ? sansAcc(n[1]) : '';
+}
+
 export function extrait(lignes, pos) {
   const L = lignes.map(l => String(l).trim());
   const P = pos || L.map((s, i) => ({p: 1, W: 600, y: -i, s, it: [{x: 0, w: 0, h: 10, s}]}));
