@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Règles de sécurité (CSP) : seuls le script de cette page (empreinte sha256, à mettre à jour avec outils/maj-csp.py) et les services Google utilisés sont autorisés -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-TBGHY8LS8N2wOtZbuM80NUQW5rzGHRIncldC0lV5+R0=' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://www.googleapis.com https://oauth2.googleapis.com https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Ngdf+1EKLFDLBnqe4r8joE96uC+yBRmUhovAUwRORe0=' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://www.googleapis.com https://oauth2.googleapis.com https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>507</title>
 <meta name="claude:search" content="Application mobile 507 pour intermittents du spectacle : suivi des contrats, salaires, virements, déclaration mensuelle France Travail, heures vers les 507 h et droits ARE. Interface claire à onglets Accueil, Agenda, Revenus et Droits, avec tableaux et graphiques en barres. Sorte de carnet de régie et de comptabilité personnelle.">
@@ -305,6 +305,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:32px}
 .pimp .sp{display:flex;flex-direction:column;gap:2px;min-width:0}.pimp b{font-size:15px}.pimp .sp>span{font-size:13px;color:var(--t2)}
 .imr{align-items:flex-start}.imr .rd{margin-top:2px}.imr .de{white-space:normal}.imr .pill{flex:none;margin-top:2px}.imr .dsub{font-size:12px;color:var(--t2);margin-top:3px;line-height:1.35}
 .imr .seg{margin-top:8px;max-width:230px;padding:3px}.imr .seg button{height:30px;font-size:13px}.rd.dis svg{stroke:var(--t3)}
+.cal.fin button.ip{background:transparent;border-color:transparent;color:var(--gray-t);pointer-events:none}
 .hrow{display:grid;grid-template-columns:58px minmax(0,1fr) 10px minmax(0,1fr) 38px;align-items:center;gap:6px;padding:8px 0;border-top:1px solid var(--line)}.hrow b{font-size:12px;line-height:1.2}.hrow .inp{height:42px;padding:0 6px;font-size:15px}.hrow .hh{text-align:right;white-space:nowrap}
 .hrow .tpb{display:flex;align-items:center;justify-content:center;font:600 15px var(--num);color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .hrow .tpb.on{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-l)}.tpb .mut{font-weight:400}
@@ -560,7 +561,7 @@ const copyMoney = n => r2(n).toFixed(2).replace('.', ',');
 const pct = (n, d=0) => fN(n * 100, d) + ' %';
 
 // ---------- état ----------
-const APP_V = '20.12'; // version affichée dans Réglages : même numéro que CACHE dans sw.js
+const APP_V = '20.13'; // version affichée dans Réglages : même numéro que CACHE dans sw.js
 const DEF_P = {ajmin:'31,96', smic:'', smicD:'', aeTv:'12,3', aeTb:'21,2', aeTn:'25,6', pmss:'4005', seuil:'62', csg:'plein', midiDeb:'12:00', midiFin:'14:00', midiDur:'1', soirDeb:'19:00', soirFin:'21:00', soirDur:'1', revView:'m', revYears:'toutes', revAI:'avant', revYear:'', prenom:'', pas:'neutre', impCat:'technicien'};
 const blankS = () => ({acts:[], emps:{}, convs:{}, convV:{}, pay:{}, actu:{}, actuChk:{}, rights:[], cs:[], taux:[], csgs:[], hist:{}, p:{...DEF_P}, updatedAt:0});
 let S = blankS();
@@ -1038,10 +1039,13 @@ function persoRate(ym) { const t = tauxAt(ym) || [...S.taux].filter(x => x.d).so
 // #176 le taux de cette ligne est-il transmis aux employeurs et à France Travail ? (sinon : grille du taux neutre)
 function transmisAt(ym) { const t = tauxAt(ym); return !!t && t.tr !== 'non'; }
 
+// période plus longue que le nombre de jours, sans le détail des jours (déclaration globale de l'employeur) : jours à choisir
+const joursFlous = a => a.type === 'emploi' && !isAE(a) && !!a.start && !!a.end && num(a.jours) > 0 && num(a.jours) < actDur(a) && (a.days || []).filter(x => x && x.date).length < num(a.jours);
 // ---------- alertes (5.5) ----------
 function alerts(a) {
   const out = [];
   if (a.type !== 'emploi') return out;
+  if (joursFlous(a)) out.push('jours à préciser');
   if (isAE(a)) { if (!has(a.reglement) && ymLast(ymAdd(a.per || ymOf(a.start), 1)) < TODAY) out.push('facture impayée'); return out; }
   const z = isPaidElsewhere(a);
   if (!z && !has(a.netimp)) out.push('impôt inconnu');
@@ -2510,7 +2514,8 @@ function openFiche(a, opt={}) {
   const sel = dayList(d);
   // #204 à la création : estimation dépliée ; contrat déjà enregistré : estimation repliée, bulletin déplié
   const open = isNew ? {est: true, bul: false, com: false} : {est: false, bul: true, com: has(d.note)};
-  const F = {a: d, isNew, open, calOpen: d.type === 'emploi' && !sel.length, calYm: d.start ? ymOf(d.start) : (U.page === 'agenda' && U.agYm ? U.agYm : CURYM), sel, horOpen: false, perDay: (d.days || []).some(x => x && (x.hdeb || x.hfin)), origPer: d.per, origStart: d.start};
+  const flou = !isNew && joursFlous(d); // jours à préciser : on part des deux bornes de la période
+  const F = {a: d, isNew, open, flou, calOpen: d.type === 'emploi' && (!sel.length || flou), calYm: d.start ? ymOf(d.start) : (U.page === 'agenda' && U.agYm ? U.agYm : CURYM), sel: flou ? [D(d.start), D(d.end)] : sel, horOpen: false, perDay: (d.days || []).some(x => x && (x.hdeb || x.hfin)), origPer: d.per, origStart: d.start};
   const L = {kind: 'fiche', F, html: () => ficheH(F), act: (n, el, ev) => ficheAct(L, F, n, el, ev), input: (el, ev) => ficheInput(L, F, el, ev), after: () => tpAfter(L, F)};
   if (isNew && d.cat === 'ae' && !AE_AB[d.aeNat]) d.aeNat = lastAeNat();
   if (isNew) syncAuto(d); // #179 : un contrat déjà enregistré garde son brut et ses heures tant qu'on ne le modifie pas
@@ -2559,7 +2564,7 @@ function calH(F) {
   const tmp = draftWithSel(a, sel); if (a.hAuto) tmp.heures = '';
   const h = sel.length ? (a.hAuto ? autoHeures(tmp) : num(a.heures)) : 0;
   let o = '<div class="calh"><b>Dates du contrat</b><span class="sp"></span><button class="cna" data-a="calYm" data-d="-1" aria-label="Mois précédent">‹</button><b class="cm">' + mShort(ym) + ' ' + ym.slice(0, 4) + '</b><button class="cna" data-a="calYm" data-d="1" aria-label="Mois suivant">›</button></div>';
-  const help = !sel.length ? 'Touche le premier jour du contrat.' : sel.length === 1 ? 'Touche le dernier jour, ou valide pour un contrat d\'une journée.' : 'Touche un jour pour le cocher ou le décocher.';
+  const help = F.flou ? 'Période du ' + fDM(a.start) + ' au ' + fDM(a.end) + ' sans le détail des jours (' + plural(num(a.jours), 'jour estimé', 'jours estimés') + ') : touche les jours réellement travaillés, puis valide.' : !sel.length ? 'Touche le premier jour du contrat.' : sel.length === 1 ? 'Touche le dernier jour, ou valide pour un contrat d\'une journée.' : 'Touche un jour pour le cocher ou le décocher.';
   o += '<div class="sub" style="font-size:12px;margin-top:8px">' + help + '</div><div class="cal fin">' + ['L','M','M','J','V','S','D'].map(x => '<span class="wh">' + x + '</span>').join('');
   const f = ymFirst(ym), l = ymLast(ym), off = (wd(f) + 6) % 7;
   const busy = new Set(); for (const b of S.acts) if (b.id !== a.id && b.start) for (const d of dayList(b)) if (d >= f && d <= l) busy.add(d);
@@ -2825,7 +2830,7 @@ function ficheInput(L, F, el, ev) {
 function ficheAct(L, F, n, el, ev) {
   const a = F.a;
   if (n === 'pdfImp') return pdfPick({L, F});
-  if (n === 'calDay') { calTap(F, +el.dataset.d); return drawLayer(L); }
+  if (n === 'calDay') { calTap(F, +el.dataset.d); F.flou = false; return drawLayer(L); }
   if (n === 'ovOpen') { const o = S.acts.find(x => x.id === el.dataset.id); if (o) openFiche(o); return; }
   if (n === 'calYm') { F.calYm = ymAdd(F.calYm, +el.dataset.d); return drawLayer(L); }
   if (n === 'calOk') { applySel(F); F.calOpen = false; return drawLayer(L); }
@@ -2868,7 +2873,7 @@ function ficheAct(L, F, n, el, ev) {
 function saveFiche(L, F, quiet) {
   const a = F.a;
   if (a.type === 'emploi') {
-    if (F.calOpen && F.sel.length) { applySel(F); F.calOpen = false; }
+    if (F.calOpen && F.sel.length && !F.flou) { applySel(F); F.calOpen = false; } // jours à préciser non touchés : on garde le contrat tel quel
     if (!dayList(a).length) { toast('Choisis les dates du contrat'); return false; }
     a.emp = (a.emp || '').trim();
     if (F.isNew) syncAuto(a); // #179
@@ -3828,6 +3833,9 @@ const empSame = (x, y) => { const a = empKey(x), b = empKey(y); return !!a && !!
 const empKnown = n => { const ks = [...new Set([...Object.keys(S.emps), ...S.acts.filter(a => a.type === 'emploi' && a.emp).map(a => a.emp.trim())])]; return ks.find(k => k === n.trim()) || ks.find(k => empSame(k, n)) || ''; };
 const lastCatOf = emp => { let b = null; for (const a of S.acts) if (a.type === 'emploi' && (a.cat === 'artiste' || a.cat === 'technicien') && empSame(a.emp, emp) && (!b || a.start > b.start)) b = a; return b ? b.cat : ''; };
 const impH = c => c.heures != null ? c.heures : 12 * (c.cachets || 0);
+// jours probables d'après les heures (8 h par jour) ou les cachets ; période plus longue : jours inconnus, à choisir
+const impEst = c => c.cachets != null ? Math.max(1, Math.ceil(c.cachets)) : Math.max(1, Math.round((c.heures || 0) / 8));
+const impFlou = c => D(c.au) - D(c.du) + 1 > impEst(c);
 // rapprochement avec les contrats déjà saisis : même employeur et jours en commun
 function impMatch(c) {
   const near = S.acts.filter(a => a.type === 'emploi' && !isAE(a) && a.start && a.start <= c.au && (a.end || a.start) >= c.du), hD = impH(c);
@@ -3878,6 +3886,7 @@ function openImport(doc) {
     if (n === 'impRow') { const r = R.rows[+el.dataset.i]; if (r.m.k === 'diff') r.upd = !r.upd; else r.on = !r.on; drawLayer(L); return; }
     if (n === 'impRc') { R.rows[+el.dataset.i].cat = el.dataset.v; drawLayer(L); return; }
     if (n === 'impActu') { R.actu = !R.actu; drawLayer(L); return; }
+    if (n === 'impDays') return openImpDays(R, R.rows[+el.dataset.i]);
     if (n === 'impOk') {
       const {n: nn, u} = impApply(R), ym = doc.mois;
       closeLayer(L);
@@ -3889,6 +3898,35 @@ function openImport(doc) {
   }, input: () => {}};
   openLayer(L);
 }
+// choix des jours réellement travaillés dans la période déclarée
+function openImpDays(R, r) {
+  const c = r.c, s0 = D(c.du), e0 = D(c.au);
+  let sel = r.days ? r.days.slice() : [s0, e0]; // en général, la période va du premier au dernier jour travaillé
+  const busy = new Set();
+  for (const a of S.acts) if (a.type === 'emploi' && a.start && !joursFlous(a)) for (const d of dayList(a)) if (d >= s0 && d <= e0) busy.add(d);
+  for (const x of R.rows) if (x !== r && (x.m.k === 'new' || x.m.k === 'maybe') && x.on) for (const d of x.days || (impFlou(x.c) ? [] : rangeList(D(x.c.du), D(x.c.au)))) if (d >= s0 && d <= e0) busy.add(d);
+  const L = {html: () => {
+    let b = '<div class="sub" style="margin:0 4px 10px">Le justificatif indique la période du ' + fD(c.du) + ' au ' + fD(c.au) + ' (' + impQtyTxt(c, R.cat === 'mix' ? r.cat : R.cat) + '), sans le détail des jours. Touche les jours où tu as réellement travaillé.</div>';
+    for (let ym = ymOf(c.du); ym <= ymOf(c.au); ym = ymAdd(ym, 1)) {
+      const f = ymFirst(ym), l = ymLast(ym), off = (wd(f) + 6) % 7, st = f - off, cells = Math.ceil((off + l - f + 1) / 7) * 7;
+      b += '<div class="card"><b>' + capF(monthName(ym)) + ' ' + ym.slice(0, 4) + '</b><div class="cal fin">' + ['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(x => '<span class="wh">' + x + '</span>').join('');
+      for (let d = st; d < st + cells; d++) {
+        const inM = d >= f && d <= l, inP = d >= s0 && d <= e0;
+        const cls = !inM ? 'oth' : !inP ? 'ip' : sel.includes(d) ? 'on' : busy.has(d) ? 'busy' : '';
+        b += '<button data-a="ijDay" data-d="' + d + '" class="' + cls + '"' + (inM && inP ? '' : ' tabindex="-1" disabled') + '>' + (inM ? +DS(d).slice(8, 10) : '') + '</button>';
+      }
+      b += '</div></div>';
+    }
+    b += '<div class="calleg" style="margin:4px 4px 0"><span><i class="lg on"></i>travaillé</span>' + (busy.size ? '<span><i class="lg busy"></i>autre contrat</span>' : '') + '</div>';
+    const per = c.heures != null && sel.length ? ' · ' + fH(r2(c.heures / sel.length)) + ' h par jour en moyenne' : '';
+    b += '<div class="cals" style="margin:12px 4px 0"><b>' + (sel.length ? plural(sel.length, 'jour choisi', 'jours choisis') : 'Aucun jour choisi') + '</b>' + per + '<br>D\'après ' + (c.heures != null ? 'les heures' : 'les cachets') + ' : environ ' + plural(impEst(c), 'jour') + '.</div>';
+    return sheet({title: 'Jours travaillés', sub: esc(r.emp), back: true, body: b, foot: '<button class="btn p" data-a="ijOk"' + (sel.length ? '' : ' disabled') + '>Valider</button><button class="btn" data-a="close">Annuler</button>'});
+  }, act: (n, el) => {
+    if (n === 'ijDay') { const d = +el.dataset.d; sel = sel.includes(d) ? sel.filter(x => x !== d) : [...sel, d].sort((x, y) => x - y); drawLayer(L); return; }
+    if (n === 'ijOk' && sel.length) { r.days = sel.slice(); closeLayer(L); }
+  }, input: () => {}};
+  openLayer(L);
+}
 function impApply(R) {
   let n = 0, u = 0;
   for (const r of R.rows) {
@@ -3896,6 +3934,7 @@ function impApply(R) {
     if ((r.m.k === 'new' || r.m.k === 'maybe') && r.on) {
       const a = blankAct('emploi'); a.id = newId('f'); a.emp = r.emp; a.start = c.du; a.end = c.au; a.per = ymOf(c.du);
       a.cat = R.cat === 'mix' ? r.cat : R.cat; impQty(a, c);
+      if (r.days && r.days.length) { const ds = r.days.slice().sort((x, y) => x - y); a.start = DS(ds[0]); a.end = DS(ds[ds.length - 1]); a.jours = String(ds.length); a.days = ds.map(d => ({date: DS(d)})); }
       if (c.brut != null) { a.brut = sNum(c.brut); a.brutc = a.brut; a.auto = false; }
       S.acts.push(a); n++;
     } else if (r.m.k === 'diff' && r.upd && r.m.M.length === 1) {
@@ -3920,8 +3959,9 @@ function importH(R) {
   b += '</div>';
   b += '<div class="lbl" style="margin:14px 4px 6px">Ce document concerne</div>' + segH('impCat', Object.entries(IMP_CAT), R.cat, 'data-a="impCat"');
   if (R.cat === 'mix') b += '<div class="sub" style="margin:6px 4px 0">Choisis pour chaque contrat : l\'appli propose la catégorie déjà utilisée pour cet employeur.</div>';
+  const nFl = rows.filter(r => (r.m.k === 'new' || r.m.k === 'maybe') && r.on && impFlou(r.c) && !r.days).length;
   const nNew = rows.filter(r => r.m.k === 'new').length, nIn = rows.filter(r => r.m.k === 'ok' || r.m.k === 'part').length, nD = rows.filter(r => r.m.k === 'diff').length, nM = rows.filter(r => r.m.k === 'maybe').length;
-  b += '<div class="lbl" style="margin:14px 4px 6px">' + [nNew ? nNew + ' nouveau' + (nNew > 1 ? 'x' : '') : '', nIn ? nIn + ' déjà dans l\'appli' : '', nD ? plural(nD, 'écart') : '', nM ? nM + ' doublon' + (nM > 1 ? 's' : '') + ' possible' + (nM > 1 ? 's' : '') : ''].filter(Boolean).join(' · ') + '</div><div class="card dl">';
+  b += '<div class="lbl" style="margin:14px 4px 6px">' + [nNew ? nNew + ' nouveau' + (nNew > 1 ? 'x' : '') : '', nIn ? nIn + ' déjà dans l\'appli' : '', nD ? plural(nD, 'écart') : '', nM ? nM + ' doublon' + (nM > 1 ? 's' : '') + ' possible' + (nM > 1 ? 's' : '') : '', nFl ? nFl + ' à préciser' : ''].filter(Boolean).join(' · ') + '</div><div class="card dl">';
   const chk = '<svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>';
   for (const r of rows) {
     const c = r.c, k = r.m.k, cat = k === 'new' || k === 'maybe' ? catOf(r) : (r.m.M[0] || {}).cat, act = k === 'new' || k === 'maybe' || (k === 'diff' && r.m.M.length === 1), on = k === 'diff' ? r.upd : r.on;
@@ -3931,11 +3971,14 @@ function importH(R) {
     if (k === 'part') { const a = r.m.M[0]; sub += '<div class="dsub">Contrat saisi du ' + fDM(a.start) + ' au ' + fDM(a.end || a.start) + ', à cheval sur un autre mois</div>'; }
     if (k === 'diff') sub += '<div class="dsub">Dans l\'appli : ' + fH(r.m.h) + ' h · ' + fN(r.m.br) + ' €' + (r.m.M.length === 1 ? (r.upd ? ' · <b>sera corrigé</b>' : ' · coche pour corriger') : ' (' + r.m.M.length + ' contrats)') + '</div>';
     if (k === 'maybe') sub += '<div class="dsub">Mêmes dates, heures et brut que « ' + esc(r.m.M[0].emp || '—') + ' » : sans doute le même contrat. Coche pour l\'ajouter quand même.</div>';
+    if ((k === 'new' || k === 'maybe') && r.on && impFlou(c)) sub += r.days ? '<div class="dsub">Travaillé ' + datesPhrase(r.days, ymOf(c.du)) + ' · <a class="lnk" data-a="impDays" data-i="' + r.i + '">modifier</a></div>'
+      : '<div class="dsub" style="color:var(--amb-t)">Période de ' + plural(D(c.au) - D(c.du) + 1, 'jour') + ' pour ' + impQtyTxt(c, cat) + ' : les jours travaillés ne sont pas indiqués.</div><button class="btn s" style="margin-top:6px" data-a="impDays" data-i="' + r.i + '">Choisir les jours</button>';
     if (R.cat === 'mix' && (k === 'new' || k === 'maybe') && r.on) sub += segH('impRc', [['technicien', 'Technicien'], ['artiste', 'Artiste']], r.cat, 'data-a="impRc" data-i="' + r.i + '"');
     b += '<div class="dr imr' + (act && !on ? ' done' : '') + '">' + (act ? '<button class="rd sm' + (on ? ' on' : '') + '" data-a="impRow" data-i="' + r.i + '" aria-label="' + (k === 'diff' ? 'Corriger' : 'Ajouter') + '">' + (on ? chk : '') + '</button>' : '<span class="rd sm dis" aria-hidden="true">' + chk + '</span>') +
       '<div class="sp" style="min-width:0"><div class="de">' + esc(r.emp) + '</div><div class="dv">' + (c.du === c.au ? fDM(c.du) : fDM(c.du) + '<span class="mut">→</span>' + fDM(c.au)) + '<span class="dot">·</span>' + impQtyTxt(c, cat) + '<span class="dot">·</span>' + (c.brut != null ? fN(c.brut, Number.isInteger(c.brut) ? 0 : 2) + ' €' : '—') + '</div>' + sub + '</div><span class="pill ' + pill[0] + '">' + pill[1] + '</span></div>';
   }
   b += '</div>';
+  if (nFl) b += '<div class="sub" style="margin:8px 4px 0;color:var(--amb-t)">' + (nFl > 1 ? nFl + ' contrats couvrent' : '1 contrat couvre') + ' une période plus longue que les jours travaillés. Choisis leurs jours maintenant, ou plus tard depuis l\'agenda (« jours à préciser »).</div>';
   if (d.valideLe && d.mois) b += S.actu[d.mois] === d.valideLe && !R.actu ? '<div class="ban ok" style="margin-top:12px">✓ ' + monthCap(d.mois) + ' déjà noté actualisé le ' + fD(d.valideLe) + '</div>'
     : '<div class="card dl" style="margin-top:12px"><div class="dr' + (R.actu ? '' : ' done') + '"><button class="rd sm' + (R.actu ? ' on' : '') + '" data-a="impActu" aria-label="Noter la date d\'actualisation">' + (R.actu ? chk : '') + '</button><div class="sp"><div class="de" style="white-space:normal">Noter ' + monthName(d.mois) + ' actualisé le ' + fD(d.valideLe) + '</div></div></div></div>';
   b += '<div class="sub" style="margin:14px 4px 0">Lu sur ton téléphone : le PDF n\'a été envoyé nulle part et n\'est pas gardé. Seuls l\'employeur, les dates, les heures et le brut sont repris.</div>';
