@@ -12,8 +12,8 @@
 //
 // Ajouter un type de document : écrire formats/<nom>.js (exporter reconnait(texte) et extrait(lignes, pos) ; extraitTous(lignes, pos)
 // en plus si un PDF peut en contenir plusieurs), puis l'ajouter à FORMATS ci-dessous (du plus précis au plus général).
-// pos : les mêmes lignes avec la position de chaque morceau de texte ({p: page, W: largeur, y, s, it: [{x, w, h, s}]}),
-// pour lire les tableaux en colonnes.
+// pos : les mêmes lignes avec la position de chaque morceau de texte ({p: page, W: largeur, y, s, it: [{x, w, h, s, n, d}]} ;
+// n : longueur du texte avec ses blancs de début et de fin, d : blancs du début, que w compte aussi), pour lire les tableaux en colonnes.
 
 const V = new URL(import.meta.url).search; // ?v=… : même version que l'appli, pour ne jamais mélanger deux versions
 const FORMATS = ['france-travail', 'bulletin'];
@@ -53,7 +53,7 @@ async function lignesDe(doc) {
       let s = '', fin = null;
       for (const it of l.it) { if (fin != null && it.x - fin > it.h * .15 && !/\s$/.test(s) && !/^\s/.test(it.s)) s += ' '; s += it.s; fin = it.x + it.w; }
       s = s.replace(/[   ]/g, ' ').replace(/\s+/g, ' ').trim();
-      if (s) { out.push(s); pos.push({p, W, y: l.y, s, it: l.it.map(it => ({x: it.x, w: it.w, h: it.h, s: it.s.replace(/[   ]/g, ' ').trim()})).filter(it => it.s)}); }
+      if (s) { out.push(s); pos.push({p, W, y: l.y, s, it: l.it.map(it => { const r = it.s.replace(/[   ]/g, ' '); return {x: it.x, w: it.w, h: it.h, s: r.trim(), n: r.length, d: r.length - r.trimStart().length}; }).filter(it => it.s)}); }
     }
     page.cleanup();
   }

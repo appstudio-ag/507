@@ -192,12 +192,21 @@ function secours(doc, L, tout) {
 }
 
 // morceaux de texte d'une ligne, réunis quand ils se touchent (« Net » « imposable » → « Net imposable ») ; un morceau qui
-// contient de grands blancs (police à chasse fixe, ligne entière d'un seul tenant) est coupé là, chaque partie à sa place
+// contient de grands blancs (police à chasse fixe, ligne entière d'un seul tenant) est coupé là, chaque partie à sa place.
+// Espace entre deux morceaux seulement s'il y a un blanc entre eux : certains logiciels coupent les mots en morceaux collés
+// (« ST » « UDIO G » « AMMA ») ; lettres espacées (« S T U D I O ») réunies
+const lettres = t => /^(?:\p{L} ){2,}\p{L}$/u.test(t) ? t.replace(/ /g, '') : t;
 function segs(l) {
   const parts = [];
-  for (const it of l.it) { const cw = it.w / (it.s.length || 1); for (const m of it.s.matchAll(/\S+(?: \S+)*/g)) parts.push({x: it.x + cw * m.index, w: cw * m[0].length, h: it.h || 10, s: m[0]}); }
+  for (const it of l.it) {
+    const n = it.n || it.s.length || 1, cw = it.w / n, d = it.d || 0; // w compte aussi les blancs du début et de la fin
+    for (const m of it.s.matchAll(/\S+(?: \S+)*/g)) parts.push({x: it.x + cw * (d + m.index), w: cw * m[0].length, h: it.h || 10, s: lettres(m[0])});
+  }
   const out = []; let cur = null;
-  for (const g of parts) { if (cur && g.x - (cur.x + cur.w) < Math.max(8, g.h * 1.2)) { cur.s += ' ' + g.s; cur.w = g.x + g.w - cur.x; } else { cur = {...g}; out.push(cur); } }
+  for (const g of parts) {
+    const gap = cur ? g.x - (cur.x + cur.w) : 0;
+    if (cur && gap < Math.max(8, g.h * 1.2)) { cur.s += (gap > g.h * .15 ? ' ' : '') + g.s; cur.w = g.x + g.w - cur.x; } else { cur = {...g}; out.push(cur); }
+  }
   return out;
 }
 // valeur écrite sous son intitulé (case, panneau à droite) : premier texte juste en dessous, au droit de l'intitulé ;
