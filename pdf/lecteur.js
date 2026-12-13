@@ -59,12 +59,13 @@ async function lignesDe(doc) {
 
 const delai = ms => new Promise((_, rej) => setTimeout(() => rej(Object.assign(new Error('délai'), {code: 'delai'})), ms));
 
-// lire(fichier) → {ok: true, doc} ou {ok: false, err: 'taille' | 'pages' | 'mdp' | 'illisible' | 'vide' | 'inconnu' | 'delai'}
+// lire(fichier) → {ok: true, doc} ou {ok: false, err: 'taille' | 'pages' | 'mdp' | 'illisible' | 'vide' | 'inconnu' | 'delai' | 'module'}
 export async function lire(file) {
   if (!file || file.size > LIMITES.octets) return {ok: false, err: 'taille'};
   const data = new Uint8Array(await file.arrayBuffer());
   if (String.fromCharCode(...data.subarray(0, 1024)).indexOf('%PDF-') < 0) return {ok: false, err: 'illisible'};
-  const pdfjs = await import(url('./lib/pdf.min.mjs'));
+  let pdfjs;
+  try { pdfjs = await import(url('./lib/pdf.min.mjs')); } catch (e) { return {ok: false, err: 'module'}; } // hors ligne à la première lecture, ou navigateur trop ancien
   const w = workerIsole();
   try { await Promise.race([pret(w), delai(LIMITES.ms)]); } catch (e) { w.terminate(); return {ok: false, err: e.code || 'illisible'}; }
   const worker = new pdfjs.PDFWorker({port: w, verbosity: 0});
