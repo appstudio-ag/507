@@ -34,6 +34,24 @@ function montants(s) {
 const seulsMontants = s => /^[-\d\s.,]+(?:\s*(?:€|eur(?:os)?))?$/i.test(String(s || '').trim()) ? montants(s) : null;
 const seulNombre = s => /^[-\d\s.,]+(?:€|euros?)?$/i.test(String(s || '').trim()) && montants(s).length > 0;
 
+// Mots « troués » : certains logiciels placent chaque lettre eux-mêmes, avec des largeurs de lettres fausses dans la police ;
+// le texte lu a alors des espaces au milieu des mots (« Mont ant net im posable », « sourc e », « ex onérées »).
+// On recolle les mots des intitulés cherchés ; les lettres suivies d'un trou servent ensuite à recoller le nom de l'employeur.
+const MOTS = ['montant', 'montants', 'imposable', 'imposables', 'impot', 'impots', 'intitule', 'cotisations', 'cotisation', 'contributions', 'contribution',
+  'sociales', 'sociale', 'social', 'employeur', 'source', 'exonerees', 'exoneree', 'exonerations', 'exoneration', 'complementaires', 'complementaire',
+  'compl', 'suppl', 'supplementaires', 'cumul', 'cumuls', 'annuel', 'total', 'verse', 'allegement', 'allegements', 'remuneration', 'evolution', 'maladie',
+  'chomage', 'preleve', 'prelevement', 'revenu', 'heures', 'payees', 'travaillees', 'declarees', 'paiement', 'reglement', 'periode', 'jours', 'salaire',
+  'brute', 'payer', 'avant', 'fiscal', 'depassement', 'defiscalisees', 'majoration', 'forfait', 'taux', 'mensuel', 'paye', 'date', 'contrat', 'emploi'];
+const ACC = {a: '[aàâ]', e: '[eéèêë]', i: '[iîï]', o: '[oô]', u: '[uùû]', c: '[cç]'};
+const TROU = new RegExp('(?<!\\p{L})(?:' + MOTS.sort((x, y) => y.length - x.length).map(w => [...w].map(c => ACC[c] || c).join(' ?')).join('|') + ')(?!\\p{L})', 'giu');
+const PETITS = /^(?:et|de|du|des|la|le|les|en|au|aux|sur|sous|pour|par|un|une|a|à)$/i; // vrais mots, à ne pas coller au précédent
+function recolleur() {
+  const avant = new Set(); // lettres suivies d'un trou dans ce bulletin
+  const f = t => !/\p{L} \p{L}/u.test(t) ? t : t.replace(TROU, m => { if (!m.includes(' ')) return m; for (let i = m.indexOf(' '); i > 0; i = m.indexOf(' ', i + 1)) avant.add(m[i - 1].toLowerCase()); return m.replace(/ /g, ''); });
+  f.avant = avant;
+  return f;
+}
+
 export const reconnait = texte => /bulletin\s+de\s+(paie|salaire)/i.test(texte) || (/net\s+[àa]\s+payer/i.test(texte) && /brut/i.test(texte));
 
 // Plusieurs bulletins dans un même PDF (un par contrat, souvent de plusieurs pages) : on coupe le PDF en bulletins.
@@ -71,8 +89,9 @@ function perTete(t) {
 }
 
 export function extrait(lignes, pos) {
-  const L = lignes.map(l => String(l).trim());
-  const P = pos || L.map((s, i) => ({p: 1, W: 600, y: -i, s, it: [{x: 0, w: 0, h: 10, s}]}));
+  const rc = recolleur();
+  const L = lignes.map(l => rc(String(l).trim()));
+  const P = (pos || L.map((s, i) => ({p: 1, W: 600, y: -i, s, it: [{x: 0, w: 0, h: 10, s}]}))).map(l => ({...l, s: rc(l.s), it: l.it.map(it => { const s = rc(it.s); return s === it.s ? it : {...it, s, n: (it.n || it.s.length) - (it.s.length - s.length)}; })}));
   const tout = L.join('\n');
   const doc = {type: 'bulletin', titre: 'Bulletin de salaire', emp: '', du: '', au: '', jours: null, days: null, hJour: null,
     heures: null, brut: null, netai: null, netimp: null, netpaye: null, pas: null, paiement: '', hsex: null, depass: null, manque: []};
@@ -104,7 +123,9 @@ export function extrait(lignes, pos) {
       const k = t.findIndex(x => /[.,]\d{3,4}-?$/.test(x)); // le taux
       doc.pas = k >= 0 && k + 1 < t.length ? nb(t[k + 1]) : t.length >= 3 ? nb(t[2]) : t.length === 1 ? nb(t[0]) : null;
     } }
-  doc.netpaye = val([/\bnet\s*pay[ée](?:\s*en\s*euros)?\s*:?/i, {suivante: true}], [/montant\s+net\s+[àa]\s+payer\s*\(en\s+euros\)/i, {}],
+  doc.netpaye = val([/\bnet\s*pay[ée](?:\s*en\s*euros)?\s*:?/i, {}]);
+  if (doc.netpaye == null) doc.netpaye = dessous(P, /^net\s*pay[ée](?:\s*en\s*euros)?\s*:?$/i); // case : valeur sous l'intitulé
+  if (doc.netpaye == null) doc.netpaye = val([/\bnet\s*pay[ée](?:\s*en\s*euros)?\s*:?/i, {suivante: true}], [/montant\s+net\s+[àa]\s+payer\s*\(en\s+euros\)/i, {}],
     [/(?:^|\s)net\s+[àa]\s+payer(?!\s+avant)(?:\s+en\s+euros)?\s*:?/i, {suivante: true, exclure: /avant\s*imp/i}]);
   secours(doc, L, tout);
   if (doc.netai != null && (doc.netpaye == null || doc.netpaye > doc.netai + .01 || doc.netpaye < doc.netai * .5)) doc.netpaye = doc.pas != null && doc.pas >= 0 && doc.pas < doc.netai ? r2(doc.netai - doc.pas) : doc.netpaye != null && doc.netpaye <= doc.netai + .01 ? doc.netpaye : null;
@@ -157,7 +178,9 @@ export function extrait(lignes, pos) {
 
   // ---------- dates ----------
   periode(doc, L, P, tout);
-  doc.emp = employeur(P);
+  { const ids = tout.match(/(?:^|\s)IDS\|\d{9,14}\|([^|\n]{2,60})\|/); // ligne cachée de certains logiciels : on n'en lit que l'employeur
+    doc.emp = ids ? ids[1].replace(/\s+/g, ' ').trim() : employeur(P);
+    if (rc.avant.size) doc.emp = doc.emp.replace(new RegExp('([' + [...rc.avant].join('') + ']) (?=([a-zàâçéèêëîïôûùü]+))', 'g'), (m, c, x) => PETITS.test(x) ? m : c); }
 
   for (const [k, lbl] of [['emp', 'employeur'], ['du', 'dates'], ['heures', 'heures'], ['brut', 'brut'], ['netai', 'net avant impôt'], ['netimp', 'net imposable'], ['netpaye', 'net payé']]) if (doc[k] == null || doc[k] === '') doc.manque.push(lbl);
   return doc.netai != null || doc.brut != null ? doc : null;
