@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Règles de sécurité (CSP) : seuls le script de cette page (empreinte sha256, à mettre à jour avec outils/maj-csp.py) et les services Google utilisés sont autorisés -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-EPaem682gdfYtvF8jINRdLDwPmywjHphv4bySVrl4QA=' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://www.googleapis.com https://oauth2.googleapis.com https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zGG/Oz5le0LZNHOx3mhy8H58nWwT+X5AcED/nxbg078=' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://www.googleapis.com https://oauth2.googleapis.com https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>507</title>
 <meta name="claude:search" content="Application mobile 507 pour intermittents du spectacle : suivi des contrats, salaires, virements, déclaration mensuelle France Travail, heures vers les 507 h et droits ARE. Interface claire à onglets Accueil, Agenda, Revenus et Droits, avec tableaux et graphiques en barres. Sorte de carnet de régie et de comptabilité personnelle.">
@@ -300,6 +300,11 @@ input[type=range]{width:100%;accent-color:var(--acc);height:32px}
 .dr .dot{color:var(--t3);margin:0 2px}.dr.done .de,.dr.done .dv{opacity:.45}.dr.tot{border-top:2px solid var(--ink)}
 .cv{font:500 14px var(--num);color:var(--ink);padding:4px 4px;margin:0 -2px;border-radius:6px;transition:background .2s}.cv:active{background:var(--acc-l)}.cv.fl{background:var(--ok-l);color:var(--ok)}
 .dr .rd{flex:none}
+.pimp{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#fff;border:1px dashed var(--in);border-radius:16px;padding:12px 14px;margin:0 0 12px;color:var(--ink)}
+.pimp .ic{width:22px;height:22px;color:var(--acc);flex:none}.pimp>.ic:last-child{width:18px;height:18px;color:var(--t3)}
+.pimp .sp{display:flex;flex-direction:column;gap:2px;min-width:0}.pimp b{font-size:15px}.pimp .sp>span{font-size:13px;color:var(--t2)}
+.imr{align-items:flex-start}.imr .rd{margin-top:2px}.imr .de{white-space:normal}.imr .pill{flex:none;margin-top:2px}.imr .dsub{font-size:12px;color:var(--t2);margin-top:3px;line-height:1.35}
+.imr .seg{margin-top:8px;max-width:230px;padding:3px}.imr .seg button{height:30px;font-size:13px}.rd.dis svg{stroke:var(--t3)}
 .hrow{display:grid;grid-template-columns:58px minmax(0,1fr) 10px minmax(0,1fr) 38px;align-items:center;gap:6px;padding:8px 0;border-top:1px solid var(--line)}.hrow b{font-size:12px;line-height:1.2}.hrow .inp{height:42px;padding:0 6px;font-size:15px}.hrow .hh{text-align:right;white-space:nowrap}
 .hrow .tpb{display:flex;align-items:center;justify-content:center;font:600 15px var(--num);color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .hrow .tpb.on{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-l)}.tpb .mut{font-weight:400}
@@ -555,7 +560,8 @@ const copyMoney = n => r2(n).toFixed(2).replace('.', ',');
 const pct = (n, d=0) => fN(n * 100, d) + ' %';
 
 // ---------- état ----------
-const DEF_P = {ajmin:'31,96', smic:'', smicD:'', aeTv:'12,3', aeTb:'21,2', aeTn:'25,6', pmss:'4005', seuil:'62', csg:'plein', midiDeb:'12:00', midiFin:'14:00', midiDur:'1', soirDeb:'19:00', soirFin:'21:00', soirDur:'1', revView:'m', revYears:'toutes', revAI:'avant', revYear:'', prenom:'', pas:'neutre'};
+const APP_V = '20.12'; // version affichée dans Réglages : même numéro que CACHE dans sw.js
+const DEF_P = {ajmin:'31,96', smic:'', smicD:'', aeTv:'12,3', aeTb:'21,2', aeTn:'25,6', pmss:'4005', seuil:'62', csg:'plein', midiDeb:'12:00', midiFin:'14:00', midiDur:'1', soirDeb:'19:00', soirFin:'21:00', soirDur:'1', revView:'m', revYears:'toutes', revAI:'avant', revYear:'', prenom:'', pas:'neutre', impCat:'technicien'};
 const blankS = () => ({acts:[], emps:{}, convs:{}, convV:{}, pay:{}, actu:{}, actuChk:{}, rights:[], cs:[], taux:[], csgs:[], hist:{}, p:{...DEF_P}, updatedAt:0});
 let S = blankS();
 const setS = x => { S = x; };
@@ -2587,7 +2593,7 @@ function ficheH(F) {
   hd += '<span class="typesel"><span class="pill acc" style="font-size:13px;padding:6px 12px;">' + tls + ' ▾</span><select data-f="__type" aria-label="Type d\'activité">' + TYPE_OPTS.filter(([v]) => v.startsWith('emploi|') || v === tv).map(([v, l]) => '<option value="' + v + '"' + (v === tv ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></span></div>';
   let b = '';
   if (t === 'emploi') {
-    b = ficheEmploi(F);
+    b = (F.isNew ? '<button class="pimp" data-a="pdfImp">' + I.doc + '<span class="sp"><b>Importer un PDF</b><span>Justificatif de déclaration France Travail : tous les contrats du mois d\'un coup</span></span>' + I.right + '</button>' : '') + ficheEmploi(F);
     // #144 contrat en double ou qui chevauche un autre contrat (jours en commun)
     const ov = overlaps(a, F.sel);
     if (ov.length) {
@@ -2818,6 +2824,7 @@ function ficheInput(L, F, el, ev) {
 }
 function ficheAct(L, F, n, el, ev) {
   const a = F.a;
+  if (n === 'pdfImp') return pdfPick({L, F});
   if (n === 'calDay') { calTap(F, +el.dataset.d); return drawLayer(L); }
   if (n === 'ovOpen') { const o = S.acts.find(x => x.id === el.dataset.id); if (o) openFiche(o); return; }
   if (n === 'calYm') { F.calYm = ymAdd(F.calYm, +el.dataset.d); return drawLayer(L); }
@@ -3515,7 +3522,7 @@ function settingsH() {
   if (ek.length) { const q = sugNorm(U.empQ || ''); b += '<div class="card"><h3>Employeurs</h3><div class="srch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input class="inp" data-q="emp" autocomplete="off" placeholder="Rechercher un employeur" aria-label="Rechercher un employeur" value="' + esc(U.empQ || '') + '"></div>'; for (const e of ek) { const x = S.emps[e] || {}; b += '<button class="li" data-a="empEdit" data-n="' + esc(sugNorm(e)) + '" data-e="' + esc(e) + '"' + (q && !sugNorm(e).includes(q) ? ' hidden' : '') + '><div class="sp"><b>' + esc(e) + '</b><span>' + (x.conv ? CONV_DEF[x.conv].name : 'aucune convention') + ' · base ' + fH(num(x.baseH) || (x.conv && num(convRules(x.conv, DS(TODAY)).baseH)) || 8) + ' h' + (num(x.baseS) ? ' · ' + fE(num(x.baseS), 2) + '/j' : num(x.rate) ? ' · ' + fE(num(x.rate), 2) + '/h' : '') + '</span></div>' + I.right + '</button>'; } b += '<div class="sub" id="empNone"' + (q && !ek.some(e => sugNorm(e).includes(q)) ? '' : ' hidden') + '>Aucun employeur ne correspond.</div></div>'; }
   }
   b += '</div>';
-  b += '<div class="foot" style="margin:4px">⚠ ' + AVERT + '<br>507 · version V20.11</div>';
+  b += '<div class="foot" style="margin:4px">⚠ ' + AVERT + '<br>507 · version V' + APP_V + '</div>';
   return sheet({title: 'Réglages', body: b, back: true});
 }
 function settingsInput(L, el, ev) {
@@ -3806,8 +3813,135 @@ function openDeclare(ym) {
     if (n === 'chk') { toggleChk(ym, el.dataset.k); changed(true); drawLayer(L); return; }
     if (n === 'declOk') { const d = L.el.querySelector('[data-f="dd"]').value || DS(TODAY); S.actu[ym] = d; U.car = null; changed(); closeLayer(L); toast(monthCap(ym) + ' actualisé le ' + fD(d)); return; }
     if (n === 'undecl') { delete S.actu[ym]; changed(true); drawLayer(L); return; }
+    if (n === 'pdfImp') return pdfPick({ym});
   }, input: () => {}};
   openLayer(L);
+}
+// ---------- import de documents PDF ----------
+// Le module pdf/ (PDF.js + un fichier par type de document) n'est chargé qu'à la première lecture. Le PDF est lu sur
+// l'appareil, rien n'est envoyé ni gardé : seuls les champs extraits arrivent ici, et rien n'est enregistré sans validation.
+const IMP_CAT = {technicien: 'Technicien', artiste: 'Artiste', mix: 'Les deux'};
+const PDF_ERR = {taille: 'PDF trop lourd : 10 Mo au plus', pages: 'PDF trop long : 20 pages au plus', mdp: 'PDF protégé par un mot de passe : pas encore pris en charge', vide: 'Ce PDF est une image (scan ou photo) : il ne contient pas de texte à lire', inconnu: 'Document non reconnu. Pour l\'instant, 507 lit le justificatif de déclaration mensuelle de France Travail', delai: 'Lecture trop longue : réessaie', illisible: 'Ce fichier n\'a pas pu être lu comme un PDF'};
+// même employeur malgré une écriture différente (« STUDIO NORD PRODUCTIONS » / « Studio Nord », « LUNE FRANCE » / « Lune »)
+const empKey = s => sugNorm(s).replace(/&/g, ' et ').replace(/[^a-z0-9]+/g, ' ').replace(/\b(sas|sasu|sarl|eurl|sa|snc|ste|societe|groupe|group|france|productions?|prods?|the|les?|la)\b/g, ' ').replace(/\s+/g, '');
+const empSame = (x, y) => { const a = empKey(x), b = empKey(y); return !!a && !!b && (a === b || (Math.min(a.length, b.length) >= 4 && (a.includes(b) || b.includes(a)))); };
+const empKnown = n => { const ks = [...new Set([...Object.keys(S.emps), ...S.acts.filter(a => a.type === 'emploi' && a.emp).map(a => a.emp.trim())])]; return ks.find(k => k === n.trim()) || ks.find(k => empSame(k, n)) || ''; };
+const lastCatOf = emp => { let b = null; for (const a of S.acts) if (a.type === 'emploi' && (a.cat === 'artiste' || a.cat === 'technicien') && empSame(a.emp, emp) && (!b || a.start > b.start)) b = a; return b ? b.cat : ''; };
+const impH = c => c.heures != null ? c.heures : 12 * (c.cachets || 0);
+// rapprochement avec les contrats déjà saisis : même employeur et jours en commun
+function impMatch(c) {
+  const near = S.acts.filter(a => a.type === 'emploi' && !isAE(a) && a.start && a.start <= c.au && (a.end || a.start) >= c.du), hD = impH(c);
+  const M = near.filter(a => empSame(a.emp, c.emp));
+  if (M.length) {
+    const out = M.some(a => a.start < c.du || (a.end || a.start) > c.au);
+    const h = M.reduce((t, a) => t + heuresOf(a) + 12 * num(a.cachets), 0), br = M.reduce((t, a) => t + brutOf(a), 0);
+    const okH = Math.abs(h - hD) < .05, okB = c.brut == null || Math.abs(br - c.brut) <= 1 + .5 * M.length; // le justificatif arrondit le brut à l'euro
+    return {k: out ? 'part' : okH && okB ? 'ok' : 'diff', M, h, br};
+  }
+  // même jour, mêmes heures, même brut mais autre nom : sans doute le même contrat
+  const P = near.filter(a => a.start === c.du && (a.end || a.start) === c.au && Math.abs(heuresOf(a) + 12 * num(a.cachets) - hD) < .05 && (c.brut == null || Math.abs(brutOf(a) - c.brut) <= 1.5));
+  return P.length ? {k: 'maybe', M: P} : {k: 'new', M: []};
+}
+function impQty(a, c) {
+  if (c.cachets != null) { a.cachets = sNum(c.cachets); a.heures = ''; }
+  else if (a.cat === 'artiste' && c.heures > 0 && c.heures % 12 === 0) { a.cachets = sNum(c.heures / 12); a.heures = ''; } // artiste : 12 h = 1 cachet
+  else { a.heures = sNum(c.heures || 0); a.cachets = ''; }
+  a.hAuto = false;
+  a.jours = String(Math.max(1, Math.min(actDur(a), has(a.cachets) ? Math.ceil(num(a.cachets)) : Math.round(num(a.heures) / 8) || 1)));
+}
+const impQtyTxt = (c, cat) => c.cachets != null ? plural(c.cachets, 'cachet') : cat === 'artiste' && c.heures > 0 && c.heures % 12 === 0 ? plural(c.heures / 12, 'cachet') + ' (' + fH(c.heures) + ' h)' : fH(c.heures) + ' h';
+let PDF_IN = null;
+function pdfPick(ctx) {
+  if (!PDF_IN) { PDF_IN = document.createElement('input'); PDF_IN.type = 'file'; PDF_IN.accept = 'application/pdf,.pdf'; PDF_IN.style.display = 'none'; PDF_IN.setAttribute('aria-hidden', 'true'); document.body.appendChild(PDF_IN); }
+  PDF_IN.value = '';
+  PDF_IN.onchange = () => { const f = PDF_IN.files && PDF_IN.files[0]; PDF_IN.value = ''; if (f) pdfRead(f, ctx); };
+  PDF_IN.click();
+}
+async function pdfRead(f, ctx) {
+  if (f.size > 10 * 1024 * 1024) { toast(PDF_ERR.taille, 4000); return; }
+  toast('Lecture du PDF sur ton téléphone…', 15000);
+  let m, r;
+  try { m = await import('./pdf/lecteur.js?v=' + APP_V); }
+  catch (e) { toast(navigator.onLine === false ? 'Connexion nécessaire pour la première lecture d\'un PDF' : 'Lecture des PDF impossible sur ce navigateur : mets-le à jour', 5000); return; }
+  try { r = await m.lire(f); } catch (e) { r = {ok: false, err: 'illisible'}; }
+  if (!r.ok) { toast(PDF_ERR[r.err] || PDF_ERR.illisible, 6000); return; }
+  if (!r.doc.contrats.length) { toast('Aucune activité salariée dans ce justificatif', 5000); return; }
+  $('#toast').classList.remove('on');
+  if (ctx.L && ctx.F && ctx.F.isNew && !ctx.F.a.emp && !ctx.F.sel.length) closeLayer(ctx.L); // fiche vide ouverte par « + » : remplacée par l'import
+  openImport(r.doc);
+}
+function openImport(doc) {
+  const R = {doc, cat: IMP_CAT[S.p.impCat] ? S.p.impCat : 'technicien', actu: !!(doc.valideLe && doc.mois && S.actu[doc.mois] !== doc.valideLe),
+    rows: doc.contrats.map((c, i) => { const m = impMatch(c); return {i, c, m, on: m.k === 'new', upd: false, cat: lastCatOf(c.emp) || 'technicien', emp: empKnown(c.emp) || c.emp}; })};
+  const L = {html: () => importH(R), act: (n, el) => {
+    if (n === 'impCat') { R.cat = el.dataset.v; S.p.impCat = R.cat; changed(true); drawLayer(L); return; } // choix gardé pour le prochain document
+    if (n === 'impRow') { const r = R.rows[+el.dataset.i]; if (r.m.k === 'diff') r.upd = !r.upd; else r.on = !r.on; drawLayer(L); return; }
+    if (n === 'impRc') { R.rows[+el.dataset.i].cat = el.dataset.v; drawLayer(L); return; }
+    if (n === 'impActu') { R.actu = !R.actu; drawLayer(L); return; }
+    if (n === 'impOk') {
+      const {n: nn, u} = impApply(R), ym = doc.mois;
+      closeLayer(L);
+      const parts = [nn ? plural(nn, 'contrat ajouté', 'contrats ajoutés') : '', u ? plural(u, 'contrat corrigé', 'contrats corrigés') : '', R.actu && doc.valideLe ? monthName(ym) + ' actualisé le ' + fD(doc.valideLe) : ''].filter(Boolean);
+      toast(parts.length ? capF(parts.join(' · ')) : 'Rien à changer : tout est déjà dans l\'appli', 4000);
+      if (nn) go('agenda', {agYm: ym});
+      return;
+    }
+  }, input: () => {}};
+  openLayer(L);
+}
+function impApply(R) {
+  let n = 0, u = 0;
+  for (const r of R.rows) {
+    const c = r.c;
+    if ((r.m.k === 'new' || r.m.k === 'maybe') && r.on) {
+      const a = blankAct('emploi'); a.id = newId('f'); a.emp = r.emp; a.start = c.du; a.end = c.au; a.per = ymOf(c.du);
+      a.cat = R.cat === 'mix' ? r.cat : R.cat; impQty(a, c);
+      if (c.brut != null) { a.brut = sNum(c.brut); a.brutc = a.brut; a.auto = false; }
+      S.acts.push(a); n++;
+    } else if (r.m.k === 'diff' && r.upd && r.m.M.length === 1) {
+      const a = r.m.M[0]; impQty(a, c);
+      if (c.brut != null) { a.brut = sNum(c.brut); a.brutc = a.brut; a.brutb = ''; a.auto = false; }
+      u++;
+    }
+  }
+  if (R.actu && R.doc.valideLe && R.doc.mois) S.actu[R.doc.mois] = R.doc.valideLe;
+  S.p.impCat = R.cat;
+  syncLinks(); changed();
+  return {n, u};
+}
+function importH(R) {
+  const d = R.doc, rows = R.rows, catOf = r => R.cat === 'mix' ? r.cat : R.cat;
+  const H = rows.reduce((t, r) => t + impH(r.c), 0), B = rows.reduce((t, r) => t + (r.c.brut || 0), 0), T = d.total;
+  const okT = !T || (T.n === rows.length && Math.abs(T.heures - H) < .05 && Math.abs(T.brut - B) <= 1 + .5 * rows.length);
+  let b = '<div class="card"><div class="ct"><span>' + capF(monthName(d.mois)) + ' ' + d.mois.slice(0, 4) + '</span><span class="pill ' + (okT ? 'ok' : 'amb') + '">' + (okT ? '✓ total conforme' : '⚠ total à vérifier') + '</span></div>';
+  b += '<div class="sub">' + plural(rows.length, 'activité') + ' · ' + fH(H) + ' h · ' + fN(B) + ' €' + (d.valideLe ? '<br>Déclaration validée le ' + fD(d.valideLe) : '') + (d.paiementLe ? ' · paiement prévu le ' + fD(d.paiementLe) : '') + '</div>';
+  if (!okT) b += '<div class="small" style="color:var(--amb-t)">Le total du justificatif (' + plural(T.n, 'activité') + ' · ' + fH(T.heures) + ' h · ' + fN(T.brut) + ' €) ne correspond pas à la lecture : vérifie les lignes avant d\'ajouter.</div>';
+  if (d.autres.length) b += '<div class="small" style="color:var(--amb-t)">' + plural(d.autres.length, 'autre activité', 'autres activités') + ' (non salariée…) : non importée' + (d.autres.length > 1 ? 's' : '') + ', à saisir à la main.</div>';
+  b += '</div>';
+  b += '<div class="lbl" style="margin:14px 4px 6px">Ce document concerne</div>' + segH('impCat', Object.entries(IMP_CAT), R.cat, 'data-a="impCat"');
+  if (R.cat === 'mix') b += '<div class="sub" style="margin:6px 4px 0">Choisis pour chaque contrat : l\'appli propose la catégorie déjà utilisée pour cet employeur.</div>';
+  const nNew = rows.filter(r => r.m.k === 'new').length, nIn = rows.filter(r => r.m.k === 'ok' || r.m.k === 'part').length, nD = rows.filter(r => r.m.k === 'diff').length, nM = rows.filter(r => r.m.k === 'maybe').length;
+  b += '<div class="lbl" style="margin:14px 4px 6px">' + [nNew ? nNew + ' nouveau' + (nNew > 1 ? 'x' : '') : '', nIn ? nIn + ' déjà dans l\'appli' : '', nD ? plural(nD, 'écart') : '', nM ? nM + ' doublon' + (nM > 1 ? 's' : '') + ' possible' + (nM > 1 ? 's' : '') : ''].filter(Boolean).join(' · ') + '</div><div class="card dl">';
+  const chk = '<svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>';
+  for (const r of rows) {
+    const c = r.c, k = r.m.k, cat = k === 'new' || k === 'maybe' ? catOf(r) : (r.m.M[0] || {}).cat, act = k === 'new' || k === 'maybe' || (k === 'diff' && r.m.M.length === 1), on = k === 'diff' ? r.upd : r.on;
+    const pill = {new: ['acc', 'Nouveau'], ok: ['ok', 'Déjà saisi'], part: ['ok', 'Déjà saisi'], diff: ['red', 'Écart'], maybe: ['amb', 'Doublon ?']}[k];
+    let sub = '';
+    if (r.emp !== c.emp) sub += '<div class="dsub">« ' + esc(c.emp) + ' » sur le justificatif</div>';
+    if (k === 'part') { const a = r.m.M[0]; sub += '<div class="dsub">Contrat saisi du ' + fDM(a.start) + ' au ' + fDM(a.end || a.start) + ', à cheval sur un autre mois</div>'; }
+    if (k === 'diff') sub += '<div class="dsub">Dans l\'appli : ' + fH(r.m.h) + ' h · ' + fN(r.m.br) + ' €' + (r.m.M.length === 1 ? (r.upd ? ' · <b>sera corrigé</b>' : ' · coche pour corriger') : ' (' + r.m.M.length + ' contrats)') + '</div>';
+    if (k === 'maybe') sub += '<div class="dsub">Mêmes dates, heures et brut que « ' + esc(r.m.M[0].emp || '—') + ' » : sans doute le même contrat. Coche pour l\'ajouter quand même.</div>';
+    if (R.cat === 'mix' && (k === 'new' || k === 'maybe') && r.on) sub += segH('impRc', [['technicien', 'Technicien'], ['artiste', 'Artiste']], r.cat, 'data-a="impRc" data-i="' + r.i + '"');
+    b += '<div class="dr imr' + (act && !on ? ' done' : '') + '">' + (act ? '<button class="rd sm' + (on ? ' on' : '') + '" data-a="impRow" data-i="' + r.i + '" aria-label="' + (k === 'diff' ? 'Corriger' : 'Ajouter') + '">' + (on ? chk : '') + '</button>' : '<span class="rd sm dis" aria-hidden="true">' + chk + '</span>') +
+      '<div class="sp" style="min-width:0"><div class="de">' + esc(r.emp) + '</div><div class="dv">' + (c.du === c.au ? fDM(c.du) : fDM(c.du) + '<span class="mut">→</span>' + fDM(c.au)) + '<span class="dot">·</span>' + impQtyTxt(c, cat) + '<span class="dot">·</span>' + (c.brut != null ? fN(c.brut, Number.isInteger(c.brut) ? 0 : 2) + ' €' : '—') + '</div>' + sub + '</div><span class="pill ' + pill[0] + '">' + pill[1] + '</span></div>';
+  }
+  b += '</div>';
+  if (d.valideLe && d.mois) b += S.actu[d.mois] === d.valideLe && !R.actu ? '<div class="ban ok" style="margin-top:12px">✓ ' + monthCap(d.mois) + ' déjà noté actualisé le ' + fD(d.valideLe) + '</div>'
+    : '<div class="card dl" style="margin-top:12px"><div class="dr' + (R.actu ? '' : ' done') + '"><button class="rd sm' + (R.actu ? ' on' : '') + '" data-a="impActu" aria-label="Noter la date d\'actualisation">' + (R.actu ? chk : '') + '</button><div class="sp"><div class="de" style="white-space:normal">Noter ' + monthName(d.mois) + ' actualisé le ' + fD(d.valideLe) + '</div></div></div></div>';
+  b += '<div class="sub" style="margin:14px 4px 0">Lu sur ton téléphone : le PDF n\'a été envoyé nulle part et n\'est pas gardé. Seuls l\'employeur, les dates, les heures et le brut sont repris.</div>';
+  const nAdd = rows.filter(r => (r.m.k === 'new' || r.m.k === 'maybe') && r.on).length, nUp = rows.filter(r => r.m.k === 'diff' && r.upd && r.m.M.length === 1).length;
+  const lbl = nAdd && nUp ? 'Ajouter ' + nAdd + ' · corriger ' + nUp : nAdd ? 'Ajouter ' + plural(nAdd, 'contrat') : nUp ? 'Corriger ' + plural(nUp, 'contrat') : R.actu ? 'Noter la date' : 'Fermer';
+  return sheet({title: 'Vérifier avant d\'ajouter', sub: esc(d.titre), back: true, body: b, foot: '<button class="btn p" data-a="impOk">' + lbl + '</button><button class="btn" data-a="close">Annuler</button>'});
 }
 const aeActsOf = ym => S.acts.filter(a => isAE(a) && a.start && num(a.brut) > 0 && aeYm(a) === ym);
 function declActs(ym) { return S.acts.filter(a => a.type === 'emploi' && !isAE(a) && (a.per || ymOf(a.start)) === ym && a.start).sort((a, b) => a.start < b.start ? -1 : a.start > b.start ? 1 : 0); }
@@ -3868,6 +4002,7 @@ function declareH(ym, flash) {
     b += '</div>';
   }
   const done = S.actu[ym];
+  b += '<button class="pimp" style="margin-top:12px" data-a="pdfImp">' + I.doc + '<span class="sp"><b>Importer le justificatif France Travail</b><span>Déjà déclaré ? Le PDF ajoute les contrats manquants et note la date</span></span>' + I.right + '</button>';
   b += '<div class="card row" style="margin-top:12px"><label for="dd" style="font-weight:600">Déclaré le</label><input id="dd" type="date" class="inp sp" data-f="dd" value="' + (done || DS(TODAY)) + '"></div>';
   if (done) b += '<div class="ban ok">✓ ' + monthCap(ym) + ' actualisé le ' + fD(done) + ' · <a data-a="undecl">annuler</a></div>';
   return sheet({title: 'Actualisation', sub: capF(monthName(ym)) + ' · avant le 15/' + ymAdd(ym, 1).slice(5,7), back: true, body: b, foot: '<button class="btn p" data-a="declOk">' + (S.actu[ym] ? 'Mettre à jour' : monthCap(ym) + ' actualisé') + '</button><button class="btn" data-a="close">Plus tard</button>'});

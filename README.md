@@ -1,15 +1,18 @@
-# 507 — V20.11
+# 507 — V20.12
 
-Application web progressive (PWA) en un seul fichier `index.html`, sans framework ni étape de build, construite d'après le cahier des charges du 08/12/2026.
+Application web progressive (PWA) en un seul fichier `index.html`, sans framework ni étape de build, construite d'après le cahier des charges du 08/12/2026. Seule exception : le lecteur de PDF (`pdf/`), un module facultatif chargé uniquement quand on importe un document.
 
 ## Contenu du dossier
 
 | Fichier | Rôle |
 |---|---|
 | `index.html` | Toute l'interface, les calculs et le stockage |
-| `sw.js` | Service worker (cache `intermittence-v20.11`, même numéro que la version affichée) |
+| `sw.js` | Service worker (cache `intermittence-v20.12`, même numéro que la version affichée) |
 | `minima.json` | Minima officiels : SMIC, plafond Sécu, AJ minimale, seuil CSG, taux neutre, conventions, et pour l'auto-entreprise : cotisations, formation professionnelle, versement libératoire (taux et plafond de revenu fiscal), ACRE, seuils de franchise de TVA. **Seul fichier à modifier quand un montant officiel change** |
-| `manifest.webmanifest` | « 507 · intermittents du spectacle », standalone, portrait, icônes 192/512 maskable |
+| `manifest.webmanifest` | « 507 · intermittents du spectacle », standalone, portrait et paysage, icônes 192/512 maskable |
+| `pdf/lecteur.js` | Lecteur de PDF : lit le texte sur l'appareil, reconnaît le document et rend seulement les champs utiles (voir « Import de PDF ») |
+| `pdf/formats/` | Un fichier par type de document : `france-travail.js` (justificatif de déclaration mensuelle) |
+| `pdf/lib/` | PDF.js de Mozilla, version 6.5.438 (build « legacy », pour les téléphones plus anciens), non modifié, licence Apache 2.0 (`LICENSE`) |
 | `outils/maj-csp.py` | Met à jour l'empreinte du script dans les règles de sécurité (voir « Sécurité ») |
 | `confidentialite.html` | Page de confidentialité (données, sauvegarde Google Drive) |
 | `icon-192.png`, `icon-512.png` | Logo « 507 » blanc sur carré encre, jauge ambre |
@@ -17,7 +20,7 @@ Application web progressive (PWA) en un seul fichier `index.html`, sans framewor
 
 ## Numérotation des versions
 
-Forme `V<majeur>.<mineur>`, affichée dans Réglages et dans `CACHE` (`sw.js`).
+Forme `V<majeur>.<mineur>`, dans `APP_V` (`index.html`, affichée dans Réglages et utilisée pour charger le lecteur de PDF) et dans `CACHE` (`sw.js`).
 
 - **Mineur** (`V19.1`, `V19.2`…) : chaque mise à jour publiée (correction, texte, ajustement d'écran, petite fonction). Le mineur passe à +1.
 - **Majeur** (`V20`) : gros changement, c'est-à-dire une nouvelle grande partie de l'appli, une règle de calcul ou de stockage modifiée, une refonte visuelle, ou une modification qui oblige à migrer les données. Le mineur repart à zéro.
@@ -28,14 +31,24 @@ Forme `V<majeur>.<mineur>`, affichée dans Réglages et dans `CACHE` (`sw.js`).
 1. Créer un dépôt et y déposer tous les fichiers de ce dossier à la racine (y compris `.nojekyll`).
 2. Settings › Pages : source « Deploy from a branch », branche `main`, dossier `/ (root)`. Cocher « Enforce HTTPS ».
 3. L'appli est servie sur `https://<compte>.github.io/<depot>/`. Tous les chemins sont relatifs.
-4. À chaque nouvelle version : mettre le même numéro dans `CACHE` (`sw.js`) et dans le pied de page de Réglages (`index.html`), pour que les téléphones la récupèrent, puis lancer `python3 outils/maj-csp.py` (voir « Sécurité »).
+4. À chaque nouvelle version : mettre le même numéro dans `CACHE` (`sw.js`) et dans `APP_V` (`index.html`), pour que les téléphones la récupèrent, puis lancer `python3 outils/maj-csp.py` (voir « Sécurité »).
 5. Console Google Cloud › Identifiants › client OAuth : l'adresse de l'appli (`https://<compte>.github.io/<depot>/`) doit figurer dans les **origines JavaScript autorisées** et dans les **URI de redirection autorisés**. La redirection sert à la connexion quand l'appli est installée sur l'écran d'accueil (iPhone et Android) ; dans un navigateur, la connexion passe par une fenêtre Google.
 
 ## Sécurité
 
-- **Règles de sécurité du navigateur (CSP)**, en tête de `index.html` : le navigateur n'exécute que le script de la page, reconnu par son empreinte `sha256`, et la bibliothèque de connexion Google. L'appli ne peut contacter que son propre site, Google Drive, le service de révocation de Google et Google Fonts. Un code glissé dans un fichier importé (CSV, et plus tard PDF) ne peut donc ni s'exécuter ni envoyer de données ailleurs.
+- **Règles de sécurité du navigateur (CSP)**, en tête de `index.html` : le navigateur n'exécute que le script de la page, reconnu par son empreinte `sha256`, et la bibliothèque de connexion Google. L'appli ne peut contacter que son propre site, Google Drive, le service de révocation de Google et Google Fonts. Un code glissé dans un fichier importé (CSV, PDF) ne peut donc ni s'exécuter ni envoyer de données ailleurs.
 - **Après toute modification du script de `index.html`**, lancer `python3 outils/maj-csp.py` : sinon le navigateur bloque le script et l'appli affiche « 507 n'a pas pu démarrer ». Modifier `minima.json` ne demande rien.
 - **Google Drive** : seule l'autorisation `drive.appdata` est demandée (dossier caché propre à l'appli). Le jeton dure une heure au plus et il est révoqué chez Google à la déconnexion, y compris dans l'appli installée. Le code anti-usurpation de la connexion par redirection est tiré avec le générateur aléatoire sûr du navigateur.
+
+## Import de PDF
+
+- **Où** : bouton « Importer un PDF » en haut de la fiche ouverte par « + », et « Importer le justificatif France Travail » dans la fiche Actualisation.
+- **Documents reconnus** : le justificatif de déclaration de situation mensuelle de France Travail (activités salariées : employeur, dates, heures ou cachets, brut ; date de validation). Le total du document sert de contrôle.
+- **Écran « Vérifier avant d'ajouter »** : chaque activité est rapprochée des contrats déjà saisis (même employeur, jours en commun) : nouveau, déjà saisi, écart (correction proposée, décochée), doublon possible sous un autre nom (décoché). « Ce document concerne : Technicien / Artiste / Les deux » est mémorisé (`S.p.impCat`) ; avec « Les deux », chaque contrat a son choix, proposé d'après l'employeur. Artiste : 12 h déclarées = 1 cachet. Rien n'est enregistré avant « Ajouter ».
+- **Sécurité** : le PDF est lu sur l'appareil, jamais envoyé ni gardé. PDF.js tourne dans un Web Worker créé depuis un blob (il hérite de la CSP de la page, `worker-src 'self' blob:`), privé d'accès réseau avant le chargement de PDF.js et arrêté après la lecture. Texte seulement (pas de rendu, de polices, de scripts ni de formulaires du PDF). Limites : 10 Mo, 20 pages, 20 secondes. Nom, identifiant et adresse ne sortent jamais du lecteur.
+- **Ajouter un type de document** : écrire `pdf/formats/<nom>.js` (fonctions `reconnait(texte)` et `extrait(lignes)`, qui rendent une liste de contrats `{emp, du, au, heures, cachets, brut}`), puis l'ajouter à `FORMATS` dans `pdf/lecteur.js`. L'écran de vérification sert à tous les formats.
+- **Mettre à jour PDF.js** : `npm pack pdfjs-dist@<version>`, copier `legacy/build/pdf.min.mjs`, `legacy/build/pdf.worker.min.mjs` et `LICENSE` dans `pdf/lib/`, noter la version ci-dessus. Modifier `pdf/` ne demande pas de relancer `maj-csp.py`.
+- **Ne jamais mettre de vrais documents dans le dépôt** (bulletins, justificatifs), même pour des tests : le dépôt est public.
 
 ## Mettre à jour les minima officiels
 

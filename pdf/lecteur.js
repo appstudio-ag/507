@@ -1,0 +1,96 @@
+// 507 · lecteur de PDF, chargé seulement quand on importe un document.
+// Le PDF est lu sur l'appareil : rien n'est envoyé, rien n'est gardé. Seuls les champs utiles
+// (employeur, dates, heures, brut…) sont rendus à l'appli ; nom, identifiant et adresse ne sortent jamais d'ici.
+//
+// Sécurité :
+// - PDF.js (Mozilla) analyse le fichier dans un processus séparé (Web Worker) qui n'a accès ni à la page,
+//   ni aux données de l'appli, ni au jeton Google ;
+// - ce processus est créé à partir d'un blob : il hérite des règles de sécurité (CSP) de l'appli, et on lui retire
+//   l'accès au réseau avant de charger PDF.js ; il est arrêté juste après la lecture ;
+// - texte seulement : pas d'affichage, pas de polices, pas de scripts ni de formulaires du PDF ;
+// - limites : 10 Mo, 20 pages, 20 secondes.
+//
+// Ajouter un type de document : écrire formats/<nom>.js (exporter reconnait(texte) et extrait(lignes)),
+// puis l'ajouter à FORMATS ci-dessous.
+
+const V = new URL(import.meta.url).search; // ?v=… : même version que l'appli, pour ne jamais mélanger deux versions
+const FORMATS = ['france-travail'];
+export const LIMITES = {octets: 10 * 1024 * 1024, pages: 20, ms: 20000};
+
+const url = p => new URL(p + V, import.meta.url).href;
+
+// processus de lecture isolé, sans accès au réseau
+function workerIsole() {
+  const src = 'for (const k of ["fetch", "XMLHttpRequest", "WebSocket", "EventSource", "importScripts", "Worker", "SharedWorker"]) { try { self[k] = undefined; } catch (e) {} }\n' +
+    'import(' + JSON.stringify(url('./lib/pdf.worker.min.mjs')) + ');';
+  const b = URL.createObjectURL(new Blob([src], {type: 'text/javascript'}));
+  try { return new Worker(b, {type: 'module', name: 'lecture-pdf'}); } finally { setTimeout(() => URL.revokeObjectURL(b), 30000); }
+}
+// PDF.js est chargé après coup dans le processus : on attend qu'il soit prêt avant de lui confier le fichier
+const pret = w => new Promise((res, rej) => {
+  const on = e => { if (e.data && e.data.action === 'ready') { w.removeEventListener('message', on); res(); } };
+  w.addEventListener('message', on); w.addEventListener('error', () => rej(Object.assign(new Error('worker'), {code: 'illisible'})), {once: true});
+});
+
+// texte du PDF, ligne par ligne, dans l'ordre de lecture (haut → bas, gauche → droite)
+async function lignesDe(doc) {
+  const out = [];
+  for (let p = 1; p <= doc.numPages; p++) {
+    const page = await doc.getPage(p);
+    const tc = await page.getTextContent();
+    const its = tc.items.filter(it => typeof it.str === 'string' && it.str.trim()).map(it => ({s: it.str, x: it.transform[4], y: it.transform[5], w: it.width || 0, h: Math.abs(it.transform[3]) || it.height || 10}));
+    its.sort((a, b) => b.y - a.y || a.x - b.x);
+    const L = [];
+    for (const it of its) {
+      const l = L.length ? L[L.length - 1] : null;
+      if (l && Math.abs(l.y - it.y) <= Math.max(2, it.h * .3)) l.it.push(it); else L.push({y: it.y, it: [it]});
+    }
+    for (const l of L) {
+      l.it.sort((a, b) => a.x - b.x);
+      let s = '', fin = null;
+      for (const it of l.it) { if (fin != null && it.x - fin > it.h * .15 && !/\s$/.test(s) && !/^\s/.test(it.s)) s += ' '; s += it.s; fin = it.x + it.w; }
+      s = s.replace(/[   ]/g, ' ').replace(/\s+/g, ' ').trim();
+      if (s) out.push(s);
+    }
+    page.cleanup();
+  }
+  return out;
+}
+
+const delai = ms => new Promise((_, rej) => setTimeout(() => rej(Object.assign(new Error('délai'), {code: 'delai'})), ms));
+
+// lire(fichier) → {ok: true, doc} ou {ok: false, err: 'taille' | 'pages' | 'mdp' | 'illisible' | 'vide' | 'inconnu' | 'delai'}
+export async function lire(file) {
+  if (!file || file.size > LIMITES.octets) return {ok: false, err: 'taille'};
+  const data = new Uint8Array(await file.arrayBuffer());
+  if (String.fromCharCode(...data.subarray(0, 1024)).indexOf('%PDF-') < 0) return {ok: false, err: 'illisible'};
+  const pdfjs = await import(url('./lib/pdf.min.mjs'));
+  const w = workerIsole();
+  try { await Promise.race([pret(w), delai(LIMITES.ms)]); } catch (e) { w.terminate(); return {ok: false, err: e.code || 'illisible'}; }
+  const worker = new pdfjs.PDFWorker({port: w, verbosity: 0});
+  const task = pdfjs.getDocument({data, worker, verbosity: 0, disableFontFace: true, useSystemFonts: false, enableXfa: false, disableAutoFetch: true, disableStream: true, useWorkerFetch: false, stopAtErrors: false});
+  let mdp = false, lignes;
+  task.onPassword = () => { mdp = true; task.destroy(); }; // PDF protégé : pas pris en charge pour l'instant
+  try {
+    lignes = await Promise.race([(async () => {
+      const doc = await task.promise;
+      if (doc.numPages > LIMITES.pages) throw Object.assign(new Error('pages'), {code: 'pages'});
+      return lignesDe(doc);
+    })(), delai(LIMITES.ms)]);
+  } catch (e) {
+    return {ok: false, err: mdp || (e && e.name === 'PasswordException') ? 'mdp' : e && e.code ? e.code : 'illisible'};
+  } finally {
+    try { await task.destroy(); } catch (e) {}
+    try { worker.destroy(); } catch (e) {}
+    w.terminate();
+  }
+  if (!lignes.length) return {ok: false, err: 'vide'}; // PDF scanné (image) : pas de texte à lire
+  const texte = lignes.join('\n');
+  for (const nom of FORMATS) {
+    const f = await import(url('./formats/' + nom + '.js'));
+    if (!f.reconnait(texte)) continue;
+    const doc = f.extrait(lignes);
+    if (doc) return {ok: true, doc};
+  }
+  return {ok: false, err: 'inconnu'};
+}
