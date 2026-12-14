@@ -7,7 +7,9 @@
 //   ni aux données de l'appli, ni au jeton Google ;
 // - ce processus est créé à partir d'un blob : il hérite des règles de sécurité (CSP) de l'appli, et on lui retire
 //   l'accès au réseau avant de charger PDF.js ; il est arrêté juste après la lecture ;
-// - texte seulement : pas d'affichage, pas de polices, pas de scripts ni de formulaires du PDF ;
+// - lecture : texte seulement, pas de polices, pas de scripts ni de formulaires du PDF ;
+// - visionneuse (rendre) : les pages sont dessinées en images dans un autre processus isolé, lui aussi sans réseau (rendu.js) ;
+//   l'appli ne reçoit que des images, gardées en mémoire tant que la fiche est ouverte, jamais enregistrées ni envoyées ;
 // - limites : 10 Mo, 20 pages, 20 secondes.
 //
 // Ajouter un type de document : écrire formats/<nom>.js (exporter reconnait(texte) et extrait(lignes, pos) ; extraitTous(lignes, pos)
@@ -16,7 +18,7 @@
 // n : longueur du texte avec ses blancs de début et de fin, d : blancs du début, que w compte aussi), pour lire les tableaux en colonnes.
 
 const V = new URL(import.meta.url).search; // ?v=… : même version que l'appli, pour ne jamais mélanger deux versions
-const FORMATS = ['france-travail', 'bulletin'];
+const FORMATS = ['france-travail', 'notification', 'audiens', 'bulletin'];
 export const LIMITES = {octets: 10 * 1024 * 1024, pages: 20, ms: 20000};
 
 const url = p => new URL(p + V, import.meta.url).href;
@@ -62,8 +64,8 @@ async function lignesDe(doc) {
 
 const delai = ms => new Promise((_, rej) => setTimeout(() => rej(Object.assign(new Error('délai'), {code: 'delai'})), ms));
 
-// lire(fichier) → {ok: true, doc, docs} (docs : tous les documents du PDF, doc le premier) ou {ok: false, err: 'taille' | 'pages' | 'mdp' | 'illisible' | 'vide' | 'inconnu' | 'delai' | 'module'}
-export async function lire(file) {
+// lire(fichier[, format attendu]) → {ok: true, doc, docs} (docs : tous les documents du PDF, doc le premier) ou {ok: false, err: 'taille' | 'pages' | 'mdp' | 'illisible' | 'vide' | 'inconnu' | 'delai' | 'module'}
+export async function lire(file, choisi) { // choisi : format attendu (bouton d'import d'Admin), essayé en premier avec une reconnaissance plus large
   if (!file || file.size > LIMITES.octets) return {ok: false, err: 'taille'};
   const data = new Uint8Array(await file.arrayBuffer());
   if (String.fromCharCode(...data.subarray(0, 1024)).indexOf('%PDF-') < 0) return {ok: false, err: 'illisible'};
@@ -90,11 +92,28 @@ export async function lire(file) {
   }
   if (!lignes.length) return {ok: false, err: 'vide'}; // PDF scanné (image) : pas de texte à lire
   const texte = lignes.join('\n');
-  for (const nom of FORMATS) {
+  for (const nom of choisi ? [choisi, ...FORMATS.filter(x => x !== choisi)] : FORMATS) {
     const f = await import(url('./formats/' + nom + '.js'));
-    if (!f.reconnait(texte)) continue;
+    if (!(nom === choisi && f.reconnaitLarge ? f.reconnaitLarge(texte) : f.reconnait(texte))) continue;
     const docs = f.extraitTous ? f.extraitTous(lignes, pos) : [f.extrait(lignes, pos)].filter(Boolean);
     if (docs.length) return {ok: true, doc: docs[0], docs};
   }
   return {ok: false, err: 'inconnu'};
+}
+
+// V21 visionneuse : rendre(fichier, largeur) → {ok: true, pages: [{img (Blob JPEG), w, h, items: [{s, x, y, w, h}] (place des textes, en fractions de la page)}]}
+// Dessin des pages dans un processus isolé et sans réseau (rendu.js), arrêté après le rendu. Mêmes limites que la lecture.
+export async function rendre(file, largeur = 1100) {
+  if (!file || file.size > LIMITES.octets) return {ok: false, err: 'taille'};
+  const data = new Uint8Array(await file.arrayBuffer());
+  const src = 'for (const k of ["fetch", "XMLHttpRequest", "WebSocket", "EventSource", "importScripts", "SharedWorker"]) { try { self[k] = undefined; } catch (e) {} }\n' +
+    'import(' + JSON.stringify(url('./rendu.js')) + ').then(() => postMessage({pret: true}));';
+  const b = URL.createObjectURL(new Blob([src], {type: 'text/javascript'}));
+  let w; try { w = new Worker(b, {type: 'module', name: 'rendu-pdf'}); } catch (e) { return {ok: false, err: 'module'}; } finally { setTimeout(() => URL.revokeObjectURL(b), 30000); }
+  try {
+    return await Promise.race([new Promise(res => {
+      w.onmessage = e => { if (e.data && e.data.pret) { w.postMessage({data, pages: LIMITES.pages, largeur}, [data.buffer]); return; } res(e.data); };
+      w.onerror = () => res({ok: false, err: 'illisible'});
+    }), delai(LIMITES.ms).catch(e => ({ok: false, err: e.code || 'delai'}))]);
+  } finally { w.terminate(); }
 }
