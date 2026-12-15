@@ -5,7 +5,7 @@
 // attestations), net payé. Sans récapitulatif (une seule attestation), on prend ses montants.
 // Nom, adresse, numéros (sécurité sociale, immatriculation), compte bancaire et liste des activités ne sont jamais lus.
 //
-// Champs rendus : {type: 'cs', d, brut, net, nimp, netap, manque: [champs non trouvés]}
+// Champs rendus : {type: 'cs', d, brut, net, nimp, netap, src: {champ: [montants additionnés]}, manque: [champs non trouvés]}
 
 const sansAcc = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[   ]/g, ' ');
 const p2 = n => String(n).padStart(2, '0');
@@ -41,6 +41,7 @@ export function extrait(lignes) {
   // net imposable : un par attestation, additionnés (le récapitulatif ne le donne pas)
   const ni = L.map(l => /^\s*net imposable\b/.test(l) ? dernier(l) : null).filter(x => x != null);
   if (ni.length) d.nimp = r2(ni.reduce((a, b) => a + b, 0));
+  if (ni.length > 1) d.src = {nimp: ni}; // champ rempli par une somme : la visionneuse montre chaque montant additionné
   if (d.netap == null && d.net != null) { // net payé = net avant impôt − impôt
     let pas = recap ? ligne(L, /^\s*impots?\b(?! sur)/) : null;
     if (pas == null) { const ps = L.filter(l => /prelevement a la source/.test(l)).map(dernier).filter(x => x != null); if (ps.length) pas = r2(ps.reduce((a, b) => a + b, 0)); }

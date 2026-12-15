@@ -1,4 +1,4 @@
-# 507 — V22.1
+# 507 — V22.2
 
 Application web progressive (PWA), sans framework ni étape de build, construite d'après le cahier des charges du 08/12/2026. Depuis la V22, le code est rangé en petits fichiers (`css/`, `js/`) au lieu d'un seul `index.html` : **voir `CARTE.md`** (où est quoi, règles). Le lecteur de PDF (`pdf/`) reste un module facultatif chargé uniquement quand on importe un document.
 
@@ -10,7 +10,7 @@ Application web progressive (PWA), sans framework ni étape de build, construite
 | `css/app.css` | Tous les styles |
 | `js/` | Le code : `moteur/` (calculs), `donnees/` (stockage, synchro, Google Drive), `ui/` (mécanique de l'interface), `ecrans/` (un fichier par écran), `lancement.js` (en dernier) ; détail dans `CARTE.md` |
 | `CARTE.md` | Carte du code : contenu de chaque fichier, règles à respecter |
-| `sw.js` | Service worker (cache `intermittence-v22.1`, même numéro que la version affichée ; liste des fichiers pour le hors-ligne) |
+| `sw.js` | Service worker (cache `intermittence-v22.2`, même numéro que la version affichée ; liste des fichiers pour le hors-ligne) |
 | `minima.json` | Minima officiels : SMIC, plafond Sécu, AJ minimale, seuil CSG, taux neutre, conventions, et pour l'auto-entreprise : cotisations, formation professionnelle, versement libératoire (taux et plafond de revenu fiscal), ACRE, seuils de franchise de TVA. **Seul fichier à modifier quand un montant officiel change** |
 | `manifest.webmanifest` | « 507 · intermittents du spectacle », standalone, portrait et paysage, icônes 192/512 maskable |
 | `pdf/lecteur.js` | Lecteur de PDF : lit le texte sur l'appareil, reconnaît le document et rend seulement les champs utiles (voir « Import de PDF ») |
