@@ -50,6 +50,25 @@ function pdfPick(ctx) {
 // nom du fichier, raccourci au milieu s'il est long (« Bulletin_de_paie_2026…_septembre.pdf »)
 const pdfNom = f => { const n = String(f && f.name || '').trim() || 'document.pdf'; return n.length > 46 ? n.slice(0, 28) + '…' + n.slice(-15) : n; };
 const ficH = n => n ? '<div class="pfic">' + I.doc + '<span>' + esc(n) + '</span></div>' : '';
+// V22.6 doublons : un PDF déjà importé (même document, même date) est signalé avant de créer quoi que ce soit.
+// o : {titre, quoi, rows: [[libellé, déjà, PDF]], ign, repl, deux (facultatif), replL}. Ignorer est le choix par défaut.
+function pdfDup(o) {
+  const ec = o.rows.filter(r => r[1] !== r[2]), same = !ec.length;
+  const L = {html: () => {
+    let b = '<div class="sub" style="margin:0 0 12px"><b>' + (same ? 'Déjà importé.' : 'Déjà importé, avec des montants différents.') + '</b> ' + o.quoi + (same ? ' Rien de nouveau dans ce PDF.' : ' Écarts :') + '</div>';
+    if (!same) b += '<div class="card" style="margin-bottom:12px">' + ec.map(r => '<div class="row" style="font-size:14px;margin-top:4px"><span class="sp" style="color:var(--t2)">' + r[0] + '</span><span class="n">' + esc(r[1] || '—') + ' → <b>' + esc(r[2] || '—') + '</b></span></div>').join('') + '</div>';
+    b += '<button class="btn p w s" data-a="dIgn">Ignorer ce PDF</button>';
+    b += '<button class="btn w s" style="margin-top:8px" data-a="dRepl">' + (o.replL || (same ? 'Ouvrir quand même' : 'Remplacer par le PDF')) + '</button>';
+    if (o.deux) b += '<button class="btn w s" style="margin-top:8px" data-a="dDeux">Garder les deux</button>';
+    return '<div class="sheet dlg"><div class="box">' + sheet({title: o.titre, sub: esc(PDF_LAST ? PDF_LAST.name : ''), body: b}).replace('class="sheet ', 'style="display:flex;flex-direction:column;min-height:0;flex:1" class="') + '</div></div>';
+  }, act: n => {
+    const f = {dIgn: o.ign, dRepl: o.repl, dDeux: o.deux}[n]; if (!f) return;
+    closeLayer(L); f();
+  }};
+  openLayer(L);
+  return L;
+}
+const dupV = v => has(v) ? fN(num(v), 2) : ''; // montant comparé tel qu'affiché
 // un document à la fois : justificatif France Travail → écran de vérification ; bulletin de salaire → fiche du contrat
 async function pdfRead(f, ctx) {
   const nom = pdfNom(f);
@@ -66,8 +85,8 @@ async function pdfRead(f, ctx) {
     if (!r.doc.contrats.length) { toast('Aucune activité salariée dans ce justificatif', 5000); return; }
   }
   $('#toast').classList.remove('on');
-  if (r.doc.type === 'ft-notif') return notifLire(r.doc);
-  if (r.doc.type === 'cs') return openCs(null, r.doc);
+  if (r.doc.type === 'ft-notif') return notifDup(r.doc);
+  if (r.doc.type === 'cs') return csDup(r.doc);
   if (r.doc.type === 'bulletin') return bulLire((r.docs || [r.doc]).map((d, i, Q) => Object.assign(d, {fichier: nom, n: i + 1, sur: Q.length, suite: null})), ctx);
   if (ctx.L && ctx.F && ctx.F.isNew && !ctx.F.a.emp && !ctx.F.sel.length) closeLayer(ctx.L); // fiche vide ouverte par « + » : remplacée par l'import
   openImport(r.doc);
@@ -178,4 +197,23 @@ function importH(R) {
   const nAdd = rows.filter(r => (r.m.k === 'new' || r.m.k === 'maybe') && r.on).length, nUp = rows.filter(r => r.m.k === 'diff' && r.upd && r.m.M.length === 1).length;
   const lbl = nAdd && nUp ? 'Ajouter ' + nAdd + ' · corriger ' + nUp : nAdd ? 'Ajouter ' + plural(nAdd, 'contrat') : nUp ? 'Corriger ' + plural(nUp, 'contrat') : R.actu ? 'Noter la date' : 'Fermer';
   return sheet({title: 'Vérifier avant d\'ajouter', sub: esc(d.titre), back: true, body: b, foot: '<button class="btn p" data-a="impOk">' + lbl + '</button><button class="btn" data-a="close">Annuler</button>'});
+}
+// V22.6 attestation Congés Spectacles : un bulletin à la même date existe déjà → prévenir et demander
+function csDup(doc) {
+  let sess = null, bul = null;
+  if (doc.d) for (const c of S.cs || []) { const x = (c.bul || []).find(b => b.d === doc.d); if (x) { sess = c; bul = x; break; } }
+  if (!bul) return openCs(null, doc);
+  const lab = {brut: 'Brut', net: 'Net avant impôt', netap: 'Net après impôt'};
+  pdfDup({titre: 'Congés Spectacles', quoi: 'Un bulletin Audiens du ' + fD(doc.d) + ' est déjà enregistré.',
+    rows: Object.keys(lab).filter(k => doc[k] != null).map(k => [lab[k], dupV(bul[k]), dupV(doc[k])]),
+    ign: () => toast('PDF ignoré : rien n\'a changé'), repl: () => openCs(sess.id, doc, bul.id), deux: () => openCs(null, doc)});
+}
+// V22.6 notification France Travail : même début d'indemnisation déjà enregistré → prévenir et demander
+function notifDup(doc) {
+  const cur = doc.debut ? S.rights.find(x => x.debut === doc.debut) : null;
+  if (!cur) return notifLire(doc);
+  const lab = {fct: 'Fin de contrat', ajn: 'Allocation nette', sr: 'Salaire de référence', nh: 'Nombre d\'heures'};
+  pdfDup({titre: 'Notification France Travail', quoi: 'Une notification avec un début d\'indemnisation le ' + fD(doc.debut) + ' est déjà enregistrée.',
+    rows: Object.keys(lab).filter(k => doc[k] != null).map(k => [lab[k], k === 'fct' ? (cur.fct ? fD(cur.fct) : '') : dupV(cur[k]), k === 'fct' ? fD(doc.fct) : dupV(doc[k])]),
+    ign: () => toast('PDF ignoré : rien n\'a changé'), repl: () => notifLire(doc, cur), deux: () => notifLire(doc)});
 }

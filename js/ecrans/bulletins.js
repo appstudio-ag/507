@@ -63,6 +63,12 @@ function bulOpen(c, ctx) {
   }
   if (ctx.L && ctx.F && ctx.F.isNew && !ctx.F.a.emp && !ctx.F.sel.length) closeLayer(ctx.L); // fiche vide ouverte par « + » : remplacée par celle du bulletin
   const m = bulMatch(c);
+  if (m.car && !c.vu && m.car.docs && m.car.docs.bulletin) { // V22.6 ce contrat a déjà son bulletin : prévenir et demander
+    const nx = () => { if (c.suite) setTimeout(() => bulOpen(c.suite, {}), 450); };
+    return pdfDup({titre: 'Bulletin de salaire', quoi: 'Le contrat ' + (m.car.emp ? 'chez ' + esc(m.car.emp) + ' ' : '') + (c.du ? (c.du === c.au ? 'du ' + fD(c.du) : 'du ' + fD(c.du) + ' au ' + fD(c.au)) : '') + ' a déjà son bulletin.',
+      rows: BUL_F.filter(([f, x]) => f === 'reglement' ? !!c.paiement : c[x] != null).map(([f, x, l]) => [l[0].toUpperCase() + l.slice(1), f === 'reglement' ? (m.car.reglement ? fD(m.car.reglement) : '') : dupV(m.car[f]), f === 'reglement' ? fD(c.paiement) : dupV(c[x])]),
+      ign: () => { toast('Bulletin ignoré : rien n\'a changé'); nx(); }, repl: () => bulOpen(Object.assign(c, {vu: true}), {})});
+  }
   if (m.car) { const L = openFiche(m.car); return bulFill(L, L.F, c, m.M.filter(x => x !== m.car), m.k); }
   // pas de contrat à ces dates : nouvelle fiche
   const a = blankAct('emploi'); a.emp = c.emp ? empKnown(c.emp) || c.emp : '';

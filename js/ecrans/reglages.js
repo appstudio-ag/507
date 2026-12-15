@@ -175,8 +175,8 @@ function openForm({title, fields, value, onSave, onDelete, hint, top}) { // top 
   return L;
 }
 // V21 notification France Travail lue dans un PDF : formulaire de la notification pré-rempli, PDF à côté
-function notifLire(doc) {
-  const v = {id: newId('r'), cat: '', csg: '', wait: 'non'}; // ce que le courrier ne précise pas reste vide ; délai d'attente non écrit = non
+function notifLire(doc, cur) { // cur : notification déjà enregistrée à remplacer (V22.6 doublon)
+  const v = cur ? {...cur} : {id: newId('r'), cat: '', csg: '', wait: 'non'}; // ce que le courrier ne précise pas reste vide ; délai d'attente non écrit = non
   for (const k of ['debut', 'fct', 'cat', 'csg', 'wait']) if (doc[k]) v[k] = doc[k];
   for (const k of ['ajn', 'sr', 'nh', 'fcp', 'fsal', 'fspe']) if (doc[k] != null) v[k] = sNum(doc[k]);
   const lab = {debut: 'début d\'indemnisation', fct: 'fin de contrat', cat: 'annexe', ajn: 'allocation nette', sr: 'salaire de référence', nh: 'nombre d\'heures'};
@@ -184,7 +184,7 @@ function notifLire(doc) {
   FORM_NOTIF = true;
   const L = openForm({title: 'Notification France Travail', fields: RIGHT_FIELDS, value: v,
     top: '<div class="pfic" style="margin:0 0 6px">' + I.doc + '<span>' + esc(doc.fichier || 'PDF') + '</span></div><div class="sub" style="margin:0 0 12px"><b>Rempli avec la notification.</b> Vérifie chaque valeur avec le PDF, puis enregistre.' + (man.length ? ' <span style="color:var(--amb-t)">Pas trouvé : ' + man.join(', ') + '. À saisir.</span>' : '') + '</div>',
-    onSave: x => { S.rights.push({...x}); }});
+    onSave: x => { if (cur && S.rights.includes(cur)) Object.assign(cur, x); else S.rights.push({...x}); }});
   if (PDF_LAST) { L.pdf = PDF_LAST; setTimeout(pvSync, 0); }
 }
 function editIn(list, id, fields, title, defaults, hint) {

@@ -199,14 +199,16 @@ function openInstall() {
 }
 
 // #151 Congés Spectacles : une session (année) = plusieurs bulletins (date, brut, net avant / après impôt, virement reçu lié à la tuile)
-function openCs(id, doc) { // doc : attestation Audiens lue dans un PDF (V21)
+function openCs(id, doc, bid) { // doc : attestation Audiens lue dans un PDF (V21) ; bid : bulletin de la session qu'elle remplace (V22.6)
   const cur = (S.cs || []).find(x => x.id === id);
   const blankB = () => ({id: newId('cb'), d: '', brut: '', net: '', netap: '', recv: false, amts: []});
   const v = cur ? clone(cur) : {id: newId('cs'), bul: [blankB()]};
   let note = '', src = {};
   if (doc) {
-    for (const [k, l] of Object.entries(doc.src || {})) src['b.0.' + k] = l; // V22.2 montants additionnés, pour la visionneuse (jamais enregistrés)
-    const x = v.bul[0]; if (doc.d) x.d = doc.d;
+    let j = bid ? v.bul.findIndex(b => b.id === bid) : 0;
+    if (j < 0) { v.bul.push(blankB()); j = v.bul.length - 1; }
+    for (const [k, l] of Object.entries(doc.src || {})) src['b.' + j + '.' + k] = l; // V22.2 montants additionnés, pour la visionneuse (jamais enregistrés)
+    const x = v.bul[j]; if (doc.d) x.d = doc.d;
     for (const k of ['brut', 'net', 'nimp', 'netap']) if (doc[k] != null) x[k] = sNum(doc[k]);
     const lab = {d: 'date', brut: 'brut', net: 'net avant impôt', netap: 'net après impôt'}, man = (doc.manque || []).map(k => lab[k]).filter(Boolean);
     note = '<div class="pfic" style="margin:0 0 6px">' + I.doc + '<span>' + esc(doc.fichier || 'PDF') + '</span></div><div class="sub" style="margin:0 0 12px"><b>Rempli avec l\'attestation.</b> Vérifie chaque montant avec le PDF, puis enregistre.' + (man.length ? ' <span style="color:var(--amb-t)">Pas trouvé : ' + man.join(', ') + '. À saisir.</span>' : '') + '</div>';
