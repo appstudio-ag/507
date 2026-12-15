@@ -24,6 +24,12 @@ export const reconnaitLarge = texte => reconnait(texte) || (/cong[ée]s\s+specta
 export const reconnait = texte => /(paiements\s+cong[ée]s\s+saison|montant\s+brut\s+indemnit[ée]|activit[ée]s\s+ouvrant\s+droit\s+[àa]\s+indemnit[ée]|r[ée]capitulatif\s+des\s+attestations)/i.test(texte) ||
   (/audiens/i.test(texte) && /cong[ée]s\s+spectacles?/i.test(texte) && /attestation\s+de\s+paiement/i.test(texte) && !/salaire\s+de\s+base/i.test(texte));
 
+// « Prélèvement à la source  base  taux  montant » : le montant est le 3e nombre (taux et montant peuvent être « 0 » sans décimales)
+function prel(l) {
+  const m = l.match(/prelevement a la source\s*/); if (!m) return null;
+  const n = (l.slice(m.index + m[0].length).match(/\d{1,3}(?: \d{3})+(?:,\d+)?|\d+(?:,\d+)?/g) || []).map(x => +x.replace(/ /g, '').replace(',', '.'));
+  return n.length >= 3 ? n[2] : n.length === 1 ? n[0] : null;
+}
 // première ligne qui porte l'intitulé et un montant après lui, sur la même ligne
 const ligne = (L, re) => { for (const l of L) { const m = l.match(re); if (m) { const v = dernier(l.slice(m.index + m[0].length)); if (v != null) return v; } } return null; };
 
@@ -32,7 +38,7 @@ export function extrait(lignes) {
   for (const l of L) { const m = l.match(/regle le\s*:?\s*/); if (m) { const x = dateDe(l.slice(m.index)); if (x) { d.d = x; break; } } }
   if (!d.d) for (const l of L) { const m = l.match(/(?:date (?:de|du) (?:paiement|reglement|versement|virement)|paye le|verse le)\s*:?\s*/); if (m && dateDe(l.slice(m.index))) { d.d = dateDe(l.slice(m.index)); break; } }
   // récapitulatif : ligne TOTAL (brut, brut abattu, jours, cotisations, net avant impôt, puis impôts et cotisations patronales à droite)
-  const tot = L.map(l => /^\s*(total|cumul annuel)\b/.test(l) ? montants(l) : []).find(a => a.length >= 5);
+  const tot = L.map(l => /^\s*total\b/.test(l) ? montants(l) : []).find(a => a.length >= 5); // jamais le « cumul annuel » (toute l'année)
   const recap = L.some(l => /recapitulatif des attestations|etat recapitulatif/.test(l));
   d.net = ligne(L, /net a payer avant impots?/);
   d.netap = ligne(L, /net a payer total|net (?:a payer )?apres (?:impots?|prelevement)|net paye/);
@@ -44,7 +50,8 @@ export function extrait(lignes) {
   if (ni.length > 1) d.src = {nimp: ni}; // champ rempli par une somme : la visionneuse montre chaque montant additionné
   if (d.netap == null && d.net != null) { // net payé = net avant impôt − impôt
     let pas = recap ? ligne(L, /^\s*impots?\b(?! sur)/) : null;
-    if (pas == null) { const ps = L.filter(l => /prelevement a la source/.test(l)).map(dernier).filter(x => x != null); if (ps.length) pas = r2(ps.reduce((a, b) => a + b, 0)); }
+    if (pas == null) { const ps = L.map(prel).filter(x => x != null); if (ps.length) pas = r2(ps.reduce((a, b) => a + b, 0)); }
+    if (pas != null && (pas < 0 || pas > d.net)) pas = null; // lu de travers
     if (pas != null) d.netap = r2(d.net - pas);
   }
   d.manque = ['d', 'brut', 'net', 'netap'].filter(k => d[k] == null);
