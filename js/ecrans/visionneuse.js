@@ -60,21 +60,25 @@ function pvCands(k, v) {
 }
 // V22.2 un même montant peut être écrit plusieurs fois (net social = net avant impôt = net payé, colonnes Base / Montant / Cumul) :
 // on garde celui dont l'intitulé correspond au champ, sur la même ligne à gauche (ou dans le même texte), sinon juste au-dessus
-const PV_LBL = {netai: /avant (l'?)?imp/, net: /avant (l'?)?imp/, netpaye: /net pay|paye en|net verse|net a payer(?! avant)/, netap: /net a payer total|apres|net pay/,
+const PV_LBL = {netai: /avant(l'?)?imp/, net: /avant(l'?)?imp/, netpaye: /netpay|payeen|netverse|netapayer(?!avant)/, netap: /netapayertotal|apres|netpay/,
   netimp: /imposable/, nimp: /imposable/, brutb: /brut/, brut: /brut/, heuresb: /heure/, hsex: /exoner|defiscal/, depass: /depassement/,
-  reglement: /paiement|reglement|paye le|verse le|date de paie/, d: /regle|paiement/, ajn: /journali|allocation/, sr: /reference/, nh: /heure/,
-  debut: /indemnisable|debut|a partir/, fct: /contrat/, fcp: /conges/, fsal: /salaire/};
-const pvTxt = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  reglement: /paiement|reglement|payele|versele|datedepaie/, d: /regle|paiement/, ajn: /journali|allocation/, sr: /reference/, nh: /heure/,
+  debut: /indemnisable|debut|apartir/, fct: /contrat/, fcp: /conges/, fsal: /salaire/};
+// V22.3 sans accents ni espaces : certains bulletins coupent les mots du texte (« Mont ant net im posable »)
+const pvTxt = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '');
 function pvScore(pg, it, re) {
   if (!re) return 0;
-  const cy = it.y + it.h / 2, own = pvTxt(it.s).replace(/[\d\s.,€%-]+$/, '');
-  const row = pg.items.filter(x => x !== it && Math.abs(x.y + x.h / 2 - cy) < Math.max(x.h, it.h) * .6 && x.x + x.w <= it.x + it.w * .2).map(x => pvTxt(x.s)).join(' ');
+  const cy = it.y + it.h / 2, own = pvTxt(String(it.s || '').replace(/[\d\s.,€%-]+$/, ''));
+  // V22.3 un intitulé peut être un texte très large (espaces de fin) : on regarde où il commence, pas où il finit
+  const row = pg.items.filter(x => x !== it && Math.abs(x.y + x.h / 2 - cy) < Math.max(x.h, it.h) * .6 && (x.x + x.w <= it.x + it.w * .2 || (x.x < it.x - it.w * .3 && /[a-z]{3}/.test(pvTxt(x.s))))).map(x => pvTxt(x.s)).join('|');
   if (re.test(own) || re.test(row)) return 3;
-  const above = pg.items.filter(x => x !== it && x.y + x.h <= it.y + it.h * .2 && it.y - (x.y + x.h) < it.h * 3 && x.x < it.x + it.w && x.x + x.w > it.x).map(x => pvTxt(x.s)).join(' ');
+  // au-dessus : un titre de colonne ou de case, centré à peu près sur la valeur (pas l'intitulé d'une ligne plus haut qui part de la gauche)
+  const above = pg.items.filter(x => x !== it && x.y + x.h <= it.y + it.h * .2 && it.y - (x.y + x.h) < it.h * 3 && x.x < it.x + it.w && x.x + x.w > it.x && Math.abs(x.x + x.w / 2 - (it.x + it.w / 2)) < it.w * 2 + .05).map(x => pvTxt(x.s)).join('|');
   return re.test(above) ? 2 : 0;
 }
 // meilleure place d'une valeur dans tout le PDF : {pi, it} ou null ; skip = textes déjà pris pour ce champ (sommes)
-function pvFind(k, v, skip) {
+// avoid = textes déjà encadrés pour un autre champ : un même montant (net avant impôt = net payé) va sur une autre occurrence s'il y en a une
+function pvFind(k, v, skip, avoid) {
   const C = pvCands(k, v); if (!C.length) return null;
   const re = PV_LBL[String(k).replace(/^b\.\d+\./, '')];
   let best = null;
@@ -83,7 +87,7 @@ function pvFind(k, v, skip) {
       if (skip && skip.includes(it)) continue;
       const n = pvNorm(it.s);
       if (!(C.includes(n) || C.includes(n.replace(/(jours?|j|heures?|h)$/, '')) || C.some(c => c.length >= 4 && n.endsWith(c)))) continue;
-      const sc = pvScore(pg, it, re);
+      const sc = pvScore(pg, it, re) * 2 + (avoid && avoid.has(it) ? 0 : 1);
       if (!best || sc > best.sc) best = {pi, it, sc}; // à égalité, le premier trouvé (page, puis ordre du texte)
     }
   });
@@ -92,14 +96,14 @@ function pvFind(k, v, skip) {
 function pvMark(first) {
   const P = PV; if (!P || !P.pages || !P.L.el) return;
   const vals = []; P.L.el.querySelectorAll('input[data-f]').forEach(i => { if (pvLab(i.dataset.f)) vals.push([i.dataset.f, i.value]); });
-  const hit = {}, boxes = P.pages.map(() => '');
+  const hit = {}, boxes = P.pages.map(() => ''), taken = new Set();
   for (const [k, v] of vals) {
     // V22.2 champ rempli par une somme (phrase « Somme de … » affichée) : un cadre numéroté par montant additionné
     const src = P.L.pdfSrc && P.L.pdfSrc[k] && P.L.el.querySelector('[data-f="' + k + '"] ~ .sumh') ? P.L.pdfSrc[k] : null;
     const list = src ? src.map((x, j) => [fN(x, 2), j + 1]) : [[v, 0]], used = [];
     for (const [vv, n] of list) {
-      const b = pvFind(k, vv, used); if (!b) continue;
-      used.push(b.it); hit[k] = (hit[k] || 0) + 1;
+      const b = pvFind(k, vv, used, taken); if (!b) continue;
+      used.push(b.it); taken.add(b.it); hit[k] = (hit[k] || 0) + 1;
       const it = b.it;
       boxes[b.pi] += '<i class="' + (k === P.field ? 'cur' : '') + '" data-k="' + k + '" style="left:' + (it.x * 100 - .6) + '%;top:' + (it.y * 100 - .4) + '%;width:' + (it.w * 100 + 1.2) + '%;height:' + (it.h * 100 + .8) + '%">' + (n ? '<b>' + n + '</b>' : '') + '</i>';
     }
