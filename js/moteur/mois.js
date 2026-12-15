@@ -46,6 +46,8 @@ const csPay = c => (c.bul || []).map(b => b.d || '').filter(Boolean).sort().pop(
 const csSorted = () => [...(S.cs || [])].sort((a, b) => csPay(a) < csPay(b) ? 1 : csPay(a) > csPay(b) ? -1 : 0);
 const csRecv = b => b.recv && (b.amts || []).some(has) ? r2(b.amts.reduce((s, v) => s + num(v), 0)) : null;
 // net après impôt connu : saisi, sinon virement reçu ; sinon estimé avec le taux t
+// V22.9 attestation d'avant le prélèvement à la source (2019) : un seul « net à payer », le net payé est le même
+const csAvantPas = b => has(b.d) && String(b.d) < '2019-01-01';
 const csAp = b => has(b.netap) ? num(b.netap) : csRecv(b);
 // net imposable du bulletin : saisi, sinon le net avant impôt
 const csNI = b => has(b.nimp) ? num(b.nimp) : num(b.net);

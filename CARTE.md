@@ -52,7 +52,7 @@ Noms : easter, HOL, CS_COL, holidays, holidayOf, HOL_LBL, nightMinutes, calcBrut
 
 ### js/moteur/mois.js · 69 lignes, 6 Ko
 Moteur : répartition mensuelle, congés spectacles (Audiens).
-Noms : monthShares, monthStats, CSN, csBuls, csList, csPay, csSorted, csRecv, csAp, csNI, csMonth, csNetYear, csKey, csTiles
+Noms : monthShares, monthStats, CSN, csBuls, csList, csPay, csSorted, csRecv, csAvantPas, csAp, csNI, csMonth, csNetYear, csKey, csTiles
 
 ### js/moteur/droits.js · 203 lignes, 14 Ko
 Moteur : droits ARE (5.4) : 507 h, AJ, franchises, CSG, examen anticipé, simulation.

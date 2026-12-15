@@ -47,6 +47,7 @@ export function extrait(lignes) {
   if (tot && d.net == null) d.net = tot[4];
   // ancien modèle (avant le prélèvement à la source) : « NET A PAYER € : » sans montant sur sa ligne ; le montant est seul sur
   // une ligne et vaut le brut moins les charges salariales (un des montants de « TOTAL DES CHARGES »)
+  if (d.net == null) d.net = ligne(L, /net a payer(?! avant| total| apres)\s*(?:€\s*)?:?/); // « NET A PAYER € : 20,14 » sur une ligne
   if (d.net == null && d.brut != null && L.some(l => /net a payer/.test(l))) {
     const ch = L.filter(l => /^\s*total des charges\b/.test(l)).flatMap(montants);
     const seuls = L.map(l => /^\s*\d[\d ]*,\d{2}\s*$/.test(l) ? montants(l)[0] : null).filter(x => x != null);

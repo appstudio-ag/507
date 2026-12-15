@@ -221,8 +221,9 @@ function openCs(id, doc, bid) { // doc : attestation Audiens lue dans un PDF (V2
     v.bul.forEach((x, i) => {
       b += '<div style="margin:' + (i ? '14px' : '0') + ' 0 6px;' + (i ? 'padding-top:10px;border-top:1px solid var(--line)' : '') + '"><div class="row" style="margin-bottom:8px"><b class="sp">Bulletin ' + (i + 1) + '</b>' + (v.bul.length > 1 ? '<button class="ib" data-a="csDel" data-i="' + i + '" aria-label="Supprimer ce bulletin">' + I.trash + '</button>' : '') + '</div>';
       b += '<div class="g2" style="align-items:end"><div class="fld"><label for="cs-d' + i + '">Date</label><input id="cs-d' + i + '" class="inp" type="date" data-f="b.' + i + '.d" value="' + esc(x.d || '') + '"></div><div class="fld"><label for="cs-b' + i + '">Brut (€)</label><input id="cs-b' + i + '" class="inp" inputmode="decimal" data-f="b.' + i + '.brut" value="' + esc(x.brut || '') + '"></div></div>';
-      b += '<div class="g2" style="align-items:end"><div class="fld"><label for="cs-n' + i + '">Net à payer avant impôt (€)</label><input id="cs-n' + i + '" class="inp" inputmode="decimal" data-f="b.' + i + '.net" value="' + esc(x.net || '') + '"></div><div class="fld"><label for="cs-a' + i + '">Net à payer après impôt (€)</label><input id="cs-a' + i + '" class="inp" inputmode="decimal" data-f="b.' + i + '.netap" value="' + esc(x.netap || '') + '"></div></div>';
-      b += '<div class="fld"><label for="cs-i' + i + '">Net imposable (€)</label><input id="cs-i' + i + '" class="inp" inputmode="decimal" data-f="b.' + i + '.nimp" value="' + esc(x.nimp || '') + '" placeholder="' + (has(x.net) ? esc(x.net) + ' (net avant impôt)' : '') + '">' + sumH(src['b.' + i + '.nimp'], x.nimp) + '<span class="hint">sert au calcul de l\'impôt ; vide = net avant impôt</span></div>';
+      if (csAvantPas(x)) b += '<div class="fld"><label for="cs-n' + i + '">Net à payer (€)</label><input id="cs-n' + i + '" class="inp" inputmode="decimal" data-f="b.' + i + '.net" value="' + esc(x.net || '') + '"><span class="hint">avant 2019, pas de prélèvement à la source : un seul net</span></div>'; // V22.9 ancien modèle
+      else b += '<div class="g2" style="align-items:end"><div class="fld"><label for="cs-n' + i + '">Net à payer avant impôt (€)</label><input id="cs-n' + i + '" class="inp" inputmode="decimal" data-f="b.' + i + '.net" value="' + esc(x.net || '') + '"></div><div class="fld"><label for="cs-a' + i + '">Net à payer après impôt (€)</label><input id="cs-a' + i + '" class="inp" inputmode="decimal" data-f="b.' + i + '.netap" value="' + esc(x.netap || '') + '"></div></div>';
+      b += '<div class="fld"><label for="cs-i' + i + '">Net imposable (€)</label><input id="cs-i' + i + '" class="inp" inputmode="decimal" data-f="b.' + i + '.nimp" value="' + esc(x.nimp || '') + '" placeholder="' + (has(x.net) ? esc(x.net) + (csAvantPas(x) ? ' (net à payer)' : ' (net avant impôt)') : '') + '">' + sumH(src['b.' + i + '.nimp'], x.nimp) + '<span class="hint">sert au calcul de l\'impôt ; vide = ' + (csAvantPas(x) ? 'net à payer' : 'net avant impôt') + '</span></div>';
       b += '<div class="fld"><label for="cs-r' + i + '">Virement reçu (€)</label><input id="cs-r' + i + '" class="inp" inputmode="decimal" data-f="b.' + i + '.recv" value="' + esc(recvTxt(x)) + '"></div></div>';
     });
     b += '<a class="lnk" style="font-size:14px" data-a="csAdd">+ Ajouter un bulletin</a>';
@@ -234,7 +235,7 @@ function openCs(id, doc, bid) { // doc : attestation Audiens lue dans un PDF (V2
     if (!k.startsWith('b.')) { v[k] = el.value; return; }
     const [, i, f] = k.split('.'), x = v.bul[+i]; if (!x) return;
     if (f === 'recv') { if (has(el.value)) { x.recv = true; x.amts = [el.value.trim()]; } else { x.recv = false; x.amts = []; } }
-    else x[f] = el.value;
+    else { const av = csAvantPas(x); x[f] = el.value; if (csAvantPas(x)) x.netap = x.net; if (f === 'd' && av !== csAvantPas(x)) drawLayer(L); } // V22.9 avant le PAS : net payé = net à payer
   }, act: (n, el) => {
     if (n === 'csAdd') { v.bul.push(blankB()); drawLayer(L); return; }
     if (n === 'csDel') { v.bul.splice(+el.dataset.i, 1); drawLayer(L); return; }
