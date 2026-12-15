@@ -28,16 +28,15 @@ function impMatch(c) {
   const P = near.filter(a => a.start === c.du && (a.end || a.start) === c.au && Math.abs(heuresOf(a) + 12 * num(a.cachets) - hD) < .05 && (c.brut == null || Math.abs(brutOf(a) - c.brut) <= 1.5));
   return P.length ? {k: 'maybe', M: P} : {k: 'new', M: []};
 }
+// V22.4 un PDF ne touche jamais aux heures ni au brut estimés (simulateur ou saisie) : seuls les cachets sont repris
 function impQty(a, c) {
-  if (c.cachets != null) { a.cachets = sNum(c.cachets); a.heures = ''; }
-  else if (a.cat === 'artiste' && c.heures > 0 && c.heures % 12 === 0) { a.cachets = sNum(c.heures / 12); a.heures = ''; } // artiste : 12 h = 1 cachet
-  else { a.heures = sNum(c.heures || 0); a.cachets = ''; }
-  a.hAuto = false;
+  if (c.cachets != null) a.cachets = sNum(c.cachets);
+  else if (a.cat === 'artiste' && c.heures > 0 && c.heures % 12 === 0) a.cachets = sNum(c.heures / 12); // artiste : 12 h = 1 cachet
 }
 // nouveau contrat : toute la période, ou, si moins de jours, une estimation provisoire (8 h par jour ou 1 jour par cachet) en attendant le choix des jours
-function impJours(a, flou) {
+function impJours(a, flou, h) { // h : heures lues dans le PDF (pas écrites dans la fiche)
   const sp = actDur(a);
-  a.jours = String(!flou ? sp : Math.max(1, Math.min(sp - 1, has(a.cachets) ? Math.ceil(num(a.cachets)) : Math.round(num(a.heures) / 8) || 1)));
+  a.jours = String(!flou ? sp : Math.max(1, Math.min(sp - 1, has(a.cachets) ? Math.ceil(num(a.cachets)) : Math.round(num(h != null ? h : a.heures) / 8) || 1)));
 }
 const impQtyTxt = (c, cat) => c.cachets != null ? plural(c.cachets, 'cachet') : cat === 'artiste' && c.heures > 0 && c.heures % 12 === 0 ? plural(c.heures / 12, 'cachet') + ' (' + fH(c.heures) + ' h)' : fH(c.heures) + ' h';
 let PDF_IN = null, PDF_LAST = null, PDF_DROP = null;
@@ -128,7 +127,7 @@ function impApply(R) {
     const c = r.c;
     if ((r.m.k === 'new' || r.m.k === 'maybe') && r.on) {
       const a = blankAct('emploi'); a.id = newId('f'); a.emp = r.emp; a.start = c.du; a.end = c.au; a.per = ymOf(c.du);
-      a.cat = R.cat === 'mix' ? r.cat : R.cat; impQty(a, c); impJours(a, impFlou(c));
+      a.cat = R.cat === 'mix' ? r.cat : R.cat; impQty(a, c); impJours(a, impFlou(c), c.heures);
       if (r.days && r.days.length) { const ds = r.days.slice().sort((x, y) => x - y); a.start = DS(ds[0]); a.end = DS(ds[ds.length - 1]); a.jours = String(ds.length); a.days = ds.map(d => ({date: DS(d)})); }
       // V22.4 le brut estimé n'est jamais rempli ni corrigé par un PDF : le brut du justificatif ne sert qu'à reconnaître le contrat
       S.acts.push(a); n++;

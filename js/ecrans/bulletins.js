@@ -73,8 +73,7 @@ function bulOpen(c, ctx) {
     if (c.days && c.days.length) { const ds = c.days.slice().sort(); Object.assign(a, {start: ds[0], end: ds[ds.length - 1], per: ymOf(ds[0]), days: ds.map(d => ({date: d}))}); a.jours = String(ds.length); }
     else { flou = bulFlou(c); a.jours = String(c.jours != null ? Math.min(c.jours, actDur(a)) : actDur(a)); }
   }
-  if (c.heures != null) impQty(a, {heures: c.heures, cachets: null});
-  if (flou) impJours(a, true);
+  if (flou) impJours(a, true, c.heures);
   // V22.4 le brut estimé reste celui du simulateur (ou saisi) : le bulletin ne remplit que le brut du bulletin (brutb, dans bulFill)
   const L = openFiche(a, {isNew: true});
   if (flou) Object.assign(L.F, {flou: true, sel: [D(a.start), D(a.end)], calOpen: true});
