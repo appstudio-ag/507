@@ -238,7 +238,7 @@ function pvHide() { const P = PV; if (!P) return; document.documentElement.class
 // champ choisi dans la fiche : le PDF va à sa valeur
 document.addEventListener('focusin', e => {
   const P = PV, f = e.target && e.target.dataset && e.target.dataset.f; if (!P || !f || !P.L.el || !P.L.el.contains(e.target) || !pvLab(f)) return;
-  if (P.field === f) return; P.field = f; P.fieldN = 0; pvMark(); if (P.split || P.full) pvGoTo(f, true);
+  if (P.field === f) return; P.field = f; P.fieldN = e.target.closest('.fld') && e.target.closest('.fld').querySelector('.sumc') ? 1 : 0; pvMark(); if (P.split || P.full) pvGoTo(f, true, P.fieldN); // V22.13 champ d'une somme : 1er montant choisi, pastille allumée
 });
 // V22.11 champ quitté (et pas pour un autre champ repéré dans le PDF) : retour en douceur à la page entière
 document.addEventListener('focusout', e => {
