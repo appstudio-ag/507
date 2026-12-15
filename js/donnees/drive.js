@@ -4,8 +4,8 @@
 // ===================================================================
 const GCLIENT = '569347765105-hen0c4c4i1s1oe2rvmhn25s7a63q6b25.apps.googleusercontent.com';
 const GSCOPE = 'https://www.googleapis.com/auth/drive.appdata', GFILE = '507-sauvegarde.json';
-const DKEY = '507-drive', DTOK = '507-drive-tok';
-const CLOUD = {mode: null, last: 0, status: '', pushT: null, tc: null, tok: null, exp: 0, fileId: null, busy: false, dirty: false, need: false};
+const DKEY = '507-drive', DTOK = '507-drive-tok', GHINT = '507-drive-compte', GAUTO = '507-drive-auto';
+const CLOUD = {mode: null, last: 0, status: '', pushT: null, tc: null, tok: null, exp: 0, fileId: null, busy: false, dirty: false, need: false, fail: false};
 const driveOn = () => localStorage.getItem(DKEY) === '1';
 const tokOk = () => CLOUD.tok && Date.now() < CLOUD.exp - 60000;
 function undoH() { let b = null; try { b = JSON.parse(localStorage.getItem('507-prev') || 'null'); } catch (e) {} if (!b || Date.now() - b.at > 7 * 864e5) return ''; return '<button class="li" data-a="syncUndo" style="margin-top:8px"><div class="sp"><b>Revenir à avant la dernière synchro</b><span>copie du ' + fD(DS(Math.floor(b.at / 864e5))) + (b.n ? ' · ' + plural(b.n, 'fiche supprimée', 'fiches supprimées') + ' depuis un autre appareil' : '') + '</span></div>' + I.right + '</button>'; }
@@ -30,11 +30,14 @@ function gisLoad() {
 // L'adresse de l'appli doit figurer dans les « URI de redirection autorisés » du client OAuth (console Google Cloud).
 const redirApp = () => navigator.standalone === true || ['standalone', 'fullscreen', 'minimal-ui'].some(m => matchMedia('(display-mode: ' + m + ')').matches);
 const appUrl = () => location.origin + location.pathname.replace(/index\.html$/, '');
-function oauthRedirect() {
+// V22.14 silent = reconnexion automatique sans écran (prompt=none) : Google renvoie le jeton, ou une erreur si tu dois intervenir
+function oauthRedirect(silent) {
   const st = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join(''); // code anti-usurpation, tiré au hasard de façon sûre
   try { localStorage.setItem('507-oauth', st); } catch (e) {}
   const q = new URLSearchParams({client_id: GCLIENT, redirect_uri: appUrl(), response_type: 'token', scope: GSCOPE, include_granted_scopes: 'true', state: st});
-  if (!driveOn()) q.set('prompt', 'consent');
+  if (!driveOn()) q.set('prompt', 'consent'); else if (silent) q.set('prompt', 'none');
+  const h = localStorage.getItem(GHINT); if (h && driveOn()) q.set('login_hint', h);
+  try { if (silent) localStorage.setItem(GAUTO, String(Date.now())); else localStorage.removeItem(GAUTO); } catch (e) {}
   location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + q;
 }
 // retour de la redirection : null si rien à lire, sinon true/false = première connexion ou non
@@ -43,25 +46,27 @@ function oauthReturn() {
   const p = new URLSearchParams(h.slice(1));
   try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
   let st = null; try { st = localStorage.getItem('507-oauth'); localStorage.removeItem('507-oauth'); } catch (e) {}
+  if (p.get('error') && localStorage.getItem(GAUTO) && driveOn()) { CLOUD.fail = true; CLOUD.need = true; CLOUD.status = ''; return null; } // V22.14 reconnexion automatique refusée : fenêtre de choix
   if (p.get('error')) { CLOUD.status = p.get('error') === 'access_denied' ? 'Connexion refusée. Vérifie que ton adresse Google fait partie des testeurs de l\'appli.' : 'Connexion impossible (' + p.get('error') + ')'; return null; }
   if (!st || p.get('state') !== st) { CLOUD.status = 'Connexion impossible (réponse Google inattendue). Réessaie.'; return null; }
   if (!(p.get('scope') || '').split(' ').includes(GSCOPE)) { CLOUD.status = 'Coche l\'accès à Google Drive pour que la sauvegarde fonctionne.'; return null; }
   const first = !driveOn();
-  CLOUD.tok = p.get('access_token'); CLOUD.exp = Date.now() + (+p.get('expires_in') || 3600) * 1000; CLOUD.need = false; CLOUD.status = '';
-  try { localStorage.setItem(DTOK, JSON.stringify({t: CLOUD.tok, e: CLOUD.exp})); } catch (e) {}
-  localStorage.setItem(DKEY, '1');
+  CLOUD.tok = p.get('access_token'); CLOUD.exp = Date.now() + (+p.get('expires_in') || 3600) * 1000; CLOUD.need = false; CLOUD.fail = false; CLOUD.status = '';
+  try { localStorage.setItem(DTOK, JSON.stringify({t: CLOUD.tok, e: CLOUD.exp})); localStorage.removeItem(GAUTO); } catch (e) {}
+  localStorage.setItem(DKEY, '1'); hintSave();
   return first;
 }
 function gisClient() {
   if (CLOUD.tc) return CLOUD.tc;
   CLOUD.tc = google.accounts.oauth2.initTokenClient({client_id: GCLIENT, scope: GSCOPE, callback: r => {
+    if ((!r || r.error || !r.access_token) && CLOUD.auto) { CLOUD.auto = false; CLOUD.fail = true; CLOUD.status = ''; renderAll(); return; } // V22.14
     if (!r || r.error || !r.access_token) { CLOUD.status = r && r.error === 'access_denied' ? 'Connexion refusée. Vérifie que ton adresse Google fait partie des testeurs de l\'appli.' : 'Connexion impossible' + (r && r.error ? ' (' + r.error + ')' : ''); renderAll(); return; }
     if (google.accounts.oauth2.hasGrantedAllScopes && !google.accounts.oauth2.hasGrantedAllScopes(r, GSCOPE)) { CLOUD.status = 'Coche l\'accès à Google Drive pour que la sauvegarde fonctionne.'; renderAll(); return; }
-    CLOUD.tok = r.access_token; CLOUD.exp = Date.now() + (+r.expires_in || 3600) * 1000; CLOUD.need = false; CLOUD.status = '';
+    CLOUD.tok = r.access_token; CLOUD.exp = Date.now() + (+r.expires_in || 3600) * 1000; CLOUD.need = false; CLOUD.fail = false; CLOUD.auto = false; CLOUD.status = '';
     try { localStorage.setItem(DTOK, JSON.stringify({t: CLOUD.tok, e: CLOUD.exp})); } catch (e) {}
-    const first = !driveOn(); localStorage.setItem(DKEY, '1');
+    const first = !driveOn(); localStorage.setItem(DKEY, '1'); hintSave();
     cloudPull(first);
-  }, error_callback: e => { CLOUD.status = e && e.type === 'popup_closed' ? 'Fenêtre Google fermée avant la fin.' : e && e.type === 'popup_failed_to_open' ? 'La fenêtre Google n\'a pas pu s\'ouvrir (bloqueur de fenêtres ?).' : 'Connexion impossible'; renderAll(); }});
+  }, error_callback: e => { if (CLOUD.auto) { CLOUD.auto = false; CLOUD.fail = true; CLOUD.status = ''; renderAll(); return; } CLOUD.status = e && e.type === 'popup_closed' ? 'Fenêtre Google fermée avant la fin.' : e && e.type === 'popup_failed_to_open' ? 'La fenêtre Google n\'a pas pu s\'ouvrir (bloqueur de fenêtres ?).' : 'Connexion impossible'; renderAll(); }});
   return CLOUD.tc;
 }
 async function cloudInit() {
@@ -80,19 +85,41 @@ async function cloudInit() {
   if (!driveOn()) { if (CLOUD.status) renderAll(); return; }
   try { const t = JSON.parse(localStorage.getItem(DTOK) || 'null'); if (t && t.e > Date.now() + 60000) { CLOUD.tok = t.t; CLOUD.exp = t.e; } } catch (e) {}
   if (!redirApp()) gisLoad().then(gisClient).catch(() => {});
-  if (ret != null && tokOk()) cloudPull(ret); else if (tokOk()) cloudSync(); else { CLOUD.need = true; renderAll(); }
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && driveOn() && tokOk()) cloudSync(); });
+  if (ret != null && tokOk()) cloudPull(ret); else if (tokOk()) cloudSync(); else { CLOUD.need = true; if (!CLOUD.fail) autoRenew(true); renderAll(); }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && driveOn()) { if (tokOk()) cloudSync(); else autoRenew(true); } });
+  document.addEventListener('click', () => { if (driveOn() && !tokOk()) autoRenew(false); }, true); // V22.14 jeton expiré pendant l'utilisation : renouvelé au premier appui
   setInterval(() => { if (!document.hidden && driveOn() && tokOk()) cloudSync(); }, 60000); // autre appareil : ses changements arrivent dans la minute
+}
+// V22.14 La connexion dure : le jeton Google ne vaut qu'une heure, l'appli le redemande seule, sans bloquer l'ouverture.
+// Ouverture ou retour dans l'appli (open=true) : redirection silencieuse vers Google (prompt=none), aucune fenêtre ni mot de passe.
+// Pendant l'utilisation : au premier appui, fenêtre Google qui se referme seule (navigateur) ; l'appli installée attend le prochain retour.
+// Échec : CLOUD.fail → fenêtre « Reconnecte-toi ou continue hors ligne ». Hors réseau : rien, la synchro reprend plus tard.
+function autoRenew(open) {
+  if (CLOUD.mode !== 'drive' || !driveOn() || tokOk() || CLOUD.fail || CLOUD.offline || CLOUD.auto || navigator.onLine === false) return;
+  if (open) {
+    const t = +localStorage.getItem(GAUTO) || 0;
+    if (Date.now() - t < 120000) { CLOUD.fail = true; try { localStorage.removeItem(GAUTO); } catch (e) {} renderAll(); return; } // tentative récente sans réponse : pas de boucle
+    return oauthRedirect(true);
+  }
+  if (redirApp() || !(window.google && google.accounts && google.accounts.oauth2)) return;
+  CLOUD.auto = true;
+  const h = localStorage.getItem(GHINT);
+  try { gisClient().requestAccessToken(h ? {prompt: '', login_hint: h} : {prompt: ''}); } catch (e) { CLOUD.auto = false; }
+}
+// adresse du compte Google, gardée sur l'appareil seulement : Google reconnaît le compte sans le faire choisir
+function hintSave() {
+  if (localStorage.getItem(GHINT) || !CLOUD.tok) return;
+  fetch('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)', {headers: {Authorization: 'Bearer ' + CLOUD.tok}}).then(r => r.ok ? r.json() : null).then(j => { const m = j && j.user && j.user.emailAddress; if (m) localStorage.setItem(GHINT, m); }).catch(() => {});
 }
 // #209 Google déconnecté à l'ouverture : page de connexion (à chaque ouverture), avec un bouton pour continuer hors ligne
 const googleOff = () => CLOUD.mode === 'drive' && (!driveOn() || CLOUD.need || !tokOk());
 const offMode = () => googleOff() && CLOUD.offline;
 function gateCheck() {
-  const want = googleOff() && !CLOUD.offline;
+  const want = googleOff() && !CLOUD.offline && (!driveOn() || CLOUD.fail); // V22.14 déjà connecté : fenêtre seulement si la reconnexion automatique échoue
   let g = document.getElementById('gate');
   if (!want) { if (g) { g.remove(); maybeWelcome(); } return; } // V21 visite de bienvenue une fois la page de connexion passée
   const again = driveOn();
-  const h = '<div class="gin"><div class="glogo">507</div><h1>' + (again ? 'Reconnecte-toi à Google' : 'Connecte-toi à Google') + '</h1><p>' + (again ? 'Ta session Google a expiré. Reconnecte-toi pour que tes données continuent d\'être sauvegardées dans ton Google Drive.' : 'Tes données sont sauvegardées dans ton Google Drive : tu ne les perds pas si tu changes de téléphone, et tu les retrouves sur tous tes appareils. Personne d\'autre, pas même le développeur, n\'y a accès.') + '</p>' + (CLOUD.status ? '<div class="gerr">' + esc(CLOUD.status) + '</div>' : '') + '<button class="btn p w" data-a="gateLogin">' + GLOGO + 'Se connecter avec Google</button><button class="btn w gofl" data-a="gateOff">Continuer hors ligne</button><div class="sub" style="margin-top:6px">Hors ligne, tes données restent seulement sur cet appareil.</div>' + newsH() + '<button class="gtest" data-a="gateTest">Essayer l\'appli en mode test ›</button><div class="sub">Rien n\'est importé ni sauvegardé.</div></div>';
+  const h = '<div class="gin"><div class="glogo">507</div><h1>' + (again ? 'Reconnecte-toi à Google' : 'Connecte-toi à Google') + '</h1><p>' + (again ? 'La reconnexion automatique à Google n\'a pas marché. Sans connexion, tes modifications restent sur cet appareil et ne sont pas sauvegardées dans ton Google Drive.' : 'Tes données sont sauvegardées dans ton Google Drive : tu ne les perds pas si tu changes de téléphone, et tu les retrouves sur tous tes appareils. Personne d\'autre, pas même le développeur, n\'y a accès.') + '</p>' + (CLOUD.status ? '<div class="gerr">' + esc(CLOUD.status) + '</div>' : '') + '<button class="btn p w" data-a="gateLogin">' + GLOGO + 'Se connecter avec Google</button><button class="btn w gofl" data-a="gateOff">Continuer hors ligne</button><div class="sub" style="margin-top:6px">Hors ligne, tes données restent seulement sur cet appareil.</div>' + newsH() + '<button class="gtest" data-a="gateTest">Essayer l\'appli en mode test ›</button><div class="sub">Rien n\'est importé ni sauvegardé.</div></div>';
   if (!redirApp()) gisLoad().catch(() => {}); // script Google prêt avant l'appui : la fenêtre s'ouvre dès le premier toucher
   if (!g) { g = document.createElement('div'); g.id = 'gate'; g.setAttribute('role', 'dialog'); g.setAttribute('aria-modal', 'true'); document.body.appendChild(g); }
   if (g.dataset.h !== h) { g.innerHTML = h; g.dataset.h = h; }
@@ -107,7 +134,7 @@ document.addEventListener('click', e => {
 }, true);
 async function cloudLogin() {
   if (CLOUD.mode !== 'drive') return;
-  CLOUD.status = '';
+  CLOUD.status = ''; CLOUD.auto = false;
   if (redirApp()) { toast('Ouverture de Google…'); return oauthRedirect(); }
   if (window.google && google.accounts && google.accounts.oauth2) { gisClient().requestAccessToken({prompt: driveOn() ? '' : 'consent'}); return; }
   // première fois : le script Google se charge, puis on ouvre la fenêtre (un 2e appui peut être nécessaire sur iPhone)
@@ -119,8 +146,8 @@ async function cloudLogout() {
   // révoque le jeton chez Google, aussi dans l'appli installée (connexion par redirection, sans la bibliothèque Google)
   if (CLOUD.tok) try { fetch('https://oauth2.googleapis.com/revoke', {method: 'POST', mode: 'no-cors', keepalive: true, headers: {'Content-Type': 'application/x-www-form-urlencoded'}, body: 'token=' + encodeURIComponent(CLOUD.tok)}).catch(() => {}); } catch (e) {}
   if (SY) { SY.rmt = ''; sySave(); }
-  localStorage.removeItem(DKEY); localStorage.removeItem(DKEY + '-last'); try { localStorage.removeItem(DTOK); } catch (e) {}
-  Object.assign(CLOUD, {tok: null, exp: 0, fileId: null, last: 0, need: false, status: ''}); renderAll(); toast('Google Drive déconnecté. Tes données restent sur ce téléphone.');
+  localStorage.removeItem(DKEY); localStorage.removeItem(DKEY + '-last'); try { localStorage.removeItem(DTOK); localStorage.removeItem(GHINT); localStorage.removeItem(GAUTO); } catch (e) {}
+  Object.assign(CLOUD, {tok: null, exp: 0, fileId: null, last: 0, need: false, fail: false, auto: false, status: ''}); renderAll(); toast('Google Drive déconnecté. Tes données restent sur ce téléphone.');
 }
 async function gfetch(url, opt={}) {
   if (!tokOk()) { CLOUD.need = true; throw new Error('jeton'); }
