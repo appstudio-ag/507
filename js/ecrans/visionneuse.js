@@ -78,6 +78,13 @@ function pvScore(pg, it, re) {
 }
 // meilleure place d'une valeur dans tout le PDF : {pi, it} ou null ; skip = textes déjà pris pour ce champ (sommes)
 // avoid = textes déjà encadrés pour un autre champ : un même montant (net avant impôt = net payé) va sur une autre occurrence s'il y en a une
+// V22.4 un texte déjà encadré, ou un autre texte de la MÊME ligne (colonnes Base / Montant) : c'est le même montant
+function pvTaken(pg, it, avoid) {
+  if (avoid.has(it)) return true;
+  const cy = it.y + it.h / 2;
+  for (const x of avoid) if (pg.items.includes(x) && Math.abs(x.y + x.h / 2 - cy) < Math.max(x.h, it.h) * .6) return true;
+  return false;
+}
 function pvFind(k, v, skip, avoid) {
   const C = pvCands(k, v); if (!C.length) return null;
   const re = PV_LBL[String(k).replace(/^b\.\d+\./, '')];
@@ -87,7 +94,7 @@ function pvFind(k, v, skip, avoid) {
       if (skip && skip.includes(it)) continue;
       const n = pvNorm(it.s);
       if (!(C.includes(n) || C.includes(n.replace(/(jours?|j|heures?|h)$/, '')) || C.some(c => c.length >= 4 && n.endsWith(c)))) continue;
-      const sc = pvScore(pg, it, re) * 2 + (avoid && avoid.has(it) ? 0 : 1);
+      const sc = pvScore(pg, it, re) * 2 + (avoid && pvTaken(pg, it, avoid) ? 0 : 1);
       if (!best || sc > best.sc) best = {pi, it, sc}; // à égalité, le premier trouvé (page, puis ordre du texte)
     }
   });
@@ -96,21 +103,27 @@ function pvFind(k, v, skip, avoid) {
 function pvMark(first) {
   const P = PV; if (!P || !P.pages || !P.L.el) return;
   const vals = []; P.L.el.querySelectorAll('input[data-f]').forEach(i => { if (pvLab(i.dataset.f)) vals.push([i.dataset.f, i.value]); });
-  const hit = {}, boxes = P.pages.map(() => ''), taken = new Set();
+  // V22.4 un montant du PDF n'a qu'un cadre : deux champs de même valeur et de même intitulé (brut estimé du contrat = brut du bulletin) le partagent
+  const hit = {}, boxes = [], taken = new Set(), same = {};
   for (const [k, v] of vals) {
     // V22.2 champ rempli par une somme (phrase « Somme de … » affichée) : un cadre numéroté par montant additionné
     const src = P.L.pdfSrc && P.L.pdfSrc[k] && P.L.el.querySelector('[data-f="' + k + '"] ~ .sumh') ? P.L.pdfSrc[k] : null;
+    const re = PV_LBL[String(k).replace(/^b\.\d+\./, '')], sig = !src && pvCands(k, v)[0] ? pvCands(k, v)[0] + '|' + (re ? re.source : k) : '';
+    if (sig && same[sig]) { same[sig].keys.push(k); hit[k] = 1; continue; }
     const list = src ? src.map((x, j) => [fN(x, 2), j + 1]) : [[v, 0]], used = [];
     for (const [vv, n] of list) {
       const b = pvFind(k, vv, used, taken); if (!b) continue;
-      used.push(b.it); taken.add(b.it); hit[k] = (hit[k] || 0) + 1;
-      const it = b.it;
-      boxes[b.pi] += '<i class="' + (k === P.field ? 'cur' : '') + '" data-k="' + k + '" style="left:' + (it.x * 100 - .6) + '%;top:' + (it.y * 100 - .4) + '%;width:' + (it.w * 100 + 1.2) + '%;height:' + (it.h * 100 + .8) + '%">' + (n ? '<b>' + n + '</b>' : '') + '</i>';
+      used.push(b.it); hit[k] = (hit[k] || 0) + 1;
+      const d = !n && boxes.find(x => x.it === b.it && !x.n); // aucune autre place pour ce montant : cadre partagé plutôt que deux cadres l'un sur l'autre
+      if (d) { d.keys.push(k); continue; }
+      taken.add(b.it); const o = {pi: b.pi, it: b.it, n, keys: [k]}; boxes.push(o); if (sig) same[sig] = o;
     }
   }
-  P.el.querySelectorAll('.pvg').forEach((g, pi) => { g.querySelector('.pvo').innerHTML = boxes[pi] || ''; });
+  const html = P.pages.map(() => '');
+  for (const {pi, it, n, keys} of boxes) html[pi] += '<i class="' + (keys.includes(P.field) ? 'cur' : '') + '" data-k="' + keys.join(' ') + '" style="left:' + (it.x * 100 - .6) + '%;top:' + (it.y * 100 - .4) + '%;width:' + (it.w * 100 + 1.2) + '%;height:' + (it.h * 100 + .8) + '%">' + (n ? '<b>' + n + '</b>' : '') + '</i>';
+  P.el.querySelectorAll('.pvg').forEach((g, pi) => { g.querySelector('.pvo').innerHTML = html[pi] || ''; });
   const lab = P.el.querySelector('.pvc'); if (lab) lab.remove();
-  const lb = P.field && pvLab(P.field), nb = P.field ? P.el.querySelectorAll('.pvo i[data-k="' + P.field + '"] b').length : 0;
+  const lb = P.field && pvLab(P.field), nb = P.field ? P.el.querySelectorAll('.pvo i[data-k~="' + P.field + '"] b').length : 0;
   if (lb) P.el.querySelector('.pvs').insertAdjacentHTML('beforebegin', '<div class="pvc">' + (!hit[P.field] ? lb + ' : valeur pas trouvée dans le PDF' : nb > 1 ? lb + ' : somme des cadres ' + Array.from({length: nb}, (_, j) => j + 1).join(' + ') : 'Centré sur ' + lb) + ' · pincer, glisser</div>');
   if (first || P.scrollTo) { P.scrollTo = false; pvGoTo(P.field, !first); }
 }
@@ -121,11 +134,11 @@ function sumH(l, v) {
 }
 function pvGoTo(k, pulse) {
   const P = PV; if (!P) return;
-  const b = k && P.el.querySelector('.pvo i[data-k="' + k + '"]'), sc = P.el.querySelector('.pvs');
+  const b = k && P.el.querySelector('.pvo i[data-k~="' + k + '"]'), sc = P.el.querySelector('.pvs');
   if (!b) return;
   const r = b.getBoundingClientRect(), s = sc.getBoundingClientRect();
   sc.scrollTo({top: sc.scrollTop + r.top - s.top - (s.height - r.height) / 2, left: sc.scrollLeft + r.left - s.left - (s.width - r.width) / 2, behavior: RM() ? 'auto' : 'smooth'});
-  if (pulse && !RM()) P.el.querySelectorAll('.pvo i[data-k="' + k + '"]').forEach(x => x.animate([{boxShadow: '0 0 0 0 rgba(232,163,61,.7)'}, {boxShadow: '0 0 0 10px rgba(232,163,61,0)'}], {duration: 700, easing: 'ease-out'}));
+  if (pulse && !RM()) P.el.querySelectorAll('.pvo i[data-k~="' + k + '"]').forEach(x => x.animate([{boxShadow: '0 0 0 0 rgba(232,163,61,.7)'}, {boxShadow: '0 0 0 10px rgba(232,163,61,0)'}], {duration: 700, easing: 'ease-out'}));
 }
 function pvOpen() {
   const P = PV; if (!P || P.full) return;
