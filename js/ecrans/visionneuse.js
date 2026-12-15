@@ -102,7 +102,8 @@ function pvFind(k, v, skip, avoid) {
 }
 function pvMark(first) {
   const P = PV; if (!P || !P.pages || !P.L.el) return;
-  const vals = []; P.L.el.querySelectorAll('input[data-f]').forEach(i => { if (pvLab(i.dataset.f)) vals.push([i.dataset.f, i.value]); });
+  // V22.4 fiche d'un contrat : le brut estimé n'est jamais lu dans le PDF, seul le brut du bulletin est repéré
+  const vals = [], fb = !!P.L.el.querySelector('input[data-f="brutb"]'); P.L.el.querySelectorAll('input[data-f]').forEach(i => { if (pvLab(i.dataset.f) && !(fb && i.dataset.f === 'brut')) vals.push([i.dataset.f, i.value]); });
   // V22.4 un montant du PDF n'a qu'un cadre : deux champs de même valeur et de même intitulé (brut estimé du contrat = brut du bulletin) le partagent
   const hit = {}, boxes = [], taken = new Set(), same = {};
   for (const [k, v] of vals) {

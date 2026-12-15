@@ -75,7 +75,7 @@ function bulOpen(c, ctx) {
   }
   if (c.heures != null) impQty(a, {heures: c.heures, cachets: null});
   if (flou) impJours(a, true);
-  if (c.brut != null) { a.brut = sNum(c.brut); a.brutc = a.brut; a.auto = false; }
+  // V22.4 le brut estimé reste celui du simulateur (ou saisi) : le bulletin ne remplit que le brut du bulletin (brutb, dans bulFill)
   const L = openFiche(a, {isNew: true});
   if (flou) Object.assign(L.F, {flou: true, sel: [D(a.start), D(a.end)], calOpen: true});
   bulFill(L, L.F, c, [], m.k);
