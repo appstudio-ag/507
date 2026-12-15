@@ -124,6 +124,7 @@ function pvMark(first) {
   // V22.4 repère sans cadre : surbrillance derrière la valeur (comme un surligneur), qui ne déborde pas sur les lignes voisines ;
   // le numéro d'une somme est posé à gauche de la valeur, sur la même ligne
   for (const {pi, it, n, keys} of boxes) html[pi] += '<i class="' + (keys.includes(P.field) ? 'cur' : '') + '" data-k="' + keys.join(' ') + '" style="left:' + (it.x * 100 - .3) + '%;top:' + (it.y * 100) + '%;width:' + (it.w * 100 + .6) + '%;height:' + (it.h * 100) + '%">' + (n ? '<b>' + n + '</b>' : '') + '</i>';
+  P.boxes = boxes;
   P.el.querySelectorAll('.pvg').forEach((g, pi) => { g.querySelector('.pvo').innerHTML = html[pi] || ''; });
   const lab = P.el.querySelector('.pvc'); if (lab) lab.remove();
   const lb = P.field && pvLab(P.field), nb = P.field ? P.el.querySelectorAll('.pvo i[data-k~="' + P.field + '"] b').length : 0;
@@ -135,13 +136,44 @@ function sumH(l, v) {
   if (!l || l.length < 2 || Math.abs(num(v) - l.reduce((a, b) => a + b, 0)) > .005) return '';
   return '<span class="hint sumh">' + I.doc + 'Somme de ' + l.length + ' montants du PDF : ' + l.map(x => fN(x, 2)).join(' + ') + '</span>';
 }
+// V22.8 en touchant un champ, le PDF zoome sur sa ligne : juste assez pour garder l'intitulé ET le montant à l'écran (×2 au plus) ;
+// au champ suivant on reste zoomé (nouveau calcul), pincer ou double appui remet la page entière
+const PV_ZMAX = 2;
+function pvRow(pg, it) { // début de la ligne : le texte le plus à gauche, sur la même ligne, qui contient des lettres (l'intitulé)
+  const cy = it.y + it.h / 2; let x0 = it.x;
+  for (const x of pg.items) if (x !== it && x.x < x0 && Math.abs(x.y + x.h / 2 - cy) < Math.max(x.h, it.h) * .6 && /[a-z]{3}/.test(pvTxt(x.s))) x0 = x.x;
+  return {x0, x1: it.x + it.w};
+}
+function pvZoomFor(k) {
+  const P = PV, bx = P.boxes && P.boxes.find(x => x.keys.includes(k)); if (!bx) return P.z;
+  const sc = P.el.querySelector('.pvs'), g = P.el.querySelector('.pvg'); if (!g) return P.z;
+  const {x0, x1} = pvRow(P.pages[bx.pi], bx.it), w1 = g.getBoundingClientRect().width / P.z; // largeur de la page à 100 %
+  const z = Math.min(PV_ZMAX, sc.clientWidth * .92 / Math.max(.05, x1 - x0 + .02) / w1);
+  return z < 1.1 ? 1 : z;
+}
 function pvGoTo(k, pulse) {
   const P = PV; if (!P) return;
-  const b = k && P.el.querySelector('.pvo i[data-k~="' + k + '"]'), sc = P.el.querySelector('.pvs');
+  const b = k && P.el.querySelector('.pvo i[data-k~="' + k + '"]'), sc = P.el.querySelector('.pvs'), pp = P.el.querySelector('.pvp');
   if (!b) return;
-  const r = b.getBoundingClientRect(), s = sc.getBoundingClientRect();
-  sc.scrollTo({top: sc.scrollTop + r.top - s.top - (s.height - r.height) / 2, left: sc.scrollLeft + r.left - s.left - (s.width - r.width) / 2, behavior: RM() ? 'auto' : 'smooth'});
-  if (pulse && !RM()) P.el.querySelectorAll('.pvo i[data-k~="' + k + '"]').forEach(x => x.animate([{opacity: 1}, {opacity: .25}, {opacity: 1}], {duration: 700, easing: 'ease-in-out'}));
+  const bx = P.boxes && P.boxes.find(x => x.keys.includes(k)), row = bx ? pvRow(P.pages[bx.pi], bx.it) : null, g = b.closest('.pvg');
+  // place : milieu de la ligne (de l'intitulé au montant) au centre, à la hauteur du montant
+  const aim = () => { const r = b.getBoundingClientRect(), s = sc.getBoundingClientRect(), gr = g.getBoundingClientRect(), cx = row ? gr.left + gr.width * (row.x0 + row.x1) / 2 : r.left + r.width / 2;
+    return {top: Math.max(0, sc.scrollTop + r.top - s.top - (s.height - r.height) / 2), left: Math.max(0, sc.scrollLeft + cx - s.left - s.width / 2)}; };
+  const z1 = pvZoomFor(k), z0 = P.z, pulseIt = () => { if (pulse && !RM()) P.el.querySelectorAll('.pvo i[data-k~="' + k + '"]').forEach(x => x.animate([{opacity: 1}, {opacity: .25}, {opacity: 1}], {duration: 700, easing: 'ease-in-out'})); };
+  if (P.zAnim) cancelAnimationFrame(P.zAnim);
+  if (Math.abs(z1 - z0) < .02 || RM()) {
+    if (Math.abs(z1 - z0) >= .02) { P.z = z1; pp.style.width = (z1 * 100) + '%'; }
+    const a = aim(); sc.scrollTo({...a, behavior: RM() ? 'auto' : 'smooth'}); return pulseIt();
+  }
+  // zoom et déplacement ensemble, en 350 ms
+  const t0 = performance.now(), st = {top: sc.scrollTop, left: sc.scrollLeft}, ease = t => 1 - Math.pow(1 - t, 3);
+  const step = now => {
+    const t = Math.min(1, (now - t0) / 350), e = ease(t), z = z0 + (z1 - z0) * e;
+    P.z = z; pp.style.width = (z * 100) + '%';
+    const a = aim(); sc.scrollTop = st.top + (a.top - st.top) * e; sc.scrollLeft = st.left + (a.left - st.left) * e;
+    if (t < 1) P.zAnim = requestAnimationFrame(step); else { P.zAnim = 0; const f = aim(); sc.scrollTop = f.top; sc.scrollLeft = f.left; pulseIt(); }
+  };
+  P.zAnim = requestAnimationFrame(step);
 }
 function pvOpen() {
   const P = PV; if (!P || P.full) return;
@@ -168,7 +200,7 @@ function pvBind(el) {
   // zoom à deux doigts et double appui ; le défilement reste celui du navigateur
   const sc = el.querySelector('.pvs'), pp = el.querySelector('.pvp');
   let d0 = 0, z0 = 1, mid = null, lastTap = 0;
-  const setZ = (z, cx, cy) => { const P = PV; if (!P) return; z = Math.max(1, Math.min(4, z)); const r = sc.getBoundingClientRect(), k = z / P.z, x = cx - r.left + sc.scrollLeft, y = cy - r.top + sc.scrollTop; P.z = z; pp.style.width = (z * 100) + '%'; sc.scrollLeft = x * k - (cx - r.left); sc.scrollTop = y * k - (cy - r.top); };
+  const setZ = (z, cx, cy) => { const P = PV; if (!P) return; if (P.zAnim) { cancelAnimationFrame(P.zAnim); P.zAnim = 0; } z = Math.max(1, Math.min(4, z)); const r = sc.getBoundingClientRect(), k = z / P.z, x = cx - r.left + sc.scrollLeft, y = cy - r.top + sc.scrollTop; P.z = z; pp.style.width = (z * 100) + '%'; sc.scrollLeft = x * k - (cx - r.left); sc.scrollTop = y * k - (cy - r.top); };
   const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
   sc.addEventListener('touchstart', e => { if (e.touches.length === 2) { d0 = dist(e.touches); z0 = PV ? PV.z : 1; } else if (e.touches.length === 1) { const now = Date.now(); if (now - lastTap < 280 && PV) { e.preventDefault(); setZ(PV.z > 1.4 ? 1 : 2.5, e.touches[0].clientX, e.touches[0].clientY); } lastTap = now; } }, {passive: false});
   sc.addEventListener('touchmove', e => { if (e.touches.length === 2 && d0) { e.preventDefault(); const t = e.touches; setZ(z0 * dist(t) / d0, (t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2); } }, {passive: false});
