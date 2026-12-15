@@ -130,11 +130,10 @@ function impApply(R) {
       const a = blankAct('emploi'); a.id = newId('f'); a.emp = r.emp; a.start = c.du; a.end = c.au; a.per = ymOf(c.du);
       a.cat = R.cat === 'mix' ? r.cat : R.cat; impQty(a, c); impJours(a, impFlou(c));
       if (r.days && r.days.length) { const ds = r.days.slice().sort((x, y) => x - y); a.start = DS(ds[0]); a.end = DS(ds[ds.length - 1]); a.jours = String(ds.length); a.days = ds.map(d => ({date: DS(d)})); }
-      if (c.brut != null) { a.brut = sNum(c.brut); a.brutc = a.brut; a.auto = false; }
+      // V22.4 le brut estimé n'est jamais rempli ni corrigé par un PDF : le brut du justificatif ne sert qu'à reconnaître le contrat
       S.acts.push(a); n++;
     } else if (r.m.k === 'diff' && r.upd && r.m.M.length === 1) {
       const a = r.m.M[0]; impQty(a, c);
-      if (c.brut != null) { a.brut = sNum(c.brut); a.brutc = a.brut; a.brutb = ''; a.auto = false; }
       u++;
     }
   }
