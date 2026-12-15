@@ -36,6 +36,7 @@ const ligne = (L, re) => { for (const l of L) { const m = l.match(re); if (m) { 
 export function extrait(lignes) {
   const L = lignes.map(sansAcc), d = {type: 'cs'};
   for (const l of L) { const m = l.match(/regle le\s*:?\s*/); if (m) { const x = dateDe(l.slice(m.index)); if (x) { d.d = x; break; } } }
+  if (!d.d) for (const l of L) { const m = l.match(/^\s*(\d{1,2}\/\d{1,2}\/\d{4})\s+(?:virement|cheque)\b/); if (m && dateDe(m[1])) { d.d = dateDe(m[1]); break; } } // ancien modèle : « Réglé le … par » sur une ligne, la date et le mode sur une autre
   if (!d.d) for (const l of L) { const m = l.match(/(?:date (?:de|du) (?:paiement|reglement|versement|virement)|paye le|verse le)\s*:?\s*/); if (m && dateDe(l.slice(m.index))) { d.d = dateDe(l.slice(m.index)); break; } }
   // récapitulatif : ligne TOTAL (brut, brut abattu, jours, cotisations, net avant impôt, puis impôts et cotisations patronales à droite)
   const tot = L.map(l => /^\s*total\b/.test(l) ? montants(l) : []).find(a => a.length >= 5); // jamais le « cumul annuel » (toute l'année)
@@ -44,8 +45,15 @@ export function extrait(lignes) {
   d.netap = ligne(L, /net a payer total|net (?:a payer )?apres (?:impots?|prelevement)|net paye/);
   d.brut = tot ? tot[0] : ligne(L, /montant brut (?:de l')?indemnite/);
   if (tot && d.net == null) d.net = tot[4];
+  // ancien modèle (avant le prélèvement à la source) : « NET A PAYER € : » sans montant sur sa ligne ; le montant est seul sur
+  // une ligne et vaut le brut moins les charges salariales (un des montants de « TOTAL DES CHARGES »)
+  if (d.net == null && d.brut != null && L.some(l => /net a payer/.test(l))) {
+    const ch = L.filter(l => /^\s*total des charges\b/.test(l)).flatMap(montants);
+    const seuls = L.map(l => /^\s*\d[\d ]*,\d{2}\s*$/.test(l) ? montants(l)[0] : null).filter(x => x != null);
+    d.net = seuls.find(v => v < d.brut && ch.some(c => Math.abs(d.brut - c - v) < .015)) ?? null;
+  }
   // net imposable : un par attestation, additionnés (le récapitulatif ne le donne pas)
-  const ni = L.map(l => /^\s*net imposable\b/.test(l) ? dernier(l) : null).filter(x => x != null);
+  const ni = L.map(l => /^\s*net imposable\b(?! cumul)/.test(l) ? dernier(l) : null).filter(x => x != null);
   if (ni.length) d.nimp = r2(ni.reduce((a, b) => a + b, 0));
   if (ni.length > 1) d.src = {nimp: ni}; // champ rempli par une somme : la visionneuse montre chaque montant additionné
   if (d.netap == null && d.net != null) { // net payé = net avant impôt − impôt
@@ -53,6 +61,7 @@ export function extrait(lignes) {
     if (pas == null) { const ps = L.map(prel).filter(x => x != null); if (ps.length) pas = r2(ps.reduce((a, b) => a + b, 0)); }
     if (pas != null && (pas < 0 || pas > d.net)) pas = null; // lu de travers
     if (pas != null) d.netap = r2(d.net - pas);
+    else if (!L.some(l => /prelevement a la source|impots? sur le revenu/.test(l))) d.netap = d.net; // avant le PAS : net à payer = net payé
   }
   d.manque = ['d', 'brut', 'net', 'netap'].filter(k => d[k] == null);
   return d.brut == null && d.net == null && d.netap == null ? null : d;
