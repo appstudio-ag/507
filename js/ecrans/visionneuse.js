@@ -7,7 +7,7 @@
 let PV = null;
 const pvWide = () => (window.innerWidth || 0) >= 900;
 const PV_KEYS = {heuresb: 'Heures', brutb: 'Brut', netai: 'Net avant impôt', netimp: 'Net imposable', netpaye: 'Net payé', reglement: 'Date de paiement', hsex: 'HS défiscalisées', depass: 'Dépassement',
-  ajn: 'Allocation nette', sr: 'Salaire de référence', nh: 'Nombre d\'heures', debut: 'Début d\'indemnisation', fct: 'Fin de contrat', fcp: 'Franchise congés', fsal: 'Franchise salaires', brut: 'Brut', net: 'Net avant impôt', netap: 'Net après impôt', nimp: 'Net imposable', d: 'Date'};
+  ajn: 'Allocation nette', sr: 'Salaire de référence', nh: 'Nombre d\'heures', debut: 'Début d\'indemnisation', fct: 'Fin de contrat', fcp: 'Franchise congés', fsal: 'Franchise salaires', brut: 'Brut', net: 'Net à payer', netap: 'Net après impôt', nimp: 'Net imposable', d: 'Date'};
 const pvLab = f => PV_KEYS[String(f || '').replace(/^b\.\d+\./, '')];
 function pvSync() {
   const L = [...LAYERS].reverse().find(x => x.pdf);
@@ -139,9 +139,14 @@ function sumH(l, v) {
 // V22.8 en touchant un champ, le PDF zoome sur sa ligne : juste assez pour garder l'intitulé ET le montant à l'écran (×2 au plus) ;
 // au champ suivant on reste zoomé (nouveau calcul), pincer ou double appui remet la page entière
 const PV_ZMAX = 2;
-function pvRow(pg, it) { // début de la ligne : le texte le plus à gauche, sur la même ligne, qui contient des lettres (l'intitulé)
-  const cy = it.y + it.h / 2; let x0 = it.x;
-  for (const x of pg.items) if (x !== it && x.x < x0 && Math.abs(x.y + x.h / 2 - cy) < Math.max(x.h, it.h) * .6 && /[a-z]{3}/.test(pvTxt(x.s))) x0 = x.x;
+// V22.11 l'intitulé est le texte à lettres le PLUS PROCHE à gauche (pas le plus à gauche de la ligne : dans les cases du bas
+// d'une attestation, la ligne traverse plusieurs cases et le zoom retombait à 100 %), étendu aux mots collés à sa gauche
+function pvRow(pg, it) {
+  const cy = it.y + it.h / 2, row = pg.items.filter(x => x !== it && Math.abs(x.y + x.h / 2 - cy) < Math.max(x.h, it.h) * .6 && x.x < it.x);
+  let lab = null; for (const x of row) if (/[a-z]{3}/.test(pvTxt(x.s)) && (!lab || x.x + x.w > lab.x + lab.w)) lab = x;
+  if (!lab) return {x0: it.x, x1: it.x + it.w};
+  let x0 = lab.x, more = true;
+  while (more) { more = false; for (const x of row) if (x.x < x0 && x.x + x.w >= x0 - .015) { x0 = x.x; more = true; } }
   return {x0, x1: it.x + it.w};
 }
 function pvZoomFor(k) {
@@ -165,10 +170,10 @@ function pvGoTo(k, pulse) {
     if (Math.abs(z1 - z0) >= .02) { P.z = z1; pp.style.width = (z1 * 100) + '%'; }
     const a = aim(); sc.scrollTo({...a, behavior: RM() ? 'auto' : 'smooth'}); return pulseIt();
   }
-  // zoom et déplacement ensemble, en 350 ms
-  const t0 = performance.now(), st = {top: sc.scrollTop, left: sc.scrollLeft}, ease = t => 1 - Math.pow(1 - t, 3);
+  // zoom et déplacement ensemble, en 700 ms (V22.11 : deux fois plus lent, départ et arrivée en douceur)
+  const t0 = performance.now(), st = {top: sc.scrollTop, left: sc.scrollLeft}, ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
   const step = now => {
-    const t = Math.min(1, (now - t0) / 350), e = ease(t), z = z0 + (z1 - z0) * e;
+    const t = Math.min(1, (now - t0) / 700), e = ease(t), z = z0 + (z1 - z0) * e;
     P.z = z; pp.style.width = (z * 100) + '%';
     const a = aim(); sc.scrollTop = st.top + (a.top - st.top) * e; sc.scrollLeft = st.left + (a.left - st.left) * e;
     if (t < 1) P.zAnim = requestAnimationFrame(step); else { P.zAnim = 0; const f = aim(); sc.scrollTop = f.top; sc.scrollLeft = f.left; pulseIt(); }
