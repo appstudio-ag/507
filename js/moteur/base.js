@@ -9,7 +9,7 @@ const TEST = (() => { try { return sessionStorage.getItem('507-test') === '1'; }
 const NEWS = {v: '22.11', items: [
   ['Agenda en calendrier', 'Bascule entre liste et calendrier en haut de l\'Agenda.'],
   ['Admin en 3 onglets', 'France Travail, Impôts et Congés Spectacles.'],
-  ['Zoom sur la valeur', 'En touchant un champ, le PDF grossit sa ligne : l\'intitulé et le montant restent visibles ensemble. Zoom plus doux, et qui tient aussi sur les cases du bas des attestations.'],
+  ['Zoom sur la valeur', 'En touchant un champ, le PDF grossit sa ligne : l\'intitulé et le montant restent visibles ensemble. Zoom plus doux, qui revient à la page entière quand tu quittes le champ.'],
   ['PDF déjà importé', 'Un bulletin, une attestation Congés Spectacles ou une notification déjà enregistrés sont signalés : ignorer, remplacer ou garder les deux.'],
   ['PDF à côté de la fiche', 'Les valeurs lues sont surlignées dans le document, sans cadre. Le PDF ne change plus les heures ni le brut estimés.'],
   ['Congés Spectacles d\'avant 2019', 'Un seul « Net à payer » dans le formulaire (pas de prélèvement à la source à l\'époque), rempli depuis l\'attestation.'],

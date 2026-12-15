@@ -140,7 +140,7 @@ Noms : GCLIENT, GSCOPE, GFILE, DKEY, DTOK, CLOUD, driveOn, tokOk, undoH, cloudH,
 
 ### js/ecrans/visionneuse.js · 159 lignes, 13 Ko
 Visionneuse du PDF importé (pdf/lecteur.js rendre), glisser-déposer.
-Noms : PV, pvWide, PV_KEYS, pvLab, pvSync, pvStart, pvEnd, pvLayout, pvNorm, pvCands, pvMark, pvGoTo, pvOpen, pvClose, pvBind, pvHide, DROP_A, dropZone, hasFiles, DROP_ON, dropOff
+Noms : PV, pvWide, PV_KEYS, pvLab, pvSync, pvStart, pvEnd, pvLayout, pvNorm, pvCands, pvMark, pvGoTo, pvZoomOut, pvOpen, pvClose, pvBind, pvHide, DROP_A, dropZone, hasFiles, DROP_ON, dropOff
 
 ### js/donnees/demo.js · 34 lignes, 3 Ko
 Données d'exemple (démo).

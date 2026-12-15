@@ -170,10 +170,10 @@ function pvGoTo(k, pulse) {
     if (Math.abs(z1 - z0) >= .02) { P.z = z1; pp.style.width = (z1 * 100) + '%'; }
     const a = aim(); sc.scrollTo({...a, behavior: RM() ? 'auto' : 'smooth'}); return pulseIt();
   }
-  // zoom et déplacement ensemble, en 700 ms (V22.11 : deux fois plus lent, départ et arrivée en douceur)
+  // zoom et déplacement ensemble, en 500 ms (V22.11 : plus lent qu'avant, départ et arrivée en douceur)
   const t0 = performance.now(), st = {top: sc.scrollTop, left: sc.scrollLeft}, ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
   const step = now => {
-    const t = Math.min(1, (now - t0) / 700), e = ease(t), z = z0 + (z1 - z0) * e;
+    const t = Math.min(1, (now - t0) / 500), e = ease(t), z = z0 + (z1 - z0) * e;
     P.z = z; pp.style.width = (z * 100) + '%';
     const a = aim(); sc.scrollTop = st.top + (a.top - st.top) * e; sc.scrollLeft = st.left + (a.left - st.left) * e;
     if (t < 1) P.zAnim = requestAnimationFrame(step); else { P.zAnim = 0; const f = aim(); sc.scrollTop = f.top; sc.scrollLeft = f.left; pulseIt(); }
@@ -226,6 +226,26 @@ document.addEventListener('focusin', e => {
   const P = PV, f = e.target && e.target.dataset && e.target.dataset.f; if (!P || !f || !P.L.el || !P.L.el.contains(e.target) || !pvLab(f)) return;
   if (P.field === f) return; P.field = f; pvMark(); if (P.split || P.full) pvGoTo(f, true);
 });
+// V22.11 champ quitté (et pas pour un autre champ repéré dans le PDF) : retour en douceur à la page entière
+document.addEventListener('focusout', e => {
+  const P = PV, f = e.target && e.target.dataset && e.target.dataset.f; if (!P || !f || !pvLab(f)) return;
+  setTimeout(() => { // un redessin de la fiche rend le focus au même champ juste après : on attend
+    const Q = PV, a = document.activeElement, g = a && a.dataset && a.dataset.f;
+    if (!Q || Q !== P || !Q.split || (g && pvLab(g) && Q.L.el && Q.L.el.contains(a))) return;
+    Q.field = null; pvMark(); pvZoomOut();
+  }, 150);
+});
+function pvZoomOut() {
+  const P = PV; if (!P || P.z <= 1.001) return;
+  const sc = P.el.querySelector('.pvs'), pp = P.el.querySelector('.pvp');
+  if (P.zAnim) cancelAnimationFrame(P.zAnim);
+  const z0 = P.z, cx = (sc.scrollLeft + sc.clientWidth / 2) / z0, cy = (sc.scrollTop + sc.clientHeight / 2) / z0; // centre vu, ramené à 100 %
+  const put = z => { P.z = z; pp.style.width = (z * 100) + '%'; sc.scrollLeft = Math.max(0, cx * z - sc.clientWidth / 2); sc.scrollTop = Math.max(0, cy * z - sc.clientHeight / 2); };
+  if (RM()) return put(1);
+  const t0 = performance.now(), ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  const step = now => { const t = Math.min(1, (now - t0) / 500); put(z0 + (1 - z0) * ease(t)); P.zAnim = t < 1 ? requestAnimationFrame(step) : 0; };
+  P.zAnim = requestAnimationFrame(step);
+}
 window.addEventListener('resize', () => { if (PV && !PV.hidden) pvLayout(); });
 // V21 glisser-déposer : un PDF lâché sur une zone d'import est lu comme s'il avait été choisi avec le bouton
 const DROP_A = new Set(['pdfImp', 'bulImp', 'pdfNotif', 'pdfCs']);
