@@ -48,7 +48,7 @@ function pvLayout() {
   const ft = P.L.el && P.L.el.querySelector('.ft'); P.btn.style.bottom = ((ft ? ft.getBoundingClientRect().height : 0) + 16) + 'px';
   if (wide && !was && !RM()) { P.el.animate([{transform: 'translateX(-100%)'}, {transform: 'none'}], {duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)'}); } // le PDF arrive par la gauche, l'appli glisse vers la droite (transition CSS)
 }
-// valeurs de la fiche retrouvées dans le PDF : encadrées en bleu, celle du champ choisi en orange
+// valeurs de la fiche retrouvées dans le PDF : ligne teintée en bleu, celle du champ choisi en orange (V22.4, plus de cadres)
 function pvNorm(t) { return String(t || '').replace(/[\s\u00a0\u202f€]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').toLowerCase(); }
 function pvCands(k, v) {
   v = String(v || '').trim(); if (!v) return [];
@@ -121,10 +121,15 @@ function pvMark(first) {
     }
   }
   const html = P.pages.map(() => '');
-  for (const {pi, it, n, keys} of boxes) html[pi] += '<i class="' + (keys.includes(P.field) ? 'cur' : '') + '" data-k="' + keys.join(' ') + '" style="left:' + (it.x * 100 - .6) + '%;top:' + (it.y * 100 - .4) + '%;width:' + (it.w * 100 + 1.2) + '%;height:' + (it.h * 100 + .8) + '%">' + (n ? '<b>' + n + '</b>' : '') + '</i>';
+  // V22.4 repère sans cadre : la ligne est teintée sur toute la largeur, un trait (et le numéro d'une somme) dans la marge gauche ;
+  // rien n'est dessiné sur les chiffres. Un repère invisible garde la place exacte de la valeur (centrage, zoom).
+  for (const {pi, it, n, keys} of boxes) {
+    const k = keys.join(' '), c = keys.includes(P.field) ? ' cur' : '', t = (it.y * 100 - .15) + '%', h = (it.h * 100 + .3) + '%';
+    html[pi] += '<em class="' + c + '" data-k="' + k + '" style="top:' + t + ';height:' + h + '"></em><span class="' + c + '" data-k="' + k + '" style="top:' + t + ';height:' + h + '">' + (n ? '<b>' + n + '</b>' : '') + '</span><i data-k="' + k + '" style="left:' + (it.x * 100) + '%;top:' + (it.y * 100) + '%;width:' + (it.w * 100) + '%;height:' + (it.h * 100) + '%"></i>';
+  }
   P.el.querySelectorAll('.pvg').forEach((g, pi) => { g.querySelector('.pvo').innerHTML = html[pi] || ''; });
   const lab = P.el.querySelector('.pvc'); if (lab) lab.remove();
-  const lb = P.field && pvLab(P.field), nb = P.field ? P.el.querySelectorAll('.pvo i[data-k~="' + P.field + '"] b').length : 0;
+  const lb = P.field && pvLab(P.field), nb = P.field ? P.el.querySelectorAll('.pvo span[data-k~="' + P.field + '"] b').length : 0;
   if (lb) P.el.querySelector('.pvs').insertAdjacentHTML('beforebegin', '<div class="pvc">' + (!hit[P.field] ? lb + ' : valeur pas trouvée dans le PDF' : nb > 1 ? lb + ' : somme des cadres ' + Array.from({length: nb}, (_, j) => j + 1).join(' + ') : 'Centré sur ' + lb) + ' · pincer, glisser</div>');
   if (first || P.scrollTo) { P.scrollTo = false; pvGoTo(P.field, !first); }
 }
@@ -139,7 +144,7 @@ function pvGoTo(k, pulse) {
   if (!b) return;
   const r = b.getBoundingClientRect(), s = sc.getBoundingClientRect();
   sc.scrollTo({top: sc.scrollTop + r.top - s.top - (s.height - r.height) / 2, left: sc.scrollLeft + r.left - s.left - (s.width - r.width) / 2, behavior: RM() ? 'auto' : 'smooth'});
-  if (pulse && !RM()) P.el.querySelectorAll('.pvo i[data-k~="' + k + '"]').forEach(x => x.animate([{boxShadow: '0 0 0 0 rgba(232,163,61,.7)'}, {boxShadow: '0 0 0 10px rgba(232,163,61,0)'}], {duration: 700, easing: 'ease-out'}));
+  if (pulse && !RM()) P.el.querySelectorAll('.pvo em[data-k~="' + k + '"]').forEach(x => x.animate([{opacity: 1}, {opacity: .25}, {opacity: 1}], {duration: 700, easing: 'ease-in-out'}));
 }
 function pvOpen() {
   const P = PV; if (!P || P.full) return;
