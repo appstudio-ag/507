@@ -183,11 +183,12 @@ En dernier : retire le message de secours « 507 n'a pas pu démarrer » (sauf s
 - 373 : #110
 - 382 : #136 bannière d'installation + étapes
 - 391 : #135 l'Agenda capte le swipe sur toute la hauteur, même sous les cartes
-- 393 : #103 version PC : menu à gauche + 2 colonnes
-- 429 : #172 « ? » d'aide + visites guidées
-- 450 : #171 aide par champ, premier passage, lexique
-- 456 : #203 blocs repliables de la fiche, #202 cases pré-remplies, #198 alerte, #205 commentaire
-- 464 : V21 agenda : bascule liste / calendrier, vue calendrier à traits
-- 477 : V21 visionneuse du PDF importé
-- 496 : V21 quoi de neuf, mode test
-- 515 : #209 page de connexion Google, bandeau hors ligne
+- 393 : #103 version PC : menu à gauche + 2 colonnes (seuil : 1000 px, ou 840 px si la fenêtre fait au moins 521 px de haut ; même seuil dans PC_MQ, js/ui/demarrage.js)
+- 428 : V22.15 ordinateur : page Impôts sur une colonne, Revenus limité à 1000 px ; 840–1199 px : menu réduit en icônes
+- 444 : #172 « ? » d'aide + visites guidées
+- 465 : #171 aide par champ, premier passage, lexique
+- 471 : #203 blocs repliables de la fiche, #202 cases pré-remplies, #198 alerte, #205 commentaire
+- 479 : V21 agenda : bascule liste / calendrier, vue calendrier à traits
+- 492 : V21 visionneuse du PDF importé
+- 516 : V21 quoi de neuf, mode test
+- 535 : #209 page de connexion Google, bandeau hors ligne

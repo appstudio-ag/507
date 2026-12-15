@@ -64,7 +64,8 @@ document.addEventListener('input', e => { const t = e.target; if (t && t.dataset
 document.addEventListener('focusout', e => { const t = e.target; if (t && t.dataset && t.dataset.sug) setTimeout(() => { if (document.activeElement !== t) sugClose(); }, 120); });
 // #82 mise en page proportionnelle à la largeur de l'écran (référence 390 px)
 function rotSide() { const o = screen.orientation, a = o && typeof o.angle === 'number' ? o.angle : typeof window.orientation === 'number' ? window.orientation : 0; document.body.dataset.rot = ((a % 360) + 360) % 360 === 270 ? 'l' : 'r'; } // paysage : la barre de menus suit le bas du téléphone (à droite s'il a tourné vers la gauche, à gauche s'il a tourné vers la droite)
-function fitZoom() { const iw = window.innerWidth || 390, sc = Math.min(screen.width || iw, screen.height || iw), w = iw >= 1000 ? iw : Math.min(iw, sc), z = w >= 1000 ? 1 : Math.max(.82, Math.min(1.08, w / 390)); document.body.style.zoom = String(Math.round(z * 1000) / 1000); } // paysage : le côté court de l'écran, pour garder la taille du texte du portrait
+const PC_MQ = '(min-width:1000px),(min-width:840px) and (min-height:521px)'; // même seuil que la version PC de css/app.css (V22.15)
+function fitZoom() { const iw = window.innerWidth || 390, sc = Math.min(screen.width || iw, screen.height || iw), pc = !!(window.matchMedia && matchMedia(PC_MQ).matches), w = pc ? iw : Math.min(iw, sc), z = pc ? 1 : Math.max(.82, Math.min(1.08, w / 390)); document.body.style.zoom = String(Math.round(z * 1000) / 1000); } // paysage : le côté court de l'écran, pour garder la taille du texte du portrait
 function boot() {
   fitZoom(); rotSide();
   if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', rotSide); else window.addEventListener('orientationchange', rotSide);

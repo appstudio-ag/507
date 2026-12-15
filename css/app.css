@@ -396,7 +396,7 @@ table.it td:first-child{text-align:left}table.it .il{color:var(--t2);overflow:hi
 .pcarw{display:none;align-items:center;justify-content:center;width:34px;height:34px;border-radius:999px;background:var(--acc-l);color:var(--acc-h);flex:none;cursor:pointer}.pcarw:hover{filter:brightness(.96)}
 .pcaw.dk .pcarw{background:rgba(255,255,255,.12);color:#fff}
 .dots .pcarw{width:30px;height:30px;margin:0 8px;border-radius:999px;background:var(--acc-l);color:var(--acc-h)}.dots{align-items:center}
-@media (min-width:1000px){
+@media (min-width:1000px),(min-width:840px) and (min-height:521px){ /* V22.15 : seuil abaissé (fenêtre en demi-écran) ; téléphone en paysage exclu par la hauteur */
   nav.bar{top:0;bottom:0;right:auto;width:232px;height:auto;padding:24px 14px 20px;border-top:0;border-right:1px solid var(--line);flex-direction:column;justify-content:flex-start}
   .hello .logo{display:none}
   .pclogo{display:block;width:44px;height:44px;border-radius:12px;background:#15202B;color:#fff;font:700 17px/44px Sora,var(--txt);text-align:center;margin:0 0 18px 8px;position:relative}
@@ -424,6 +424,21 @@ table.it td:first-child{text-align:left}table.it .il{color:var(--t2);overflow:hi
   .sheet .hd,.sheet .bd>.in{max-width:560px}
   #page .card.wide{column-span:all}
   .pcarw{display:inline-flex}
+}
+/* V22.15 #12/#13/#17 ordinateur : page Impôts sur une colonne, Revenus moins étalé ; fenêtre étroite (840–1199 px) : menu réduit en icônes, marges réduites */
+@media (min-width:1000px),(min-width:840px) and (min-height:521px){
+  #page[data-p=revenus]{max-width:1000px}
+  #page[data-p=revenus]:has(#impw){display:block;max-width:820px}
+  #page[data-p=revenus]:has(#impw)>.card{margin-bottom:16px}
+}
+@media (min-width:1000px) and (max-width:1199px),(min-width:840px) and (max-width:1199px) and (min-height:521px){
+  nav.bar{width:88px;padding:18px 8px 16px}
+  .pclogo{margin:0 auto 16px}
+  nav.bar button{flex-direction:column;justify-content:center;gap:3px;font-size:11px;min-height:60px;padding:0 2px}
+  nav.bar button.plus{width:52px;min-width:52px;height:52px;min-height:52px;margin:0 auto 14px;padding:0;border-radius:14px}
+  .pcl{display:none}
+  #app{margin-left:88px;padding:22px 20px 32px}
+  #page{column-gap:16px}#page[data-p=droits] #dw{column-gap:16px}
 }
 .ieg{border-top:1px solid var(--line);padding:12px 0}.ieh{display:flex;gap:10px;align-items:flex-start}.ieh>.rd,.ieh>.rdx{width:26px;height:26px;min-width:26px;display:inline-flex;margin-top:1px}.ieh .small .lnk{font-size:14px;font-weight:500}.ieh b{font-size:15px}.ieh .small{color:var(--t2);margin-top:2px}.ieh .chev{color:var(--t3);font-size:18px;line-height:1;padding:2px 2px 0}.iep{gap:6px;margin-top:8px}.iep .pill{font-size:13px}.ibr{display:flex;gap:10px;align-items:center;padding:8px 0 0 2px;font-size:14px}.ibr .rd,.ibr .rdx{width:24px;height:24px;min-width:24px;display:inline-flex}.ibr .lnk{font-size:14px;font-weight:500;white-space:nowrap}.ibr>.sp{flex:1;min-width:0}.ibr .ils{display:block;font-size:11px;color:var(--t2);font-weight:400}.ibr .ini{color:var(--t2);white-space:nowrap}.ibr .iim{min-width:78px;text-align:right;white-space:nowrap}.itot{margin-top:4px;padding:12px;border-radius:12px;background:rgba(21,32,43,.05)}.itot .row{margin-top:6px}.itot .row .sp{color:var(--t2)}
 /* #172 « ? » d'aide + visites guidées */
