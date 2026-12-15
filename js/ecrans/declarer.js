@@ -1,0 +1,132 @@
+'use strict'; // 507 · Fenêtres « Préparer ma déclaration d'impôt » et Déclarer (actualisation) (voir CARTE.md)
+// ===================================================================
+// DÉCLARER (fenêtre Actualiser)
+// ===================================================================
+// ---------- page « Préparer ma déclaration d'impôt » (#58, option C : tableau à cocher) ----------
+// année de paiement = date de règlement si saisie, sinon mois du contrat
+const payYear = a => String(isAE(a) ? aeDate(a) : has(a.reglement) ? a.reglement : (payPer(a) + '-01')).slice(0, 4);
+function taxRows(yr) {
+  const E = {};
+  for (const a of S.acts) {
+    if (a.type !== 'emploi' || !a.start || payYear(a) !== yr || isAE(a)) continue; // #129 factures AE : bloc à part
+    const N = nets(a), name = (a.emp || '—').trim() || '—', e = E[name] || (E[name] = {v: 0, miss: [], n: 0});
+    e.n++; if (N.zero) continue;
+    e.v += N.netimp; if (!has(a.netimp)) e.miss.push(a);
+  }
+  const rows = Object.entries(E).map(([emp, e]) => ({k: 'e:' + emp, emp, v: r2(e.v), miss: e.miss, n: e.n})).sort((x, y) => y.v - x.v);
+  const cs = csNetYear(yr); if (cs) rows.push({k: 'cs', emp: 'Congés Spectacles', v: r2(cs), miss: [], n: 0});
+  return rows;
+}
+// #212 heures sup. défiscalisées (case 1GH, exonérées jusqu'à 7 500 € par an) et heures de dépassement (brut, pour information), par employeur, année de paiement
+const HS_PLAF = 7500;
+function taxHS(yr) {
+  const E = {};
+  for (const a of S.acts) {
+    if (a.type !== 'emploi' || !a.start || payYear(a) !== yr || isAE(a) || isPaidElsewhere(a)) continue;
+    const hs = num(a.hsex), dp = num(a.depass); if (!hs && !dp) continue;
+    const name = (a.emp || '—').trim() || '—', e = E[name] || (E[name] = {hs: 0, dp: 0}); e.hs += hs; e.dp += dp;
+  }
+  const rows = Object.entries(E).map(([emp, e]) => ({emp, hs: r2(e.hs), dp: r2(e.dp)}));
+  return {hs: rows.filter(r => r.hs).sort((x, y) => y.hs - x.hs), dp: rows.filter(r => r.dp).sort((x, y) => y.dp - x.dp), tHs: r2(rows.reduce((s, r) => s + r.hs, 0)), tDp: r2(rows.reduce((s, r) => s + r.dp, 0))};
+}
+// #129 auto-entrepreneur (régime micro, sans versement libératoire) : chiffre d'affaires encaissé dans l'année, par nature (2042-C-PRO)
+const AE_CASE = {vente: ['5KO', 'Ventes de marchandises'], bic: ['5KP', 'Prestations de services (BIC)'], bnc: ['5HQ', 'Activités libérales (BNC)']};
+const AE_CASE_VL = {vente: '5TA', bic: '5TB', bnc: '5TE'}; // avec versement libératoire
+function taxAE(yr) {
+  const T = {};
+  for (const a of S.acts) { if (!isAE(a) || !a.start || payYear(a) !== yr) continue; const N = nets(a), n = aeNatOf(a) + (N.vlOn ? ':vl' : ''), t = T[n] || (T[n] = {ca: 0, ni: 0}); t.ca += num(a.brut); t.ni += N.netimp; }
+  const rows = [];
+  for (const n of Object.keys(AE_CASE)) for (const vl of [false, true]) { const t = T[n + (vl ? ':vl' : '')]; if (t) rows.push({k: 'ae:' + n + (vl ? ':vl' : ''), nat: n, vl, box: vl ? AE_CASE_VL[n] : AE_CASE[n][0], lbl: AE_CASE[n][1] + (vl ? ', versement libératoire' : ''), ca: r2(t.ca), ni: vl ? 0 : r2(t.ni)}); }
+  return {rows, ca: r2(rows.reduce((s, r) => s + r.ca, 0)), ni: r2(rows.reduce((s, r) => s + r.ni, 0)), vl: rows.some(r => r.vl)};
+}
+// ARE versées dans l'année : décembre N-1 à novembre N (payées le mois suivant)
+function taxAre(yr) { const sim = calc().sim; let are = 0; for (let k = 0; k < 12; k++) { const m = ymAdd(yr + '-01', k - 1); are += (sim[m] || {}).areNetImp || 0; } return r2(are); }
+// totaux communs à la carte de l'accueil et à la page impôts
+function taxTotals(yr) {
+  const rows = taxRows(yr), sal = r2(rows.reduce((s, r) => s + r.v, 0)), approx = rows.some(r => r.miss.length), are = taxAre(yr);
+  return {sal, are, ae: taxAE(yr).ni, approx, solde: impSolde(yr).solde};
+}
+function openTax(yr) {
+  let flash = null, showMiss = false;
+  const L = {html: () => taxH(yr, flash, showMiss), act: async (n, el) => {
+    if (n === 'cp') { const ok = await copyText(el.dataset.v); flash = el.dataset.id; drawLayer(L); toast(ok ? 'Copié : ' + el.dataset.v : 'Copie impossible'); setTimeout(() => { flash = null; if (LAYERS.includes(L)) drawLayer(L); }, 700); return; }
+    if (n === 'chk') { const c = S.p.taxChk = S.p.taxChk || {}, y = c[yr] = c[yr] || {}; if (y[el.dataset.k]) delete y[el.dataset.k]; else y[el.dataset.k] = 1; changed(true); drawLayer(L); return; }
+    if (n === 'miss') { showMiss = !showMiss; drawLayer(L); return; }
+    if (n === 'openAct') { const a = S.acts.find(x => x.id === el.dataset.id); if (a) openFiche(a); return; }
+    if (n === 'help') return openHelp('taxp');
+  }, input: () => {}};
+  openLayer(L);
+}
+function taxH(yr, flash, showMiss) {
+  const rows = taxRows(yr), chk = (S.p.taxChk || {})[yr] || {}, miss = rows.flatMap(r => r.miss.map(a => ({a, emp: r.emp})));
+  const tot = r2(rows.reduce((s, r) => s + r.v, 0)), approx = miss.length > 0;
+  const amt = v => String(Math.round(v)), cv = (id, v, txt) => '<button class="cv' + (flash === id ? ' fl' : '') + '" data-a="cp" data-id="' + id + '" data-v="' + v + '">' + txt + '</button>';
+  const rnd = (on, k) => '<button class="rd sm' + (on ? ' on' : '') + '" data-a="chk" data-k="' + esc(k) + '" aria-label="Vérifié">' + (on ? '<svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>' : '') + '</button>';
+  let b = '';
+  if (approx) {
+    const emps = [...new Set(miss.map(m => m.emp))];
+    b += '<div class="tx-w"><span class="ic-w">⚠</span><div class="sp"><b>Total incomplet</b> : ' + plural(miss.length, 'bulletin') + ' à remplir (' + esc(emps.join(', ')) + '). <a data-a="miss" class="lnk" style="margin:0;display:inline;white-space:nowrap">' + (showMiss ? 'Masquer ‹' : 'Voir ›') + '</a>';
+    if (showMiss) b += '<div style="margin-top:6px">' + miss.map(m => '<a class="tx-m" data-a="openAct" data-id="' + m.a.id + '"><span>' + esc(m.emp) + ' · ' + datesPhrase(dayList(m.a), ymOf(m.a.start), true, true) + '</span><b>Remplir ›</b></a>').join('') + '</div>';
+    b += '</div></div>';
+  }
+  const AE = taxAE(yr);
+  if (!rows.length) b += '<div class="card sub">Aucun salaire payé en ' + yr + '.</div>';
+  else {
+    b += '<div class="card tx-t"><div class="tx-r tx-h"><span></span><span>Employeur</span><span>Net imposable</span></div>';
+    for (const r of rows) b += '<div class="tx-r">' + rnd(!!chk[r.k], r.k) + '<span class="tx-e">' + esc(r.emp) + (r.miss.length ? ' <span style="color:var(--amb-t)" title="bulletin manquant">⚠</span>' : '') + '</span>' + cv(r.k, amt(r.v), (r.miss.length ? '~' : '') + fE(r.v)) + '</div>';
+    b += '<div class="tx-r tx-tot"><span></span><span>Total salaires · case 1AJ</span>' + cv('tot', amt(tot), (approx ? '~' : '') + fE(tot)) + '</div>';
+  }
+  // #212 heures sup. défiscalisées et heures de dépassement, par employeur
+  const HS = taxHS(yr);
+  if (HS.hs.length || HS.dp.length) {
+    if (!rows.length) b += '<div class="card tx-t">';
+    if (HS.hs.length) {
+      b += '<div class="tx-r tx-h" style="margin-top:14px"><span></span><span>Heures sup. défiscalisées</span><span>Net exonéré</span></div>';
+      for (const r of HS.hs) b += '<div class="tx-r">' + rnd(!!chk['hs:' + r.emp], 'hs:' + r.emp) + '<span class="tx-e">' + esc(r.emp) + '</span>' + cv('hs:' + r.emp, amt(r.hs), fE(r.hs)) + '</div>';
+      b += '<div class="tx-r tx-tot"><span></span><span>Total · case 1GH</span>' + cv('hs', amt(HS.tHs), fE(HS.tHs)) + '</div>';
+      b += HS.tHs > HS_PLAF ? '<div class="tx-w" style="margin:6px 0 4px"><span class="ic-w">⚠</span><div class="sp"><b>Plus de ' + fE(HS_PLAF) + '</b> : les heures sup. ne sont exonérées que jusqu\'à ' + fE(HS_PLAF) + ' par an, la part au-dessus (' + fE(r2(HS.tHs - HS_PLAF)) + ') est imposable. Vérifie la case 1GH de ta déclaration pré-remplie.</div></div>'
+        : '<div class="sub" style="margin:2px 0 4px">Montants saisis dans tes bulletins. Exonérés d\'impôt jusqu\'à ' + fE(HS_PLAF) + ' par an.</div>';
+    }
+    if (HS.dp.length) {
+      b += '<div class="tx-r tx-h" style="margin-top:14px"><span></span><span>Heures de dépassement</span><span>Brut</span></div>';
+      for (const r of HS.dp) b += '<div class="tx-r"><span></span><span class="tx-e">' + esc(r.emp) + '</span>' + cv('dp:' + r.emp, amt(r.dp), fE(r.dp)) + '</div>';
+      if (HS.dp.length > 1) b += '<div class="tx-r tx-tot"><span></span><span>Total</span>' + cv('dp', amt(HS.tDp), fE(HS.tDp)) + '</div>';
+      b += '<div class="sub" style="margin:2px 0 4px">Montants bruts saisis dans tes bulletins, pour information.</div>';
+    }
+    if (!rows.length) b += '</div>';
+  }
+  // allocations chômage (ARE) payées dans l'année : mois de décembre N-1 à novembre N (versées début du mois suivant)
+  const are = taxAre(yr);
+  if (are > 0) {
+    if (!rows.length) b += '<div class="card tx-t">';
+    b += '<div class="tx-r tx-h" style="margin-top:14px"><span></span><span>Allocations France Travail</span><span>Montant</span></div>';
+    b += '<div class="tx-r">' + rnd(!!chk.are, 'are') + '<span class="tx-e">ARE · case 1AP</span>' + cv('are', amt(are), '~' + fE(are)) + '</div>';
+    b += '<div class="sub" style="margin:2px 0 4px">ARE estimées par l\'appli (versées de janv. à déc. ' + yr + ') : vérifie avec l\'attestation fiscale France Travail.</div>';
+    if (!rows.length) b += '</div>';
+  }
+  // #129 auto-entrepreneur : chiffre d'affaires encaissé, par nature, à reporter sur la déclaration complémentaire
+  if (AE.rows.length) {
+    if (!rows.length) b += '<div class="card tx-t">';
+    b += '<div class="tx-r tx-h" style="margin-top:14px"><span></span><span>Auto-entrepreneur</span><span>Chiffre d\'affaires</span></div>';
+    for (const r of AE.rows) b += '<div class="tx-r">' + rnd(!!chk[r.k], r.k) + '<span class="tx-e">' + r.lbl + ' · case ' + r.box + '</span>' + cv(r.k, amt(r.ca), fE(r.ca)) + '</div>';
+    b += '<div class="sub" style="margin:2px 0 4px">Montant facturé encaissé en ' + yr + ', avant abattement : les impôts appliquent eux-mêmes l\'abattement (' + AE.rows.map(r => Math.round(AE_AB[r.nat] * 100) + ' %').join(', ') + '). ' + (AE.ni ? 'Imposable après abattement : ~' + fE(AE.ni) + '. ' : '') + (AE.vl ? 'Avec le versement libératoire, l\'impôt est déjà payé avec tes cotisations : ce montant sert seulement à calculer le taux de tes autres revenus.' : 'Avec le versement libératoire, les cases sont 5TA, 5TB et 5TE.') + '</div>';
+    if (!rows.length) b += '</div>';
+  }
+  if (rows.length) {
+    const all = rows.length + (are > 0 ? 1 : 0) + AE.rows.length + HS.hs.length, nc = rows.filter(r => chk[r.k]).length + (are > 0 && chk.are ? 1 : 0) + AE.rows.filter(r => chk[r.k]).length + HS.hs.filter(r => chk['hs:' + r.emp]).length, gt = tot + are + AE.ni;
+    if (are > 0 || AE.rows.length) b += '<div class="tx-r tx-tot" style="border-top:1.5px solid var(--ink);margin-top:6px"><span></span><span>Total imposable</span>' + cv('all', amt(gt), '~' + fE(gt)) + '</div>';
+    b += '<div class="sub" style="margin-top:8px">' + nc + ' sur ' + all + ' vérifié' + (nc > 1 ? 's' : '') + ' avec la déclaration pré-remplie · touche un montant pour le copier</div></div>';
+  }
+  return sheet({title: 'Impôts sur les revenus de ' + yr + ' <button class="qbtn" data-a="help" data-k="taxp" aria-label="Explications">?</button>', sub: 'salaires et allocations perçus en ' + yr, back: true, body: b});
+}
+function openDeclare(ym) {
+  let flash = null;
+  const L = {html: () => declareH(ym, flash), act: async (n, el) => {
+    if (n === 'cp') { const ok = await copyText(el.dataset.v); flash = el.dataset.id; drawLayer(L); toast(ok ? 'Copié : ' + el.dataset.v : 'Copie impossible'); setTimeout(() => { flash = null; if (LAYERS.includes(L)) drawLayer(L); }, 700); return; }
+    if (n === 'chk') { toggleChk(ym, el.dataset.k); changed(true); drawLayer(L); return; }
+    if (n === 'declOk') { const d = L.el.querySelector('[data-f="dd"]').value || DS(TODAY); S.actu[ym] = d; U.car = null; changed(); closeLayer(L); toast(monthCap(ym) + ' actualisé le ' + fD(d)); return; }
+    if (n === 'undecl') { delete S.actu[ym]; changed(true); drawLayer(L); return; }
+    if (n === 'pdfImp') return pdfPick({ym});
+  }, input: () => {}};
+  openLayer(L);
+}

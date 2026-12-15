@@ -1,0 +1,159 @@
+'use strict'; // 507 · Moteur : jours fériés, nuit, brut (5.1), net et impôt à la source (5.2), alertes (5.5) (voir CARTE.md)
+// ---------- jours fériés ----------
+function easter(y) { const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1; return D(y+'-'+String(mo).padStart(2,'0')+'-'+String(da).padStart(2,'0')); }
+const HOL = {};
+const CS_COL = '#3BA776'; // congés spectacles dans les graphiques
+function holidays(y) {
+  if (HOL[y]) return HOL[y];
+  const e = easter(y), h = {};
+  for (const md of ['01-01','07-14','08-15','11-01','11-11','12-25']) h[D(y+'-'+md)] = 'fer';
+  h[D(y+'-05-01')] = 'mai';
+  h[D(y+'-05-08')] = 'ferR'; h[e+1] = 'ferR'; h[e+39] = 'ferR'; h[e+50] = 'ferR';
+  return HOL[y] = h;
+}
+const holidayOf = n => holidays(+DS(n).slice(0,4))[n] || '';
+const HOL_LBL = {fer:'Jour férié', mai:'1er mai', ferR:'Férié réduit', dim:'Dimanche'};
+
+// ---------- brut (5.1) ----------
+function nightMinutes(s, e, nd, nfn) {
+  const a = hm(nd), b = hm(nfn); if (isNaN(a) || isNaN(b) || a === b) return 0;
+  let t = 0;
+  for (const o of [-1440, 0, 1440]) { const ws = o + a, we = o + (b > a ? b : b + 1440); t += Math.max(0, Math.min(e, we) - Math.max(s, ws)); }
+  return t;
+}
+function calcBrut(a) {
+  const out = {total:0, lines:[], ok:false};
+  if (a.type !== 'emploi' || isAE(a)) return out;
+  const list = dayList(a), n = list.length; if (!n) return out;
+  const {bh, bs, r, rr} = base(a); if (!bs) return out;
+  const e = empOf(a);
+  const R = convRules(e.conv, a.start, e.custom) || {};
+  out.ok = true;
+  const add = (l, v) => { v = r2(v); if (v) out.lines.push({l, v}); };
+  add('Base : ' + n + ' × ' + fE(bs, 2), n * bs);
+  const hor = hasHoraires(a);
+  const H = heuresEst(a);
+  const dh = list.map((d, i) => { if (hor) { const di = dayInfo(a, i, bh); return di ? di.h : bh; } return H / n; });
+  const lv = [[R.t1h, R.t1p], [R.t2h, R.t2p], [R.t3h, R.t3p]].filter(x => has(x[0]) && num(x[0]) > 0).map(x => ({t: num(x[0]) - 1, p: num(x[1]) / 100, x:0, v:0}));
+  // majorations calculées jour par jour (#181 : sans cumul, chaque jour ne garde que la plus forte)
+  const cumA = !(R.cumulA === false || R.cumulA === 'false');
+  const days = list.map(() => ({sup: lv.map(() => ({x:0, p:0, plus:0})), supP:0, plain:0, nh:0, nP:0, sp:{}, spP:0}));
+  dh.forEach((h, i) => {
+    const D = days[i];
+    const cuts = [0, h, bh, ...lv.map(l => l.t)].filter(c => c >= 0 && c <= h).sort((x, y) => x - y);
+    for (let k = 0; k < cuts.length - 1; k++) {
+      const s0 = cuts[k], s1 = cuts[k+1], len = s1 - s0; if (len <= 0) continue;
+      let li = -1; lv.forEach((l, q) => { if (s0 >= l.t - 1e-9) li = q; });
+      const beyond = s0 >= bh - 1e-9;
+      if (beyond) { if (li >= 0) D.sup[li].plus += len; else D.plain += len; } // heures au-delà de la base : taux horaire (+ majoration de leur tranche)
+      if (li >= 0) { D.sup[li].x += len; D.sup[li].p += len * rr * lv[li].p; D.supP += len * rr * lv[li].p; }
+    }
+  });
+  const nP = num(R.nP) / 100;
+  if (nP) list.forEach((d, i) => { let h = 0; if (hor) { const di = dayInfo(a, i, bh); if (di) h = nightMinutes(di.s, di.e, R.nDeb, R.nFin) / 60; } else h = num(a.nuit) / n; days[i].nh = h; days[i].nP = h * r * nP; });
+  list.forEach((d, i) => {
+    const k = []; if (wd(d) === 0) k.push('dim'); const ho = holidayOf(d); if (ho) k.push(ho);
+    const ks = k.filter(x => num(R[x]) > 0); if (!ks.length) return;
+    const use = R.cumul === false || R.cumul === 'false' ? [ks.reduce((m, x) => num(R[x]) > num(R[m]) ? x : m)] : ks;
+    for (const x of use) { const v = dh[i] * r * num(R[x]) / 100; days[i].sp[x] = v; days[i].spP += v; }
+  });
+  if (!cumA) for (const D of days) {
+    const best = Math.max(D.supP, D.nP, D.spP);
+    if (best <= 0) continue;
+    const keep = D.supP === best ? 'sup' : D.nP === best ? 'nuit' : 'sp';
+    if (keep !== 'sup') { D.sup.forEach(o => { D.plain += o.plus; o.x = 0; o.p = 0; o.plus = 0; }); D.supP = 0; }
+    if (keep !== 'nuit') { D.nh = 0; D.nP = 0; }
+    if (keep !== 'sp') { D.sp = {}; D.spP = 0; }
+  }
+  // une ligne par tranche d'heures sup. : taux horaire + majoration ; les heures en plus sans tranche gardent leur ligne
+  { const pl = days.reduce((t, D) => t + D.plain, 0); if (pl > 1e-9) add('Heures en plus sans majoration (' + fH(r2(pl)) + ' h × ' + fE(rr, 2) + ')', pl * rr); }
+  lv.forEach((l, q) => {
+    const x = days.reduce((t, D) => t + D.sup[q].x, 0), pl = days.reduce((t, D) => t + D.sup[q].plus, 0), v = days.reduce((t, D) => t + D.sup[q].p, 0);
+    if (x > 1e-9) add('Heures sup. à +' + fN(l.p * 100) + ' % (' + fH(r2(x)) + ' h' + (Math.abs(x - pl) < 1e-9 ? ' × ' + fE(rr * (1 + l.p), 2) : '') + ')', pl * rr + v);
+  });
+  { const nh = days.reduce((t, D) => t + D.nh, 0); if (nP && nh > 0) add('Nuit ' + fH(r2(nh)) + ' h (' + R.nDeb + '–' + R.nFin + ', +' + fN(nP * 100) + ' %)', days.reduce((t, D) => t + D.nP, 0)); }
+  const sp = {};
+  list.forEach((d, i) => { for (const [x, v] of Object.entries(days[i].sp)) { sp[x] = sp[x] || {h:0, v:0}; sp[x].h += dh[i]; sp[x].v += v; } });
+  for (const x of ['dim', 'fer', 'mai', 'ferR']) if (sp[x]) add(HOL_LBL[x] + ' (' + fH(r2(sp[x].h)) + ' h, +' + fN(num(R[x])) + ' %)', sp[x].v);
+  if (a.voy === 'simple' && num(R.vAS)) add('Prime de voyage aller simple', num(R.vAS));
+  if (a.voy === 'ar' && num(R.vAR)) add('Prime de voyage aller-retour', num(R.vAR));
+  if (num(a.prime)) add('Autre prime', num(a.prime));
+  out.total = r2(out.lines.reduce((s, l) => s + l.v, 0));
+  return out;
+}
+// #180 brut du bulletin (brutb) prioritaire sur le brut estimé (brut)
+const brutOf = a => a.type === 'emploi' ? (has(a.brutb) && !isAE(a) ? num(a.brutb) : num(a.brut)) : (a.type === 'formation' && a.remun ? num(a.brut) : 0);
+
+// ---------- net, impôt (5.2) ----------
+// grille du taux neutre : minima.json (#210)
+// (NEUTRE, la grille du taux neutre, est déclarée dans moteur/base.js, avant le premier minimaApply)
+function neutreRate(baseM, date) {
+  const t = [...NEUTRE].sort((a,b) => a.d < b.d ? 1 : -1).find(x => !date || x.d <= date) || NEUTRE[0];
+  for (const [lim, r] of t.g) if (baseM < lim) return r / 100;
+  return .43;
+}
+const isPaidElsewhere = a => String(a.nbul) === '0';
+// #175 bulletin pas encore saisi (net avant impôt et net payé) : le brut affiché reste une estimation
+const bulManquant = a => a.type === 'emploi' && !isAE(a) && !isPaidElsewhere(a) && !has(a.brutb); // #180 : brut du bulletin pas saisi
+function nets(a) {
+  const brut = brutOf(a);
+  if (a.type !== 'emploi') return {brut, netai:0, netimp:0, prelev:0, netpaye:0, est:false, impot:0};
+  if (isAE(a)) { const ca = num(a.brut), nat = aeNatOf(a), d = aeDate(a), ni = r2(ca * (1 - AE_AB[nat])), cot = r2(ca * aeCotRate(nat, d) * acreF(d)), cfp = r2(ca * cfpRate(nat, d)), vl = vlOn(d) ? r2(ca * vlRate(nat, d)) : 0; return {brut: ca, netai: r2(ca - cot - cfp), cot, cfp, vl, vlOn: vlOn(d), acre: acreF(d) < 1, netimp: ni, prelev: 0, netpaye: ca, est: false, impot: 0, ae: true}; }
+  if (isPaidElsewhere(a)) return {brut, netai:0, netimp:0, prelev:0, netpaye:0, est:false, impot:0, zero:true};
+  const eNai = !has(a.netai), netai = eNai ? r2(brut * .77) : num(a.netai);
+  const netimp = has(a.netimp) ? num(a.netimp) : r2(netai + brut * .9825 * .029);
+  const b = Math.max(0, netimp - (actDur(a) <= 62 ? pAt('abat', a.end || a.start) : 0)); // contrat de 2 mois au plus : abattement daté (moitié du SMIC net imposable)
+  const tp = transmisAt(ymOf(a.end || a.start)) ? persoRate(ymOf(a.end || a.start)) : null; // #176 taux transmis ou non, ligne de taux en vigueur
+  const prelev = tp != null ? r2(netimp * tp) : r2(b * neutreRate(b, a.end || a.start));
+  const eNp = !has(a.netpaye), netpaye = eNp ? r2(netai - prelev) : num(a.netpaye);
+  const impot = has(a.netai) && has(a.netpaye) ? r2(num(a.netai) - num(a.netpaye)) : 0;
+  return {brut, netai, netimp, prelev, netpaye, est: eNai, estPaye: eNp, impot, netimpSaisi: has(a.netimp)};
+}
+// #153/#155 impôt d'un contrat dont le bulletin est rempli : prélevé (montant réel, taux = impôt / net imposable) ou non prélevé (montant qui aurait dû l'être, au taux utilisé par l'appli)
+function impInfo(a) {
+  if (a.type !== 'emploi' || isAE(a) || isPaidElsewhere(a) || !has(a.netai) || !has(a.netpaye)) return null;
+  const N = nets(a), ni = N.netimp || 0, imp = r2(num(a.netai) - num(a.netpaye));
+  if (imp > .005) return {prel: true, amt: imp, rate: ni ? imp / ni : 0, ni};
+  const t = S.taux.length ? persoRate(ymOf(a.end || a.start)) : null; // ton taux personnel s'il est connu, sinon le taux neutre
+  if (t) return {prel: false, amt: r2(ni * t), rate: t, ni};
+  return {prel: false, amt: r2(N.prelev), rate: ni ? N.prelev / ni : 0, ni};
+}
+// ligne de taux d'imposition en vigueur à la fin du mois
+function tauxAt(ym) {
+  if (!/^\d{4}-\d\d$/.test(ym || '')) ym = CURYM; // contrat sans dates (nouvelle fiche) : taux du mois en cours
+  const end = DS(ymLast(ym));
+  return [...S.taux].filter(x => x.d && x.d <= end).sort((a,b) => a.d < b.d ? -1 : 1).pop() || null;
+}
+// ton taux personnel du mois ; avant ta première ligne de taux, la plus ancienne connue (meilleure estimation de l'impôt dû)
+function persoRate(ym) { const t = tauxAt(ym) || [...S.taux].filter(x => x.d).sort((a, b) => a.d < b.d ? -1 : 1)[0]; return t ? num(t.t) / 100 : 0; }
+// #176 le taux de cette ligne est-il transmis aux employeurs et à France Travail ? (sinon : grille du taux neutre)
+function transmisAt(ym) { const t = tauxAt(ym); return !!t && t.tr !== 'non'; }
+
+// jours travaillés inconnus, à choisir, tant qu'ils ne sont pas datés :
+// - contrat importé de France Travail (identifiant « f… ») : le justificatif ne donne que la période et les heures ; moins de 8 h
+//   (ou moins d'un cachet) par jour de la période = forcément pas tous les jours travaillés ;
+// - contrat plus court que sa période, sans le détail des jours (CSV).
+const ftPeu = (sp, h, c) => sp >= 2 && (c != null ? c < sp : h < 8 * sp);
+const joursFlous = a => { if (a.type !== 'emploi' || isAE(a) || !a.start || !a.end) return false; const sp = actDur(a), n = num(a.jours) || sp; return (n < sp || (String(a.id).startsWith('f') && ftPeu(sp, num(a.heures), has(a.cachets) ? num(a.cachets) : null))) && (a.days || []).filter(x => x && x.date).length < n; };
+// ---------- alertes (5.5) ----------
+function alerts(a) {
+  const out = [];
+  if (a.type !== 'emploi') return out;
+  if (joursFlous(a)) out.push('jours à préciser');
+  if (isAE(a)) { if (!has(a.reglement) && ymLast(ymAdd(a.per || ymOf(a.start), 1)) < TODAY) out.push('facture impayée'); return out; }
+  const z = isPaidElsewhere(a);
+  if (!z && !has(a.netimp)) out.push('impôt inconnu');
+  // impayé seulement après la fin du mois qui suit le contrat (paie habituelle le mois suivant)
+  const due = ymLast(ymAdd(a.per || ymOf(a.start), 1)) < TODAY;
+  if (!has(a.reglement) && due) {
+    if (!z) out.push('salaire impayé');
+    else {
+      const carrier = S.acts.find(b => b !== a && b.type === 'emploi' && (b.emp||'').trim() === (a.emp||'').trim() && b.per === a.per && !isPaidElsewhere(b));
+      if (carrier && !has(carrier.reglement)) out.push('salaire impayé');
+    }
+  }
+  if (!z && !a.docs.bulletin) out.push('bulletin manquant');
+  if (!a.docs.aem) out.push('AEM/GUSO manquant(e)');
+  return out;
+}
+const isPlanned = a => a.end ? D(a.end) >= TODAY : (a.start ? D(a.start) >= TODAY : false);

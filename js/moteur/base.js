@@ -1,0 +1,130 @@
+'use strict'; // 507 · Moteur : constantes, « Quoi de neuf », dates (jours UTC), nombres et formats, version (APP_V), données S, minima.json, paramètres datés, conventions (voir CARTE.md)
+// ===================================================================
+// Intermittence — moteur (données, stockage, calculs). Aucun accès DOM.
+// ===================================================================
+const LSKEY = 'intermittence2';
+// V21 mode test : appli vide, rien n'est lu ni écrit dans les données de l'appareil, ni sur le Drive ; tout s'efface en quittant
+const TEST = (() => { try { return sessionStorage.getItem('507-test') === '1'; } catch (e) { return false; } })();
+// V21 « Quoi de neuf ? » (page de connexion, Réglages) : seulement ce qui change pour l'utilisateur, sans les corrections
+const NEWS = {v: '21.1', items: [
+  ['Agenda en calendrier', 'Bascule entre liste et calendrier en haut de l\'Agenda.'],
+  ['Admin en 3 onglets', 'France Travail, Impôts et Congés Spectacles.'],
+  ['PDF à côté de la fiche', 'Vérifie les valeurs lues sur le document importé.'],
+  ['Notification France Travail en PDF', 'Importe-la : les champs se remplissent seuls.']]};
+function newsH() { return '<div class="news"><div class="nh"><b>Quoi de neuf ?</b><span>version ' + NEWS.v + '</span></div>' + NEWS.items.map(([t, d]) => '<div class="ni"><b>' + esc(t) + '</b><span>' + esc(d) + '</span></div>').join('') + '</div>'; }
+const DAY = 864e5;
+const MOIS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+const MOISC = ['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+const JOURS = ['dim.','lun.','mar.','mer.','jeu.','ven.','sam.'];
+const TYPES = {emploi:'Emploi', formation:'Formation', maladie:'Arrêt maladie / paternité', at:'Accident du travail', maternite:'Maternité / adoption', suspension:'Suspension'};
+
+// ---------- dates (jours UTC depuis 1970) ----------
+const D = s => { if (!s) return NaN; const [y,m,d] = String(s).split('-').map(Number); return Math.round(Date.UTC(y, m-1, d||1) / DAY); };
+const DS = n => new Date(n * DAY).toISOString().slice(0, 10);
+const wd = n => new Date(n * DAY).getUTCDay();
+const ymOf = s => String(s).slice(0, 7);
+const ymAdd = (ym, k) => { let [y,m] = ym.split('-').map(Number); m += k; y += Math.floor((m-1)/12); m = ((m-1)%12+12)%12+1; return y + '-' + String(m).padStart(2,'0'); };
+const ymFirst = ym => D(ym + '-01');
+const ymLast = ym => D(ymAdd(ym, 1) + '-01') - 1;
+const ymDays = ym => ymLast(ym) - ymFirst(ym) + 1;
+const ymCmp = (a, b) => a < b ? -1 : a > b ? 1 : 0;
+const addYear = s => { const [y,m,d] = s.split('-'); const t = (+y+1)+'-'+m+'-'+d; return DS(D((+y+1)+'-'+m+'-01') + (+d) - 1) === t ? t : DS(D((+y+1)+'-03-01')-1); };
+const minusOneDayYear = s => DS(D(addYear(s)) - 1);
+const monthName = ym => MOIS[+ym.slice(5,7)-1];
+const monthCap = ym => { const n = monthName(ym); return n[0].toUpperCase() + n.slice(1); };
+const monthYear = ym => monthCap(ym) + ' ' + ym.slice(0,4);
+
+let TODAY = 0, CURYM = '';
+function refreshToday() {
+  const t = new Date();
+  const s = t.getFullYear() + '-' + String(t.getMonth()+1).padStart(2,'0') + '-' + String(t.getDate()).padStart(2,'0');
+  const changed = D(s) !== TODAY;
+  TODAY = D(s); CURYM = s.slice(0,7);
+  return changed;
+}
+function setToday(s) { TODAY = D(s); CURYM = s.slice(0,7); } // tests
+refreshToday();
+
+// ---------- nombres ----------
+const num = v => { if (v == null || v === '') return 0; if (typeof v === 'number') return isFinite(v) ? v : 0; const n = parseFloat(String(v).replace(/[\s  €]/g,'').replace(',', '.')); return isFinite(n) ? n : 0; };
+const has = v => v != null && String(v).trim() !== '';
+const r2 = n => Math.round((n + Number.EPSILON) * 100) / 100;
+const NF = {};
+const nf = d => NF[d] || (NF[d] = new Intl.NumberFormat('fr-FR', {minimumFractionDigits:d, maximumFractionDigits:d}));
+const thin = s => s.replace(/[   ]/g, ' ');
+const fN = (n, d=0) => { const t = thin(nf(d).format(n || 0)); return /^[-\u2212]0(,0+)?$/.test(t) ? t.slice(1) : t; }; // pas de « -0 » pour un tout petit montant négatif arrondi
+const fE = (n, d=0) => fN(n, d) + ' €';
+const fH = n => { n = r2(n||0); return Number.isInteger(n) ? fN(n) : thin(new Intl.NumberFormat('fr-FR',{maximumFractionDigits:2}).format(n)); };
+const fD = s => s ? s.slice(8,10) + '/' + s.slice(5,7) + '/' + s.slice(0,4) : '';
+const fDn = n => fD(DS(n));
+const fDM = s => s.slice(8,10) + '/' + s.slice(5,7);
+const copyNum = n => { n = r2(n); return Number.isInteger(n) ? String(n) : String(n).replace('.', ','); };
+const copyMoney = n => r2(n).toFixed(2).replace('.', ',');
+const pct = (n, d=0) => fN(n * 100, d) + ' %';
+
+// ---------- état ----------
+const APP_V = '22.0'; // version affichée dans Réglages : même numéro que VERSION dans sw.js et que les ?v= de index.html (outils/version.py)
+const DEF_P = {ajmin:'31,96', smic:'', smicD:'', aeTv:'12,3', aeTb:'21,2', aeTn:'25,6', pmss:'4005', seuil:'62', csg:'plein', midiDeb:'12:00', midiFin:'14:00', midiDur:'1', soirDeb:'19:00', soirFin:'21:00', soirDur:'1', revView:'m', revYears:'toutes', revAI:'avant', revYear:'', prenom:'', pas:'neutre', impCat:'technicien'};
+const blankS = () => ({acts:[], emps:{}, convs:{}, convV:{}, pay:{}, actu:{}, actuChk:{}, rights:[], cs:[], taux:[], csgs:[], aeNats:[], hist:{}, p:{...DEF_P}, updatedAt:0});
+let S = blankS();
+const setS = x => { S = x; };
+
+// #210 minima officiels (SMIC, plafond Sécu, AJ minimale, cotisations, taux neutre, conventions) : fichier minima.json du dépôt,
+// relu à chaque ouverture ; la copie intégrée ci-dessous (ou la dernière copie téléchargée) sert hors ligne.
+const MINIMA_DEF = {"_info":"Minima officiels de l'appli 507. C'est le seul fichier à mettre à jour quand un montant officiel change : ajouter une ligne [date de début, valeur] à la fin de la liste concernée (dates AAAA-MM-JJ). Les montants saisis à la main dans l'appli restent prioritaires.","_cles":{"smic":"SMIC horaire brut (€)","ajmin":"AJ minimale des annexes 8 et 10 (€)","pmss":"Plafond mensuel de la Sécurité sociale (€)","seuil":"Seuil d'exonération de CSG sur l'allocation (€ par jour)","aeTv":"Cotisations URSSAF micro-entrepreneur, vente (%)","aeTb":"Cotisations URSSAF micro-entrepreneur, services BIC (%)","aeTn":"Cotisations URSSAF micro-entrepreneur, BNC (%)","aeFv":"Formation professionnelle micro-entrepreneur, vente (% du chiffre d'affaires)","aeFb":"Formation professionnelle micro-entrepreneur, services BIC (%)","aeFn":"Formation professionnelle micro-entrepreneur, BNC (%)","aeVv":"Versement libératoire de l'impôt, vente (%)","aeVb":"Versement libératoire de l'impôt, services BIC (%)","aeVn":"Versement libératoire de l'impôt, BNC (%)","vlRfr":"Plafond de revenu fiscal de référence par part pour le versement libératoire (€), daté du 1er janvier de l'année d'application","acre":"Réduction ACRE des cotisations (%), selon la date de création de l'auto-entreprise","tvaS":"Franchise de TVA, services : seuil (€ de chiffre d'affaires annuel)","tvaST":"Franchise de TVA, services : seuil de tolérance (€)","tvaV":"Franchise de TVA, vente : seuil (€)","tvaVT":"Franchise de TVA, vente : seuil de tolérance (€)","neutre":"Grille du taux neutre de prélèvement à la source : [limite mensuelle en €, taux en %] ; null = au-delà","conventions":"Règles des conventions collectives ; « versions » = changements datés {\"d\": date, \"vals\": {...}}","abat":"Abattement des contrats courts au taux neutre (€ par mois) : moitié du SMIC mensuel net imposable"},"maj":"2026-12-12","params":{"smic":[["2024-01-01",11.65],["2024-11-01",11.88],["2026-01-01",12.02],["2026-06-01",12.31],["2026-12-01",12.51]],"ajmin":[["2000-01-01",31.96]],"pmss":[["2024-01-01",3864],["2025-01-01",3925],["2026-01-01",4005]],"seuil":[["2000-01-01",58],["2024-01-01",59],["2024-11-01",60],["2026-01-01",61],["2026-06-01",62],["2026-12-01",63]],"aeTv":[["2000-01-01",12.3]],"aeTb":[["2000-01-01",21.2]],"aeTn":[["2000-01-01",21.1],["2024-07-01",23.1],["2025-01-01",24.6],["2026-01-01",25.6]],"aeFv":[["2000-01-01",0.1]],"aeFb":[["2000-01-01",0.1]],"aeFn":[["2000-01-01",0.2]],"aeVv":[["2000-01-01",1]],"aeVb":[["2000-01-01",1.7]],"aeVn":[["2000-01-01",2.2]],"vlRfr":[["2026-01-01",29315],["2027-01-01",29579]],"acre":[["2020-01-01",50],["2026-07-01",25]],"tvaS":[["2000-01-01",37500]],"tvaST":[["2000-01-01",41250]],"tvaV":[["2000-01-01",85000]],"tvaVT":[["2000-01-01",93500]],"abat":[["2000-01-01",725],["2024-11-01",739],["2026-01-01",748],["2026-06-01",766],["2026-12-01",778]]},"neutre":[{"d":"2024-01-01","g":[[1591,0],[1653,0.5],[1759,1.3],[1877,2.1],[2006,2.9],[2113,3.5],[2253,4.1],[2666,5.3],[3052,7.5],[3476,9.9],[3913,11.9],[4566,13.8],[5475,15.8],[6851,17.9],[8557,20],[11877,24],[16086,28],[25251,33],[54088,38],[null,43]]},{"d":"2025-01-01","g":[[1620,0],[1683,0.5],[1791,1.3],[1911,2.1],[2042,2.9],[2151,3.5],[2294,4.1],[2714,5.3],[3107,7.5],[3539,9.9],[3983,11.9],[4648,13.8],[5574,15.8],[6974,17.9],[8711,20],[12091,24],[16376,28],[25706,33],[55062,38],[null,43]]},{"d":"2026-05-01","g":[[1635,0],[1698,0.5],[1807,1.3],[1928,2.1],[2060,2.9],[2170,3.5],[2315,4.1],[2738,5.3],[3135,7.5],[3571,9.9],[4019,11.9],[4690,13.8],[5624,15.8],[7037,17.9],[8789,20],[12200,24],[16523,28],[25937,33],[55558,38],[null,43]]}],"conventions":{"prod":{"nom":"Production audiovisuelle","idcc":"2642","regles":{"t1h":9,"t1p":25,"t2h":12,"t2p":50,"t3h":"","t3p":"","nDeb":"00:00","nFin":"07:00","nP":25,"dim":50,"fer":100,"mai":200,"ferR":50,"vAS":"57,77","vAR":"115,55","cumul":true},"versions":[]},"tele":{"nom":"Télédiffusion","idcc":"2411","regles":{"t1h":9,"t1p":25,"t2h":17,"t2p":50,"t3h":"","t3p":"","nDeb":"22:00","nFin":"06:00","nP":25,"dim":25,"fer":50,"mai":100,"ferR":50,"vAS":"","vAR":"","cumul":true},"versions":[]},"presta":{"nom":"Prestataires techniques","idcc":"2717","regles":{"t1h":9,"t1p":25,"t2h":11,"t2p":50,"t3h":13,"t3p":100,"nDeb":"00:00","nFin":"06:00","nP":25,"dim":25,"fer":100,"mai":100,"ferR":100,"vAS":"","vAR":"","cumul":true},"versions":[]}}};
+let MINIMA = MINIMA_DEF;
+try { const c = JSON.parse(localStorage.getItem('507-minima') || 'null'); if (minimaOk(c) && (c.maj || '') >= (MINIMA_DEF.maj || '')) MINIMA = c; } catch (e) {}
+function minimaOk(m) { return !!(m && typeof m === 'object' && m.params && typeof m.params === 'object' && Object.values(m.params).every(l => Array.isArray(l) && l.every(x => Array.isArray(x) && /^\d{4}-\d\d-\d\d$/.test(x[0]) && isFinite(+x[1])))); }
+function minimaApply(m) {
+  MINIMA = m;
+  NEUTRE = neutreFrom(m);
+  for (const [k, c] of Object.entries(m.conventions || {})) if (c && c.regles) CONV_DEF[k] = {...(CONV_DEF[k] || {}), name: c.nom || (CONV_DEF[k] || {}).name || k, idcc: c.idcc || (CONV_DEF[k] || {}).idcc || '', ...c.regles, versions: Array.isArray(c.versions) ? c.versions : []};
+}
+function neutreFrom(m) { const l = (m && Array.isArray(m.neutre) ? m.neutre : MINIMA_DEF.neutre).filter(x => x && x.d && Array.isArray(x.g)); return (l.length ? l : MINIMA_DEF.neutre).map(x => ({d: x.d, g: x.g.map(([lim, r]) => [lim == null ? Infinity : +lim, +r])})); }
+async function minimaFetch() {
+  if (location.protocol === 'file:') return;
+  try {
+    const r = await fetch('./minima.json', {cache: 'no-cache'}); if (!r.ok) return;
+    const m = await r.json(); if (!minimaOk(m) || JSON.stringify(m) === JSON.stringify(MINIMA)) return;
+    minimaApply(m); try { localStorage.setItem('507-minima', JSON.stringify(m)); } catch (e) {}
+    CACHE = CAPC = null; renderAll();
+  } catch (e) {}
+}
+// #212 paramètres de calcul datés : la valeur en vigueur à une date est la dernière (officielle ou saisie) dont la date est antérieure.
+// Une valeur saisie ne change donc rien aux périodes précédentes ; à date égale, la saisie remplace la valeur officielle.
+const PARAMS = {smic: ['SMIC horaire brut', '€', 2], ajmin: ['AJ minimale', '€', 2], pmss: ['Plafond mensuel Sécu', '€', 0], seuil: ['Seuil exonération CSG', '€/j', 2], aeTv: ['Cotisations auto-entrepreneur · vente', '%', 1], aeTb: ['Cotisations auto-entrepreneur · services BIC', '%', 1], aeTn: ['Cotisations auto-entrepreneur · BNC', '%', 1], aeFv: ['Formation professionnelle · vente', '%', 1], aeFb: ['Formation professionnelle · services BIC', '%', 1], aeFn: ['Formation professionnelle · BNC', '%', 1], aeVv: ['Versement libératoire · vente', '%', 1], aeVb: ['Versement libératoire · services BIC', '%', 1], aeVn: ['Versement libératoire · BNC', '%', 1], vlRfr: ['Versement libératoire · plafond de revenu fiscal par part', '€', 0], acre: ['Réduction ACRE (selon la date de création)', '%', 0], tvaS: ['Franchise de TVA · services', '€', 0], tvaST: ['Franchise de TVA · services, tolérance', '€', 0], tvaV: ['Franchise de TVA · vente', '€', 0], tvaVT: ['Franchise de TVA · vente, tolérance', '€', 0], abat: ['Abattement contrats courts (taux neutre)', '€', 0]};
+let PLC = {};
+function paramList(k) {
+  if (PLC.s !== S || PLC.h !== S.hist || PLC.m !== MINIMA || PLC.t !== S.updatedAt) PLC = {s: S, h: S.hist, m: MINIMA, t: S.updatedAt, l: {}};
+  if (PLC.l[k]) return PLC.l[k];
+  const off = ((MINIMA.params || {})[k] || MINIMA_DEF.params[k] || []).map(([d, v]) => ({d, v: +v, src: 'off'}));
+  const by = new Map(); for (const e of off) by.set(e.d, e);
+  for (const x of ((S.hist || {})[k] || [])) if (x && x.d && has(x.v)) by.set(x.d, {d: x.d, v: num(x.v), src: 'moi', id: x.id, off: by.get(x.d) && by.get(x.d).src === 'off' ? by.get(x.d) : (by.get(x.d) || {}).off});
+  return PLC.l[k] = [...by.values()].sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
+}
+function pAt(k, date) {
+  const ds = typeof date === 'number' ? DS(date) : (date || DS(TODAY)), L = paramList(k);
+  let v = L.length ? L[0].v : 0; for (const e of L) if (e.d <= ds) v = e.v; else break; return v;
+}
+function offAt(k, ds) { let v = null; for (const [d, x] of ((MINIMA.params || {})[k] || [])) if (d <= ds) v = +x; return v; }
+
+// conventions (5.1) : valeurs de secours, remplacées par celles de minima.json
+const CONV_DEF = {
+  prod:   {name:'Production audiovisuelle', idcc:'2642', t1h:9, t1p:25, t2h:12, t2p:50, t3h:'', t3p:'', nDeb:'00:00', nFin:'07:00', nP:25, dim:50, fer:100, mai:200, ferR:50, vAS:'57,77', vAR:'115,55', cumul:true},
+  tele:   {name:'Télédiffusion', idcc:'2411', t1h:9, t1p:25, t2h:17, t2p:50, t3h:'', t3p:'', nDeb:'22:00', nFin:'06:00', nP:25, dim:25, fer:50, mai:100, ferR:50, vAS:'', vAR:'', cumul:true},
+  presta: {name:'Prestataires techniques', idcc:'2717', t1h:9, t1p:25, t2h:11, t2p:50, t3h:13, t3p:100, nDeb:'00:00', nFin:'06:00', nP:25, dim:25, fer:100, mai:100, ferR:100, vAS:'', vAR:'', cumul:true},
+};
+var NEUTRE = neutreFrom(MINIMA); // grille du taux neutre : déclarée ici (et non dans brut-net.js) car minimaApply la remplit dès le chargement
+minimaApply(MINIMA);
+const CONV_KEYS = ['baseH','baseS','t1h','t1p','t2h','t2p','t3h','t3p','nDeb','nFin','nP','dim','fer','mai','ferR','vAS','vAR','cumul','cumulA'];
+function convRules(k, date, custom) {
+  if (!k || !CONV_DEF[k]) return custom && Object.keys(custom).length ? {...custom} : null;
+  let r = {...CONV_DEF[k]}; delete r.versions;
+  for (const x of (CONV_DEF[k].versions || []).filter(x => x && x.d && x.vals && (!date || x.d <= date)).sort((a, b) => a.d < b.d ? -1 : 1)) Object.assign(r, x.vals); // #210 barèmes officiels datés
+  Object.assign(r, S.convs[k] || {});
+  const v = (S.convV[k] || []).filter(x => x.d && (!date || x.d <= date)).sort((a,b) => a.d < b.d ? -1 : 1);
+  for (const x of v) Object.assign(r, x.vals);
+  if (custom) Object.assign(r, custom);
+  return r;
+}
+const convLabel = k => CONV_DEF[k] ? CONV_DEF[k].name + ' (IDCC ' + CONV_DEF[k].idcc + ')' : '';

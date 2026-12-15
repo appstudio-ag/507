@@ -1,0 +1,159 @@
+'use strict'; // 507 · Visionneuse du PDF importé (pdf/lecteur.js rendre), glisser-déposer (voir CARTE.md)
+// ===================================================================
+// V21 VISIONNEUSE DU PDF IMPORTÉ : pages dessinées en images dans un processus isolé et sans réseau (pdf/rendu.js),
+// gardées en mémoire tant que la fiche remplie est ouverte, effacées à sa fermeture (enregistrée ou non). Rien n'est enregistré.
+// Grand écran (900 px et plus) : PDF à gauche, appli à droite. Téléphone : rond « PDF » en bas, le toucher ouvre le PDF en plein écran.
+// ===================================================================
+let PV = null;
+const pvWide = () => (window.innerWidth || 0) >= 900;
+const PV_KEYS = {heuresb: 'Heures', brutb: 'Brut', netai: 'Net avant impôt', netimp: 'Net imposable', netpaye: 'Net payé', reglement: 'Date de paiement', hsex: 'HS défiscalisées', depass: 'Dépassement',
+  ajn: 'Allocation nette', sr: 'Salaire de référence', nh: 'Nombre d\'heures', debut: 'Début d\'indemnisation', fct: 'Fin de contrat', fcp: 'Franchise congés', fsal: 'Franchise salaires', brut: 'Brut', net: 'Net avant impôt', netap: 'Net après impôt', d: 'Date'};
+const pvLab = f => PV_KEYS[String(f || '').replace(/^b\.\d+\./, '')];
+function pvSync() {
+  const L = [...LAYERS].reverse().find(x => x.pdf);
+  if (PV && (!L || PV.L !== L)) pvEnd();
+  if (L && !PV) pvStart(L);
+  if (PV) pvLayout();
+}
+function pvStart(L) {
+  PV = {L, name: L.pdf.name, pages: null, full: false, field: null, z: 1, urls: []};
+  const el = PV.el = document.createElement('div'); el.id = 'pdfv'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'PDF importé');
+  el.innerHTML = '<div class="pvh">' + I.doc + '<b class="sp">' + esc(PV.name) + '</b><span class="pvn"></span><button class="ib" data-pv="x" aria-label="Fermer le PDF">' + I.x + '</button></div><div class="pvw">Ce PDF n\'est pas sauvegardé : il disparaîtra après l\'enregistrement de la fiche.</div><div class="pvs"><div class="pvp"><div class="pvl">Affichage du PDF…</div></div></div><button class="pvr" data-pv="back">' + I.left + 'Retour à la fiche</button>';
+  document.documentElement.appendChild(el); // hors du body : pas touché par le zoom de la page
+  const b = PV.btn = document.createElement('button'); b.id = 'pdfb'; b.setAttribute('aria-label', 'Voir le PDF'); b.innerHTML = I.doc + '<span>PDF</span>'; b.dataset.pv = 'open';
+  document.documentElement.appendChild(b);
+  pvBind(el); PV.split = pvWide();
+  import(new URL('./pdf/lecteur.js?v=' + APP_V, document.baseURI).href).then(m => m.rendre(L.pdf.file, Math.min(1400, Math.round(Math.max(900, (window.innerWidth || 390) * (window.devicePixelRatio || 2)))))).then(r => {
+    if (!PV || PV.L !== L) return;
+    if (!r || !r.ok) { el.querySelector('.pvp').innerHTML = '<div class="pvl">Impossible d\'afficher ce PDF' + (r && r.err === 'module' ? ' (hors ligne ?)' : '') + '. Les valeurs lues restent dans la fiche.</div>'; return; }
+    PV.pages = r.pages.map(pg => { const u = URL.createObjectURL(pg.img); PV.urls.push(u); return {...pg, url: u}; });
+    el.querySelector('.pvn').textContent = PV.pages.length > 1 ? PV.pages.length + ' pages' : '';
+    el.querySelector('.pvp').innerHTML = PV.pages.map((pg, i) => '<div class="pvg" data-i="' + i + '" style="aspect-ratio:' + pg.w + '/' + pg.h + '"><img src="' + pg.url + '" alt="Page ' + (i + 1) + '" draggable="false"><div class="pvo"></div></div>').join('');
+    pvMark(true);
+  }).catch(() => { if (PV && PV.L === L) el.querySelector('.pvp').innerHTML = '<div class="pvl">Impossible d\'afficher ce PDF.</div>'; });
+}
+function pvEnd() {
+  const P = PV; PV = null; if (!P) return;
+  document.documentElement.classList.remove('pdfs');
+  const done = () => { P.el.remove(); P.btn.remove(); for (const u of P.urls) URL.revokeObjectURL(u); };
+  if (P.L) P.L.pdf = null;
+  if (P.split && !RM() && P.el.isConnected) { P.el.animate([{transform: 'none'}, {transform: 'translateX(-100%)'}], {duration: 260, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards'}).onfinish = done; }
+  else done();
+}
+// place : panneau de gauche (grand écran) ou rond + plein écran (téléphone)
+function pvLayout() {
+  const P = PV, wide = pvWide(), html = document.documentElement, was = html.classList.contains('pdfs');
+  P.split = wide; html.classList.toggle('pdfs', wide); P.el.classList.toggle('full', !wide && P.full); P.el.classList.toggle('side', wide);
+  P.btn.style.display = wide || P.full ? 'none' : '';
+  const ft = P.L.el && P.L.el.querySelector('.ft'); P.btn.style.bottom = ((ft ? ft.getBoundingClientRect().height : 0) + 16) + 'px';
+  if (wide && !was && !RM()) { P.el.animate([{transform: 'translateX(-100%)'}, {transform: 'none'}], {duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)'}); } // le PDF arrive par la gauche, l'appli glisse vers la droite (transition CSS)
+}
+// valeurs de la fiche retrouvées dans le PDF : encadrées en bleu, celle du champ choisi en orange
+function pvNorm(t) { return String(t || '').replace(/[\s\u00a0\u202f€]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').toLowerCase(); }
+function pvCands(k, v) {
+  v = String(v || '').trim(); if (!v) return [];
+  if (/^\d{4}-\d\d-\d\d$/.test(v)) { const [y, m, d] = v.split('-'); return [d + '/' + m + '/' + y, d + '.' + m + '.' + y, d + '/' + m + '/' + y.slice(2)]; }
+  const n = num(v); if (!(n > 0)) return [];
+  const f2 = n.toFixed(2).replace('.', ','), out = [f2];
+  if (Number.isInteger(n)) out.push(String(n), n + ',0');
+  return out.map(pvNorm);
+}
+function pvMark(first) {
+  const P = PV; if (!P || !P.pages || !P.L.el) return;
+  const vals = []; P.L.el.querySelectorAll('input[data-f]').forEach(i => { if (pvLab(i.dataset.f)) vals.push([i.dataset.f, i.value]); });
+  const hit = {};
+  P.el.querySelectorAll('.pvg').forEach((g, pi) => {
+    const pg = P.pages[pi]; let h = '';
+    for (const [k, v] of vals) {
+      const C = pvCands(k, v); if (!C.length) continue;
+      const it = pg.items.find(x => C.includes(pvNorm(x.s))) || pg.items.find(x => C.includes(pvNorm(x.s).replace(/(jours?|j|heures?|h)$/, ''))) || pg.items.find(x => C.some(c => c.length >= 4 && pvNorm(x.s).endsWith(c)));
+      if (!it || hit[k]) continue; hit[k] = true;
+      h += '<i class="' + (k === P.field ? 'cur' : '') + '" data-k="' + k + '" style="left:' + (it.x * 100 - .6) + '%;top:' + (it.y * 100 - .4) + '%;width:' + (it.w * 100 + 1.2) + '%;height:' + (it.h * 100 + .8) + '%"></i>';
+    }
+    g.querySelector('.pvo').innerHTML = h;
+  });
+  const lab = P.el.querySelector('.pvc'); if (lab) lab.remove();
+  const lb = P.field && pvLab(P.field);
+  if (lb) P.el.querySelector('.pvs').insertAdjacentHTML('beforebegin', '<div class="pvc">' + (hit[P.field] ? 'Centré sur ' + lb : lb + ' : valeur pas trouvée dans le PDF') + ' · pincer, glisser</div>');
+  if (first || P.scrollTo) { P.scrollTo = false; pvGoTo(P.field, !first); }
+}
+function pvGoTo(k, pulse) {
+  const P = PV; if (!P) return;
+  const b = k && P.el.querySelector('.pvo i[data-k="' + k + '"]'), sc = P.el.querySelector('.pvs');
+  if (!b) return;
+  const r = b.getBoundingClientRect(), s = sc.getBoundingClientRect();
+  sc.scrollTo({top: sc.scrollTop + r.top - s.top - (s.height - r.height) / 2, left: sc.scrollLeft + r.left - s.left - (s.width - r.width) / 2, behavior: RM() ? 'auto' : 'smooth'});
+  if (pulse && !RM()) b.animate([{boxShadow: '0 0 0 0 rgba(232,163,61,.7)'}, {boxShadow: '0 0 0 10px rgba(232,163,61,0)'}], {duration: 700, easing: 'ease-out'});
+}
+function pvOpen() {
+  const P = PV; if (!P || P.full) return;
+  const b = P.btn.getBoundingClientRect(); // avant pvLayout, qui cache le rond
+  P.full = true; pvLayout(); P.scrollTo = true; pvMark();
+  if (RM() || !b.width) return;
+  const W = innerWidth, H = innerHeight, ox = b.left + b.width / 2, oy = b.top + b.height / 2;
+  P.el.style.transformOrigin = ox + 'px ' + oy + 'px';
+  P.el.animate([{transform: 'scale(' + (b.width / W) + ',' + (b.height / H) + ')', borderRadius: '50%', opacity: .9}, {transform: 'scale(1.015)', borderRadius: '6px', opacity: 1, offset: .72}, {transform: 'none', borderRadius: '0', opacity: 1}], {duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)'});
+  const t = document.createElement('div'); t.className = 'pvt'; P.el.appendChild(t); t.animate([{opacity: 1}, {opacity: 0}], {duration: 180, easing: 'ease-out', fill: 'forwards'}).onfinish = () => t.remove(); // la teinte du rond se fond tout de suite
+}
+function pvClose() {
+  const P = PV; if (!P || !P.full) return;
+  const fin = () => { P.full = false; P.el.style.transformOrigin = ''; pvLayout(); if (!RM()) P.btn.animate([{transform: 'scale(1)'}, {transform: 'scale(1.18)'}, {transform: 'scale(.94)'}, {transform: 'scale(1)'}], {duration: 360, easing: 'ease-out'}); };
+  if (RM()) return fin();
+  P.btn.style.display = ''; const b = P.btn.getBoundingClientRect(); P.btn.style.display = 'none';
+  const W = innerWidth, H = innerHeight;
+  P.el.style.transformOrigin = (b.left + b.width / 2) + 'px ' + (b.top + b.height / 2) + 'px';
+  const t = document.createElement('div'); t.className = 'pvt'; t.style.opacity = 0; P.el.appendChild(t);
+  t.animate([{opacity: 0}, {opacity: 0, offset: .7}, {opacity: 1}], {duration: 300, fill: 'forwards'}); // la teinte ne revient qu'à la toute fin
+  P.el.animate([{transform: 'none', borderRadius: '0'}, {transform: 'scale(' + (b.width / W) + ',' + (b.height / H) + ')', borderRadius: '50%'}], {duration: 300, easing: 'cubic-bezier(.5,0,.75,.2)', fill: 'forwards'}).onfinish = a => { t.remove(); P.el.getAnimations().forEach(x => x.cancel()); fin(); };
+}
+function pvBind(el) {
+  // zoom à deux doigts et double appui ; le défilement reste celui du navigateur
+  const sc = el.querySelector('.pvs'), pp = el.querySelector('.pvp');
+  let d0 = 0, z0 = 1, mid = null, lastTap = 0;
+  const setZ = (z, cx, cy) => { const P = PV; if (!P) return; z = Math.max(1, Math.min(4, z)); const r = sc.getBoundingClientRect(), k = z / P.z, x = cx - r.left + sc.scrollLeft, y = cy - r.top + sc.scrollTop; P.z = z; pp.style.width = (z * 100) + '%'; sc.scrollLeft = x * k - (cx - r.left); sc.scrollTop = y * k - (cy - r.top); };
+  const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  sc.addEventListener('touchstart', e => { if (e.touches.length === 2) { d0 = dist(e.touches); z0 = PV ? PV.z : 1; } else if (e.touches.length === 1) { const now = Date.now(); if (now - lastTap < 280 && PV) { e.preventDefault(); setZ(PV.z > 1.4 ? 1 : 2.5, e.touches[0].clientX, e.touches[0].clientY); } lastTap = now; } }, {passive: false});
+  sc.addEventListener('touchmove', e => { if (e.touches.length === 2 && d0) { e.preventDefault(); const t = e.touches; setZ(z0 * dist(t) / d0, (t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2); } }, {passive: false});
+  sc.addEventListener('touchend', e => { if (e.touches.length < 2) d0 = 0; });
+  sc.addEventListener('wheel', e => { if (e.ctrlKey && PV) { e.preventDefault(); setZ(PV.z * Math.exp(-e.deltaY / 200), e.clientX, e.clientY); } }, {passive: false}); // pavé tactile / Ctrl + molette
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-pv]'); if (!b || !PV) return;
+  e.preventDefault(); e.stopPropagation();
+  const k = b.dataset.pv;
+  if (k === 'open') return pvOpen();
+  if (k === 'back') return pvClose();
+  if (k === 'x') { if (PV.full) return pvClose(); PV.hidden = true; return pvHide(); }
+}, true);
+function pvHide() { const P = PV; if (!P) return; document.documentElement.classList.remove('pdfs'); P.el.classList.remove('side'); P.split = false; P.btn.style.display = ''; P.full = false; }
+// champ choisi dans la fiche : le PDF va à sa valeur
+document.addEventListener('focusin', e => {
+  const P = PV, f = e.target && e.target.dataset && e.target.dataset.f; if (!P || !f || !P.L.el || !P.L.el.contains(e.target) || !pvLab(f)) return;
+  if (P.field === f) return; P.field = f; pvMark(); if (P.split || P.full) pvGoTo(f, true);
+});
+window.addEventListener('resize', () => { if (PV && !PV.hidden) pvLayout(); });
+// V21 glisser-déposer : un PDF lâché sur une zone d'import est lu comme s'il avait été choisi avec le bouton
+const DROP_A = new Set(['pdfImp', 'bulImp', 'pdfNotif', 'pdfCs']);
+const dropZone = e => { const z = e.target && e.target.closest && e.target.closest('.pimp'); return z && DROP_A.has(z.dataset.a) ? z : null; };
+const hasFiles = e => e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files');
+let DROP_ON = null;
+const dropOff = () => { if (DROP_ON) DROP_ON.classList.remove('drop'); DROP_ON = null; };
+document.addEventListener('dragover', e => {
+  if (!hasFiles(e)) return;
+  e.preventDefault(); // jamais d'ouverture du PDF par le navigateur à la place de l'appli
+  const z = dropZone(e); e.dataTransfer.dropEffect = z ? 'copy' : 'none';
+  if (z !== DROP_ON) { dropOff(); if (z) { DROP_ON = z; z.classList.add('drop'); } }
+});
+document.addEventListener('dragleave', e => { if (DROP_ON && !DROP_ON.contains(e.relatedTarget)) dropOff(); });
+document.addEventListener('drop', e => {
+  if (!hasFiles(e)) return;
+  e.preventDefault();
+  const z = dropZone(e); dropOff(); if (!z) return;
+  const fs = [...e.dataTransfer.files];
+  if (fs.length !== 1) return toast(fs.length ? 'Un seul PDF à la fois' : 'Dépose un fichier PDF', 4000);
+  const f = fs[0];
+  if (!(f.type === 'application/pdf' || /\.pdf$/i.test(f.name))) return toast('« ' + pdfNom(f) + ' » n\'est pas un PDF', 4000);
+  if (f.size > 10 * 1024 * 1024) return toast('« ' + pdfNom(f) + ' » est trop lourd (10 Mo maximum)', 4000);
+  PDF_DROP = f; z.click(); PDF_DROP = null; // même chemin que le bouton, sans la fenêtre de choix de fichier
+});
+document.addEventListener('dragend', dropOff);

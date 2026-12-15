@@ -1,0 +1,166 @@
+'use strict'; // 507 · Interface : TOUS les clics (globalAct : data-a → action), saisies, tuile virement (voir CARTE.md)
+// ===================================================================
+// FENÊTRE VIREMENT (4.10)
+// ===================================================================
+function findTile(key) {
+  const ym = key.slice(0, 7);
+  return tilesForMonth(ym).find(t => t.key === key) || (() => { for (let k = 1; k <= 6; k++) { const t = tilesForMonth(ymAdd(ym, k)).find(x => x.key === key); if (t) return t; } return null; })();
+}
+
+// ===================================================================
+// ÉVÉNEMENTS
+// ===================================================================
+function layerOf(el) { const h = el.closest('[data-layer]'); return h ? LAYERS.find(L => L.el === h) : null; }
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-a]'); if (!el) return;
+  if (el.tagName === 'INPUT' && el.type === 'checkbox') { /* traité au change */ }
+  const n = el.dataset.a, L = layerOf(el);
+  if (n === 'close') { e.preventDefault(); U.delArm = null; return closeLayer(L); }
+  if (L) {
+    if (el.tagName === 'INPUT') return;
+    if (['droitsTab', 'go', 'settings'].includes(n)) return globalAct(n, el, e);
+    e.preventDefault(); return L.act && L.act(n, el, e);
+  }
+  globalAct(n, el, e);
+});
+document.addEventListener('change', e => {
+  const el = e.target, L = layerOf(el);
+  if (el.dataset.a === 'recv' && L) { L.act('recv', el, e); return; }
+  if (el.dataset.a2) return pageInput(el, e);
+  if (L && (el.dataset.f || el.dataset.p || el.dataset.hp || el.dataset.file) && L.input) return L.input(el, e); // data-file : fichier choisi (import CSV)
+});
+// #124 champ heure : redessiner à la sortie du champ (sauf si on touche un bouton, qui redessine lui-même)
+document.addEventListener('focusout', e => {
+  const el = e.target; if (!el.dataset || !el.dataset.dirty) return;
+  delete el.dataset.dirty; const L = layerOf(el);
+  const r = e.relatedTarget;
+  if (r && r.matches && r.matches('input,select,textarea')) { r.dataset.dirty = '1'; return; } // on passe au champ suivant : on redessinera en le quittant
+  if (L && !(r && r.closest && r.closest('button,[data-a]'))) drawLayer(L);
+});
+document.addEventListener('input', e => {
+  const el = e.target, L = layerOf(el);
+  if (el.type === 'date' || el.type === 'time' || el.type === 'month' || el.type === 'checkbox' || el.tagName === 'SELECT') return;
+  if (el.dataset.a2 && el.type === 'range') return pageInput(el, e);
+  if (L && (el.dataset.f || el.dataset.p || el.dataset.q) && L.input) L.input(el, e);
+});
+// date de règlement vide : le calendrier natif s'ouvre sur le mois de l'activité
+document.addEventListener('pointerdown', e => {
+  const el = e.target.closest && e.target.closest('input[data-reg]'); if (!el || el.value) return;
+  const L = layerOf(el); if (!L || !L.F) return;
+  const tmp = L.F.a.end || L.F.a.start; if (!tmp) return;
+  el.value = tmp; el.dataset.tmp = tmp;
+  const clear = () => { setTimeout(() => { if (el.dataset.tmp && el.value === el.dataset.tmp && !L.F.a.reglement) el.value = ''; delete el.dataset.tmp; }, 0); el.removeEventListener('blur', clear); };
+  el.addEventListener('blur', clear);
+  el.addEventListener('change', () => { delete el.dataset.tmp; }, {once:true});
+}, true);
+function pageInput(el, e) {
+  const n = el.dataset.a2;
+  if (n === 'agSel') { U.agYm = el.value; U.agHi = null; return renderPage(); }
+  if (n === 'revYear') { S.p.revYear = el.value; changed(); return; }
+  if (n === 'revYears') { S.p.revYears = el.value; changed(); return; }
+  if (n === 'impY') { S.p.impY = el.value; changed(); return; }
+  if (n === 'vlD' || n === 'vlF') { const P = vlPer().map(p => ({...p})), i = +el.dataset.i; if (!P[i]) return; P[i][n === 'vlD' ? 'd' : 'f'] = el.value; return vlSave(P); }
+  // V21 curseurs : ils suivent le doigt ou la souris (pas de redessin pendant le glissé, seulement les chiffres)
+  if (n === 'simH' || n === 'simSR') { if (n === 'simH') simSet(+el.value, null, true); else simSet(null, +el.value, true); return e && e.type === 'input' ? simLive() : softRender(); }
+  if (n === 'simHn') { const h = num(el.value); if (h > 0) simSet(h, null, false); return renderPage(); }
+  if (n === 'simSRn') { const v = num(el.value); if (v > 0) simSet(null, v, false); return renderPage(); }
+  if (n === 'simKeep') { U.simKeep = el.checked; U.simRate = el.checked && U.simH ? U.simSR / U.simH : null; return renderPage(); }
+  if (n === 'aeAc') { const ac = S.p.aeAc = {...(S.p.aeAc || {})}; if (has(el.value)) ac[el.dataset.y] = el.value.trim(); else delete ac[el.dataset.y]; return changed(); }
+}
+// simulateur : taux horaire figé → changer les heures ajuste le salaire de référence, et inversement (curseurs : dans leurs bornes)
+function simSet(h, sr, bound) {
+  const k = U.simKeep && U.simRate ? U.simRate : 0, cl = (v, a, b) => bound ? Math.max(a, Math.min(b, v)) : v;
+  if (h != null) { if (k) h = cl(k * h, 5000, 80000) / k; else sr = U.simSR; }
+  else { if (k) h = cl(sr / k, 507, 2000); else h = U.simH; }
+  U.simH = Math.round(h); U.simSR = k ? Math.round(k * U.simH) : Math.round(sr);
+}
+function simLive() {
+  const N = calc().info.next, cat = U.simAnn || (N ? N.cat : 'technicien'), c = ajCalc(U.simSR, U.simH, cat), set = (id, v) => { const x = document.getElementById(id); if (x) x.textContent = v; };
+  set('simHl', fN(U.simH)); set('simSRl', fE(U.simSR)); set('simNet', fE(c.net, 2)); set('simMo', '~' + fE(c.net * 30));
+  const h = document.querySelector('[data-a2="simH"]'), r = document.querySelector('[data-a2="simSR"]'), hn = document.getElementById('simHn'), rn = document.getElementById('simSRn');
+  if (h && document.activeElement !== h) h.value = U.simH; if (r && document.activeElement !== r) r.value = U.simSR; if (hn) hn.value = U.simH; if (rn) rn.value = U.simSR;
+}
+let softT = null;
+function softRender() { cancelAnimationFrame(softT); softT = requestAnimationFrame(() => { const ae = document.activeElement, k = ae && ae.dataset.a2; renderPage(); if (k) { const n = document.querySelector('[data-a2="' + k + '"]'); if (n) n.focus({preventScroll:true}); } }); }
+function globalAct(n, el, e) {
+  const d = el.dataset;
+  switch (n) {
+    case 'go': return go(d.p);
+    case 'new': return fxPlusOpen(el); // #196·1
+    case 'settings': return openSettings();
+    case 'homeYm': return monthGo('home', +d.d);
+    case 'payYm': return monthGo('pay', +d.d);
+    case 'payOpen': return payToggle();
+    case 'instHow': return openInstall();
+    case 'testQuit': try { sessionStorage.removeItem('507-test'); } catch (e) {} location.reload(); return;
+    case 'instHide': try { localStorage.setItem('507-inst-hide', '1'); } catch (e) {} return renderPage();
+    case 'recap': return recapExport(d.y, d.f);
+    case 'tile': { const t = findTile(d.k); if (!t) return; U.tileOpen = d.k; const ex = (t.pay.amts || []).filter(has); U.tileAmts = ex.length ? ex.slice() : ['']; flipRender(renderPage); if (t.status === 'saisir') setTimeout(() => { const i = document.querySelector('[data-amt="0"]'); if (i) i.focus({preventScroll:true}); }, 380); return; }
+    case 'tileAct': { const a = S.acts.find(x => x.id === d.id); if (a) openFiche(a); return; }
+    case 'tileClose': U.tileOpen = null; return flipRender(renderPage);
+    case 'tileAdd': { U.tileAmts = [...(U.tileAmts || ['']), '']; renderPage(); const i = document.querySelector('[data-amt="' + (U.tileAmts.length - 1) + '"]'); if (i) i.focus({preventScroll:true}); return; }
+    case 'tileDel': { U.tileAmts = (U.tileAmts || []).filter((x, i) => i !== +d.i); if (!U.tileAmts.length) U.tileAmts = ['']; return renderPage(); }
+    case 'tileOk': { const t = findTile(d.k); const amts = (U.tileAmts || []).filter(has); if (!amts.length) return toast('Saisis le montant reçu'); const was = t.status; if (t.cs) { t.bul.recv = true; t.bul.amts = amts; U.tileOpen = null; changed(true); CACHE = CAPC = null; flipRender(renderPage); return toast(was === 'saisir' ? 'Virement enregistré' : 'Virement modifié'); } /* #151 virement Congés Spectacles = celui du bulletin */ setTileRecv(t, true); S.pay[d.k] = {...S.pay[d.k], recv: true, amts}; U.tileOpen = null; changed(true); CACHE = CAPC = null; flipRender(renderPage); return toast(was === 'saisir' ? 'Virement enregistré' : 'Virement modifié'); }
+    case 'tileUnrecv': { const t = findTile(d.k); if (t.cs) { t.bul.recv = false; t.bul.amts = []; U.tileOpen = null; changed(true); CACHE = CAPC = null; flipRender(renderPage); return toast('Virement remis à saisir'); } setTileRecv(t, false); S.pay[d.k] = {...S.pay[d.k], recv: false, amts: []}; U.tileOpen = null; changed(true); CACHE = CAPC = null; flipRender(renderPage); return toast('Virement remis à saisir'); }
+    case 'tileGo': { const t = findTile(d.k); return go('agenda', {agYm: ymOf(t.acts.slice().sort((a, b) => a.start < b.start ? -1 : 1)[0].start), agHi: t.acts.map(a => a.id)}); }
+    case 'mpick': if (U.mpick === d.w) return fxPickClose(() => { U.mpick = null; U.mpY = null; renderPage(); }); U.mpick = d.w; U.mpY = null; fxAfter(fxPickOpen); return renderPage(); // #196·3
+    case 'mpY': return mpYGo(+d.d);
+    case 'mpM': if (!e.fxDone) return fxPickClose(() => { e.fxDone = true; globalAct(n, el, e); }); { const w = U.mpick, cur = pickCur(w); pillCap(w); U.mpick = null; if (w === 'tax') { U.taxYm = d.m; return renderPage(); } if (w === 'imp') U.impYm = d.m; else if (w === 'home') U.homeYm = d.m; else if (w === 'ag') { U.agYm = d.m; U.agHi = null; } else U.payYm = d.m; U.anim = d.m > cur ? 'R' : 'L'; U.animW = w; renderPage(); return runAnim(); }
+    case 'help': return openHelp(d.k);
+    case 'tour': return startTour(d.k);
+    case 'demoHome': loadDemo(); changed(); return toast('Données d\'exemple chargées');
+    case 'taxPrep': return openTax(String(d.y));
+    case 'car': return setCar(+d.i);
+    case 'pcArw': return monthGo(d.w, +d.d);
+    case 'pcCar': { const n = document.querySelectorAll('#car .sl').length, i = Math.max(0, Math.min(n - 1, curCar() + (+d.d))); return setCar(i); }
+    case 'declare': return openDeclare(d.m);
+    case 'agYm': return monthGo('ag', +d.d);
+    case 'ftAvis': openFtAvis(d.ym); return; // #162
+    case 'open': { if (e.target.closest('.acts')) return; const a = S.acts.find(x => x.id === d.id); if (a) openFiche(a); return; }
+    case 'dup': e.stopPropagation(); return duplicate(d.id);
+    case 'del': {
+      e.stopPropagation();
+      if (U.delArm !== d.id) { U.delArm = d.id; renderPage(); setTimeout(() => { if (U.delArm === d.id) { U.delArm = null; renderPage(); } }, 3500); return; }
+      U.delArm = null; return fxCollapse(d.id, () => { S.acts = S.acts.filter(x => x.id !== d.id); changed(); toast('Activité supprimée'); }); // #196·11
+    }
+    case 'pset': S.p[d.k] = d.v; if (d.k === 'revView') U.revYSel = null; return changed();
+    case 'aeCard': U.aeOpen = !(U.aeOpen != null ? U.aeOpen : S.acts.some(isAE)); return renderPage();
+    case 'aeNatSet': return aeNatForm(null, d.v);
+    case 'aeNatEdit': return aeNatForm(d.id);
+    case 'vlTog': return vlSave(vlPer().length ? [] : [{d: CURYM.slice(0, 4), f: ''}]);
+    case 'vlAdd': { const P = vlPer().map(p => ({...p})), l = P[P.length - 1]; if (l && has(l.f)) P.push({d: String(+l.f + 1), f: ''}); return vlSave(P); }
+    case 'vlDel': { const P = vlPer().map(p => ({...p})); P.splice(+d.i, 1); return vlSave(P); }
+    case 'dtab': if (d.v === 'simu' || U.droitsTab === 'simu') { U.droitsTab = d.v; renderPage(); window.scrollTo(0, 0); return; } return droitsGo(0, d.v);
+    case 'agView': try { localStorage.setItem('507-agv', d.v); } catch (x) {} U.agSeen = null; renderPage(); return;
+    case 'agDay': U.agDay = +d.d; return renderPage();
+    case 'agNew': { const a = blankAct('emploi'); a.start = a.end = DS(+d.d); a.per = ymOf(a.start); return openFiche(a, {isNew: true}); }
+    case 'frTog': return fxToggle($('#page'), '.frd', !U.frOpen, () => { U.frOpen = !U.frOpen; renderPage(); }, () => document.querySelector('[data-a="frTog"] > svg'));
+    case 'ftGo': return go('droits', {droitsTab: 'ft'});
+    case 'taxSet': return go('droits', {droitsTab: 'fisc'});
+    case 'droitsTab': return go('droits', {droitsTab: DTAB_OLD[d.t] || d.t});
+    case 'useg': U[d.k] = d.v; return renderPage();
+    case 'simReset': U.simH = null; U.simSR = null; U.simAnn = null; U.simKeep = false; U.simRate = null; return renderPage();
+    case 'revBar': U.revSel = U.revSel === d.m ? null : d.m; return renderPage();
+    case 'revMonth': return go('agenda', {agYm: d.k, agHi: null});
+    case 'impGo': S.p.revTab = 'imp'; U.impYm = U.taxYm || ymAdd(CURYM, -1); return go('revenus');
+    case 'impTog': { const o = U.impOpen || (U.impOpen = new Set()); if (o.has(d.k)) o.delete(d.k); else o.add(d.k); return renderPage(); } // #168
+    case 'impChkE': { const c = S.p.impChk = S.p.impChk || {}, ks = String(d.k).split('\u0001'), all = ks.every(k => c[k]); for (const k of ks) { if (all) delete c[k]; else c[k] = 1; } return changed(true), renderPage(); } // #169 case de l'employeur
+    case 'impChk': { const c = S.p.impChk = S.p.impChk || {}; if (c[d.k]) delete c[d.k]; else c[d.k] = 1; return changed(true), renderPage(); }
+    case 'impMiss': return openImpMiss(+(d.y || String(d.m || CURYM).slice(0, 4)));
+    case 'revYearBar': { const y = +d.y; U.revYSel = U.revYSel === y ? null : y; return renderPage(); }
+    case 'revYearRow': S.p.revView = 'm'; S.p.revYear = String(d.k); return changed();
+    case 'empCols': U.empColsOpen = !U.empColsOpen; return renderPage();
+    case 'empCol': { const c = new Set(S.p.empCols && S.p.empCols.length ? S.p.empCols : EMP_DEF); if (!S.p.empAp && c.has('netai')) c.add('netap'); if (c.has(d.k)) c.delete(d.k); else c.add(d.k); S.p.empCols = EMP_COLS.map(x => x[0]).filter(k => c.has(k)); S.p.empAp = '1'; return changed(); }
+    case 'revCols': U.revColsOpen = !U.revColsOpen; return renderPage();
+    case 'revSl': { const c = $('#rcar'), i = +d.i; if (!c) { U.revSl = i; return renderPage(); } return c.scrollTo({left: i * c.clientWidth, behavior: calmMotion() ? 'auto' : 'smooth'}); }
+    case 'revCol': { const c = revColsSel(); if (c.has(d.k)) c.delete(d.k); else c.add(d.k); S.p.revCols = REV_COLS.map(x => x[0]).filter(k => c.has(k)); S.p.revHr = '1'; S.p.revAp = '1'; S.p.revFac = '1'; return changed(); }
+    case 'rightEdit': FORM_NOTIF = true; return editIn(S.rights, d.id, RIGHT_FIELDS, 'Notification France Travail', {cat:'technicien', csg:'plein', wait:'oui'}, 'Saisis les valeurs de ta notification. Si le salaire de référence et les heures sont connus, l\'AJ est recalculée ; sinon l\'AJ nette saisie est utilisée.');
+    case 'csEdit': return openCs(d.id);
+    case 'pdfNotif': return pdfPick({fmt: 'notification'}); // V21 notification d'admission France Travail
+    case 'pdfCs': return pdfPick({fmt: 'audiens'}); // V21 attestation de paiement Audiens
+    case 'tauxEdit': return editIn(S.taux, d.id, [{k:'d', l:'Date d\'application', t:'date'}, {k:'t', l:'Taux (%)', t:'num'}, {k:'tr', l:'Transmis à mes employeurs et à France Travail', t:'select', o:[['oui', 'oui (taux transmis)'], ['non', 'non (taux neutre)']]}], 'Taux d\'imposition', {d: DS(TODAY), tr: 'oui'});
+    case 'tauxTr': { const t = S.taux.find(x => x.id === d.id); if (!t) return; t.tr = t.tr === 'non' ? 'oui' : 'non'; return changed(); }
+    case 'csgEdit': return editIn(S.csgs, d.id, [{k:'d', l:'Date d\'application', t:'date'}, {k:'t', l:'Taux', t:'select', o:[['plein', 'taux plein'], ['reduit', 'taux réduit'], ['exo', 'exonéré']]}], 'Taux de CSG', {d: DS(TODAY), t:'plein'});
+    case 'empEdit': return openEmp(d.e);
+  }
+}

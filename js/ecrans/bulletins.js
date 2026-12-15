@@ -1,0 +1,209 @@
+'use strict'; // 507 · Bulletins de salaire lus dans un PDF ; contenu de la fenêtre Déclarer (declareH) (voir CARTE.md)
+// ---------- bulletins de salaire ----------
+// Un bulletin à la fois : il ouvre la fiche du contrat qu'il paie (même employeur, mêmes jours), champs du bulletin remplis,
+// à vérifier puis enregistrer. Sans contrat à ces dates, une nouvelle fiche déjà remplie. Un bulletin qui paie plusieurs
+// contrats va sur le dernier, avec les totaux du bulletin ; à l'enregistrement, les autres passent en « payé avec un autre
+// contrat » et chacun garde sa part des heures et du brut (507 h, plafonds par jour).
+const bulSpan = c => D(c.au) - D(c.du) + 1;
+// jours non datés et moins de jours que la période (ou nombre de jours inconnu avec moins de 8 h par jour) : jours à préciser
+const bulFlou = c => !c.days && bulSpan(c) >= 2 && (c.jours == null ? !(c.heures >= 8 * bulSpan(c)) : c.jours < bulSpan(c));
+// contrats payés par ce bulletin : même employeur et jours du bulletin ; sinon mêmes dates et même brut sous un autre nom
+function bulMatch(c) {
+  if (!c.du) return {k: 'nodate', M: []};
+  const ds = c.days ? new Set(c.days) : null;
+  const near = S.acts.filter(a => a.type === 'emploi' && !isAE(a) && a.start && a.start <= c.au && (a.end || a.start) >= c.du);
+  const touche = a => !ds || dayList(a).some(d => ds.has(DS(d)));
+  let M = near.filter(a => empSame(a.emp, c.emp) && touche(a)), k = 'ok';
+  if (!M.length) {
+    M = near.filter(a => touche(a) && c.brut != null && Math.abs(brutOf(a) - c.brut) <= 1 && a.start >= c.du && (a.end || a.start) <= c.au);
+    if (M.length === 1) k = 'maybe';
+    else { M = near.filter(a => a.start === c.du && (a.end || a.start) === c.au); if (M.length !== 1) return {k: 'new', M: []}; k = 'dates'; } // employeur écrit autrement : un seul contrat aux mêmes dates
+  }
+  M.sort((x, y) => x.start < y.start ? -1 : x.start > y.start ? 1 : 0);
+  return {k, M, car: M[M.length - 1]}; // le dernier contrat porte le bulletin
+}
+// part de chaque contrat payé par le bulletin : heures datées du bulletin, sinon heures des contrats
+function bulParts(M, c) {
+  const w = M.map(a => c.hJour ? dayList(a).reduce((t, d) => t + (c.hJour[DS(d)] || 0), 0) : heuresEst(a) + 12 * num(a.cachets)), W = w.reduce((t, x) => t + x, 0);
+  const part = (tot, i, deja) => i === M.length - 1 ? r2(tot - deja) : r2(tot * (W ? w[i] / W : 1 / M.length));
+  let ah = 0, ab = 0;
+  return M.map((a, i) => {
+    const h = c.heures != null ? part(c.heures, i, ah) : null, b = c.brut != null ? part(c.brut, i, ab) : null;
+    ah += h || 0; ab += b || 0; return {h, b};
+  });
+}
+// champs de la fiche de paie remplis par le bulletin ; ce qui n'y est pas garde la valeur déjà saisie
+const BUL_F = [['heuresb', 'heures', 'heures'], ['brutb', 'brut', 'brut'], ['netai', 'netai', 'net avant impôt'], ['netimp', 'netimp', 'net imposable'], ['netpaye', 'netpaye', 'net payé'], ['reglement', 'paiement', 'date de règlement']];
+// un PDF peut contenir plusieurs bulletins : ils s'ouvrent l'un après l'autre, la fiche du suivant quand celle-ci est
+// enregistrée ou fermée. Depuis la fiche d'un contrat : seulement le bulletin de ce contrat.
+function bulLire(Q, ctx) {
+  Q.forEach((c, i) => { c.suite = Q[i + 1] || null; });
+  if (Q.length > 1 && ctx.F && !ctx.F.isNew) {
+    const a = ctx.F.a, va = c => !c.du || (a.start <= c.au && (a.end || a.start) >= c.du && (!c.days || dayList(a).some(d => c.days.includes(DS(d)))));
+    const c = Q.find(c => c.du && va(c)) || Q.find(va);
+    if (!c) { toast('Aucun des ' + Q.length + ' bulletins de ce PDF ne paie ce contrat. Importe-le depuis « + ».', 6000); return; }
+    return bulOpen(Object.assign(c, {suite: null, seul: true}), ctx);
+  }
+  bulOpen(Q[0], ctx);
+}
+function bulOpen(c, ctx) {
+  const F0 = ctx.F && !ctx.F.isNew ? ctx.F : null;
+  if (F0) { // « Lire le bulletin PDF » dans la fiche d'un contrat
+    const a = F0.a, ds = c.days ? new Set(c.days) : null;
+    if (c.du && !(a.start <= c.au && (a.end || a.start) >= c.du && (!ds || dayList(a).some(d => ds.has(DS(d)))))) {
+      toast('Ce bulletin paie ' + (c.du === c.au ? 'le ' + fD(c.du) : 'du ' + fD(c.du) + ' au ' + fD(c.au)) + ' : ce n\'est pas ce contrat. Importe-le depuis « + ».', 6000); return;
+    }
+    const m = bulMatch({...c, emp: a.emp}), M = m.k === 'ok' ? m.M : [], der = M[M.length - 1];
+    if (der && der.id !== a.id) { // le bulletin va sur le dernier contrat qu'il paie
+      const o = S.acts.find(x => x.id === a.id);
+      if (!o || JSON.stringify(compactAct(o)) !== JSON.stringify(compactAct(a))) { toast('Ce bulletin va sur le dernier contrat qu\'il paie (' + fDM(der.start) + ') : enregistre d\'abord cette fiche, puis relis le bulletin', 6000); return; }
+      closeLayer(ctx.L); const L = openFiche(der); return bulFill(L, L.F, c, M.filter(x => x.id !== der.id), 'ok');
+    }
+    return bulFill(ctx.L, F0, c, M.filter(x => x.id !== a.id), 'ok');
+  }
+  if (ctx.L && ctx.F && ctx.F.isNew && !ctx.F.a.emp && !ctx.F.sel.length) closeLayer(ctx.L); // fiche vide ouverte par « + » : remplacée par celle du bulletin
+  const m = bulMatch(c);
+  if (m.car) { const L = openFiche(m.car); return bulFill(L, L.F, c, m.M.filter(x => x !== m.car), m.k); }
+  // pas de contrat à ces dates : nouvelle fiche
+  const a = blankAct('emploi'); a.emp = c.emp ? empKnown(c.emp) || c.emp : '';
+  a.cat = lastCatOf(a.emp) || (S.p.impCat === 'artiste' ? 'artiste' : 'technicien');
+  let flou = false;
+  if (c.du) {
+    a.start = c.du; a.end = c.au; a.per = ymOf(c.du);
+    if (c.days && c.days.length) { const ds = c.days.slice().sort(); Object.assign(a, {start: ds[0], end: ds[ds.length - 1], per: ymOf(ds[0]), days: ds.map(d => ({date: d}))}); a.jours = String(ds.length); }
+    else { flou = bulFlou(c); a.jours = String(c.jours != null ? Math.min(c.jours, actDur(a)) : actDur(a)); }
+  }
+  if (c.heures != null) impQty(a, {heures: c.heures, cachets: null});
+  if (flou) impJours(a, true);
+  if (c.brut != null) { a.brut = sNum(c.brut); a.brutc = a.brut; a.auto = false; }
+  const L = openFiche(a, {isNew: true});
+  if (flou) Object.assign(L.F, {flou: true, sel: [D(a.start), D(a.end)], calOpen: true});
+  bulFill(L, L.F, c, [], m.k);
+}
+function bulFill(L, F, c, autres, k) {
+  if (PDF_LAST) { L.pdf = PDF_LAST; setTimeout(pvSync, 0); } // V21 visionneuse du bulletin lu
+  const a = F.a, avant = {...a};
+  const M = [a, ...autres].sort((x, y) => x.start < y.start ? -1 : x.start > y.start ? 1 : 0), P = bulParts(M, c);
+  if (c.heures != null) a.heuresb = sNum(c.heures); // totaux du bulletin
+  if (c.brut != null) a.brutb = sNum(c.brut);
+  if (c.netai != null) a.netai = sNum(c.netai);
+  if (c.netimp != null) a.netimp = sNum(c.netimp);
+  if (c.netpaye != null) a.netpaye = sNum(c.netpaye);
+  if (c.paiement) { a.reglement = c.paiement; a.regAuto = false; }
+  if (c.hsex != null) a.hsex = c.hsex > 0 ? sNum(c.hsex) : '';
+  if (c.depass != null) a.depass = c.depass > 0 ? sNum(c.depass) : '';
+  a.nbul = '1'; a.docs = {...a.docs, bulletin: true};
+  // jours datés sur le bulletin : ils remplacent des jours à préciser
+  if (!autres.length && c.days && !F.isNew && joursFlous(a)) { const ds = c.days.slice().sort(); Object.assign(a, {start: ds[0], end: ds[ds.length - 1], jours: String(ds.length), days: ds.map(d => ({date: d}))}); F.flou = false; F.sel = dayList(a); F.calOpen = false; }
+  const ok = new Set(BUL_F.filter(([f, x]) => f === 'reglement' ? !!c.paiement : c[x] != null).map(([f]) => f));
+  if (has(a.hsex)) ok.add('hsex'); if (has(a.depass)) ok.add('depass');
+  const mq = BUL_F.filter(([f]) => !ok.has(f) && !has(a[f])).map(([f, , l]) => [f, l]);
+  if (!a.emp) mq.unshift(['emp', 'employeur']);
+  const repl = !F.isNew && BUL_F.concat([['hsex'], ['depass']]).some(([f]) => has(avant[f]) && (f === 'reglement' ? avant[f] !== a[f] : Math.abs(num(avant[f]) - num(a[f])) > .005));
+  F.bul = {ok, mq, k, emp: c.emp, autres: autres.slice(), repl, nodate: !c.du, fic: c.fichier || '', n: c.n || 1, sur: c.sur || 1};
+  if (c.suite) L.onClose = () => setTimeout(() => bulOpen(c.suite, {}), 450); // bulletin suivant du même PDF
+  // les autres contrats du bulletin ne changent qu'à l'enregistrement de cette fiche (bulRepartir)
+  if (autres.length) F.grp = {ids: autres.map(x => x.id), w: Object.fromEntries(M.map((x, i) => [x.id, {h: P[i].h || 0, b: P[i].b || 0}]))};
+  F.open = {...F.open, bul: true};
+  drawLayer(L);
+  toast(!(c.sur > 1) ? 'Bulletin lu : vérifie la fiche de paie, puis enregistre' : c.seul ? 'Ce PDF contient ' + c.sur + ' bulletins : celui de ce contrat est lu. Vérifie, puis enregistre' :
+    'Bulletin ' + c.n + ' sur ' + c.sur + ' : vérifie la fiche de paie, puis enregistre' + (c.suite ? '. Le suivant s\'ouvre ensuite' : ''), 4000);
+  const t = L.el && L.el.querySelector('.bulnote'); if (t) t.scrollIntoView({block: 'start', behavior: RM() ? 'auto' : 'smooth'});
+}
+// encadré en tête de la fiche de paie, après lecture d'un bulletin
+function bulNote(F) {
+  const B = F.bul; if (!B) return '';
+  const per = x => joursFlous(x) ? 'du ' + fDM(x.start) + ' au ' + fDM(x.end) : datesPhrase(dayList(x), ymOf(x.start), false, true);
+  const l = ['<b>Rempli avec le bulletin.</b> Vérifie, puis enregistre.'];
+  if (B.k === 'maybe' || B.k === 'dates') l.push('« ' + esc(B.emp) + ' » sur le bulletin : mêmes dates' + (B.k === 'maybe' ? ' et même brut' : '') + ' que ce contrat. Si ce n\'est pas lui, ferme sans enregistrer.');
+  else if (B.emp && F.a.emp && empKey(B.emp) !== empKey(F.a.emp)) l.push('« ' + esc(B.emp) + ' » sur le bulletin.');
+  if (B.autres.length) l.push('Ce bulletin paie aussi ' + (B.autres.length > 1 ? 'les contrats ' : 'le contrat ') + B.autres.map(per).join(', ') + ' : les montants sont les totaux du bulletin. À l\'enregistrement, ' + (B.autres.length > 1 ? 'ils passeront' : 'il passera') + ' en « payé avec un autre contrat ».');
+  if (B.repl) l.push('Les montants déjà saisis sont remplacés : ferme sans enregistrer pour les garder.');
+  if (B.nodate) l.push('<span class="am">Dates non trouvées sur le bulletin : choisis les jours dans le calendrier.</span>');
+  const mq = B.mq.filter(([f]) => !has(F.a[f])).map(x => x[1]); // ce qui reste vide
+  if (mq.length) l.push('<span class="am">Pas trouvé sur le bulletin : ' + mq.join(', ') + '. À saisir ' + (mq[0] === 'employeur' ? 'dans la fiche' : 'ci-dessous') + ', ou plus tard.</span>');
+  return '<div class="bulnote">' + ficH(B.fic && B.fic + (B.sur > 1 ? ' · bulletin ' + B.n + ' sur ' + B.sur : '')) + l.map(x => '<div>' + x + '</div>').join('') + '</div>';
+}
+// contrats « payé avec un autre contrat » dont ce contrat porte le bulletin : même employeur, même mois, avec leur part
+const bulGroupe = a => a.type !== 'emploi' || isAE(a) || isPaidElsewhere(a) || !a.per ? [] :
+  S.acts.filter(b => b.id !== a.id && b.type === 'emploi' && !isAE(b) && isPaidElsewhere(b) && b.per === a.per && empSame(b.emp, a.emp) && (has(b.heuresb) || has(b.brutb)));
+const bulPorteur = a => isPaidElsewhere(a) && (has(a.heuresb) || has(a.brutb)) ? S.acts.find(b => b.id !== a.id && bulGroupe(b).some(x => x.id === a.id)) || null : null;
+// fiche du contrat qui porte le bulletin : heures et brut du bulletin (totaux) répartis entre les contrats qu'il paie
+function bulRepartir(a, G) {
+  const M = G.ids.map(id => S.acts.find(x => x.id === id)).filter(Boolean);
+  if (isPaidElsewhere(a)) { const w = G.w[a.id] || {}; a.heuresb = w.h ? sNum(w.h) : ''; a.brutb = w.b ? sNum(w.b) : ''; return; } // ne porte plus le bulletin : reprend sa part
+  const all = [...M, a].sort((x, y) => x.start < y.start ? -1 : x.start > y.start ? 1 : 0);
+  for (const [f, k] of [['heuresb', 'h'], ['brutb', 'b']]) {
+    if (!has(a[f])) { for (const x of M) x[f] = ''; continue; }
+    const T = num(a[f]); let W = all.map(x => (G.w[x.id] || {})[k] || 0), S0 = W.reduce((t, x) => t + x, 0);
+    if (!(S0 > 0)) { W = all.map(x => heuresEst(x) + 12 * num(x.cachets) || 1); S0 = W.reduce((t, x) => t + x, 0); }
+    let deja = 0;
+    all.forEach((x, i) => { const v = i === all.length - 1 ? r2(T - deja) : r2(T * W[i] / S0); deja += v; x[f] = sNum(v); });
+  }
+  for (const x of M) { x.nbul = '0'; x.docs = {...x.docs, bulletin: true}; for (const f of ['netai', 'netimp', 'netpaye', 'hsex', 'depass']) x[f] = ''; }
+}
+const bulCls = (F, f) => !F.bul ? '' : F.bul.ok.has(f) ? ' bul1' : !has(F.a[f]) && F.bul.mq.some(x => x[0] === f) ? ' bul0' : '';
+const aeActsOf = ym => S.acts.filter(a => isAE(a) && a.start && num(a.brut) > 0 && aeYm(a) === ym);
+function declActs(ym) { return S.acts.filter(a => a.type === 'emploi' && !isAE(a) && (a.per || ymOf(a.start)) === ym && a.start).sort((a, b) => a.start < b.start ? -1 : a.start > b.start ? 1 : 0); }
+function toggleChk(ym, key) {
+  const acts = declActs(ym);
+  const set = new Set(S.actuChk[ym] || []);
+  if (key.startsWith('e:')) {
+    const emp = key.slice(2), on = !set.has(key);
+    for (const a of acts) if ((a.emp||'').trim() === emp) { if (on) set.add('a:' + a.id); else set.delete('a:' + a.id); }
+    if (on) set.add(key); else set.delete(key);
+  } else {
+    if (set.has(key)) set.delete(key); else set.add(key);
+    const a = acts.find(x => 'a:' + x.id === key);
+    if (a) { const emp = (a.emp||'').trim(); const all = acts.filter(x => (x.emp||'').trim() === emp).every(x => set.has('a:' + x.id)); if (all) set.add('e:' + emp); else set.delete('e:' + emp); }
+  }
+  S.actuChk[ym] = [...set];
+}
+function declareH(ym, flash) {
+  const acts = declActs(ym), set = new Set(S.actuChk[ym] || []);
+  const others = S.acts.filter(a => a.type !== 'emploi' && a.start && (a.per || ymOf(a.start)) === ym);
+  const nDone = acts.filter(a => set.has('a:' + a.id)).length;
+  // valeur à copier : affichage court, copie complète
+  const cv = (id, v, txt) => '<button class="cv' + (flash === id ? ' fl' : '') + '" data-a="cp" data-id="' + id + '" data-v="' + esc(v) + '">' + esc(txt || v) + '</button>';
+  const rnd = (on, k, lbl) => '<button class="rd' + (on ? ' on' : '') + '" data-a="chk" data-k="' + esc(k) + '" aria-label="' + lbl + '">' + (on ? '<svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>' : '') + '</button>';
+  let b = '<div class="row" style="margin:0 2px 6px"><b class="sp" style="font-size:14px">' + nDone + ' / ' + acts.length + ' contrat' + (acts.length > 1 ? 's' : '') + ' saisi' + (nDone > 1 ? 's' : '') + '</b><span class="sub">touche une valeur pour la copier</span></div><div class="prog" style="height:6px;margin-bottom:14px"><b style="width:' + (acts.length ? nDone / acts.length * 100 : 0) + '%;background:var(--ok)"></b></div>';
+  if (!acts.length) b += '<div class="card sub">Aucun emploi rattaché à ' + monthName(ym) + '.</div>';
+  let TH = 0, TB = 0; const E = {};
+  if (acts.length) {
+    b += '<div class="card dl">';
+    for (const a of acts) {
+      const h = heuresOf(a), c = num(a.cachets), br = brutOf(a), on = set.has('a:' + a.id), emp = (a.emp||'').trim();
+      TH += heuresCumul(a); TB += br;
+      const e = E[emp] || (E[emp] = {n:0, h:0, b:0}); e.n++; e.h += heuresCumul(a); e.b += br;
+      const s = a.start, en = a.end || a.start;
+      b += '<div class="dr' + (on ? ' done' : '') + '"><div class="sp" style="min-width:0"><div class="de">' + (emp ? cv(a.id + 'e', emp) : '—') + '</div><div class="dv">' + cv(a.id + 's', fD(s), fDM(s)) + (en !== s ? '<span class="mut">→</span>' + cv(a.id + 'f', fD(en), fDM(en)) : '') + '<span class="dot">·</span>' + cv(a.id + 'h', copyNum(h), copyNum(h) + ' h') + (c ? '<span class="dot">·</span>' + cv(a.id + 'c', copyNum(c), copyNum(c) + ' cach.') : '') + '<span class="dot">·</span>' + cv(a.id + 'b', copyMoney(br), fN(br, 2) + ' €') + '</div></div>' + rnd(on, 'a:' + a.id, 'Saisi dans France Travail') + '</div>';
+    }
+    b += '<div class="dr tot"><div class="sp"><div class="de">Total ' + monthName(ym) + '</div><div class="dv">' + cv('Th', copyNum(TH), copyNum(TH) + ' h') + '<span class="dot">·</span>' + cv('Tb', copyMoney(TB), fN(TB, 2) + ' €') + '</div></div></div></div>';
+    if (Object.keys(E).length > 1) {
+      b += '<div class="lbl" style="margin:14px 4px 6px">Par employeur</div><div class="card dl">';
+      for (const [emp, e] of Object.entries(E)) { const on = set.has('e:' + emp); b += '<div class="dr' + (on ? ' done' : '') + '"><div class="sp" style="min-width:0"><div class="de">' + (emp ? cv('E' + emp, emp) : '—') + ' <span class="sub" style="font-weight:400">· ' + plural(e.n, 'contrat') + '</span></div><div class="dv">' + cv('E' + emp + 'h', copyNum(e.h), copyNum(e.h) + ' h') + '<span class="dot">·</span>' + cv('E' + emp + 'b', copyMoney(e.b), fN(e.b, 2) + ' €') + '</div></div>' + rnd(on, 'e:' + emp, 'Employeur saisi') + '</div>'; }
+      b += '</div>';
+    }
+  }
+  // V20 auto-entreprise : chiffre d'affaires encaissé dans le mois (actualisation France Travail et déclaration URSSAF)
+  const AEm = aeActsOf(ym);
+  if (AEm.length) {
+    const ca = r2(AEm.reduce((t, a) => t + num(a.brut), 0)), byN = {}; let du = 0;
+    for (const a of AEm) { const N = nets(a), n = aeNatOf(a); byN[n] = (byN[n] || 0) + num(a.brut); du += N.cot + N.cfp + N.vl; }
+    const on = set.has('ae'), NL = {vente: 'vente', bic: 'services BIC', bnc: 'BNC'};
+    b += '<div class="lbl" style="margin:14px 4px 6px">Auto-entreprise · factures payées en ' + monthName(ym) + '</div><div class="card dl">';
+    b += '<div class="dr' + (on ? ' done' : '') + '"><div class="sp" style="min-width:0"><div class="de">France Travail · chiffre d\'affaires</div><div class="dv">' + cv('aeCA', copyMoney(ca), fN(ca, 2) + ' €') + '<span class="dot">·</span><span class="mut">' + plural(AEm.length, 'facture') + '</span></div></div>' + rnd(on, 'ae', 'Saisi') + '</div>';
+    b += '<div class="dr"><div class="sp" style="min-width:0"><div class="de">URSSAF · à déclarer</div><div class="dv">' + Object.entries(byN).map(([n, v]) => '<span class="mut">' + NL[n] + '</span>' + cv('aeU' + n, copyMoney(r2(v)), fN(v, 2) + ' €')).join('<span class="dot">·</span>') + '</div><div class="sub" style="margin-top:4px">à payer : ' + fE(r2(du), 2) + ' (cotisations, formation' + (AEm.some(a => nets(a).vlOn) ? ', impôt libératoire' : '') + ')</div></div></div>';
+    b += '</div>';
+  }
+  if (others.length) {
+    b += '<div class="lbl" style="margin:14px 4px 6px">Autres situations</div><div class="card dl">';
+    for (const a of others) { const on = set.has('a:' + a.id); b += '<div class="dr' + (on ? ' done' : '') + '"><div class="sp"><div class="de">' + TYPES[a.type] + '</div><div class="dv">' + cv(a.id + 's', fD(a.start), fDM(a.start)) + '<span class="mut">→</span>' + cv(a.id + 'f', fD(a.end || a.start), fDM(a.end || a.start)) + '</div></div>' + rnd(on, 'a:' + a.id, 'Saisi') + '</div>'; }
+    b += '</div>';
+  }
+  const done = S.actu[ym];
+  b += '<button class="pimp" style="margin-top:12px" data-a="pdfImp">' + I.doc + '<span class="sp"><b>Importer le justificatif France Travail</b><span>Déjà déclaré ? Le PDF ajoute les contrats manquants et note la date</span></span>' + I.right + '</button>';
+  b += '<div class="card row" style="margin-top:12px"><label for="dd" style="font-weight:600">Déclaré le</label><input id="dd" type="date" class="inp sp" data-f="dd" value="' + (done || DS(TODAY)) + '"></div>';
+  if (done) b += '<div class="ban ok">✓ ' + monthCap(ym) + ' actualisé le ' + fD(done) + ' · <a data-a="undecl">annuler</a></div>';
+  return sheet({title: 'Actualisation', sub: capF(monthName(ym)) + ' · avant le 15/' + ymAdd(ym, 1).slice(5,7), back: true, body: b, foot: '<button class="btn p" data-a="declOk">' + (S.actu[ym] ? 'Mettre à jour' : monthCap(ym) + ' actualisé') + '</button><button class="btn" data-a="close">Plus tard</button>'});
+}

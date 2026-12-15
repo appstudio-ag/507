@@ -1,0 +1,142 @@
+'use strict'; // 507 · Écran Agenda : liste et calendrier, cartes France Travail (voir CARTE.md)
+// ===================================================================
+// AGENDA
+// ===================================================================
+// #211 à l'ouverture d'un mois : le mois en cours se centre sur le prochain contrat, les autres mois s'ouvrent en haut
+function agScroll() {
+  const ym = U.agYm || CURYM; if (U.agSeen === ym) return; U.agSeen = ym;
+  if (ym !== CURYM) { window.scrollTo(0, 0); return; }
+  const ev = [...document.querySelectorAll('#agw .ev[data-de]')].find(e => +e.dataset.de >= TODAY); // prochaine tuile : contrat ou suite d'un contrat pas encore terminée
+  if (ev) setTimeout(() => { const r = ev.getBoundingClientRect(); window.scrollTo({top: Math.max(0, r.top + scrollY - (innerHeight - r.height) / 2), behavior: 'smooth'}); }, 120); else window.scrollTo(0, 0);
+}
+// #213 chiffres de l'en-tête (heures, jours, brut) : défilement de l'ancienne à la nouvelle valeur en 1,5 s
+let agStatPrev = null, agStatRaf = 0;
+function agStatAnim() {
+  const st = U.agStat; if (!st) return;
+  const prev = agStatPrev; agStatPrev = st;
+  if (!prev || prev.ym === st.ym) return;
+  const els = [...document.querySelectorAll('.stat3 b[data-sv]')]; if (!els.length) return;
+  const fmt = [v => fN(v) + ' h', v => String(Math.round(v)), v => fE(v)];
+  const from = prev.v, to = st.v, t0 = performance.now(), DUR = 600;
+  cancelAnimationFrame(agStatRaf);
+  const step = now => {
+    const k = Math.min(1, (now - t0) / DUR), e = 1 - Math.pow(1 - k, 3);
+    els.forEach(b => { const i = +b.dataset.sv; if (!b.isConnected) return; b.textContent = fmt[i](k < 1 ? from[i] + (to[i] - from[i]) * e : to[i]); });
+    if (k < 1 && els[0].isConnected) agStatRaf = requestAnimationFrame(step);
+  };
+  agStatRaf = requestAnimationFrame(step);
+}
+function agendaMonths() {
+  let lo = ymAdd(CURYM, -24), hi = ymAdd(CURYM, 12);
+  for (const a of S.acts) if (a.start) { const m = ymOf(a.start); if (m < lo) lo = m; if (m > hi) hi = m; }
+  const out = []; for (let m = hi; m >= lo; m = ymAdd(m, -1)) out.push(m); return out;
+}
+PAGES.agenda = function () {
+  const ym = U.agYm || CURYM;
+  const lo = ymFirst(ym), hi = ymLast(ym);
+  const items = [];
+  let H = 0, B = 0; const WD = new Set(); /* #150 jours travaillés distincts du mois */
+  for (const a of S.acts) {
+    if (!a.start) continue;
+    if (a.type === 'emploi' && !isAE(a)) for (const d of dayList(a)) if (d >= lo && d <= hi) WD.add(d);
+    const s = D(a.start);
+    if (s >= lo && s <= hi) { items.push({d: s, a, main: true}); if (a.type === 'emploi') { H += heuresCumul(a); B += brutOf(a); } }
+    if (a.type === 'emploi' && isDiscontinuous(a)) {
+      const runs = groupRuns(dayList(a));
+      runs.slice(1).forEach(r => { if (r[0] >= lo && r[0] <= hi) items.push({d: r[0], a, run: r}); });
+    }
+  }
+  items.sort((x, y) => x.d - y.d || (x.main ? -1 : 1) || String(x.a.start).localeCompare(y.a.start));
+  let o = '<div class="agtop"><div class="agh" style="position:relative"><span data-a="mpick" data-w="ag" role="button" aria-label="Choisir le mois" style="display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:999px;cursor:pointer;font:600 16px var(--txt);background:var(--acc-l);color:var(--acc-h)">' + CAL_I + '<span class="mpt">' + monthYear(ym) + '</span></span><span class="sp"></span>' + pageInfo('agenda') + (U.mpick === 'ag' ? pickerH(ym) : '') + '</div>';
+  U.agStat = {ym, v: [H, WD.size, B]}; // #213 valeurs de l'en-tête, pour l'animation au changement de mois
+  o += '<div class="card stat3"><div><b data-sv="0">' + fN(H) + ' h</b><span>heures</span></div><div><b data-sv="1">' + WD.size + '</b><span>' + (WD.size > 1 ? 'jours travaillés' : 'jour travaillé') + '</span></div><div><b data-sv="2">' + fE(B) + '</b><span>brut</span></div></div><div class="abelt">' + beltH('ag') + agViewTogH() + '</div></div>';
+  o += '<div id="agw" data-anim>';
+  if (agView() === 'cal') return o + agCalH(ym, lo, hi) + '</div>'; // V21 vue Calendrier
+  o += ftCardH(ym); // #162 carte France Travail du mois (avis de paiement)
+  if (!items.length) o += '<div class="card sub" style="text-align:center;padding:28px">Aucune activité ce mois-ci.<br><a class="lnk" data-a="new">+ Ajouter une activité</a></div>';
+  for (const it of items) o += it.main ? evH(it.a) : remH(it);
+  o += '<div class="legend" style="margin:4px 4px 0"><span><i style="background:var(--acc);height:4px"></i>passé</span><span><i style="background:var(--pale);height:4px"></i>prévu</span><span><i style="background:repeating-linear-gradient(90deg,var(--pale) 0 3px,transparent 3px 6px);height:4px"></i>jour d\'un contrat</span></div>';
+  return o + '</div>';
+};
+// V21 vue Liste / Calendrier (choix gardé sur l'appareil)
+const agView = () => { try { return localStorage.getItem('507-agv') === 'cal' ? 'cal' : 'list'; } catch (e) { return 'list'; } };
+const CLOCK_I = '<svg class="clk" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'; // V21 horloge bleue devant « Horaires »
+const LIST_I = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>';
+function agViewTogH() { const v = agView(); return '<span class="agvt" role="group" aria-label="Affichage"><button data-a="agView" data-v="list" class="' + (v === 'list' ? 'on' : '') + '" aria-label="Liste" aria-pressed="' + (v === 'list') + '">' + LIST_I + '</button><button data-a="agView" data-v="cal" class="' + (v === 'cal' ? 'on' : '') + '" aria-label="Calendrier" aria-pressed="' + (v === 'cal') + '">' + CAL_I + '</button></span>'; }
+// jours du mois : trait sous le numéro (passé, prévu, autre jour d'un contrat en pointillé, facture)
+function agDayMap(lo, hi) {
+  const M = {};
+  for (const a of S.acts) {
+    if (!a.start || a.type !== 'emploi') continue;
+    if (isAE(a)) { for (let d = Math.max(lo, D(a.start)); d <= Math.min(hi, D(a.end || a.start)); d++) (M[d] = M[d] || {acts: []}).fac = true, M[d].acts.push(a); continue; }
+    const runs = isDiscontinuous(a) ? groupRuns(dayList(a)) : [dayList(a)];
+    runs.forEach((r, i) => { for (const d of r) if (d >= lo && d <= hi) { const m = M[d] = M[d] || {acts: []}; m.acts.push(a); if (i) m.dot = true; else m.main = true; } });
+  }
+  return M;
+}
+function agCalH(ym, lo, hi) {
+  const M = agDayMap(lo, hi), dow = (new Date(lo * 864e5).getUTCDay() + 6) % 7;
+  if (U.agDay == null || U.agDay < lo || U.agDay > hi) U.agDay = TODAY >= lo && TODAY <= hi ? TODAY : (Object.keys(M).map(Number).sort((a, b) => a - b)[0] || lo);
+  let o = '<div class="card agcal"><div class="cal fin">' + ['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(x => '<span class="wh">' + x + '</span>').join('');
+  for (let i = 0; i < dow; i++) o += '<button class="oth" tabindex="-1" aria-hidden="true"></button>';
+  for (let d = lo; d <= hi; d++) {
+    const m = M[d], past = d < TODAY;
+    const tr = !m ? '' : m.fac && !m.main ? 'fac' : m.main ? (past ? 'ps' : 'pv') : (past ? 'dps' : 'dpv');
+    o += '<button data-a="agDay" data-d="' + d + '" class="' + (d === U.agDay ? 'on ' : '') + (d === TODAY ? 'td' : '') + '">' + (d - lo + 1) + (tr ? '<i class="' + tr + '"></i>' : '') + '</button>';
+  }
+  o += '</div><div class="calleg agleg"><span><i class="ps"></i>passé</span><span><i class="pv"></i>prévu</span><span><i class="dpv"></i>jour d\'un contrat</span><span><i class="fac"></i>facture</span><span><span class="lg td"></span>aujourd\'hui</span><span><span class="lg on"></span>jour choisi</span></div></div>';
+  const d = U.agDay, acts = [...new Set((M[d] || {acts: []}).acts)];
+  o += '<h3 class="agdt">' + capF(longDate(d)) + '</h3>';
+  if (acts.length) for (const a of acts) o += D(a.start) === d || isAE(a) ? evH(a) : remH({d, a, run: groupRuns(dayList(a)).find(r => r.includes(d)) || [d]});
+  else o += '<div class="card" style="text-align:center;padding:20px"><div class="sub" style="margin-bottom:10px">Aucun contrat ce jour-là.</div><button class="btn o" data-a="agNew" data-d="' + d + '">+ Ajouter un contrat ce jour-là</button></div>';
+  return o + ftCardH(ym);
+}
+// #162 carte France Travail de l'Agenda : avis de paiement du mois indemnisé (jours, ARE nette versée, impôt prélevé)
+function ftCardH(ym) {
+  if (ym > CURYM) return '';
+  const x = calc().sim[ym] || {}, pay = S.pay[ym + '|' + FT] || {}, on = (x.areEst0 || x.are || 0) > 0, avis = has(pay.avisN);
+  const pill = (c, t) => '<span class="pill ' + c + '">' + t + '</span>';
+  let r = '', ds, ch = '';
+  if (avis) { r = fE(num(pay.avisN), 2); ds = 'ARE de ' + monthName(ym) + (has(pay.avisJ) ? ' · ' + plural(Math.round(num(pay.avisJ)), 'jour indemnisé', 'jours indemnisés') : ''); ch = pill('ok', 'avis saisi ✓') + (has(pay.avisP) ? pill('ok', 'impôt prélevé · ' + fE(num(pay.avisP), 2)) : ''); }
+  else if (on) { const j = Math.round(x.joursEst || x.jours || 0); r = '~' + fE(x.areEstNet || 0); ds = 'ARE de ' + monthName(ym) + ' · ' + plural(j, 'jour indemnisé', 'jours indemnisés') + ' (estimé)'; ch = pill('', 'estimation') + (ym < CURYM ? pill('amb', 'avis à saisir') : ''); }
+  else { ds = 'Aucune indemnité estimée ce mois-ci'; ch = '<span class="lnk" style="font-size:13px">Saisir un avis quand même ›</span>'; }
+  return '<div class="card ev ftc' + (!on && !avis ? ' off' : '') + '" data-a="ftAvis" data-ym="' + ym + '" role="button"><div class="dc"><small>avis</small><b style="font-size:15px">FT</b></div><div class="vb" style="background:var(--vio)"></div><div style="min-width:0"><div class="tt"><span>France Travail</span>' + (r ? '<span class="n">' + r + '</span>' : '') + '</div><div class="ds">' + ds + '</div><div class="chips" style="gap:6px">' + ch + '</div></div></div>';
+}
+function evH(a) {
+  const s = D(a.start), plan = isPlanned(a), list = dayList(a);
+  const hi = U.agHi && U.agHi.includes(a.id);
+  let title = a.type === 'emploi' ? (a.emp || 'Employeur ?') : TYPES[a.type] + (a.emp ? ' · ' + a.emp : '');
+  const parts = [];
+  if (a.type === 'emploi') {
+    parts.push(plural(list.length, 'jour'));
+    parts.push(fH(heuresCumul(a)) + ' h');
+    if (list.length > 1) parts.push(datesPhrase(list, ymOf(a.start)));
+  } else {
+    parts.push(datesPhrase([s, D(a.end || a.start)].filter((v, i, x) => x.indexOf(v) === i).length === 1 ? [s] : rangeList(s, D(a.end || a.start)), ymOf(a.start)));
+    if (a.type === 'formation' && num(a.heures)) parts.push(fH(num(a.heures)) + ' h');
+  }
+  const chips = [];
+  if (a.type === 'emploi') {
+    const N = nets(a);
+    if (a.cat === 'rg') chips.push('<span class="pill">régime général</span>'); else if (N.ae) chips.push('<span class="pill fac">auto-entrepreneur</span>');
+    if (N.ae) ; else if (N.zero) chips.push('<span class="pill">net sur un autre bulletin</span>');
+    else if (N.brut) chips.push(!plan && has(a.reglement) ? '<span class="pill ok">net payé ' + (N.est ? '~' : '') + fE(N.netai) + ' ✓</span>' : '<span class="pill">net ' + (N.est ? '~' : '') + fE(N.netai) + '</span>'); // #166 payé : une seule pastille verte
+    { const ii = impInfo(a); if (ii) chips.push('<span class="pill ' + (ii.prel ? 'ok' : 'red') + '">impôt ' + (ii.prel ? 'prélevé' : 'non prélevé') + ' · ' + fE(ii.amt, 2) + '</span>'); } // #153
+    if (!plan) {
+      for (const al of alerts(a).filter(x => !x.startsWith('AEM'))) chips.push('<span class="pill ' + (/impayée?$/.test(al) ? 'red' : 'amb') + '">' + al + '</span>');
+      if (has(a.reglement) && !(N.brut && !N.ae && !N.zero)) chips.push('<span class="pill ok">payé ✓</span>');
+    }
+  }
+  const arm = U.delArm === a.id;
+  return '<div class="card ev' + (plan ? ' plan' : '') + (isAE(a) ? ' fac' : '') + (hi ? ' hi' : '') + '" data-a="open" data-id="' + a.id + '" data-de="' + (groupRuns(dayList(a))[0] || [0, D(a.end || a.start)])[1] + '">' + (() => { const l = dayList(a), r0 = groupRuns(l)[0]; return dcolH(r0[0], r0[1]); })() + '<div class="vb"></div><div style="min-width:0"><div class="tt"><span>' + esc(title) + (a.type === 'emploi' && has(a.prod) ? '<span class="prd"> · ' + esc(a.prod) + '</span>' : '') + '</span>' + (brutOf(a) ? '<span class="n">' + fE(brutOf(a)) + ' <small style="font:500 12px var(--txt);color:var(--t2)">' + (isAE(a) ? 'facturé' : bulManquant(a) ? 'brut estimé' : 'brut') + '</small></span>' : '') + '</div><div class="ds">' + esc(parts.join(' · ')) + '</div><div class="chips" style="gap:6px">' + chips.join('') + '</div>' +
+    '<div class="acts"><button data-a="dup" data-id="' + a.id + '" aria-label="Dupliquer">' + I.copy + 'Dupliquer</button><button data-a="del" data-id="' + a.id + '" class="' + (arm ? 'conf' : '') + '" aria-label="Supprimer">' + I.trash + (arm ? 'Confirmer' : '') + '</button></div></div></div>';
+}
+const rangeList = (s, e) => { const o = []; for (let d = s; d <= e; d++) o.push(d); return o; };
+function dcolH(s, e) {
+  const one = d => '<small>' + JOURS[wd(d)] + '</small><b>' + (+DS(d).slice(8,10)) + '</b>';
+  return '<div class="dc">' + one(s) + (e > s ? '<div style="color:var(--t3);font-size:13px;line-height:1;margin:3px 0">↓</div>' + one(e) : '') + '</div>';
+}
+function remH(it) {
+  const a = it.a, r = it.run;
+  return '<div class="card ev rm' + (r[0] >= TODAY ? ' plan' : '') + '" data-a="open" data-id="' + a.id + '" data-de="' + r[1] + '">' + dcolH(r[0], r[1]) + '<div class="vb"></div><div class="tt"><span>' + esc(a.emp) + (has(a.prod) ? ' · ' + esc(a.prod) : '') + '</span><span>contrat du ' + (+a.start.slice(8,10)) + ' ' + mShort(ymOf(a.start)) + ' ›</span></div></div>';
+}

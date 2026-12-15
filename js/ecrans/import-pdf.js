@@ -1,0 +1,183 @@
+'use strict'; // 507 · Import de documents PDF (appelle pdf/lecteur.js) et import de jours (voir CARTE.md)
+// ---------- import de documents PDF ----------
+// Le module pdf/ (PDF.js + un fichier par type de document) n'est chargé qu'à la première lecture. Le PDF est lu sur
+// l'appareil, rien n'est envoyé ni gardé : seuls les champs extraits arrivent ici, et rien n'est enregistré sans validation.
+const IMP_CAT = {technicien: 'Technicien', artiste: 'Artiste', mix: 'Les deux'};
+const PDF_ERR = {taille: 'PDF trop lourd : 10 Mo au plus', pages: 'PDF trop long : 20 pages au plus', mdp: 'PDF protégé par un mot de passe : pas encore pris en charge', vide: 'Ce PDF est une image (scan ou photo) : il ne contient pas de texte à lire', inconnu: 'Document non reconnu. 507 lit les bulletins de salaire et le justificatif de déclaration mensuelle de France Travail', delai: 'Lecture trop longue : réessaie', module: 'Lecteur de PDF indisponible : il faut une connexion la première fois, ou un navigateur à jour', illisible: 'Ce fichier n\'a pas pu être lu comme un PDF'};
+// même employeur malgré une écriture différente (« STUDIO NORD PRODUCTIONS » / « Studio Nord », « LUNE FRANCE » / « Lune »)
+const empKey = s => sugNorm(s).replace(/&/g, ' et ').replace(/[^a-z0-9]+/g, ' ').replace(/\b(sas|sasu|sarl|eurl|sa|snc|ste|societe|groupe|group|france|productions?|prods?|the|les?|la)\b/g, ' ').replace(/\s+/g, '');
+const empSame = (x, y) => { const a = empKey(x), b = empKey(y); return !!a && !!b && (a === b || (Math.min(a.length, b.length) >= 4 && (a.includes(b) || b.includes(a)))); };
+const empKnown = n => { const ks = [...new Set([...Object.keys(S.emps), ...S.acts.filter(a => a.type === 'emploi' && a.emp).map(a => a.emp.trim())])]; return ks.find(k => k === n.trim()) || ks.find(k => empSame(k, n)) || ''; };
+const lastCatOf = emp => { let b = null; for (const a of S.acts) if (a.type === 'emploi' && (a.cat === 'artiste' || a.cat === 'technicien') && empSame(a.emp, emp) && (!b || a.start > b.start)) b = a; return b ? b.cat : ''; };
+const impH = c => c.heures != null ? c.heures : 12 * (c.cachets || 0);
+// le justificatif ne donne pas le nombre de jours : au moins 8 h (ou un cachet) par jour de la période = tous les jours travaillés ;
+// moins = forcément moins de jours (déclaration globale de l'employeur, heures sup) : on demande lesquels
+const impSpan = c => D(c.au) - D(c.du) + 1;
+const impFlou = c => ftPeu(impSpan(c), c.heures || 0, c.cachets);
+// rapprochement avec les contrats déjà saisis : même employeur et jours en commun
+function impMatch(c) {
+  const near = S.acts.filter(a => a.type === 'emploi' && !isAE(a) && a.start && a.start <= c.au && (a.end || a.start) >= c.du), hD = impH(c);
+  const M = near.filter(a => empSame(a.emp, c.emp));
+  if (M.length) {
+    const out = M.some(a => a.start < c.du || (a.end || a.start) > c.au);
+    const h = M.reduce((t, a) => t + heuresOf(a) + 12 * num(a.cachets), 0), br = M.reduce((t, a) => t + brutOf(a), 0);
+    const okH = Math.abs(h - hD) < .05, okB = c.brut == null || Math.abs(br - c.brut) <= 1 + .5 * M.length; // le justificatif arrondit le brut à l'euro
+    return {k: out ? 'part' : okH && okB ? 'ok' : 'diff', M, h, br};
+  }
+  // même jour, mêmes heures, même brut mais autre nom : sans doute le même contrat
+  const P = near.filter(a => a.start === c.du && (a.end || a.start) === c.au && Math.abs(heuresOf(a) + 12 * num(a.cachets) - hD) < .05 && (c.brut == null || Math.abs(brutOf(a) - c.brut) <= 1.5));
+  return P.length ? {k: 'maybe', M: P} : {k: 'new', M: []};
+}
+function impQty(a, c) {
+  if (c.cachets != null) { a.cachets = sNum(c.cachets); a.heures = ''; }
+  else if (a.cat === 'artiste' && c.heures > 0 && c.heures % 12 === 0) { a.cachets = sNum(c.heures / 12); a.heures = ''; } // artiste : 12 h = 1 cachet
+  else { a.heures = sNum(c.heures || 0); a.cachets = ''; }
+  a.hAuto = false;
+}
+// nouveau contrat : toute la période, ou, si moins de jours, une estimation provisoire (8 h par jour ou 1 jour par cachet) en attendant le choix des jours
+function impJours(a, flou) {
+  const sp = actDur(a);
+  a.jours = String(!flou ? sp : Math.max(1, Math.min(sp - 1, has(a.cachets) ? Math.ceil(num(a.cachets)) : Math.round(num(a.heures) / 8) || 1)));
+}
+const impQtyTxt = (c, cat) => c.cachets != null ? plural(c.cachets, 'cachet') : cat === 'artiste' && c.heures > 0 && c.heures % 12 === 0 ? plural(c.heures / 12, 'cachet') + ' (' + fH(c.heures) + ' h)' : fH(c.heures) + ' h';
+let PDF_IN = null, PDF_LAST = null, PDF_DROP = null;
+function pdfPick(ctx) {
+  if (PDF_DROP) { const f = PDF_DROP; PDF_DROP = null; return pdfRead(f, ctx); } // V21 fichier glissé-déposé sur la zone d'import
+  if (!PDF_IN) { PDF_IN = document.createElement('input'); PDF_IN.type = 'file'; PDF_IN.accept = 'application/pdf,.pdf'; PDF_IN.style.display = 'none'; PDF_IN.setAttribute('aria-hidden', 'true'); document.body.appendChild(PDF_IN); }
+  PDF_IN.value = '';
+  PDF_IN.onchange = () => { const f = PDF_IN.files && PDF_IN.files[0]; PDF_IN.value = ''; if (f) pdfRead(f, ctx); };
+  PDF_IN.click();
+}
+// nom du fichier, raccourci au milieu s'il est long (« Bulletin_de_paie_2026…_septembre.pdf »)
+const pdfNom = f => { const n = String(f && f.name || '').trim() || 'document.pdf'; return n.length > 46 ? n.slice(0, 28) + '…' + n.slice(-15) : n; };
+const ficH = n => n ? '<div class="pfic">' + I.doc + '<span>' + esc(n) + '</span></div>' : '';
+// un document à la fois : justificatif France Travail → écran de vérification ; bulletin de salaire → fiche du contrat
+async function pdfRead(f, ctx) {
+  const nom = pdfNom(f);
+  PDF_LAST = {file: f, name: nom}; // V21 gardé en mémoire pour la visionneuse de la fiche remplie, jamais enregistré
+  toast('Lecture de « ' + nom + ' » sur ton appareil…', 60000);
+  let m, r;
+  try { m = await import(new URL('./pdf/lecteur.js?v=' + APP_V, document.baseURI).href); }
+  catch (e) { toast(PDF_ERR.module, 5000); return; }
+  try { r = await m.lire(f, ctx.fmt); } catch (e) { r = {ok: false, err: 'illisible'}; }
+  if (!r.ok) { toast('« ' + nom + ' » : ' + (PDF_ERR[r.err] || PDF_ERR.illisible), 6000); return; }
+  r.doc.fichier = nom;
+  if (r.doc.type === 'ft-dsm') {
+    if (ctx.F && !ctx.F.isNew) { toast('C\'est un justificatif France Travail : importe-le depuis « + »', 5000); return; }
+    if (!r.doc.contrats.length) { toast('Aucune activité salariée dans ce justificatif', 5000); return; }
+  }
+  $('#toast').classList.remove('on');
+  if (r.doc.type === 'ft-notif') return notifLire(r.doc);
+  if (r.doc.type === 'cs') return openCs(null, r.doc);
+  if (r.doc.type === 'bulletin') return bulLire((r.docs || [r.doc]).map((d, i, Q) => Object.assign(d, {fichier: nom, n: i + 1, sur: Q.length, suite: null})), ctx);
+  if (ctx.L && ctx.F && ctx.F.isNew && !ctx.F.a.emp && !ctx.F.sel.length) closeLayer(ctx.L); // fiche vide ouverte par « + » : remplacée par l'import
+  openImport(r.doc);
+}
+function openImport(doc) {
+  const R = {doc, cat: IMP_CAT[S.p.impCat] ? S.p.impCat : 'technicien', actu: !!(doc.valideLe && doc.mois && S.actu[doc.mois] !== doc.valideLe),
+    rows: doc.contrats.map((c, i) => { const m = impMatch(c); return {i, c, m, on: m.k === 'new', upd: false, cat: lastCatOf(c.emp) || 'technicien', emp: empKnown(c.emp) || c.emp}; })};
+  const L = {html: () => importH(R), act: (n, el) => {
+    if (n === 'impCat') { R.cat = el.dataset.v; S.p.impCat = R.cat; changed(true); drawLayer(L); return; } // choix gardé pour le prochain document
+    if (n === 'impRow') { const r = R.rows[+el.dataset.i]; if (r.m.k === 'diff') r.upd = !r.upd; else r.on = !r.on; drawLayer(L); return; }
+    if (n === 'impRc') { R.rows[+el.dataset.i].cat = el.dataset.v; drawLayer(L); return; }
+    if (n === 'impActu') { R.actu = !R.actu; drawLayer(L); return; }
+    if (n === 'impDays') return openImpDays(R, R.rows[+el.dataset.i]);
+    if (n === 'impOk') {
+      const {n: nn, u} = impApply(R), ym = doc.mois;
+      closeLayer(L);
+      const parts = [nn ? plural(nn, 'contrat ajouté', 'contrats ajoutés') : '', u ? plural(u, 'contrat corrigé', 'contrats corrigés') : '', R.actu && doc.valideLe ? monthName(ym) + ' actualisé le ' + fD(doc.valideLe) : ''].filter(Boolean);
+      toast(parts.length ? capF(parts.join(' · ')) : 'Rien à changer : tout est déjà dans l\'appli', 4000);
+      if (nn) go('agenda', {agYm: ym});
+      return;
+    }
+  }, input: () => {}};
+  openLayer(L);
+}
+// choix des jours réellement travaillés dans la période déclarée
+function openImpDays(R, r) {
+  const c = r.c, s0 = D(c.du), e0 = D(c.au);
+  let sel = r.days ? r.days.slice() : [s0, e0]; // en général, la période va du premier au dernier jour travaillé
+  const busy = new Set();
+  for (const a of S.acts) if (a.type === 'emploi' && a.start && !joursFlous(a)) for (const d of dayList(a)) if (d >= s0 && d <= e0) busy.add(d);
+  for (const x of R.rows) if (x !== r && (x.m.k === 'new' || x.m.k === 'maybe') && x.on) for (const d of x.days || (impFlou(x.c) ? [] : rangeList(D(x.c.du), D(x.c.au)))) if (d >= s0 && d <= e0) busy.add(d);
+  const L = {html: () => {
+    let b = '<div class="sub" style="margin:0 4px 10px">' + 'Le justificatif indique la période du ' + fD(c.du) + ' au ' + fD(c.au) + ' (' + impQtyTxt(c, R.cat === 'mix' ? r.cat : R.cat) + '), sans le détail des jours. Touche les jours où tu as réellement travaillé.</div>';
+    for (let ym = ymOf(c.du); ym <= ymOf(c.au); ym = ymAdd(ym, 1)) {
+      const f = ymFirst(ym), l = ymLast(ym), off = (wd(f) + 6) % 7, st = f - off, cells = Math.ceil((off + l - f + 1) / 7) * 7;
+      b += '<div class="card"><b>' + capF(monthName(ym)) + ' ' + ym.slice(0, 4) + '</b><div class="cal fin">' + ['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(x => '<span class="wh">' + x + '</span>').join('');
+      for (let d = st; d < st + cells; d++) {
+        const inM = d >= f && d <= l, inP = d >= s0 && d <= e0;
+        const cls = !inM ? 'oth' : !inP ? 'ip' : sel.includes(d) ? 'on' : busy.has(d) ? 'busy' : '';
+        b += '<button data-a="ijDay" data-d="' + d + '" class="' + cls + '"' + (inM && inP ? '' : ' tabindex="-1" disabled') + '>' + (inM ? +DS(d).slice(8, 10) : '') + '</button>';
+      }
+      b += '</div></div>';
+    }
+    b += '<div class="calleg" style="margin:4px 4px 0"><span><i class="lg on"></i>travaillé</span>' + (busy.size ? '<span><i class="lg busy"></i>autre contrat</span>' : '') + '</div>';
+    const per = c.heures != null && sel.length ? ' · ' + fH(r2(c.heures / sel.length)) + ' h par jour en moyenne' : '';
+    b += '<div class="cals" style="margin:12px 4px 0"><b>' + (sel.length ? plural(sel.length, 'jour choisi', 'jours choisis') : 'Aucun jour choisi') + '</b>' + per + '</div>';
+    return sheet({title: 'Jours travaillés', sub: esc(r.emp), back: true, body: b, foot: '<button class="btn p" data-a="ijOk"' + (sel.length ? '' : ' disabled') + '>Valider</button><button class="btn" data-a="close">Annuler</button>'});
+  }, act: (n, el) => {
+    if (n === 'ijDay') { const d = +el.dataset.d; sel = sel.includes(d) ? sel.filter(x => x !== d) : [...sel, d].sort((x, y) => x - y); drawLayer(L); return; }
+    if (n === 'ijOk' && sel.length) { r.days = sel.slice(); closeLayer(L); }
+  }, input: () => {}};
+  openLayer(L);
+}
+function impApply(R) {
+  let n = 0, u = 0;
+  for (const r of R.rows) {
+    const c = r.c;
+    if ((r.m.k === 'new' || r.m.k === 'maybe') && r.on) {
+      const a = blankAct('emploi'); a.id = newId('f'); a.emp = r.emp; a.start = c.du; a.end = c.au; a.per = ymOf(c.du);
+      a.cat = R.cat === 'mix' ? r.cat : R.cat; impQty(a, c); impJours(a, impFlou(c));
+      if (r.days && r.days.length) { const ds = r.days.slice().sort((x, y) => x - y); a.start = DS(ds[0]); a.end = DS(ds[ds.length - 1]); a.jours = String(ds.length); a.days = ds.map(d => ({date: DS(d)})); }
+      if (c.brut != null) { a.brut = sNum(c.brut); a.brutc = a.brut; a.auto = false; }
+      S.acts.push(a); n++;
+    } else if (r.m.k === 'diff' && r.upd && r.m.M.length === 1) {
+      const a = r.m.M[0]; impQty(a, c);
+      if (c.brut != null) { a.brut = sNum(c.brut); a.brutc = a.brut; a.brutb = ''; a.auto = false; }
+      u++;
+    }
+  }
+  if (R.actu && R.doc.valideLe && R.doc.mois) S.actu[R.doc.mois] = R.doc.valideLe;
+  S.p.impCat = R.cat;
+  syncLinks(); changed();
+  return {n, u};
+}
+function importH(R) {
+  const d = R.doc, rows = R.rows, catOf = r => R.cat === 'mix' ? r.cat : R.cat;
+  const H = rows.reduce((t, r) => t + impH(r.c), 0), B = rows.reduce((t, r) => t + (r.c.brut || 0), 0), T = d.total;
+  const okT = !T || (T.n === rows.length && Math.abs(T.heures - H) < .05 && Math.abs(T.brut - B) <= 1 + .5 * rows.length);
+  let b = ficH(d.fichier) + '<div class="card"><div class="ct"><span>' + capF(monthName(d.mois)) + ' ' + d.mois.slice(0, 4) + '</span><span class="pill ' + (okT ? 'ok' : 'amb') + '">' + (okT ? '✓ total conforme' : '⚠ total à vérifier') + '</span></div>';
+  b += '<div class="sub">' + plural(rows.length, 'activité') + ' · ' + fH(H) + ' h · ' + fN(B) + ' €' + (d.valideLe ? '<br>Déclaration validée le ' + fD(d.valideLe) : '') + (d.paiementLe ? ' · paiement prévu le ' + fD(d.paiementLe) : '') + '</div>';
+  if (!okT) b += '<div class="small" style="color:var(--amb-t)">Le total du justificatif (' + plural(T.n, 'activité') + ' · ' + fH(T.heures) + ' h · ' + fN(T.brut) + ' €) ne correspond pas à la lecture : vérifie les lignes avant d\'ajouter.</div>';
+  if (d.autres.length) b += '<div class="small" style="color:var(--amb-t)">' + plural(d.autres.length, 'autre activité', 'autres activités') + ' (non salariée…) : non importée' + (d.autres.length > 1 ? 's' : '') + ', à saisir à la main.</div>';
+  b += '</div>';
+  b += '<div class="lbl" style="margin:14px 4px 6px">Ce document concerne</div>' + segH('impCat', Object.entries(IMP_CAT), R.cat, 'data-a="impCat"');
+  if (R.cat === 'mix') b += '<div class="sub" style="margin:6px 4px 0">Choisis pour chaque contrat : l\'appli propose la catégorie déjà utilisée pour cet employeur.</div>';
+  const nFl = rows.filter(r => (r.m.k === 'new' || r.m.k === 'maybe') && r.on && impFlou(r.c) && !r.days).length;
+  const nNew = rows.filter(r => r.m.k === 'new').length, nIn = rows.filter(r => r.m.k === 'ok' || r.m.k === 'part').length, nD = rows.filter(r => r.m.k === 'diff').length, nM = rows.filter(r => r.m.k === 'maybe').length;
+  b += '<div class="lbl" style="margin:14px 4px 6px">' + [nNew ? nNew + ' nouveau' + (nNew > 1 ? 'x' : '') : '', nIn ? nIn + ' déjà dans l\'appli' : '', nD ? plural(nD, 'écart') : '', nM ? nM + ' doublon' + (nM > 1 ? 's' : '') + ' possible' + (nM > 1 ? 's' : '') : '', nFl ? nFl + ' à préciser' : ''].filter(Boolean).join(' · ') + '</div><div class="card dl">';
+  const chk = '<svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>';
+  for (const r of rows) {
+    const c = r.c, k = r.m.k, cat = k === 'new' || k === 'maybe' ? catOf(r) : (r.m.M[0] || {}).cat, act = k === 'new' || k === 'maybe' || (k === 'diff' && r.m.M.length === 1), on = k === 'diff' ? r.upd : r.on;
+    const pill = {new: ['acc', 'Nouveau'], ok: ['ok', 'Déjà saisi'], part: ['ok', 'Déjà saisi'], diff: ['red', 'Écart'], maybe: ['amb', 'Doublon ?']}[k];
+    let sub = '';
+    if (r.emp !== c.emp) sub += '<div class="dsub">« ' + esc(c.emp) + ' » sur le justificatif</div>';
+    if (k === 'part') { const a = r.m.M[0]; sub += '<div class="dsub">Contrat saisi du ' + fDM(a.start) + ' au ' + fDM(a.end || a.start) + ', à cheval sur un autre mois</div>'; }
+    if (k === 'diff') sub += '<div class="dsub">Dans l\'appli : ' + fH(r.m.h) + ' h · ' + fN(r.m.br) + ' €' + (r.m.M.length === 1 ? (r.upd ? ' · <b>sera corrigé</b>' : ' · coche pour corriger') : ' (' + r.m.M.length + ' contrats)') + '</div>';
+    if (k === 'maybe') sub += '<div class="dsub">Mêmes dates, heures et brut que « ' + esc(r.m.M[0].emp || '—') + ' » : sans doute le même contrat. Coche pour l\'ajouter quand même.</div>';
+    if ((k === 'new' || k === 'maybe') && r.on && impFlou(c)) sub += r.days ? '<div class="dsub">Travaillé ' + datesPhrase(r.days, ymOf(c.du)) + ' (' + plural(r.days.length, 'jour') + ') · <a class="lnk" data-a="impDays" data-i="' + r.i + '">modifier</a></div>'
+      : '<div class="dsub" style="color:var(--amb-t)">Période de ' + plural(impSpan(c), 'jour') + ' pour ' + impQtyTxt(c, cat) + ' : moins ' + (c.cachets != null ? 'd\'un cachet' : 'de 8 h') + ' par jour, donc pas tous les jours travaillés. Lesquels ?</div><button class="btn s" style="margin-top:6px" data-a="impDays" data-i="' + r.i + '">Choisir les jours</button>';
+    if (R.cat === 'mix' && (k === 'new' || k === 'maybe') && r.on) sub += segH('impRc', [['technicien', 'Technicien'], ['artiste', 'Artiste']], r.cat, 'data-a="impRc" data-i="' + r.i + '"');
+    b += '<div class="dr imr' + (act && !on ? ' done' : '') + '">' + (act ? '<button class="rd sm' + (on ? ' on' : '') + '" data-a="impRow" data-i="' + r.i + '" aria-label="' + (k === 'diff' ? 'Corriger' : 'Ajouter') + '">' + (on ? chk : '') + '</button>' : '<span class="rd sm dis" aria-hidden="true">' + chk + '</span>') +
+      '<div class="sp" style="min-width:0"><div class="de">' + esc(r.emp) + '</div><div class="dv">' + (c.du === c.au ? fDM(c.du) : fDM(c.du) + '<span class="mut">→</span>' + fDM(c.au)) + '<span class="dot">·</span>' + impQtyTxt(c, cat) + '<span class="dot">·</span>' + (c.brut != null ? fN(c.brut, Number.isInteger(c.brut) ? 0 : 2) + ' €' : '—') + '</div>' + sub + '</div><span class="pill ' + pill[0] + '">' + pill[1] + '</span></div>';
+  }
+  b += '</div>';
+  if (nFl) b += '<div class="sub" style="margin:8px 4px 0;color:var(--amb-t)">Le justificatif ne donne pas les jours travaillés. ' + (nFl > 1 ? nFl + ' contrats ont' : '1 contrat a') + ' moins de 8 h par jour sur leur période : choisis leurs jours maintenant, ou plus tard depuis l\'agenda (« jours à préciser »).</div>';
+  if (d.valideLe && d.mois) b += S.actu[d.mois] === d.valideLe && !R.actu ? '<div class="ban ok" style="margin-top:12px">✓ ' + monthCap(d.mois) + ' déjà noté actualisé le ' + fD(d.valideLe) + '</div>'
+    : '<div class="card dl" style="margin-top:12px"><div class="dr' + (R.actu ? '' : ' done') + '"><button class="rd sm' + (R.actu ? ' on' : '') + '" data-a="impActu" aria-label="Noter la date d\'actualisation">' + (R.actu ? chk : '') + '</button><div class="sp"><div class="de" style="white-space:normal">Noter ' + monthName(d.mois) + ' actualisé le ' + fD(d.valideLe) + '</div></div></div></div>';
+  b += '<div class="sub" style="margin:14px 4px 0">Lu sur ton téléphone : le PDF n\'a été envoyé nulle part et n\'est pas gardé. Seuls l\'employeur, les dates, les heures et le brut sont repris.</div>';
+  const nAdd = rows.filter(r => (r.m.k === 'new' || r.m.k === 'maybe') && r.on).length, nUp = rows.filter(r => r.m.k === 'diff' && r.upd && r.m.M.length === 1).length;
+  const lbl = nAdd && nUp ? 'Ajouter ' + nAdd + ' · corriger ' + nUp : nAdd ? 'Ajouter ' + plural(nAdd, 'contrat') : nUp ? 'Corriger ' + plural(nUp, 'contrat') : R.actu ? 'Noter la date' : 'Fermer';
+  return sheet({title: 'Vérifier avant d\'ajouter', sub: esc(d.titre), back: true, body: b, foot: '<button class="btn p" data-a="impOk">' + lbl + '</button><button class="btn" data-a="close">Annuler</button>'});
+}

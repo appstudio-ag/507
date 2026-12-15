@@ -1,27 +1,30 @@
-# 507 — V21.1
+# 507 — V22.0
 
-Application web progressive (PWA) en un seul fichier `index.html`, sans framework ni étape de build, construite d'après le cahier des charges du 08/12/2026. Seule exception : le lecteur de PDF (`pdf/`), un module facultatif chargé uniquement quand on importe un document.
+Application web progressive (PWA), sans framework ni étape de build, construite d'après le cahier des charges du 08/12/2026. Depuis la V22, le code est rangé en petits fichiers (`css/`, `js/`) au lieu d'un seul `index.html` : **voir `CARTE.md`** (où est quoi, règles). Le lecteur de PDF (`pdf/`) reste un module facultatif chargé uniquement quand on importe un document.
 
 ## Contenu du dossier
 
 | Fichier | Rôle |
 |---|---|
-| `index.html` | Toute l'interface, les calculs et le stockage |
-| `sw.js` | Service worker (cache `intermittence-v21.1`, même numéro que la version affichée) |
+| `index.html` | Squelette de la page, règles de sécurité (CSP) et liste ordonnée des fichiers de code |
+| `css/app.css` | Tous les styles |
+| `js/` | Le code : `moteur/` (calculs), `donnees/` (stockage, synchro, Google Drive), `ui/` (mécanique de l'interface), `ecrans/` (un fichier par écran), `lancement.js` (en dernier) ; détail dans `CARTE.md` |
+| `CARTE.md` | Carte du code : contenu de chaque fichier, règles à respecter |
+| `sw.js` | Service worker (cache `intermittence-v22.0`, même numéro que la version affichée ; liste des fichiers pour le hors-ligne) |
 | `minima.json` | Minima officiels : SMIC, plafond Sécu, AJ minimale, seuil CSG, taux neutre, conventions, et pour l'auto-entreprise : cotisations, formation professionnelle, versement libératoire (taux et plafond de revenu fiscal), ACRE, seuils de franchise de TVA. **Seul fichier à modifier quand un montant officiel change** |
 | `manifest.webmanifest` | « 507 · intermittents du spectacle », standalone, portrait et paysage, icônes 192/512 maskable |
 | `pdf/lecteur.js` | Lecteur de PDF : lit le texte sur l'appareil, reconnaît le document et rend seulement les champs utiles (voir « Import de PDF ») |
 | `pdf/rendu.js` | Dessin des pages du PDF pour la visionneuse, dans un processus isolé et sans réseau (V21) |
 | `pdf/formats/` | Un fichier par type de document : `france-travail.js` (justificatif de déclaration mensuelle), `notification.js` (notification d'admission France Travail), `audiens.js` (attestation de paiement Congés Spectacles), `bulletin.js` (bulletin de salaire) |
 | `pdf/lib/` | PDF.js de Mozilla, version 6.5.438 (build « legacy », pour les téléphones plus anciens), non modifié, licence Apache 2.0 (`LICENSE`) |
-| `outils/maj-csp.py` | Met à jour l'empreinte du script dans les règles de sécurité (voir « Sécurité ») |
+| `outils/version.py` | Met le numéro de version partout (`APP_V`, `sw.js`, `?v=` de `index.html`) et recopie la liste des fichiers dans `sw.js` |
 | `confidentialite.html` | Page de confidentialité (données, sauvegarde Google Drive) |
 | `icon-192.png`, `icon-512.png` | Logo « 507 » blanc sur carré encre, jauge ambre |
 | `.nojekyll` | Pour que GitHub Pages serve les fichiers tels quels |
 
 ## Numérotation des versions
 
-Forme `V<majeur>.<mineur>`, dans `APP_V` (`index.html`, affichée dans Réglages et utilisée pour charger le lecteur de PDF) et dans `CACHE` (`sw.js`).
+Forme `V<majeur>.<mineur>`, dans `APP_V` (`js/moteur/base.js`, affichée dans Réglages et utilisée pour charger le lecteur de PDF), dans `VERSION` (`sw.js`) et dans les `?v=` de `index.html` : `python3 outils/version.py 22.1` les change tous ensemble.
 
 - **Mineur** (`V19.1`, `V19.2`…) : chaque mise à jour publiée (correction, texte, ajustement d'écran, petite fonction). Le mineur passe à +1.
 - **Majeur** (`V20`) : gros changement, c'est-à-dire une nouvelle grande partie de l'appli, une règle de calcul ou de stockage modifiée, une refonte visuelle, ou une modification qui oblige à migrer les données. Le mineur repart à zéro.
@@ -32,13 +35,13 @@ Forme `V<majeur>.<mineur>`, dans `APP_V` (`index.html`, affichée dans Réglages
 1. Créer un dépôt et y déposer tous les fichiers de ce dossier à la racine (y compris `.nojekyll`).
 2. Settings › Pages : source « Deploy from a branch », branche `main`, dossier `/ (root)`. Cocher « Enforce HTTPS ».
 3. L'appli est servie sur `https://<compte>.github.io/<depot>/`. Tous les chemins sont relatifs.
-4. À chaque nouvelle version : mettre le même numéro dans `CACHE` (`sw.js`) et dans `APP_V` (`index.html`), pour que les téléphones la récupèrent, puis lancer `python3 outils/maj-csp.py` (voir « Sécurité »).
+4. À chaque nouvelle version : `python3 outils/version.py <numéro>`, pour que les téléphones la récupèrent et ne mélangent jamais deux versions.
 5. Console Google Cloud › Identifiants › client OAuth : l'adresse de l'appli (`https://<compte>.github.io/<depot>/`) doit figurer dans les **origines JavaScript autorisées** et dans les **URI de redirection autorisés**. La redirection sert à la connexion quand l'appli est installée sur l'écran d'accueil (iPhone et Android) ; dans un navigateur, la connexion passe par une fenêtre Google.
 
 ## Sécurité
 
-- **Règles de sécurité du navigateur (CSP)**, en tête de `index.html` : le navigateur n'exécute que le script de la page, reconnu par son empreinte `sha256`, et la bibliothèque de connexion Google. L'appli ne peut contacter que son propre site, Google Drive, le service de révocation de Google et Google Fonts. Un code glissé dans un fichier importé (CSV, PDF) ne peut donc ni s'exécuter ni envoyer de données ailleurs.
-- **Après toute modification du script de `index.html`**, lancer `python3 outils/maj-csp.py` : sinon le navigateur bloque le script et l'appli affiche « 507 n'a pas pu démarrer ». Modifier `minima.json` ne demande rien.
+- **Règles de sécurité du navigateur (CSP)**, en tête de `index.html` : le navigateur n'exécute que les fichiers de code du site lui-même (`js/`, `pdf/`) et la bibliothèque de connexion Google ; aucun script n'est écrit dans la page. L'appli ne peut contacter que son propre site, Google Drive, le service de révocation de Google et Google Fonts. Un code glissé dans un fichier importé (CSV, PDF) ne peut donc ni s'exécuter ni envoyer de données ailleurs.
+- Plus d'empreinte à mettre à jour depuis la V22 : modifier un fichier de `js/` ne demande rien de plus que le numéro de version. Si un fichier manque ou contient une erreur, l'appli affiche « 507 n'a pas pu démarrer ».
 - **Google Drive** : seule l'autorisation `drive.appdata` est demandée (dossier caché propre à l'appli). Le jeton dure une heure au plus et il est révoqué chez Google à la déconnexion, y compris dans l'appli installée. Le code anti-usurpation de la connexion par redirection est tiré avec le générateur aléatoire sûr du navigateur.
 
 ## Import de PDF
@@ -53,7 +56,7 @@ Forme `V<majeur>.<mineur>`, dans `APP_V` (`index.html`, affichée dans Réglages
 - **Glisser-déposer (V21, ordinateur et iPad)** : un PDF lâché sur une zone « Importer un PDF » (bord pointillé bleu, « Dépose ton PDF ici ») suit le même chemin que le bouton. Un seul fichier, PDF, 10 Mo au plus. Ailleurs dans la page, un fichier lâché est ignoré (le navigateur ne l'ouvre pas à la place de l'appli).
 - **Visionneuse (V21)** : après la lecture, le PDF reste affiché à côté de la fiche remplie, en mémoire seulement : il disparaît quand la fiche est enregistrée ou fermée, il n'est jamais enregistré ni synchronisé. Grand écran (900 px et plus) : PDF à gauche, fiche à droite. Téléphone : rond « PDF » en bas à droite, qui ouvre le PDF en plein écran (zoom à deux doigts, double appui, défilement), « Retour à la fiche ». Les valeurs de la fiche retrouvées dans le PDF sont encadrées en bleu, celle du champ choisi en orange (le PDF défile jusqu'à elle). Les pages sont dessinées par `pdf/rendu.js` dans un Web Worker créé depuis un blob, privé de réseau (fetch, XHR, WebSocket, EventSource, importScripts, SharedWorker) ; PDF.js y tourne dans un second processus isolé, sans eval, sans polices du PDF ni scripts ; les pages reviennent en images JPEG, avec la place des textes, puis le processus est arrêté.
 - **Ajouter un type de document** : écrire `pdf/formats/<nom>.js` (fonctions `reconnait(texte)` et `extrait(lignes, pos)`, `pos` donnant la position de chaque texte), puis l'ajouter à `FORMATS` dans `pdf/lecteur.js`, du plus précis au plus général. Le justificatif rend une liste de contrats `{emp, du, au, heures, cachets, brut}` (écran « Vérifier avant d'ajouter »), le bulletin un seul contrat avec ses montants (fiche du contrat, remplie).
-- **Mettre à jour PDF.js** : `npm pack pdfjs-dist@<version>`, copier `legacy/build/pdf.min.mjs`, `legacy/build/pdf.worker.min.mjs` et `LICENSE` dans `pdf/lib/`, noter la version ci-dessus. Modifier `pdf/` ne demande pas de relancer `maj-csp.py`.
+- **Mettre à jour PDF.js** : `npm pack pdfjs-dist@<version>`, copier `legacy/build/pdf.min.mjs`, `legacy/build/pdf.worker.min.mjs` et `LICENSE` dans `pdf/lib/`, noter la version ci-dessus.
 - **Ne jamais mettre de vrais documents dans le dépôt** (bulletins, justificatifs), même pour des tests : le dépôt est public.
 
 ## Mettre à jour les minima officiels
