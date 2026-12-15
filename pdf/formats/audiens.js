@@ -46,12 +46,12 @@ export function extrait(lignes) {
   d.brut = tot ? tot[0] : ligne(L, /montant brut (?:de l')?indemnite/);
   if (tot && d.net == null) d.net = tot[4];
   // ancien modèle (avant le prélèvement à la source) : « NET A PAYER € : » sans montant sur sa ligne ; le montant est seul sur
-  // une ligne et vaut le brut moins les charges salariales (un des montants de « TOTAL DES CHARGES »)
+  // une ligne et vaut le brut moins les charges salariales (un des montants de « TOTAL DES CHARGES »), où qu'il soit
   if (d.net == null) d.net = ligne(L, /net a payer(?! avant| total| apres)\s*(?:€\s*)?:?/); // « NET A PAYER € : 20,14 » sur une ligne
   if (d.net == null && d.brut != null && L.some(l => /net a payer/.test(l))) {
     const ch = L.filter(l => /^\s*total des charges\b/.test(l)).flatMap(montants);
-    const seuls = L.map(l => /^\s*\d[\d ]*,\d{2}\s*$/.test(l) ? montants(l)[0] : null).filter(x => x != null);
-    d.net = seuls.find(v => v < d.brut && ch.some(c => Math.abs(d.brut - c - v) < .015)) ?? null;
+    const tous = L.filter(l => !/^\s*total des charges\b/.test(l)).flatMap(montants); // le montant peut partager sa ligne avec d'autres (cumuls, année)
+    d.net = tous.find(v => v > 0 && v < d.brut && ch.some(c => Math.abs(d.brut - c - v) < .015)) ?? null;
   }
   // net imposable : un par attestation, additionnés (le récapitulatif ne le donne pas)
   const ni = L.map(l => /^\s*net imposable\b(?! cumul)/.test(l) ? dernier(l) : null).filter(x => x != null);
