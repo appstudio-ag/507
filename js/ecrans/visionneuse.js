@@ -123,18 +123,22 @@ function pvMark(first) {
   const html = P.pages.map(() => '');
   // V22.4 repère sans cadre : surbrillance derrière la valeur (comme un surligneur), qui ne déborde pas sur les lignes voisines ;
   // le numéro d'une somme est posé à gauche de la valeur, sur la même ligne
-  for (const {pi, it, n, keys} of boxes) html[pi] += '<i class="' + (keys.includes(P.field) ? 'cur' : '') + '" data-k="' + keys.join(' ') + '" style="left:' + (it.x * 100 - .3) + '%;top:' + (it.y * 100) + '%;width:' + (it.w * 100 + .6) + '%;height:' + (it.h * 100) + '%">' + (n ? '<b>' + n + '</b>' : '') + '</i>';
+  for (const {pi, it, n, keys} of boxes) html[pi] += '<i class="' + (keys.includes(P.field) && (!P.fieldN || n === P.fieldN) ? 'cur' : '') + '" data-k="' + keys.join(' ') + '" style="left:' + (it.x * 100 - .3) + '%;top:' + (it.y * 100) + '%;width:' + (it.w * 100 + .6) + '%;height:' + (it.h * 100) + '%">' + (n ? '<b>' + n + '</b>' : '') + '</i>';
   P.boxes = boxes;
   P.el.querySelectorAll('.pvg').forEach((g, pi) => { g.querySelector('.pvo').innerHTML = html[pi] || ''; });
   const lab = P.el.querySelector('.pvc'); if (lab) lab.remove();
   const lb = P.field && pvLab(P.field), nb = P.field ? P.el.querySelectorAll('.pvo i[data-k~="' + P.field + '"] b').length : 0;
-  if (lb) P.el.querySelector('.pvs').insertAdjacentHTML('beforebegin', '<div class="pvc">' + (!hit[P.field] ? lb + ' : valeur pas trouvée dans le PDF' : nb > 1 ? lb + ' : somme des cadres ' + Array.from({length: nb}, (_, j) => j + 1).join(' + ') : 'Centré sur ' + lb) + ' · pincer, glisser</div>');
-  if (first || P.scrollTo) { P.scrollTo = false; pvGoTo(P.field, !first); }
+  if (lb) P.el.querySelector('.pvs').insertAdjacentHTML('beforebegin', '<div class="pvc">' + (!hit[P.field] ? lb + ' : valeur pas trouvée dans le PDF' : nb > 1 && P.fieldN ? lb + ' : montant ' + P.fieldN + ' sur ' + nb : nb > 1 ? lb + ' : somme des cadres ' + Array.from({length: nb}, (_, j) => j + 1).join(' + ') : 'Centré sur ' + lb) + ' · pincer, glisser</div>');
+  if (first || P.scrollTo) { P.scrollTo = false; pvGoTo(P.field, !first, P.fieldN); }
+  pvChips();
 }
+// V22.12 pastille du montant choisi allumée dans la fiche
+function pvChips() { const P = PV; if (!P || !P.L.el) return; P.L.el.querySelectorAll('.sumc').forEach(c => { const i = c.closest('.fld') && c.closest('.fld').querySelector('input[data-f]'); c.classList.toggle('on', !!i && i.dataset.f === P.field && +c.dataset.pvn === P.fieldN); }); }
 // V22.2 phrase sous un champ rempli en additionnant des montants du PDF (tant que la valeur n'a pas été changée)
 function sumH(l, v) {
   if (!l || l.length < 2 || Math.abs(num(v) - l.reduce((a, b) => a + b, 0)) > .005) return '';
-  return '<span class="hint sumh">' + I.doc + 'Somme de ' + l.length + ' montants du PDF : ' + l.map(x => fN(x, 2)).join(' + ') + '</span>';
+  // V22.12 chaque montant est une pastille numérotée comme son repère dans le PDF : la toucher y amène la visionneuse
+  return '<span class="hint sumh">' + I.doc + 'Somme de ' + l.length + ' montants du PDF :</span><span class="sumcs">' + l.map((x, j) => (j ? '<span class="sumplus">+</span>' : '') + '<button type="button" class="sumc" data-pvn="' + (j + 1) + '" aria-label="Voir le montant ' + (j + 1) + ' dans le PDF"><b>' + (j + 1) + '</b>' + fN(x, 2) + '</button>').join('') + '</span>';
 }
 // V22.8 en touchant un champ, le PDF zoome sur sa ligne : juste assez pour garder l'intitulé ET le montant à l'écran (×2 au plus) ;
 // au champ suivant on reste zoomé (nouveau calcul), pincer ou double appui remet la page entière
@@ -149,22 +153,22 @@ function pvRow(pg, it) {
   while (more) { more = false; for (const x of row) if (x.x < x0 && x.x + x.w >= x0 - .015) { x0 = x.x; more = true; } }
   return {x0, x1: it.x + it.w};
 }
-function pvZoomFor(k) {
-  const P = PV, bx = P.boxes && P.boxes.find(x => x.keys.includes(k)); if (!bx) return P.z;
+function pvZoomFor(k, bx) {
+  const P = PV; bx = bx || P.boxes && P.boxes.find(x => x.keys.includes(k)); if (!bx) return P.z;
   const sc = P.el.querySelector('.pvs'), g = P.el.querySelector('.pvg'); if (!g) return P.z;
   const {x0, x1} = pvRow(P.pages[bx.pi], bx.it), w1 = g.getBoundingClientRect().width / P.z; // largeur de la page à 100 %
   const z = Math.min(PV_ZMAX, sc.clientWidth * .92 / Math.max(.05, x1 - x0 + .02) / w1);
   return z < 1.1 ? 1 : z;
 }
-function pvGoTo(k, pulse) {
+function pvGoTo(k, pulse, n) {
   const P = PV; if (!P) return;
-  const b = k && P.el.querySelector('.pvo i[data-k~="' + k + '"]'), sc = P.el.querySelector('.pvs'), pp = P.el.querySelector('.pvp');
+  const b = k && (n && [...P.el.querySelectorAll('.pvo i[data-k~="' + k + '"]')].find(x => x.querySelector('b') && +x.querySelector('b').textContent === n) || P.el.querySelector('.pvo i[data-k~="' + k + '"]')), sc = P.el.querySelector('.pvs'), pp = P.el.querySelector('.pvp');
   if (!b) return;
-  const bx = P.boxes && P.boxes.find(x => x.keys.includes(k)), row = bx ? pvRow(P.pages[bx.pi], bx.it) : null, g = b.closest('.pvg');
+  const bx = P.boxes && (n && P.boxes.find(x => x.keys.includes(k) && x.n === n) || P.boxes.find(x => x.keys.includes(k))), row = bx ? pvRow(P.pages[bx.pi], bx.it) : null, g = b.closest('.pvg');
   // place : milieu de la ligne (de l'intitulé au montant) au centre, à la hauteur du montant
   const aim = () => { const r = b.getBoundingClientRect(), s = sc.getBoundingClientRect(), gr = g.getBoundingClientRect(), cx = row ? gr.left + gr.width * (row.x0 + row.x1) / 2 : r.left + r.width / 2;
     return {top: Math.max(0, sc.scrollTop + r.top - s.top - (s.height - r.height) / 2), left: Math.max(0, sc.scrollLeft + cx - s.left - s.width / 2)}; };
-  const z1 = pvZoomFor(k), z0 = P.z, pulseIt = () => { if (pulse && !RM()) P.el.querySelectorAll('.pvo i[data-k~="' + k + '"]').forEach(x => x.animate([{opacity: 1}, {opacity: .25}, {opacity: 1}], {duration: 700, easing: 'ease-in-out'})); };
+  const z1 = pvZoomFor(k, bx), z0 = P.z, pulseIt = () => { if (pulse && !RM()) (n ? [b] : P.el.querySelectorAll('.pvo i[data-k~="' + k + '"]')).forEach(x => x.animate([{opacity: 1}, {opacity: .25}, {opacity: 1}], {duration: 700, easing: 'ease-in-out'})); };
   if (P.zAnim) cancelAnimationFrame(P.zAnim);
   if (Math.abs(z1 - z0) < .02 || RM()) {
     if (Math.abs(z1 - z0) >= .02) { P.z = z1; pp.style.width = (z1 * 100) + '%'; }
@@ -220,11 +224,21 @@ document.addEventListener('click', e => {
   if (k === 'back') return pvClose();
   if (k === 'x') { if (PV.full) return pvClose(); PV.hidden = true; return pvHide(); }
 }, true);
+// V22.12 pastille d'un montant additionné : le champ garde le focus (pas de retour à la page entière), le PDF va à ce montant
+document.addEventListener('pointerdown', e => { if (PV && e.target.closest && e.target.closest('.sumc')) e.preventDefault(); }, true);
+document.addEventListener('click', e => {
+  const c = e.target.closest && e.target.closest('.sumc'), P = PV; if (!c || !P || !P.L.el || !P.L.el.contains(c)) return;
+  const i = c.closest('.fld') && c.closest('.fld').querySelector('input[data-f]'); if (!i || !pvLab(i.dataset.f)) return;
+  e.preventDefault(); e.stopPropagation();
+  P.field = i.dataset.f; P.fieldN = +c.dataset.pvn;
+  if (P.hidden) { P.hidden = false; pvLayout(); }
+  if (P.split) { pvMark(); pvGoTo(P.field, true, P.fieldN); } else if (P.full) { pvMark(); pvGoTo(P.field, true, P.fieldN); } else pvOpen();
+}, true);
 function pvHide() { const P = PV; if (!P) return; document.documentElement.classList.remove('pdfs'); P.el.classList.remove('side'); P.split = false; P.btn.style.display = ''; P.full = false; }
 // champ choisi dans la fiche : le PDF va à sa valeur
 document.addEventListener('focusin', e => {
   const P = PV, f = e.target && e.target.dataset && e.target.dataset.f; if (!P || !f || !P.L.el || !P.L.el.contains(e.target) || !pvLab(f)) return;
-  if (P.field === f) return; P.field = f; pvMark(); if (P.split || P.full) pvGoTo(f, true);
+  if (P.field === f) return; P.field = f; P.fieldN = 0; pvMark(); if (P.split || P.full) pvGoTo(f, true);
 });
 // V22.11 champ quitté (et pas pour un autre champ repéré dans le PDF) : retour en douceur à la page entière
 document.addEventListener('focusout', e => {
@@ -232,7 +246,7 @@ document.addEventListener('focusout', e => {
   setTimeout(() => { // un redessin de la fiche rend le focus au même champ juste après : on attend
     const Q = PV, a = document.activeElement, g = a && a.dataset && a.dataset.f;
     if (!Q || Q !== P || !Q.split || (g && pvLab(g) && Q.L.el && Q.L.el.contains(a))) return;
-    Q.field = null; pvMark(); pvZoomOut();
+    Q.field = null; Q.fieldN = 0; pvMark(); pvZoomOut();
   }, 150);
 });
 function pvZoomOut() {
