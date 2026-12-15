@@ -1,5 +1,5 @@
 // Service worker 507 — VERSION = version affichée (APP_V) : outils/version.py met le même numéro partout
-const VERSION = '22.0';
+const VERSION = '22.1';
 const CACHE = 'intermittence-v' + VERSION;
 // fichiers de l'appli, dans l'ordre de index.html (liste recopiée par outils/version.py)
 const FICHIERS = [

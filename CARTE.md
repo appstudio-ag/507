@@ -14,7 +14,7 @@
 1. Au chargement, un fichier ne peut exécuter que ce qui est défini en lui-même ou dans un fichier chargé AVANT lui. Le code à l'intérieur des fonctions peut appeler n'importe quel fichier : tout est chargé avant `boot()`, lancé en dernier par `js/lancement.js`.
 2. Pas de `import … from` dans `js/`. Pour charger `pdf/` : `import(new URL('./pdf/…?v=' + APP_V, document.baseURI).href)` (un chemin relatif seul partirait de `js/…`).
 3. Nouveau fichier de code : l'ajouter à sa place dans `index.html`, puis `python3 outils/version.py <numéro>`.
-4. Chaque mise en ligne : `python3 outils/version.py 22.1` met le même numéro dans APP_V, sw.js et les `?v=` de index.html (sans numéro : vérifie seulement).
+4. Chaque mise en ligne : `python3 outils/version.py 22.1` met le même numéro dans APP_V, « Quoi de neuf » (NEWS.v, règle : toujours la version en ligne), sw.js et les `?v=` de index.html (sans numéro : vérifie seulement).
 5. Aucun script dans `index.html` : la CSP n'autorise que les fichiers du site et la connexion Google.
 6. Ne pas créer de nom global qui existe déjà dans le navigateur (`open`, `name`, `top`, `close`, `print`, `status`…).
 7. Le dépôt est public : aucune donnée personnelle dans le code ni dans les commentaires.

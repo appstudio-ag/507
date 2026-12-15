@@ -5,3 +5,4 @@
 - Après une modification : `python3 outils/version.py <nouveau numéro>` (numérotation : README, « Numérotation des versions »).
 - Dépôt public : aucune donnée personnelle (vrais documents, montants, noms) dans le code, les commentaires ou les tests.
 - Code en scripts classiques partagés (pas de modules) dans l'ordre de `index.html` ; le lecteur PDF (`pdf/`) reste isolé et sans réseau : ne pas affaiblir ses protections ni la CSP.
+- Règle du projet : la version affichée dans « Quoi de neuf » (page de connexion, Réglages) est toujours celle en ligne ; `outils/version.py` s'en charge et le vérifie.
