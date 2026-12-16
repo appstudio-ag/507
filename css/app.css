@@ -15,6 +15,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:400 14px/1.4 var(--txt)}
 body{min-height:100vh;overscroll-behavior-y:none}
+@media (pointer:coarse){html{overflow-x:hidden}} /* V22.16 : sur écran tactile, rien ne dépasse en largeur (sinon le navigateur dézoome la page et passe en affichage ordinateur) */
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;background:none;border:0;padding:0}
 a{color:var(--acc);text-decoration:none;cursor:pointer}

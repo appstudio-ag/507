@@ -6,7 +6,8 @@ const LSKEY = 'intermittence2';
 // V21 mode test : appli vide, rien n'est lu ni écrit dans les données de l'appareil, ni sur le Drive ; tout s'efface en quittant
 const TEST = (() => { try { return sessionStorage.getItem('507-test') === '1'; } catch (e) { return false; } })();
 // V21 « Quoi de neuf ? » (page de connexion, Réglages) : seulement ce qui change pour l'utilisateur, sans les corrections
-const NEWS = {v: '22.15', items: [
+const NEWS = {v: '22.16', items: [
+  ['Bonne taille à l\'ouverture', 'Sur téléphone, l\'appli s\'ouvre directement à la taille de l\'écran : plus de page dézoomée ni d\'affichage ordinateur, plus besoin de tirer vers le bas pour recharger.'],
   ['Affichage ordinateur', 'Une fenêtre en demi-écran garde l\'affichage ordinateur (menu en icônes). Page Impôts sur une colonne et tableaux des revenus moins étalés.'],
   ['Connexion qui dure', 'Plus besoin de te reconnecter à chaque ouverture : l\'appli renouvelle seule la connexion Google. Si ça échoue, elle te propose de te reconnecter ou de continuer hors ligne.'],
   ['Montants d\'une somme cliquables', 'Sous un champ qui additionne plusieurs montants du PDF, touche un montant : le PDF va droit dessus.'],
@@ -69,7 +70,7 @@ const copyMoney = n => r2(n).toFixed(2).replace('.', ',');
 const pct = (n, d=0) => fN(n * 100, d) + ' %';
 
 // ---------- état ----------
-const APP_V = '22.15'; // version affichée dans Réglages : même numéro que VERSION dans sw.js et que les ?v= de index.html (outils/version.py)
+const APP_V = '22.16'; // version affichée dans Réglages : même numéro que VERSION dans sw.js et que les ?v= de index.html (outils/version.py)
 const DEF_P = {ajmin:'31,96', smic:'', smicD:'', aeTv:'12,3', aeTb:'21,2', aeTn:'25,6', pmss:'4005', seuil:'62', csg:'plein', midiDeb:'12:00', midiFin:'14:00', midiDur:'1', soirDeb:'19:00', soirFin:'21:00', soirDur:'1', revView:'m', revYears:'toutes', revAI:'avant', revYear:'', prenom:'', pas:'neutre', impCat:'technicien'};
 const blankS = () => ({acts:[], emps:{}, convs:{}, convV:{}, pay:{}, actu:{}, actuChk:{}, rights:[], cs:[], taux:[], csgs:[], aeNats:[], hist:{}, p:{...DEF_P}, updatedAt:0});
 let S = blankS();
