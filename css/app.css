@@ -528,6 +528,7 @@ html.pdfs .sheet{left:50%;transition:left .32s cubic-bezier(.2,.8,.2,1)}
 .news .nh{display:flex;align-items:center;gap:8px;margin-bottom:4px}.news .nh b{flex:1;font:700 16px var(--txt);color:var(--ink)}
 .news .nh span{font:600 12px var(--txt);background:var(--acc-l);color:var(--acc-h);border-radius:999px;padding:3px 9px}
 .news .ni{position:relative;padding:7px 0 7px 18px}.news .ni:before{content:'';position:absolute;left:2px;top:14px;width:6px;height:6px;border-radius:50%;background:var(--acc)}
+.news .nmore{display:block;width:100%;background:none;border:0;border-top:1px solid var(--line);margin-top:4px;padding:10px 0 8px;font:600 14px var(--txt);color:var(--acc-h);cursor:pointer;text-align:left}
 .news .ni b{display:block;font:600 15px var(--txt);color:var(--ink)}.news .ni span{display:block;font-size:13px;color:var(--t2);margin-top:1px}
 #gate .gtest{border:0;background:none;color:var(--acc);font:600 15px var(--txt);margin:14px 0 0;cursor:pointer}
 .testb{display:flex;align-items:center;gap:10px;background:#EEEBFD;border:1px solid #D5CEF7;color:#4636A8;border-radius:16px;padding:10px 14px;margin:0 0 12px;font:500 13px/1.35 var(--txt)}

@@ -67,6 +67,7 @@ function settingsH() {
   if (ek.length) { const q = sugNorm(U.empQ || ''); b += '<div class="card"><h3>Employeurs</h3><div class="srch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input class="inp" data-q="emp" autocomplete="off" placeholder="Rechercher un employeur" aria-label="Rechercher un employeur" value="' + esc(U.empQ || '') + '"></div>'; for (const e of ek) { const x = S.emps[e] || {}; b += '<button class="li" data-a="empEdit" data-n="' + esc(sugNorm(e)) + '" data-e="' + esc(e) + '"' + (q && !sugNorm(e).includes(q) ? ' hidden' : '') + '><div class="sp"><b>' + esc(e) + '</b><span>' + (x.conv ? CONV_DEF[x.conv].name : 'aucune convention') + ' · base ' + fH(num(x.baseH) || (x.conv && num(convRules(x.conv, DS(TODAY)).baseH)) || 8) + ' h' + (num(x.baseS) ? ' · ' + fE(num(x.baseS), 2) + '/j' : num(x.rate) ? ' · ' + fE(num(x.rate), 2) + '/h' : '') + '</span></div>' + I.right + '</button>'; } b += '<div class="sub" id="empNone"' + (q && !ek.some(e => sugNorm(e).includes(q)) ? '' : ' hidden') + '>Aucun employeur ne correspond.</div></div>'; }
   }
   b += '</div>';
+  b += newsH(U.newsOpen); // « Quoi de neuf » en bas des Réglages (V22.17), dernière nouveauté visible, historique au clic
   b += '<div class="foot" style="margin:4px">⚠ ' + AVERT + '<br>507 · version V' + APP_V + '</div>';
   return sheet({title: 'Réglages', body: b, back: true});
 }
@@ -96,6 +97,7 @@ function settingsAct(L, n, el) {
   if (n === 'logout') return cloudLogout();
   if (n === 'syncUndo') { closeLayer(L); return syncUndo(); }
   if (n === 'shareApp') return shareApp();
+  if (n === 'newsMore') { U.newsOpen = !U.newsOpen; drawLayer(L); return; }
 }
 // partager l'appli : feuille de partage du téléphone, sinon lien copié
 function shareApp() {

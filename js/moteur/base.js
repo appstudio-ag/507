@@ -6,7 +6,8 @@ const LSKEY = 'intermittence2';
 // V21 mode test : appli vide, rien n'est lu ni écrit dans les données de l'appareil, ni sur le Drive ; tout s'efface en quittant
 const TEST = (() => { try { return sessionStorage.getItem('507-test') === '1'; } catch (e) { return false; } })();
 // V21 « Quoi de neuf ? » (page de connexion, Réglages) : seulement ce qui change pour l'utilisateur, sans les corrections
-const NEWS = {v: '22.16', items: [
+const NEWS = {v: '22.17', items: [
+  ['Quoi de neuf dans Réglages', 'Les nouveautés et le numéro de version sont maintenant en bas des Réglages, et plus sur la page de connexion.'],
   ['Bonne taille à l\'ouverture', 'Sur téléphone, l\'appli s\'ouvre directement à la taille de l\'écran : plus de page dézoomée ni d\'affichage ordinateur, plus besoin de tirer vers le bas pour recharger.'],
   ['Affichage ordinateur', 'Une fenêtre en demi-écran garde l\'affichage ordinateur (menu en icônes). Page Impôts sur une colonne et tableaux des revenus moins étalés.'],
   ['Connexion qui dure', 'Plus besoin de te reconnecter à chaque ouverture : l\'appli renouvelle seule la connexion Google. Si ça échoue, elle te propose de te reconnecter ou de continuer hors ligne.'],
@@ -18,7 +19,7 @@ const NEWS = {v: '22.16', items: [
   ['PDF à côté de la fiche', 'Les valeurs lues sont surlignées dans le document, sans cadre. Le PDF ne change plus les heures ni le brut estimés.'],
   ['Congés Spectacles d\'avant 2019', 'Un seul « Net à payer » dans le formulaire (pas de prélèvement à la source à l\'époque), rempli depuis l\'attestation.'],
   ['Notification France Travail en PDF', 'Importe-la : les champs se remplissent seuls.']]};
-function newsH() { return '<div class="news"><div class="nh"><b>Quoi de neuf ?</b><span>version ' + NEWS.v + '</span></div>' + NEWS.items.map(([t, d]) => '<div class="ni"><b>' + esc(t) + '</b><span>' + esc(d) + '</span></div>').join('') + '</div>'; }
+function newsH(open) { const it = ([t, d]) => '<div class="ni"><b>' + esc(t) + '</b><span>' + esc(d) + '</span></div>', [a, ...r] = NEWS.items; return '<div class="news"><div class="nh"><b>Quoi de neuf ?</b><span>version ' + NEWS.v + '</span></div>' + it(a) + (r.length ? (open ? r.map(it).join('') : '') + '<button class="nmore" data-a="newsMore" aria-expanded="' + !!open + '">' + (open ? 'Masquer l\'historique' : 'Voir l\'historique (' + r.length + ')') + '</button>' : '') + '</div>'; }
 const DAY = 864e5;
 const MOIS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const MOISC = ['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
@@ -70,7 +71,7 @@ const copyMoney = n => r2(n).toFixed(2).replace('.', ',');
 const pct = (n, d=0) => fN(n * 100, d) + ' %';
 
 // ---------- état ----------
-const APP_V = '22.16'; // version affichée dans Réglages : même numéro que VERSION dans sw.js et que les ?v= de index.html (outils/version.py)
+const APP_V = '22.17'; // version affichée dans Réglages : même numéro que VERSION dans sw.js et que les ?v= de index.html (outils/version.py)
 const DEF_P = {ajmin:'31,96', smic:'', smicD:'', aeTv:'12,3', aeTb:'21,2', aeTn:'25,6', pmss:'4005', seuil:'62', csg:'plein', midiDeb:'12:00', midiFin:'14:00', midiDur:'1', soirDeb:'19:00', soirFin:'21:00', soirDur:'1', revView:'m', revYears:'toutes', revAI:'avant', revYear:'', prenom:'', pas:'neutre', impCat:'technicien'};
 const blankS = () => ({acts:[], emps:{}, convs:{}, convV:{}, pay:{}, actu:{}, actuChk:{}, rights:[], cs:[], taux:[], csgs:[], aeNats:[], hist:{}, p:{...DEF_P}, updatedAt:0});
 let S = blankS();
