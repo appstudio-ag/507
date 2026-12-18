@@ -52,7 +52,7 @@ function recolleur() {
   return f;
 }
 
-export const reconnait = texte => /bulletin\s+de\s+(paie|salaire)/i.test(texte) || (/net\s+[àa]\s+payer/i.test(texte) && /brut/i.test(texte));
+export const reconnait = texte => /bulletin\W{0,2}de\W{0,2}(paie|sal\W?aire)/i.test(texte) || (/net\s+[àa]\s+payer/i.test(texte) && /brut/i.test(texte));
 
 // Plusieurs bulletins dans un même PDF (un par contrat, souvent de plusieurs pages) : on coupe le PDF en bulletins.
 // Un bulletin finit à la page où le net à payer a un montant : une case « Net à payer » vide (première page d'un bulletin
@@ -123,8 +123,8 @@ export function extrait(lignes, pos) {
   // ---------- montants ----------
   doc.netai = val([/net\s*(?:[àa]\s*)?payer\s*avant\s*(?:l['’]\s*)?imp[ôo]ts?(?:\s*sur\s*le\s*revenu)?/i, {suivante: true}]);
   if (doc.netai == null) { const r = rangee(P, /netapayeravantlimpo|netapayeravantimpo|netpayeravantimpo/); if (r) doc.netai = r[0]; }
-  doc.brut = val([/\*+\s*brut\s*\*+/i, {}], [/^(?:\d+\s+)?montant\s+brut\b/i, {}], [/\bsalaire\s+brut\b/i, {dernier: true}],
-    [/r[ée]mun[ée]ration\s+brute\b[^\d]*/i, {dernier: true}], [/\bbrut\s+(?:imposable|imp[ôo]ts?|mois)\b/i, {}]);
+  doc.brut = val([/(?:\*+|(?:^|\s)\++)\s*brut\s*(?:[*+]+|(?=\s+-?\d))/i, {}], [/^(?:\d+\s+)?montant\s+brut\b/i, {}], [/\bsalaire\s+brut\b/i, {dernier: true}],
+    [/r[ée]mun[ée]ration\s+brute\b[^\d]*/i, {dernier: true}], [/\bbrut\s+(?:imposable|imp[ôo]ts?|mois)\b/i, {}], [/^(?:\d{3,6}\s+)?[*+]?\s*brut(?=\s+-?\d)/i, {}]);
   const HSX = /exon[ée]r|d[ée]fiscalis|heures\s*(?:compl|supp?l?)/i; // « montant net imposable des heures compl/suppl exonérées » : un autre montant
   doc.netimp = val([/montant\s*net\s*imposable/i, {exclure: HSX}], [/(?:^|\s)net\s+imposable(?=\s+-?\d)/i, {exclure: HSX}], [/\bnet\s+fiscal\b(?!\s+tom)/i, {}], [/\bnet\s+mois\b/i, {}]);
   if (doc.netimp == null) doc.netimp = dessous(P, /^(?:montant\s+)?net\s*imposable\s*:?$/i); // case ou panneau : valeur sous l'intitulé
@@ -198,6 +198,8 @@ export function extrait(lignes, pos) {
     doc.emp = ids ? ids[1].replace(/\s+/g, ' ').trim() : employeur(P);
     if (rc.avant.size) doc.emp = doc.emp.replace(new RegExp('([' + [...rc.avant].join('') + ']) (?=([a-zàâçéèêëîïôûùü]+))', 'g'), (m, c, x) => PETITS.test(x) ? m : c); }
 
+  for (const k of ['netai', 'netpaye']) if (doc.brut != null && doc[k] != null && doc[k] >= doc.brut) doc[k] = null; // un net ne peut pas atteindre le brut
+  { const plafond = doc.netai != null ? doc.netai : doc.netpaye != null ? doc.netpaye : doc.brut; if (doc.hsex != null && plafond != null && doc.hsex > plafond) doc.hsex = null; } // heures sup. exonérées : une partie du net (sinon c'est un cumul de l'année)
   for (const [k, lbl] of [['emp', 'employeur'], ['du', 'dates'], ['heures', 'heures'], ['brut', 'brut'], ['netai', 'net avant impôt'], ['netimp', 'net imposable'], ['netpaye', 'net payé']]) if (doc[k] == null || doc[k] === '') doc.manque.push(lbl);
   return doc.netai != null || doc.brut != null ? doc : null;
 }

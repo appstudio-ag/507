@@ -3,7 +3,10 @@
 // Le module pdf/ (PDF.js + un fichier par type de document) n'est chargé qu'à la première lecture. Le PDF est lu sur
 // l'appareil, rien n'est envoyé ni gardé : seuls les champs extraits arrivent ici, et rien n'est enregistré sans validation.
 const IMP_CAT = {technicien: 'Technicien', artiste: 'Artiste', mix: 'Les deux'};
-const PDF_ERR = {taille: 'PDF trop lourd : 10 Mo au plus', pages: 'PDF trop long : 20 pages au plus', mdp: 'PDF protégé par un mot de passe : pas encore pris en charge', vide: 'Ce PDF est une image (scan ou photo) : il ne contient pas de texte à lire', inconnu: 'Document non reconnu. 507 lit les bulletins de salaire et le justificatif de déclaration mensuelle de France Travail', delai: 'Lecture trop longue : réessaie', module: 'Lecteur de PDF indisponible : il faut une connexion la première fois, ou un navigateur à jour', illisible: 'Ce fichier n\'a pas pu être lu comme un PDF'};
+const PDF_ERR = {taille: 'Fichier trop lourd : 10 Mo au plus', pages: 'Document trop long : 20 pages au plus (6 pour un PDF scanné)', mdp: 'PDF protégé par un mot de passe : pas encore pris en charge', vide: 'Aucun texte lisible : image floue, trop petite ou mal cadrée ?', inconnu: 'Document non reconnu. 507 lit les bulletins de salaire, les attestations Congés Spectacles, les notifications et le justificatif de déclaration mensuelle de France Travail', delai: 'Lecture trop longue : réessaie', module: 'Lecteur indisponible : il faut une connexion la première fois, ou un navigateur à jour', illisible: 'Ce fichier n\'a pas pu être lu (PDF, ou image PNG, JPG)'};
+// V22.21 fichiers acceptés : PDF, et captures ou photos (lues par OCR sur l'appareil)
+const PDF_ACC = 'application/pdf,.pdf,image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp';
+const pdfOk = f => f.type === 'application/pdf' || /^image\/(png|jpe?g|webp)$/i.test(f.type) || /\.(pdf|png|jpe?g|webp)$/i.test(f.name);
 // même employeur malgré une écriture différente (« STUDIO NORD PRODUCTIONS » / « Studio Nord », « LUNE FRANCE » / « Lune »)
 const empKey = s => sugNorm(s).replace(/&/g, ' et ').replace(/[^a-z0-9]+/g, ' ').replace(/\b(sas|sasu|sarl|eurl|sa|snc|ste|societe|groupe|group|france|productions?|prods?|the|les?|la)\b/g, ' ').replace(/\s+/g, '');
 const empSame = (x, y) => { const a = empKey(x), b = empKey(y); return !!a && !!b && (a === b || (Math.min(a.length, b.length) >= 4 && (a.includes(b) || b.includes(a)))); };
@@ -42,7 +45,7 @@ const impQtyTxt = (c, cat) => c.cachets != null ? (c.heures ? fH(c.heures) + ' h
 let PDF_IN = null, PDF_LAST = null, PDF_DROP = null;
 function pdfPick(ctx) {
   if (PDF_DROP) { const f = PDF_DROP; PDF_DROP = null; return pdfRead(f, ctx); } // V21 fichier glissé-déposé sur la zone d'import
-  if (!PDF_IN) { PDF_IN = document.createElement('input'); PDF_IN.type = 'file'; PDF_IN.accept = 'application/pdf,.pdf'; PDF_IN.style.display = 'none'; PDF_IN.setAttribute('aria-hidden', 'true'); document.body.appendChild(PDF_IN); }
+  if (!PDF_IN) { PDF_IN = document.createElement('input'); PDF_IN.type = 'file'; PDF_IN.accept = PDF_ACC; PDF_IN.style.display = 'none'; PDF_IN.setAttribute('aria-hidden', 'true'); document.body.appendChild(PDF_IN); }
   PDF_IN.value = '';
   PDF_IN.onchange = () => { const f = PDF_IN.files && PDF_IN.files[0]; PDF_IN.value = ''; if (f) pdfRead(f, ctx); };
   PDF_IN.click();
@@ -77,8 +80,11 @@ async function pdfRead(f, ctx) {
   let m, r;
   try { m = await import(new URL('./pdf/lecteur.js?v=' + APP_V, document.baseURI).href); }
   catch (e) { toast(PDF_ERR.module, 5000); return; }
-  try { r = await m.lire(f, ctx.fmt); } catch (e) { r = {ok: false, err: 'illisible'}; }
+  let pc = -1; // V22.21 image : avancement de la lecture (OCR), dans la même bulle
+  const suivi = (e, x) => { const n = Math.min(99, Math.floor(x * 10) * 10); if (n === pc) return; const msg = 'Lecture du texte de l\'image sur ton appareil… ' + n + ' %'; if (pc < 0) toast(msg, 130000); else $('#toast').textContent = msg; pc = n; };
+  try { r = await m.lire(f, ctx.fmt, suivi); } catch (e) { r = {ok: false, err: 'illisible'}; }
   if (!r.ok) { toast('« ' + nom + ' » : ' + (PDF_ERR[r.err] || PDF_ERR.illisible), 6000); return; }
+  if (r.ocr) setTimeout(() => toast('Lu sur une image : vérifie chaque montant dans l\'aperçu', 5000), 400);
   r.doc.fichier = nom;
   if (r.doc.type === 'ft-dsm') {
     if (ctx.F && !ctx.F.isNew) { toast('C\'est un justificatif France Travail : importe-le depuis « + »', 5000); return; }

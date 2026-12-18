@@ -13,15 +13,17 @@ const iso = (j, m, a) => { const mm = typeof m === 'number' ? m : /^\d+$/.test(m
 const nb = s => { const t = String(s || '').replace(/[\s  ]/g, '').replace(',', '.'); return t && isFinite(+t) ? +t : null; };
 
 const BRUIT = /^(V\d+(\.\d+)*\s*)?(Page\s*\d+\s*\/\s*\d+)?$/i;            // « V22.12 Page 1/5 »
-const CONNUE = /Activit[ée] connue de France Travail/i;                     // pastille : déjà transmise par l'employeur
+const CONNUE = /Activit[ée]\s+connue(?:\s+de)?(?:\s+France)?(?:\s+Travail)?/i;                     // pastille : déjà transmise par l'employeur
+const PASTILLE = /(?:\bAc\w{0,3}vit[ée]\s+)?\bconnue\s+de\s+France(?:\s+Travail)?/gi;
 const COMPLETEE = /Les informations sont compl[ée]t[ée]es\.?/i;
-const DEBUT = /^Activit[ée]\s+(?!connue)(.+)$/i;                             // « Activité pour un employeur », ou un autre type d'activité
+const DEBUT = /^Activit[ée]\s+(?!connue)([a-zà-ÿ]{3,}.*)$/i;                             // « Activité pour un employeur », ou un autre type d'activité
 const DATES = /Du\s+(\d{1,2})(?:er)?\s+([a-zéèêëûüôîïàâç]+|\d{1,2})\s+(\d{4})\s+au\s+(\d{1,2})(?:er)?\s+([a-zéèêëûüôîïàâç]+|\d{1,2})\s+(\d{4})/i;
 const DATES_N = /Du\s+(\d{1,2})\/(\d{1,2})\/(\d{4})\s+au\s+(\d{1,2})\/(\d{1,2})\/(\d{4})/i;
-const TRAVAIL = /(?:travaill[ée]|effectu[ée])\s+[\s\S]*?montant\s+de\s+([\d\s.,]+?)\s*€/i; // V22.20 « travaillé 6h et effectué 17 cachet(s) », « effectué 1 cachet(s) »
+const TRAVAIL = /(?:travaill[ée]|effectu[ée])\s+[\s\S]*?montant\s+de\s+(\d[\d\s.]*(?:,\d{1,2})?)\s*(?:€|\[\]|brut\b|(?=\s+[A-Za-zÀ-ÿ])|$)/i; // V22.21 € parfois mal lu sur une image // V22.20 « travaillé 6h et effectué 17 cachet(s) », « effectué 1 cachet(s) »
 const HEURES = /travaill[ée]\s+([\d\s.,]+?)\s*(?:h\b|heures?)/i, CACHETS = /([\d\s.,]+?)\s*cachets?(?:\(s\))?/i;
 
-export const reconnait = texte => /d[ée]claration\s+de\s+situation\s+mensuelle/i.test(texte) && /France\s+Travail|P[ôo]le\s+emploi/i.test(texte);
+export const reconnait = texte => (/d[ée]claration\s+de\s+situation\s+mensuelle/i.test(texte) && /France\s+Travail|P[ôo]le\s+emploi/i.test(texte)) ||
+  (/Activit[ée]\s+pour\s+un\s+employeur/i.test(texte) && /Vous\s+avez\s+travaill/i.test(texte)); // ou une capture d'une partie de la liste
 
 export function extrait(lignes) {
   const L = lignes.map(l => String(l).trim()).filter(l => l && !BRUIT.test(l));
@@ -33,7 +35,7 @@ export function extrait(lignes) {
   m = tout.match(/paiement\s+le\s+(\d{2})\/(\d{2})\/(\d{4})/i); if (m) doc.paiementLe = iso(m[1], m[2], m[3]);
 
   // partie « 1 - Activités », jusqu'au total ou à la partie suivante
-  let i0 = L.findIndex(l => /^1\s*-\s*Activit/i.test(l)); if (i0 < 0) i0 = 0;
+  let i0 = L.findIndex(l => /^1\s*-\s*Activit/i.test(l)); // absent sur une capture d'une partie de la liste : -1
   let i1 = L.findIndex((l, i) => i > i0 && (/^Total des activit/i.test(l) || /^2\s*-\s*/.test(l))); if (i1 < 0) i1 = L.length;
   const blocs = []; let cur = null;
   for (let i = i0 + 1; i < i1; i++) {
@@ -52,7 +54,8 @@ export function extrait(lignes) {
     if (cur) cur.l.push(l);
   }
   for (const b of blocs) {
-    const t = b.l.join(' ').replace(COMPLETEE, ' ');
+    let t = b.l.join(' ').replace(COMPLETEE, ' ');
+    if (PASTILLE.test(t)) { b.connue = true; t = t.replace(PASTILLE, ' '); } // V22.21 image : la pastille peut couper la phrase
     const salarie = /pour un employeur/i.test(b.nature);
     let dm = t.match(DATES), du = '', au = '';
     if (dm) { du = iso(dm[1], dm[2], dm[3]); au = iso(dm[4], dm[5], dm[6]); }

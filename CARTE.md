@@ -7,7 +7,7 @@
 - `css/app.css` : tous les styles (un seul fichier, sections ci-dessous).
 - `js/` : le code de l'appli, en scripts classiques (pas des modules) chargés dans l'ordre de `index.html`. Ils partagent les mêmes noms globaux : une fonction d'un fichier peut appeler celle d'un autre.
   - `js/moteur/` : calculs, sans accès à la page ; `js/donnees/` : stockage, synchro, Drive ; `js/ui/` : mécanique de l'interface ; `js/ecrans/` : un fichier par écran ou fenêtre.
-- `pdf/` : lecteur de PDF isolé (Web Worker sans réseau, modules ES), indépendant du reste ; voir README.
+- `pdf/` : lecteur de PDF isolé (Web Worker sans réseau, modules ES), indépendant du reste ; voir README. V22.21 : `pdf/ocr.js` + `pdf/lib/ocr/` (Tesseract.js) lisent les images et PDF scannés ; `lecteur.js` : `estImage`, `parOcr`, `formats()`, `rendre()` reprend la place des mots lus par OCR.
 - `sw.js` (hors ligne), `manifest.webmanifest`, `minima.json` (montants officiels), `confidentialite.html`, `outils/version.py`.
 
 ## Règles pour ne rien casser

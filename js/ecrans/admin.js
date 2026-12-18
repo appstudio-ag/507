@@ -15,7 +15,7 @@ PAGES.droits = function () {
   return o;
 };
 // bouton d'import en pointillé (V21)
-const impBtnH = (a, sub) => '<button class="pimp" data-a="' + a + '">' + I.doc + '<span class="sp"><b>Importer un PDF</b><span>' + sub + '</span></span>' + I.right + '</button>';
+const impBtnH = (a, sub) => '<button class="pimp" data-a="' + a + '">' + I.doc + '<span class="sp"><b>Importer un PDF ou une capture</b><span>' + sub + '</span></span>' + I.right + '</button>';
 // V22.18 (#8) seule la dernière saisie s'affiche ; une ligne « Historique » déplie les précédentes
 function histH(k, rows) {
   if (rows.length < 2) return rows.join('');

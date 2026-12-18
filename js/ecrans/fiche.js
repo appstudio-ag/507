@@ -117,7 +117,7 @@ function ficheH(F) {
   hd += '<span class="typesel"><span class="pill acc" style="font-size:13px;padding:6px 12px;">' + tls + ' ▾</span><select data-f="__type" aria-label="Type d\'activité">' + TYPE_OPTS.filter(([v]) => v.startsWith('emploi|') || v === tv).map(([v, l]) => '<option value="' + v + '"' + (v === tv ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></span></div>';
   let b = '';
   if (t === 'emploi') {
-    b = (F.isNew ? '<button class="pimp" data-a="pdfImp">' + I.doc + '<span class="sp"><b>Importer un PDF</b><span>Bulletin de salaire, ou justificatif France Travail du mois</span></span>' + I.right + '</button>' : '') + ficheEmploi(F);
+    b = (F.isNew ? '<button class="pimp" data-a="pdfImp">' + I.doc + '<span class="sp"><b>Importer un PDF ou une capture</b><span>Bulletin de salaire, ou justificatif France Travail du mois</span></span>' + I.right + '</button>' : '') + ficheEmploi(F);
     // #144 contrat en double ou qui chevauche un autre contrat (jours en commun)
     const ov = overlaps(a, F.sel);
     if (ov.length) {

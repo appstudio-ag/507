@@ -18,7 +18,7 @@ function pvSync() {
 function pvStart(L) {
   PV = {L, name: L.pdf.name, pages: null, full: false, field: null, z: 1, urls: []};
   const el = PV.el = document.createElement('div'); el.id = 'pdfv'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'PDF importé');
-  el.innerHTML = '<div class="pvh">' + I.doc + '<b class="sp">' + esc(PV.name) + '</b><span class="pvn"></span><button class="ib" data-pv="x" aria-label="Fermer le PDF">' + I.x + '</button></div><div class="pvw">Ce PDF n\'est pas sauvegardé : il disparaîtra après l\'enregistrement de la fiche.</div><div class="pvs"><div class="pvp"><div class="pvl">Affichage du PDF…</div></div></div><button class="pvr" data-pv="back">' + I.left + 'Retour à la fiche</button>';
+  el.innerHTML = '<div class="pvh">' + I.doc + '<b class="sp">' + esc(PV.name) + '</b><span class="pvn"></span><button class="ib" data-pv="x" aria-label="Fermer le PDF">' + I.x + '</button></div><div class="pvw">Ce document n\'est pas sauvegardé : il disparaîtra après l\'enregistrement de la fiche.</div><div class="pvs"><div class="pvp"><div class="pvl">Affichage du PDF…</div></div></div><button class="pvr" data-pv="back">' + I.left + 'Retour à la fiche</button>';
   document.documentElement.appendChild(el); // hors du body : pas touché par le zoom de la page
   const b = PV.btn = document.createElement('button'); b.id = 'pdfb'; b.setAttribute('aria-label', 'Voir le PDF'); b.innerHTML = I.doc + '<span>PDF</span>'; b.dataset.pv = 'open';
   document.documentElement.appendChild(b);
@@ -279,9 +279,9 @@ document.addEventListener('drop', e => {
   e.preventDefault();
   const z = dropZone(e); dropOff(); if (!z) return;
   const fs = [...e.dataTransfer.files];
-  if (fs.length !== 1) return toast(fs.length ? 'Un seul PDF à la fois' : 'Dépose un fichier PDF', 4000);
+  if (fs.length !== 1) return toast(fs.length ? 'Un seul fichier à la fois' : 'Dépose un PDF ou une capture', 4000);
   const f = fs[0];
-  if (!(f.type === 'application/pdf' || /\.pdf$/i.test(f.name))) return toast('« ' + pdfNom(f) + ' » n\'est pas un PDF', 4000);
+  if (!pdfOk(f)) return toast('« ' + pdfNom(f) + ' » n\'est ni un PDF ni une image', 4000); // V22.21 images acceptées
   if (f.size > 10 * 1024 * 1024) return toast('« ' + pdfNom(f) + ' » est trop lourd (10 Mo maximum)', 4000);
   PDF_DROP = f; z.click(); PDF_DROP = null; // même chemin que le bouton, sans la fenêtre de choix de fichier
 });

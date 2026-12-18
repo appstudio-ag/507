@@ -19,7 +19,20 @@
 
 const V = new URL(import.meta.url).search; // ?v=… : même version que l'appli, pour ne jamais mélanger deux versions
 const FORMATS = ['france-travail', 'notification', 'audiens', 'bulletin'];
-export const LIMITES = {octets: 10 * 1024 * 1024, pages: 20, ms: 20000};
+export const LIMITES = {octets: 10 * 1024 * 1024, pages: 20, ms: 20000, msOcr: 120000, pagesOcr: 6};
+
+// V22.21 images (captures, photos) et PDF scannés : lus par OCR (ocr.js), sur l'appareil. Le résultat est gardé pour la visionneuse
+// tant que le fichier est en mémoire (pas de deuxième lecture), puis oublié avec lui.
+const IMG = /^image\/(png|jpe?g|webp)$/i;
+export const estImage = f => !!f && (IMG.test(f.type || '') || (!f.type && /\.(png|jpe?g|webp)$/i.test(f.name || '')));
+const OCR = new WeakMap(); // fichier → {lignes, pos, items}
+async function parOcr(file, images, suivi) {
+  if (OCR.has(file)) return OCR.get(file);
+  let m; try { m = await import(url('./ocr.js')); } catch (e) { throw Object.assign(new Error('module'), {code: 'module'}); }
+  const r = m.lignesOcr(await Promise.race([m.reconnaitre(images, suivi), delai(LIMITES.msOcr)]));
+  OCR.set(file, r);
+  return r;
+}
 
 const url = p => new URL(p + V, import.meta.url).href;
 
@@ -64,9 +77,16 @@ async function lignesDe(doc) {
 
 const delai = ms => new Promise((_, rej) => setTimeout(() => rej(Object.assign(new Error('délai'), {code: 'delai'})), ms));
 
-// lire(fichier[, format attendu]) → {ok: true, doc, docs} (docs : tous les documents du PDF, doc le premier) ou {ok: false, err: 'taille' | 'pages' | 'mdp' | 'illisible' | 'vide' | 'inconnu' | 'delai' | 'module'}
-export async function lire(file, choisi) { // choisi : format attendu (bouton d'import d'Admin), essayé en premier avec une reconnaissance plus large
+// lire(fichier[, format attendu, suivi]) → {ok: true, doc, docs, ocr} (docs : tous les documents du PDF, doc le premier ; ocr : texte lu sur une image)
+// ou {ok: false, err: 'taille' | 'pages' | 'mdp' | 'illisible' | 'vide' | 'inconnu' | 'delai' | 'module'}
+// suivi(étape, fraction) : 'ocr' pendant la lecture d'une image (peut prendre plusieurs secondes)
+export async function lire(file, choisi, suivi = () => {}) { // choisi : format attendu (bouton d'import d'Admin), essayé en premier avec une reconnaissance plus large
   if (!file || file.size > LIMITES.octets) return {ok: false, err: 'taille'};
+  if (estImage(file)) {
+    suivi('ocr', 0);
+    try { const r = await parOcr(file, [file], f => suivi('ocr', f)); return formats(r.lignes, r.pos, choisi, true); }
+    catch (e) { return {ok: false, err: e && e.code === 'module' ? 'module' : e && e.code === 'delai' ? 'delai' : 'illisible'}; }
+  }
   const data = new Uint8Array(await file.arrayBuffer());
   if (String.fromCharCode(...data.subarray(0, 1024)).indexOf('%PDF-') < 0) return {ok: false, err: 'illisible'};
   let pdfjs;
@@ -90,21 +110,44 @@ export async function lire(file, choisi) { // choisi : format attendu (bouton d'
     try { worker.destroy(); } catch (e) {}
     w.terminate();
   }
-  if (!lignes.length) return {ok: false, err: 'vide'}; // PDF scanné (image) : pas de texte à lire
+  if (lignes.join('').replace(/\s/g, '').length < 40) { // PDF scanné (pages en image, au plus quelques mots) : lu par OCR
+    suivi('ocr', 0);
+    try {
+      let r = OCR.get(file);
+      if (!r) {
+        const rp = await rendre(file, 2400, false);
+        if (!rp || !rp.ok) return {ok: false, err: rp && rp.err || 'illisible'};
+        if (rp.pages.length > LIMITES.pagesOcr) return {ok: false, err: 'pages'};
+        r = await parOcr(file, rp.pages.map(pg => pg.img), f => suivi('ocr', f));
+      }
+      return formats(r.lignes, r.pos, choisi, true);
+    } catch (e) { return {ok: false, err: e && e.code === 'module' ? 'module' : e && e.code === 'delai' ? 'delai' : e && e.code === 'pages' ? 'pages' : 'vide'}; }
+  }
+  return formats(lignes, pos, choisi, false);
+}
+async function formats(lignes, pos, choisi, ocr) {
+  if (!lignes.length) return {ok: false, err: 'vide'};
   const texte = lignes.join('\n');
   for (const nom of choisi ? [choisi, ...FORMATS.filter(x => x !== choisi)] : FORMATS) {
     const f = await import(url('./formats/' + nom + '.js'));
     if (!(nom === choisi && f.reconnaitLarge ? f.reconnaitLarge(texte) : f.reconnait(texte))) continue;
     const docs = f.extraitTous ? f.extraitTous(lignes, pos) : [f.extrait(lignes, pos)].filter(Boolean);
-    if (docs.length) return {ok: true, doc: docs[0], docs};
+    if (docs.length) return {ok: true, doc: docs[0], docs, ocr};
   }
   return {ok: false, err: 'inconnu'};
 }
 
 // V21 visionneuse : rendre(fichier, largeur) → {ok: true, pages: [{img (Blob JPEG), w, h, items: [{s, x, y, w, h}] (place des textes, en fractions de la page)}]}
 // Dessin des pages dans un processus isolé et sans réseau (rendu.js), arrêté après le rendu. Mêmes limites que la lecture.
-export async function rendre(file, largeur = 1100) {
+// V22.21 image ou PDF scanné déjà lu par OCR : la place des mots vient de l'OCR (ocr : false pour le seul dessin des pages)
+export async function rendre(file, largeur = 1100, ocr = true) {
   if (!file || file.size > LIMITES.octets) return {ok: false, err: 'taille'};
+  const lu = ocr && OCR.get(file);
+  if (estImage(file)) {
+    try { const bm = await createImageBitmap(file), w = bm.width, h = bm.height; bm.close(); return {ok: true, pages: [{img: file, w, h, items: lu ? lu.items[0] || [] : []}]}; }
+    catch (e) { return {ok: false, err: 'illisible'}; }
+  }
+  if (lu) { const r = await rendre(file, largeur, false); if (r && r.ok) r.pages.forEach((pg, i) => { pg.items = lu.items[i] || []; }); return r; }
   const data = new Uint8Array(await file.arrayBuffer());
   const src = 'for (const k of ["fetch", "XMLHttpRequest", "WebSocket", "EventSource", "importScripts", "SharedWorker"]) { try { self[k] = undefined; } catch (e) {} }\n' +
     'import(' + JSON.stringify(url('./rendu.js')) + ').then(() => postMessage({pret: true}));';
