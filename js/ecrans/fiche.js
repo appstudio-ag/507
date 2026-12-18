@@ -207,7 +207,7 @@ function ficheEmploi(F) {
       { const ii = !avP && impInfo(a); if (ii) c += '<div class="sub" style="margin:-2px 0 4px">ⓘ ' + (ii.prel ? 'Impôt prélevé : <b style="color:var(--ok)">' + fE(ii.amt, 2) + '</b> (taux ' + fN(ii.rate * 100, 1) + ' %)' : transmisAt(ymOf(a.end || a.start)) ? 'Impôt non prélevé : <b style="color:var(--red)">' + fE(ii.amt, 2) + '</b> auraient dû être prélevés (taux ' + fN(ii.rate * 100, 1) + ' %)' : 'Impôt non prélevé : <b style="color:var(--red)">' + fE(ii.amt, 2) + '</b>') + '</div>'; }
       // #212 heures sup. défiscalisées (montant net exonéré) et heures de dépassement (montant brut) : totaux par employeur dans « Préparer ta déclaration »
       c += '<div class="g2" style="margin-top:8px"><div class="fld"><label for="f-hx">HS défiscalisées</label><span class="hint">montant net exonéré</span><input id="f-hx" class="inp' + bulCls(F, 'hsex') + '" inputmode="decimal" data-f="hsex" value="' + esc(a.hsex || '') + '"></div><div class="fld"><label for="f-dp">Dépassement</label><span class="hint">heures de dépassement, brut</span><input id="f-dp" class="inp' + bulCls(F, 'depass') + '" inputmode="decimal" data-f="depass" value="' + esc(a.depass || '') + '"></div></div>';
-      if (num(a.hsex) > 0 && num(a.depass) > 0) c += '<div class="fwarn">⚠ Dépassement non compté : ce bulletin a des heures sup. défiscalisées, ce sont les mêmes heures. Seules les HS défiscalisées sont gardées.</div>'; // V22.19 (#2)
+      if (num(a.hsex) > 0 && (num(a.depass) > 0 || num(a.depassBul) > 0)) c += '<div class="fwarn" style="color:var(--amb-t)">⚠ Dépassement non compté' + (num(a.depass) > 0 ? '' : ' (' + fE(num(a.depassBul), 2) + ' sur le bulletin)') + ' : ce bulletin a des heures sup. défiscalisées, ce sont les mêmes heures. Seules les HS défiscalisées sont gardées.</div>'; // V22.19 (#2) ; V22.31 en orange, dépassement du bulletin laissé vide
     }
     // #206 heures retenues pour les 507 h, quand un plafond s'applique
     // bulletin de plusieurs contrats : la part enregistrée de ce contrat, pas le total affiché (rien avant l'enregistrement)
@@ -436,7 +436,7 @@ function duplicate(id) {
   const s = S.acts.find(x => x.id === id); if (!s) return;
   const d = clone(s);
   d.id = newId();
-  for (const k of ['netai', 'brutb', 'heuresb', 'netimp', 'netpaye', 'hsex', 'depass', 'reglement', 'note', 'nbul', 'coffre']) d[k] = '';
+  for (const k of ['netai', 'brutb', 'heuresb', 'netimp', 'netpaye', 'hsex', 'depass', 'depassBul', 'reglement', 'note', 'nbul', 'coffre']) d[k] = '';
   d.regAuto = false; d.docs = {bulletin:false, aem:false};
   d.coffre = s.coffre || '';
   // #8 contrat indépendant : sans dates (on choisit les jours), le reste est repris

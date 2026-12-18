@@ -4,7 +4,7 @@ const newId = (p='a') => p + Date.now().toString(36) + Math.random().toString(36
 function blankAct(type='emploi') {
   return {id:newId(), type, cat:'technicien', per:'', emp:'', start:'', end:'', jours:'', days:[], hdeb:'', hfin:'', pmidi:'', psoir:'',
     heures:'', cachets:'', hAuto:true, nuit:'', baseh:'', bases:'', taux:'', voy:'', prime:'', brut:'', brutc:'', brutb:'', heuresb:'', auto:true, nbul:'',
-    netai:'', frais:'', netimp:'', netpaye:'', hsex:'', depass:'', reglement:'', regAuto:false, km:'', docs:{bulletin:false, aem:false}, aem:'initiale', coffre:'', note:'',
+    netai:'', frais:'', netimp:'', netpaye:'', hsex:'', depass:'', depassBul:'', reglement:'', regAuto:false, km:'', docs:{bulletin:false, aem:false}, aem:'initiale', coffre:'', note:'',
     remun:false, susp:false, ptp:false, metier:'technicien', carence:'', ald:false, fincontrat:false, aeNat:'', prod:''};
 }
 const ACT_DEF = blankAct();

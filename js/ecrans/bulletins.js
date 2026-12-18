@@ -97,7 +97,8 @@ function bulFill(L, F, c, autres, k) {
   if (bulAvantPas(a)) { const n = has(a.netai) ? a.netai : a.netpaye; a.netai = a.netpaye = n; c.netai = c.netpaye = c.netai != null ? c.netai : c.netpaye; } // V22.22 (#11) un seul net à payer avant 2019
   if (c.paiement) { a.reglement = c.paiement; a.regAuto = false; }
   if (c.hsex != null) a.hsex = c.hsex > 0 ? sNum(c.hsex) : '';
-  if (c.depass != null) a.depass = c.depass > 0 ? sNum(c.depass) : '';
+  // V22.31 heures sup. défiscalisées ET dépassement sur le bulletin : ce sont les mêmes heures, le champ Dépassement reste vide (montant gardé pour le message)
+  if (c.depass != null) { const hs = num(a.hsex) > 0; a.depass = c.depass > 0 && !hs ? sNum(c.depass) : ''; a.depassBul = c.depass > 0 && hs ? sNum(c.depass) : ''; }
   a.nbul = '1'; a.docs = {...a.docs, bulletin: true};
   // jours datés sur le bulletin : ils remplacent des jours à préciser
   if (!autres.length && c.days && !F.isNew && joursFlous(a)) { const ds = c.days.slice().sort(); Object.assign(a, {start: ds[0], end: ds[ds.length - 1], jours: String(ds.length), days: ds.map(d => ({date: d}))}); F.flou = false; F.sel = dayList(a); F.calOpen = false; }
@@ -149,7 +150,7 @@ function bulRepartir(a, G) {
     let deja = 0;
     all.forEach((x, i) => { const v = i === all.length - 1 ? r2(T - deja) : r2(T * W[i] / S0); deja += v; x[f] = sNum(v); });
   }
-  for (const x of M) { x.nbul = '0'; x.docs = {...x.docs, bulletin: true}; for (const f of ['netai', 'netimp', 'netpaye', 'hsex', 'depass']) x[f] = ''; }
+  for (const x of M) { x.nbul = '0'; x.docs = {...x.docs, bulletin: true}; for (const f of ['netai', 'netimp', 'netpaye', 'hsex', 'depass', 'depassBul']) x[f] = ''; }
 }
 const bulCls = (F, f) => !F.bul ? '' : F.bul.ok.has(f) ? ' bul1' : !has(F.a[f]) && F.bul.mq.some(x => x[0] === f) ? ' bul0' : '';
 const aeActsOf = ym => S.acts.filter(a => isAE(a) && a.start && num(a.brut) > 0 && aeYm(a) === ym);
