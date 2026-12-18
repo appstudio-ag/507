@@ -79,10 +79,13 @@ function aeAdminH() {
   for (const [k, g] of Object.entries(T)) {
     const pc = g.ca / g.s, col = g.ca > g.s ? 'var(--c-fac2)' : 'var(--c-fac)'; // V22.18 (#30) jauge couleur framboise, celle des factures (plus foncée au-delà du seuil)
     o += '<div class="lbl" style="margin:0 0 4px">Chiffre d\'affaires ' + y + (k === 'serv' && T.vente ? ', services' : k === 'vente' && T.serv ? ', total' : '') + '</div><div class="row" style="align-items:baseline;gap:8px"><b class="n" style="font-size:18px">' + fE(g.ca) + '</b><span class="sub">sur ' + fE(g.s) + ' (franchise de TVA)</span></div><div class="prog" style="margin:6px 0 6px"><b style="width:' + Math.min(100, pc * 100).toFixed(1) + '%;background:' + col + '"></b></div>';
-    const msg = g.over ? '<b style="color:var(--red)">Seuil de tolérance (' + fE(g.t) + ') dépassé</b> : tu dois facturer la TVA dès ta facture du ' + fD(g.over) + '.'
+    // V22.28 (#30bis) somme restante avant le seuil, ou montant du dépassement
+    const reste = g.ca > g.s ? 'Dépassement : <b>' + fE(r2(g.ca - g.s)) + '</b> au-delà du seuil' + (g.ca > g.t ? ', dont <b>' + fE(r2(g.ca - g.t)) + '</b> au-delà de la tolérance' : '') + '. '
+      : 'Il te reste <b>' + fE(r2(g.s - g.ca)) + '</b> avant le seuil. ';
+    const msg = reste + (g.over ? '<b style="color:var(--red)">Seuil de tolérance (' + fE(g.t) + ') dépassé</b> : tu dois facturer la TVA dès ta facture du ' + fD(g.over) + '.'
       : g.ca > g.s ? '<b style="color:var(--red)">Seuil dépassé</b> : tu factureras la TVA à partir du 1er janvier ' + (y + 1) + ', et tout de suite si tu dépasses ' + fE(g.t) + ' cette année.'
       : pc >= .8 ? '<b style="color:var(--amb-t)">Proche du seuil</b> : au-delà de ' + fE(g.s) + ', tu factureras la TVA l\'année suivante ; au-delà de ' + fE(g.t) + ', tout de suite.'
-      : 'Tu es en franchise de TVA : pas de TVA sur tes factures, avec la mention « TVA non applicable, art. 293 B du CGI ».';
+      : 'Tu es en franchise de TVA : pas de TVA sur tes factures, avec la mention « TVA non applicable, art. 293 B du CGI ».');
     o += '<div class="sub" style="margin-bottom:10px">' + msg + (g.ca > g.s ? ' L\'appli ne calcule pas la TVA de tes factures.' : '') + '</div>';
   }
   return o + '</div>';
