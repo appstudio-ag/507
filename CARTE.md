@@ -48,7 +48,7 @@ Noms : isAE, AE_AB, AE_NL, AE_TK, AE_TD, aeNatList, natAt, aeNatOf, lastAeNat, a
 
 ### js/moteur/brut-net.js · 159 lignes, 11 Ko
 Moteur : jours fériés, nuit, brut (5.1), net et impôt à la source (5.2), alertes (5.5).
-Noms : easter, HOL, CS_COL, holidays, holidayOf, HOL_LBL, nightMinutes, calcBrut, brutOf, neutreRate, isPaidElsewhere, bulManquant, nets, impInfo, tauxAt, persoRate, transmisAt, ftPeu, joursFlous, alerts, isPlanned
+Noms : easter, HOL, CS_COL, holidays, holidayOf, HOL_LBL, nightMinutes, lundiDe, joursH, semainesDe (V22.23 contrats à la semaine : 5 jours chez un employeur dans la semaine civile → paliers w1h… de la convention ; a.sem auto/jour/sem), calcBrut, brutOf, neutreRate, isPaidElsewhere, bulManquant, nets, impInfo, tauxAt, persoRate, transmisAt, ftPeu, joursFlous, alerts, isPlanned
 
 ### js/moteur/mois.js · 69 lignes, 6 Ko
 Moteur : répartition mensuelle, congés spectacles (Audiens).
