@@ -62,6 +62,8 @@ function milliers(its) {
     if (a && ((/^-?\d{1,3}(?: \d{3})*$/.test(a.s) && /^\d{3}(?:[.,]\d+)?-?$/.test(it.s)) || (/^-?\d[\d ]*[.,]$/.test(a.s) && /^\d{2}$/.test(it.s))) && it.x - (a.x + a.w) < it.h * .8 && Math.abs(it.y - a.y) < it.h * .5) {
       const m = {x0: a.m.x0, x1: it.m.x1, y0: Math.min(a.m.y0, it.m.y0), y1: Math.max(a.m.y1, it.m.y1)};
       out[out.length - 1] = {...a, s: a.s + (/[.,]$/.test(a.s) ? '' : ' ') + it.s, w: it.x + it.w - a.x, m}; // « 412, 50 » → « 412,50 »
+    } else if (a && /^-?\d{1,4}$/.test(a.s) && /^\d{2}$/.test(it.s) && it.x - (a.x + a.w) < it.h * .3 && Math.abs(it.y - a.y) < it.h * .5) { // V22.30 virgule effacée (« 201 » « 45 » tout près) : « 201,45 »
+      out[out.length - 1] = {...a, s: a.s + ',' + it.s, w: it.x + it.w - a.x, m: {x0: a.m.x0, x1: it.m.x1, y0: Math.min(a.m.y0, it.m.y0), y1: Math.max(a.m.y1, it.m.y1)}};
     } else out.push(it);
   }
   return out;
@@ -164,6 +166,12 @@ export function nettoie(g, W, H, sat, o = {seuil: true, traits: true}, CLAIR = 2
   const L = o.traits ? Math.round(W / 22) : 1e9;
   for (let y = 0; y < H; y++) for (let x = 0; x < W;) { if (out[y * W + x] > 100) { x++; continue; } let e = x; while (e < W && out[y * W + e] <= 100) e++; if (e - x >= L) out.fill(255, y * W + x, y * W + e); x = e; }
   for (let x = 0; x < W; x++) for (let y = 0; y < H;) { if (out[y * W + x] > 100) { y++; continue; } let e = y; while (e < H && out[e * W + x] <= 100) e++; if (e - y >= L) for (let k = y; k < e; k++) out[k * W + x] = 255; y = e; }
+  // V22.30 bords des petites cases (« 284,36 | 8,00 | ») : traits verticaux fins, plus hauts qu'un chiffre, qui touchent les montants
+  if (o.traits) {
+    const T = Math.max(3, Math.round(W / 300)), Lv = Math.round(W / 68), fin = new Uint8Array(W * H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W;) { if (out[y * W + x] > 100) { x++; continue; } let e = x; while (e < W && out[y * W + e] <= 100) e++; if (e - x <= T) fin.fill(1, y * W + x, y * W + e); x = e; }
+    for (let x = 0; x < W; x++) for (let y = 0; y < H;) { if (!fin[y * W + x]) { y++; continue; } let e = y; while (e < H && fin[e * W + x]) e++; if (e - y >= Lv) for (let k = y; k < e; k++) { const i = k * W + x; let a = x, b = x; while (a > 0 && out[i - (x - a) - 1] <= 100) a--; while (b < W - 1 && out[i + (b - x) + 1] <= 100) b++; out.fill(255, k * W + a, k * W + b + 1); } y = e; }
+  }
   g.set(out);
 }
 

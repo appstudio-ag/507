@@ -6,7 +6,8 @@ const LSKEY = 'intermittence2';
 // V21 mode test : appli vide, rien n'est lu ni écrit dans les données de l'appareil, ni sur le Drive ; tout s'efface en quittant
 const TEST = (() => { try { return sessionStorage.getItem('507-test') === '1'; } catch (e) { return false; } })();
 // V21 « Quoi de neuf ? » (page de connexion, Réglages) : seulement ce qui change pour l'utilisateur, sans les corrections
-const NEWS = {v: '22.29', items: [
+const NEWS = {v: '22.30', items: [
+  ['Lecture des captures de bulletins', 'Mieux lus sur une capture : les heures du petit tableau « Brut | Heures » et celles d\'une ligne de contrat, le net imposable du tableau des cumuls, le brut mal lu (repris du montant qui sert de base aux cotisations), les heures supplémentaires dans le dépassement. Le montant « dont évolution de la rémunération » n\'est plus pris pour le net.'],
   ['ARE du mois d\'ouverture', 'Le mois où ton droit commence, seules les heures travaillées à partir de cette date retirent des jours d\'ARE (avant, celles qui ont ouvert le droit en retiraient aussi). Le salaire net non saisi est maintenant estimé à 78 % du brut, plus proche de tes bulletins.'],
   ['Heures sup. à la semaine', 'Un contrat de 5 jours ou plus dans la même semaine passe tout seul en heures sup. à la semaine. Tu peux le basculer à la journée dans la fiche (Rémunération estimée) : l\'appli garde ton dernier choix pour cet employeur et l\'applique à ses prochains contrats.'],
   ['Jauge de TVA', 'Sous la jauge de la franchise de TVA (Réglages › Auto-entreprise), l\'appli indique la somme qu\'il te reste avant le seuil, ou le montant du dépassement une fois le seuil franchi.'],
@@ -88,7 +89,7 @@ const copyMoney = n => r2(n).toFixed(2).replace('.', ',');
 const pct = (n, d=0) => fN(n * 100, d) + ' %';
 
 // ---------- état ----------
-const APP_V = '22.29'; // version affichée dans Réglages : même numéro que VERSION dans sw.js et que les ?v= de index.html (outils/version.py)
+const APP_V = '22.30'; // version affichée dans Réglages : même numéro que VERSION dans sw.js et que les ?v= de index.html (outils/version.py)
 const DEF_P = {ajmin:'31,96', smic:'', smicD:'', aeTv:'12,3', aeTb:'21,2', aeTn:'25,6', pmss:'4005', seuil:'62', csg:'plein', midiDeb:'12:00', midiFin:'14:00', midiDur:'1', soirDeb:'19:00', soirFin:'21:00', soirDur:'1', revView:'m', revYears:'toutes', revAI:'avant', revYear:'', prenom:'', pas:'neutre', impCat:'technicien'};
 const blankS = () => ({acts:[], emps:{}, convs:{}, convV:{}, pay:{}, actu:{}, actuChk:{}, rights:[], cs:[], taux:[], csgs:[], aeNats:[], hist:{}, p:{...DEF_P}, updatedAt:0});
 let S = blankS();

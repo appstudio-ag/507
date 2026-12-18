@@ -41,7 +41,7 @@ async function ocrLire(file, images, choisi, suivi) {
   const r = await parOcr(file, images, suivi);
   const res = await formats(r.lignes, r.pos, choisi, true);
   const d = res.ok && res.docs.length === 1 && res.doc.type === 'bulletin' ? res.doc : null;
-  if (!d || !['brut', 'netai', 'netimp', 'netpaye', 'heures'].some(k => d[k] == null) || r.deux) return res;
+  if (!d || !(['brut', 'netai', 'netimp', 'netpaye', 'heures'].some(k => d[k] == null) || (d.depass != null && d.hsex == null)) || r.deux) return res; // V22.30 heures sup. sans leur montant exonéré : relire aussi
   try {
     const r2 = await parOcr(file, images, f => suivi(f), {clair: 225});
     r.deux = true; r.items = r.items.map((it, i) => it.concat(r2.items[i] || []));
