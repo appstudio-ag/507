@@ -24,7 +24,7 @@ function nightMinutes(s, e, nd, nfn) {
 // V22.23 (#19) contrats à la semaine : quand un employeur fait travailler 5 jours ou plus dans la même semaine civile (lundi → dimanche),
 // les heures sup. se comptent sur la semaine (paliers w1h… de la convention, dès la 36e heure) et non plus jour par jour
 // (les paliers t1h… sont ceux des CDD d'usage de moins de 5 jours dans la semaine : production audiovisuelle art. VI.8,
-// prestataires audiovisuels CCN 3252 annexe 1 art. 3.1). a.sem : '' automatique, 'jour' ou 'sem' (choix forcé sur la fiche).
+// prestataires audiovisuels CCN 3252 annexe 1 art. 3.1). a.sem : '' automatique, 'jour' ou 'sem' (choix forcé sur la fiche, gardé pour l'employeur : emp.sem). V22.29 : auto = semaine seulement si le contrat a 5 jours ou plus dans la semaine.
 const lundiDe = d => d - ((wd(d) + 6) % 7);
 function joursH(x) { // [[jour, heures]] d'un contrat
   const list = dayList(x), n = list.length; if (!n) return [];
@@ -39,13 +39,16 @@ function semainesDe(a, mine = joursH(a)) { // mine : heures du contrat par jour,
   const ajoute = l => { for (const [d, x] of l) h.set(d, (h.get(d) || 0) + x); };
   ajoute(mine);
   if (k) for (const x of S.acts) if (x.id !== a.id && x.type === 'emploi' && !isAE(x) && (x.emp || '').trim().toLowerCase() === k && x.start && x.start <= hi && (x.end || x.start) >= lo) ajoute(joursH(x));
+  const moi = new Set(mine.map(x => x[0])); // V22.29 : la semaine ne compte que si CE contrat a 5 jours ou plus dans la semaine
   for (const [d] of mine) {
-    const l = lundiDe(d); let n = 0, avant = 0, tot = 0;
-    for (let j = l; j < l + 7; j++) if (h.has(j)) { n++; tot += h.get(j); if (j < d) avant += h.get(j); }
-    out.set(d, {sem: n >= 5, avant, n, tot, lundi: l});
+    const l = lundiDe(d); let n = 0, nMoi = 0, avant = 0, tot = 0;
+    for (let j = l; j < l + 7; j++) { if (moi.has(j)) nMoi++; if (h.has(j)) { n++; tot += h.get(j); if (j < d) avant += h.get(j); } }
+    out.set(d, {sem: nMoi >= 5, avant, n, nMoi, tot, lundi: l});
   }
   return out;
 }
+// V22.29 : mode des heures sup. d'un contrat : choix de la fiche, sinon dernier choix fait chez cet employeur, sinon auto ('')
+const semOf = a => a.sem || empOf(a).sem || '';
 function calcBrut(a) {
   const out = {total:0, lines:[], ok:false};
   if (a.type !== 'emploi' || isAE(a)) return out;
@@ -58,10 +61,10 @@ function calcBrut(a) {
   const hor = hasHoraires(a);
   const H = heuresEst(a);
   const paliers = (l, w) => l.filter(x => has(x[0]) && num(x[0]) > 0).map(x => ({t: num(x[0]) - 1, p: num(x[1]) / 100, w})).sort((x, y) => x.t - y.t);
-  const lvW = a.sem === 'jour' ? [] : paliers([[R.w1h, R.w1p], [R.w2h, R.w2p], [R.w3h, R.w3p]], true);
+  const sM = semOf(a), lvW = sM === 'jour' ? [] : paliers([[R.w1h, R.w1p], [R.w2h, R.w2p], [R.w3h, R.w3p]], true);
   const lv = paliers([[R.t1h, R.t1p], [R.t2h, R.t2p], [R.t3h, R.t3p]], false).concat(lvW); // paliers du jour puis de la semaine
   const SW = lvW.length ? semainesDe(a) : null;
-  const enSem = list.map(d => !!SW && !!SW.get(d) && (a.sem === 'sem' || SW.get(d).sem));
+  const enSem = list.map(d => !!SW && !!SW.get(d) && (sM === 'sem' || SW.get(d).sem));
   out.sem = enSem.filter(Boolean).length; // jours comptés à la semaine (affiché dans la fiche)
   // heures du jour : à la journée, au moins la base du jour (salaire journalier) ; à la semaine, les heures faites (salaire à l'heure, cf. bulletin à forfait 35 h)
   const nJ = n - out.sem, hSemSans = nJ && out.sem && H - nJ * bh > 0 ? (H - nJ * bh) / out.sem : 0; // sans horaires : les jours à la journée gardent leur base, le reste va à la semaine
