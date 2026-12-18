@@ -24,7 +24,7 @@
   "conventions": "Règles des conventions collectives ; « versions » = changements datés {\"d\": date, \"vals\": {...}}",
   "abat": "Abattement des contrats courts au taux neutre (€ par mois) : moitié du SMIC mensuel net imposable"
  },
- "maj": "2026-12-18",
+ "maj": "2026-12-19",
  "params": {
   "smic": [
    [
@@ -504,7 +504,7 @@
     "ferR": 50,
     "vAS": "57,77",
     "vAR": "115,55",
-    "cumul": true,
+    "cumul": false,
     "w1h": 36,
     "w1p": 25,
     "w2h": 44,
@@ -533,7 +533,7 @@
     "ferR": 50,
     "vAS": "",
     "vAR": "",
-    "cumul": true,
+    "cumul": false,
     "w1h": 36,
     "w1p": 25,
     "w2h": 43,
@@ -562,7 +562,7 @@
     "ferR": 100,
     "vAS": "",
     "vAR": "",
-    "cumul": true,
+    "cumul": false,
     "w1h": 36,
     "w1p": 25,
     "w2h": 44,
