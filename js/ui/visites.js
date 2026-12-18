@@ -11,10 +11,16 @@ const TOURS = {
   ],
   home: [
     {sel: '#mc', t: 'Ton mois', x: 'Ce que tu as gagné ce mois-ci (salaires et allocation), tes jours payés par France Travail et tes heures. Glisse à gauche ou à droite pour changer de mois.'},
-    {sel: '#car', t: 'Tes rendez-vous', x: 'Trois cartes qui défilent : ta déclaration mensuelle à France Travail, tes 507 heures et tes impôts. Glisse pour passer de l\'une à l\'autre.', more: 'decl', moreL: 'La déclaration mensuelle'},
+    {sel: '#car', t: 'Tes rendez-vous', x: 'Des cartes qui défilent : ton contrat du jour quand tu travailles, ta déclaration mensuelle à France Travail, tes 507 heures et tes impôts. Glisse pour passer de l\'une à l\'autre.', more: 'decl', moreL: 'La déclaration mensuelle'},
     {sel: '#payc', t: 'Virements reçus', x: 'Une tuile par employeur. Quand ton salaire arrive, touche la tuile et note le montant reçu. Gris : à saisir. Orange : bulletin à compléter. Rouge : montant différent. Vert : tout est bon.'},
     {card: 'Heures', t: 'Tes heures', x: 'Tes heures mois par mois depuis le début de ton droit. En noir celles déjà faites, en bleu clair celles prévues.'},
     {card: 'Tes droits dans le temps', t: 'Tes droits dans le temps', x: 'Ton droit actuel, le jour où France Travail réexaminera tes droits (ta date anniversaire) et l\'examen suivant.', more: 'frise', moreL: 'Comment ces dates sont calculées'},
+    // V22.18 (#27) la barre du bas, icône par icône
+    {sel: '#nav [data-p="home"]', t: 'Accueil', x: 'Cette page : ton mois en cours, tes rendez-vous (déclaration, 507 heures, impôts) et tes virements reçus.'},
+    {sel: '#nav [data-p="agenda"]', t: 'Agenda', x: 'Tous tes contrats, mois par mois, en liste ou en calendrier. Touche un contrat pour l\'ouvrir, saisir tes horaires ou ton bulletin.'},
+    {sel: '#nav [data-a="new"]', t: 'Le bouton +', x: 'Ajoute un contrat, une facture, un arrêt maladie, une formation… ou importe un document PDF (bulletin, attestation, notification).'},
+    {sel: '#nav [data-p="revenus"]', t: 'Revenus', x: 'Ce que tu as gagné : résumé et graphique, tableaux par mois, par année et par employeur, et le détail de ton impôt prélevé à la source.'},
+    {sel: '#nav [data-p="droits"]', t: 'Admin', x: 'Tes papiers : notifications France Travail et heures pour tes 507 h, taux d\'impôt et auto-entreprise, relevés des Congés Spectacles.'},
   ],
   agenda: [
     {sel: '.agtop', t: 'Ton mois de travail', x: 'Tes heures, tes jours travaillés et ton salaire brut du mois. Glisse à gauche ou à droite pour changer de mois, ou touche le mois pour en choisir un.', top: 0},
@@ -30,7 +36,7 @@ const TOURS = {
     {card: 'Récapitulatif', t: 'Récapitulatif', x: 'Télécharge toute ton année (contrats, heures, revenus, allocations) en PDF ou en tableur.'},
   ],
   impots: [
-    {sel: '#page .card.wide', t: 'Ton impôt de l\'année', x: 'En vert, l\'impôt déjà prélevé sur tes bulletins. En rouge, celui qui ne l\'a pas été. Dessous, le reste à payer estimé au solde de ton impôt, l\'année suivante. Les congés spectacles y sont inclus, sur leur net imposable.'},
+    {sel: '#page .card.wide', t: 'Ton impôt de l\'année', x: '<b>Prélevé</b> (vert) : l\'impôt déjà retenu sur tes bulletins cette année.<br><b>Non prélevé</b> (rouge) : l\'impôt dû sur tes revenus de l\'année mais pas encore retenu, par exemple sur les congés spectacles.<br><b>Reste à payer estimé</b> : ce que les impôts te réclameront l\'an prochain au solde, y compris les bulletins pas encore saisis.'},
     {sel: '#impw', t: 'Le détail du mois', x: 'Employeur par employeur, l\'impôt de chaque bulletin. Glisse pour changer de mois, ou touche le mois au-dessus pour en choisir un. Touche une date pour ouvrir le contrat.'},
     {sel: '#impw .ieh > .rd', t: 'Vérifié', x: 'Coche la case une fois le bulletin comparé avec ton bulletin papier. Une case grise veut dire que le bulletin n\'est pas encore saisi.'},
     {sel: '#impw .itot', t: 'Total du mois', x: 'L\'impôt prélevé et non prélevé du mois. Seuls les bulletins saisis comptent.'},

@@ -166,8 +166,8 @@ function ficheEmploi(F) {
   const n = dayList(a).length, cb = calcBrut(a), same = cb.ok && Math.abs(cb.total - num(a.brut)) < .01; // #179 brut figé : le détail n'est montré que s'il correspond
   const hE = heuresEst(a), N = nets(a);
   o += colCard(F, 'est', 'Rémunération estimée', (artCach(a) ? plural(num(a.cachets), 'cachet') + (hE ? ' + ' + fH(hE) + ' h' : '') : fH(hE) + ' h') + (num(a.brut) ? ' · ' + fE(num(a.brut)) : ''), () => {
-    let c = '<div class="g2"><div class="fld" style="margin:0"><label for="f-h">Heures</label><span class="hint">' + (a.hAuto ? (artCach(a) ? 'payé au cachet · 0 h auto' : 'auto · modifiable') : 'saisie manuelle · vider = calcul') + '</span><input id="f-h" class="inp big" inputmode="decimal" data-f="heures" value="' + esc(a.heures) + '"></div>';
-    c += '<div class="fld" style="margin:0"><label for="f-b">Brut estimé</label><span class="hint">' + (a.auto ? (!cb.ok ? 'salaire de base inconnu' : same ? n + ' × ' + fE(base(a).bs) : 'calculé à la création · <a data-a="recalc">recalculer</a>') : 'saisi à la main · <a data-a="recalc">recalculer</a>') + '</span><input id="f-b" class="inp big" inputmode="decimal" data-f="brut" value="' + esc(a.brut) + '"></div></div>';
+    let c = (has(a.brutb) ? '<div class="sub gris-n">Le bulletin est saisi : ces estimations ne comptent plus dans les calculs.</div>' : '') /* V22.18 (#26) */ + '<div class="g2"><div class="fld" style="margin:0"><label for="f-h">Heures</label><span class="hint">' + (a.hAuto ? (artCach(a) ? 'payé au cachet · 0 h auto' : hasHoraires(a) ? 'calculé avec les horaires' : 'auto · modifiable') : 'saisie manuelle · vider = calcul') + '</span><input id="f-h" class="inp big' + (has(a.brutb) ? ' gris' : '') + '" inputmode="decimal" data-f="heures" value="' + esc(a.heures) + '"></div>';
+    c += '<div class="fld" style="margin:0"><label for="f-b">Brut estimé</label><span class="hint">' + (a.auto ? (!cb.ok ? 'salaire de base inconnu' : same ? n + ' × ' + fE(base(a).bs) : 'calculé à la création · <a data-a="recalc">recalculer</a>') : 'saisi à la main · <a data-a="recalc">recalculer</a>') + '</span><input id="f-b" class="inp big' + (has(a.brutb) ? ' gris' : '') + '" inputmode="decimal" data-f="brut" value="' + esc(a.brut) + '"></div></div>';
     if (a.cat === 'artiste') c += '<div class="fld" style="margin-top:10px"><label for="f-c">Cachets (1 cachet = 12 h)</label><input id="f-c" class="inp" inputmode="decimal" data-f="cachets" value="' + esc(a.cachets) + '"></div>';
     c += '<hr class="sep"><div class="lbl" style="margin-bottom:6px">Prime de voyage</div>' + segH('voy', [['', 'aucune'], ['simple', 'aller simple'], ['ar', 'aller-retour']], a.voy || '', 'data-a="fset"');
     c += '<div class="fld" style="margin-top:10px"><label for="f-pr">Autre prime (€)</label><input id="f-pr" class="inp" inputmode="decimal" data-f="prime" value="' + esc(a.prime) + '"></div>';
@@ -224,7 +224,7 @@ function ficheEmploi(F) {
 // #122 auto-entrepreneur : montant facturé, nature, heures retenues par France Travail
 function aeH(a) {
   const h = aeHeures(a), N = nets(a);
-  let o = '<div class="card"><h3>Facture</h3><div class="fld"><label for="f-b">Montant facturé (chiffre d\'affaires, €)</label><input id="f-b" class="inp big" inputmode="decimal" data-f="brut" value="' + esc(a.brut) + '"></div>';
+  let o = '<div class="card"><h3>Facture</h3><div class="fld"><label for="f-b">Montant facturé (chiffre d\'affaires, €)</label><input id="f-b" class="inp big' + (has(a.brutb) ? ' gris' : '') + '" inputmode="decimal" data-f="brut" value="' + esc(a.brut) + '"></div>';
   const nat = aeNatOf(a);
   o += '<div class="lbl" style="margin:10px 0 6px">Nature de l\'activité</div><div class="natb"><b>' + AE_NL[nat] + '</b> · abattement ' + Math.round(AE_AB[nat] * 100) + ' %<a class="lnk" data-a="taxSet">Changer dans Admin › Impôts ›</a></div>';
   const d = aeDate(a), kv = (l, v) => '<div class="kv"><span>' + l + '</span><b class="n">' + v + '</b></div>';
@@ -283,7 +283,7 @@ function tpopH(F, a, x, d) {
 function horSet(F, i, kk, v) {
   const a = F.a, list = dayList(a); while (a.days.length < list.length) a.days.push({});
   const d = a.days[i] = a.days[i] || {}; if (!d.date) d.date = DS(list[i]);
-  d[kk] = v; syncAuto(a);
+  d[kk] = v; if (!artCach(a)) a.hAuto = true; syncAuto(a); // V22.18 (#28) des horaires saisis : leur total remplace la dernière saisie manuelle des heures
 }
 // liste des heures : garder sa position après un choix, sinon centrer l'heure choisie (8 h par défaut)
 function tpAfter(L, F) {
@@ -332,7 +332,7 @@ function ficheInput(L, F, el, ev) {
     const d = a.days[+i] = a.days[+i] || {};
     if (!d.date) d.date = DS(list[+i]);
     d[kk] = v; if (kk === 'pmidi') d.mpmidi = true; if (kk === 'psoir') d.mpsoir = true;
-    syncAuto(a);
+    if (!artCach(a) && hasHoraires(a)) a.hAuto = true; syncAuto(a); // V22.18 (#28)
     // #124 heure tapée au clavier : on attend la sortie du champ pour redessiner (sinon la 2e chiffre des minutes est perdue)
     if (el.type === 'time' && ev.type === 'change' && document.activeElement === el) { el.dataset.dirty = '1'; return; }
     return drawLayer(L);
@@ -372,7 +372,7 @@ function ficheAct(L, F, n, el, ev) {
     if (n === 'tpOk') { const inp = L.el.querySelector('[data-f="tpm"]'), v = parseHM(inp && inp.value); if (v === null) return toast('Heure non reconnue (ex. 9h30)'); if (v) horSet(F, i, k, v); F.tp = null; return drawLayer(L); }
   }
   if (n === 'horTog') return fxToggle(L.el, '.horb', !F.horOpen, () => { F.horOpen = !F.horOpen; drawLayer(L); }, () => L.el.querySelector('[data-a="horTog"] > svg'));
-  if (n === 'horAll') { const list = dayList(a); while (a.days.length < list.length) a.days.push({}); const d0 = a.days[0] || {}; const hd = d0.hdeb || a.hdeb, hf = d0.hfin || a.hfin; a.hdeb = hd; a.hfin = hf; list.forEach((d, i) => { const x = a.days[i] = a.days[i] || {}; if (!x.date) x.date = DS(d); x.hdeb = hd; x.hfin = hf; if (d0.mpmidi) { x.pmidi = d0.pmidi; x.mpmidi = true; } if (d0.mpsoir) { x.psoir = d0.psoir; x.mpsoir = true; } }); syncAuto(a); toast('Horaires appliqués à ' + plural(list.length, 'jour')); return drawLayer(L); }
+  if (n === 'horAll') { const list = dayList(a); while (a.days.length < list.length) a.days.push({}); const d0 = a.days[0] || {}; const hd = d0.hdeb || a.hdeb, hf = d0.hfin || a.hfin; a.hdeb = hd; a.hfin = hf; list.forEach((d, i) => { const x = a.days[i] = a.days[i] || {}; if (!x.date) x.date = DS(d); x.hdeb = hd; x.hfin = hf; if (d0.mpmidi) { x.pmidi = d0.pmidi; x.mpmidi = true; } if (d0.mpsoir) { x.psoir = d0.psoir; x.mpsoir = true; } }); if (!artCach(a)) a.hAuto = true; syncAuto(a); toast('Horaires appliqués à ' + plural(list.length, 'jour')); return drawLayer(L); }
   if (n === 'colTog') { F.open = F.open || {}; const k = el.dataset.k, sel = '.colh[data-k="' + k + '"]'; return fxToggle(L.el, '.colc:has(> ' + sel + ') > .colb', !F.open[k], () => { F.open[k] = !F.open[k]; drawLayer(L); }, () => L.el.querySelector(sel + ' > svg')); } // #196·7
   if (n === 'recalc') { a.auto = true; syncAuto(a); return drawLayer(L); }
   if (n === 'fset') { const k = el.dataset.k, p0 = k === 'voy' ? primesOf(a) : 0; a[k] = el.dataset.v; if (k === 'aeNat') S.p.aeNatLast = el.dataset.v; if (k === 'voy') syncPrime(a, p0); else syncAuto(a); return drawLayer(L); }

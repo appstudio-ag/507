@@ -6,7 +6,7 @@
 // colonnes du tableau, indépendantes du choix avant / après impôt du résumé ; congés spectacles inclus dans les salaires
 // [clé, libellé, sous-titre de l'en-tête, groupe]
 const REV_COLS = [['h','Heures','','act'],['hr','Heures retenues','','act'],['jours','Travail j','','act'],['areJ','ARE j','','act'],['fr','Franchises','','act'],
-  ['brut','Salaire brut','','av'],['nav','Salaire net','avant impôt','av'],['netimp','Net imposable','','av'],['aav','ARE nette','avant impôt','av'],['fbrut','Factures','brut','av'],['autre','Factures nettes','avant impôt','av'],['rav','Revenu net','avant impôt','av'],
+  ['brut','Salaire brut','','av'],['nav','Salaire net','avant impôt','av'],['netimp','Net imposable','','av'],['aav','ARE nette','avant impôt','av'],['fbrut','Factures','hors taxe','av'],['autre','Factures nettes','de cotisations','av'],['rav','Revenu net','avant impôt','av'],
   ['nap','Salaire net','après impôt','ap'],['aap','ARE nette','après impôt','ap'],['fnap','Factures nettes','après impôt','ap'],['rap','Revenu net','après impôt','ap'],
   ['impot','Impôt payé','ou estimé','imp'],['solde','Solde impôt','','imp']];
 const REV_GRP = [['act','Activité'],['av','Avant impôt'],['ap','Après impôt'],['imp','Impôt']];
@@ -22,7 +22,7 @@ const revColsSel = () => {
 const autreOn = () => S.p.revAutre !== 'non';
 const FAC_K = ['fbrut', 'autre', 'fnap']; // colonnes des factures (auto-entrepreneur) : masquées si les autres revenus sont exclus
 const colOn = k => !FAC_K.includes(k) || autreOn();
-const EMP_COLS = [['h','Heures'],['hp','% heures'],['bh','Brut €/h'],['brut','Salaire brut'],['bp','% brut'],['netai','Salaire net','avant impôt'],['netap','Salaire net','après impôt'],['netimp','Net imposable'],['solde','Solde impôt'],['impot','Impôt payé','ou estimé'],['hsex','HS défiscalisées'],['depass','Dépassement','brut'],['j','Travail j']];
+const EMP_COLS = [['h','Heures'],['hp','% heures'],['bh','Brut €/h'],['brut','Salaire brut'],['bp','% brut'],['netai','Salaire net','avant impôt'],['netap','Salaire net','après impôt'],['netimp','Net imposable'],['solde','Solde impôt'],['impot','Impôt payé','ou estimé'],['hsex','HS défiscalisées'],['depass','Dépassement','brut'],['j','Travail j'],['fht','Factures','hors taxe'],['fnet','Factures nettes','de cotisations']]; // V22.18 factures à part, hors du salaire
 const EMP_DEF = ['h','brut','netimp'];
 function revRow(ym, sim, ms) {
   const m = ms[ym] || {}, s = sim[ym] || {}, t = persoRate(ym), after = S.p.revAI === 'apres', c = csMonth(ym);
@@ -142,7 +142,7 @@ function revSumHdr() {
   return o;
 }
 function revCur(years, info) { const c = S.p.revYear || CURYM.slice(0,4); if (c === 'droit' && info.R0) return 'droit'; return years.includes(+c) ? String(c) : String(years.includes(+CURYM.slice(0,4)) ? CURYM.slice(0,4) : years[years.length - 1]); }
-function barTip(x) { return '<div class="tip"><b>' + monthYear(x.ym) + '</b><div class="kv" style="color:#fff"><span style="color:#C5CCD6">revenu net</span><b>' + fE(x.rev) + '</b></div><div class="kv"><span style="color:#C5CCD6">salaires</span><span>' + fE(x.net + x.cs) + '</span></div>' + (x.cs ? '<div class="kv"><span style="color:#C5CCD6">dont congés spect.</span><span>' + fE(x.cs) + '</span></div>' : '') + '<div class="kv"><span style="color:#C5CCD6">ARE</span><span>' + fE(x.are) + '</span></div>' + (x.autreS ? '<div class="kv"><span style="color:#C5CCD6">autres revenus</span><span>' + fE(x.autreS) + '</span></div>' : '') + '<div class="kv"><span style="color:#C5CCD6">heures</span><span>' + fN(x.h) + ' h</span></div></div>'; }
+function barTip(x) { return '<div class="tip"><b>' + monthYear(x.ym) + '</b><div class="kv" style="color:#fff"><span style="color:#C5CCD6">revenu net</span><b>' + fE(x.rev) + '</b></div><div class="kv"><span style="color:#C5CCD6">salaires</span><span>' + fE(x.net + x.cs) + '</span></div>' + (x.cs ? '<div class="kv"><span style="color:#C5CCD6">dont congés spect.</span><span>' + fE(x.cs) + '</span></div>' : '') + '<div class="kv"><span style="color:#C5CCD6">ARE</span><span>' + fE(x.are) + '</span></div>' + (x.autreS ? '<div class="kv"><span style="color:#C5CCD6">factures</span><span>' + fE(x.autreS) + '</span></div>' : '') + '<div class="kv"><span style="color:#C5CCD6">heures</span><span>' + fN(x.h) + ' h</span></div></div>'; }
 function revMonths(sim, ms, info, years) {
   const cur = revCur(years, info);
   let months;
@@ -158,6 +158,7 @@ function revMonths(sim, ms, info, years) {
   o += '<div class="kf"><b class="n">' + fE(T('rev')) + '</b><span>revenu net' + (ev != null ? ' · ' + (ev >= 0 ? '+' : '−') + fN(Math.abs(ev) * 100) + ' % vs ' + (cur === 'droit' ? 'période précédente' : (+cur - 1)) : '') + '</span></div>';
   o += '<div class="kf"><b class="n">' + fE(T('net') + T('cs')) + '</b><span>salaires nets' + (T('cs') ? ', congés spect. inclus (' + fE(T('cs')) + ')' : '') + ' · ' + fE(T('brut')) + ' bruts</span></div>';
   o += '<div class="kf"><b class="n" style="color:var(--vio-t)">' + fE(T('are')) + '</b><span>allocations nettes · ' + plural(Math.round(T('areJ')), 'jour') + '</span></div>';
+  if (T('autreS') || T('fbrut')) o += '<div class="kf"><b class="n" style="color:var(--c-fac)">' + fE(T('autreS')) + '</b><span>factures nettes de cotisations' + (S.p.revAI === 'apres' ? ', après impôt' : '') + ' · ' + fE(T('fbrut')) + ' hors taxe</span></div>'; // V22.18 (#20) factures dans le résumé
   { const sd = cur === 'droit' ? T('solde') : impSolde(cur, sim).solde; /* année civile : même reste à payer que l'onglet Impôts */
     o += '<div class="kf"><b class="n" style="color:' + (sd > 0 ? 'var(--red)' : 'var(--ok)') + '">' + fE(sd) + '</b><span>' + (cur === 'droit' ? 'solde d\'impôt à prévoir · prélevé ou à prélever ' + fE(T('impot')) : 'reste à payer sur l\'impôt ' + cur + ' (détail dans l\'onglet Impôts)') + '</span></div></div>'; }
   // carte de détail du mois (mois touché, sinon mois en cours)
@@ -165,7 +166,7 @@ function revMonths(sim, ms, info, years) {
   const r = rows[months.indexOf(selYm)];
   o += '<div class="det"><div class="row"><b class="sp" style="font-size:15px">' + monthCap(selYm) + (selYm.slice(0,4) !== CURYM.slice(0,4) ? ' ' + selYm.slice(0,4) : '') + '</b><span class="sub">' + fN(r.h) + ' h · ' + fE(r.brut) + ' brut</span></div>';
   o += '<div class="sub" style="margin-top:8px">Revenu net du mois' + (r.fut || r.cur ? ' (prévu)' : '') + '</div><div class="n" style="font-size:28px;font-weight:700;line-height:1.15">' + fE(r.rev) + '</div>';
-  o += '<hr class="sep" style="margin:10px 0 8px"><div class="small" style="color:var(--t2)">Salaire net <b class="n" style="color:var(--ink)">' + fE(r.net + r.cs) + '</b>' + (r.cs ? ' (dont congés spect. ' + fE(r.cs) + ')' : '') + ' + ARE nette <b class="n" style="color:var(--vio-t)">' + fE(r.are) + '</b>' + (r.autreS ? ' + autres revenus <b class="n" style="color:var(--amb-t)">' + fE(r.autreS) + '</b>' : '') + '</div></div>';
+  o += '<hr class="sep" style="margin:10px 0 8px"><div class="small" style="color:var(--t2)">Salaire net <b class="n" style="color:var(--ink)">' + fE(r.net + r.cs) + '</b>' + (r.cs ? ' (dont congés spect. ' + fE(r.cs) + ')' : '') + ' + ARE nette <b class="n" style="color:var(--vio-t)">' + fE(r.are) + '</b>' + (r.autreS ? ' + factures <b class="n" style="color:var(--c-fac)">' + fE(r.autreS) + '</b>' : '') + '</div></div>';
   // graphique
   const tops = rows.map(x => x.net + x.cs + x.are + x.autreS), mx = Math.max(1, ...tops) * 1.06, st = axisStep(mx / 1.06);
   let ax = ''; for (let v = st; v <= mx; v += st) ax += '<div class="ax" style="bottom:' + (v / mx * 100) + '%"><span>' + (v >= 1000 ? fN(v / 1000) + 'k' : fN(v)) + '</span></div>';
@@ -186,10 +187,10 @@ function revMonths(sim, ms, info, years) {
   return [o, revTable('Revenus par mois', rows.map(x => ({...x, label: monthCap(x.ym), cls: x.fut ? 'bleu' : monthPayColor(x.ym), act: 'revMonth', key: x.ym})), [], T, false), empsH(months)];
 }
 // #A couleur d'une colonne (titre et chiffres) : sa famille ; après impôt : ton plus foncé sur fond gris-bleu
-const COLC = {h: 'act', hr: 'act', jours: 'act', hp: 'act', j: 'act', areJ: 'are', fr: 'are', aav: 'are', aap: 'are2', brut: 'brut', bh: 'brut', bp: 'brut', nav: 'sal', netai: 'sal', nap: 'sal2', netap: 'sal2', netimp: 'imp', fbrut: 'fac', autre: 'fac', fnap: 'fac2', rav: 'rev', rap: 'rev', impot: 'imp', solde: 'imp', hsex: 'imp', depass: 'brut'};
+const COLC = {h: 'act', hr: 'act', jours: 'act', hp: 'act', j: 'act', areJ: 'are', fr: 'are', aav: 'are', aap: 'are2', brut: 'brut', bh: 'brut', bp: 'brut', nav: 'sal', netai: 'sal', nap: 'sal2', netap: 'sal2', netimp: 'imp', fbrut: 'fac', autre: 'fac', fnap: 'fac2', fht: 'fac', fnet: 'fac', rav: 'rev', rap: 'rev', impot: 'imp', solde: 'imp', hsex: 'imp', depass: 'brut'};
 const AP_K = new Set(['nap', 'aap', 'fnap', 'rap', 'netap']);
 const colC = k => 'var(--c-' + (COLC[k] || 'act') + ')';
-const colTh = (k, l, sub) => '<th' + (AP_K.has(k) ? ' class="ap"' : '') + '><span class="cth" style="color:' + colC(k) + '">' + l + '</span>' + (sub ? '<small class="ths' + (AP_K.has(k) ? ' ap' : '') + '">' + sub + '</small>' : '') + '</th>';
+const colTh = (k, l, sub) => '<th data-a="colTip" data-k="' + k + '"' + (AP_K.has(k) ? ' class="ap"' : '') + '><span class="cth" style="color:' + colC(k) + '">' + l + '</span>' + (sub ? '<small class="ths' + (AP_K.has(k) ? ' ap' : '') + '">' + sub + '</small>' : '') + '</th>';
 // une case : couleur de sa colonne ; impôt payé en vert (prélevé), solde en rouge s'il reste à payer, vert sinon ; zéro → « – »
 function cellH(k, v, fmt) {
   const cl = [AP_K.has(k) ? 'ap' : '', k === 'rav' || k === 'rap' ? 'b' : ''].filter(Boolean), t = v == null ? '—' : fmt(k, v);
@@ -219,7 +220,8 @@ function empsH(months, title) {
     if (a.type !== 'emploi' || !a.start || (isAE(a) && !autreOn())) continue;
     const sh = (isAE(a) ? [{ym: aeYm(a), f: 1}] : monthShares(a)).filter(s => set.has(s.ym)); if (!sh.length) continue;
     const f = sh.reduce((s, x) => s + x.f, 0), N = nets(a), name = (a.emp || '—').trim() || '—';
-    const e = E[name] || (E[name] = {brut:0, h:0, j:0, netai:0, netap:0, netimp:0, impot:0, solde:0, hsex:0, depass:0});
+    const e = E[name] || (E[name] = {brut:0, h:0, j:0, netai:0, netap:0, netimp:0, impot:0, solde:0, hsex:0, depass:0, fht:0, fnet:0});
+    if (N.ae) { e.fht += N.brut * f; e.fnet += N.netai * f; e.netimp += N.netimp * f; e.h += heuresCumul(a) * f; e.j += dayList(a).filter(d => set.has(ymOf(DS(d)))).length; continue; } // V22.18 facture : colonnes à part, pas dans le salaire brut ni net
     for (const x of sh) e.netap += (N.netai - (N.vlOn ? N.vl : N.netimp * persoRate(x.ym))) * x.f; // après impôt à ton taux, comme le tableau des revenus
     const imp = N.ae || N.zero ? 0 : has(a.netai) && has(a.netpaye) ? N.impot : N.prelev; // bulletin pas saisi : prélèvement estimé
     e.brut += N.brut * f; e.h += heuresCumul(a) * f; e.netai += N.netai * f; e.netimp += N.netimp * f; e.impot += imp * f;
@@ -236,8 +238,8 @@ function empsH(months, title) {
   const tb = list.reduce((s, [, e]) => s + e.brut, 0), th = list.reduce((s, [, e]) => s + e.h, 0), tj = list.reduce((s, [, e]) => s + e.j, 0);
   const T = k => list.reduce((s, [, e]) => s + (e[k] || 0), 0);
   for (const [, e] of list) { e.hp = e.h == null ? null : th ? e.h / th * 100 : 0; e.bp = tb ? e.brut / tb * 100 : 0; e.bh = e.h ? e.brut / e.h : null; }
-  const tot = {h: th, hp: 100, bh: th ? tb / th : null, brut: tb, bp: 100, netai: T('netai'), netap: T('netap'), netimp: T('netimp'), solde: T('solde'), impot: T('impot'), hsex: T('hsex'), depass: T('depass'), j: tj};
-  const cs0 = new Set(S.p.empCols && S.p.empCols.length ? S.p.empCols : EMP_DEF); if (!S.p.empAp && cs0.has('netai')) cs0.add('netap'); /* nouvelle colonne : affichée une première fois à côté du net */
+  const tot = {fht: T('fht'), fnet: T('fnet'), h: th, hp: 100, bh: th ? tb / th : null, brut: tb, bp: 100, netai: T('netai'), netap: T('netap'), netimp: T('netimp'), solde: T('solde'), impot: T('impot'), hsex: T('hsex'), depass: T('depass'), j: tj};
+  const cs0 = new Set(S.p.empCols && S.p.empCols.length ? S.p.empCols : EMP_DEF); if (!S.p.empAp && cs0.has('netai')) cs0.add('netap'); if (!S.p.empFac && S.acts.some(isAE)) { cs0.add('fht'); cs0.add('fnet'); } /* nouvelle colonne : affichée une première fois à côté du net */
   const cols = EMP_COLS.map(c => c[0]).filter(k => cs0.has(k));
   const fmt = (k, v) => v == null ? '—' : k === 'hp' || k === 'bp' || k === 'bh' ? fN(v, 1) : k === 'j' ? String(v) : fN(v);
   let o = '<div class="card wide" id="emps"><div class="ct"><span>Revenus par employeur' + (title ? ' · ' + title : '') + '<button class="qbtn" data-a="help" data-k="empCols" aria-label="Explication des colonnes">?</button></span><button class="btn s" data-a="empCols">' + I.sliders.replace('class="ic"', 'class="ic" style="width:16px;height:16px"') + 'Colonnes</button></div>';
@@ -285,4 +287,17 @@ function revYearsH(sim, ms, years) {
   const eYs = sel ? [sel.y] : ys, eMonths = [];
   for (const y of eYs) for (let k = 1; k <= 12; k++) eMonths.push(y + '-' + String(k).padStart(2, '0'));
   return [o, tb, empsH(eMonths, sel ? String(sel.y) : (ys.length > 1 ? ys[0] + '–' + ys[ys.length - 1] : String(ys[0])))];
+}
+
+// V22.18 (#25) bulle d'explication d'une colonne : toucher son en-tête l'ouvre, toucher ailleurs la ferme
+function colTip(th) {
+  const old = document.getElementById('ctip'), k = th.dataset.k; if (old) { old.remove(); if (old.dataset.k === k && old._th === th) return; }
+  const emp = !!th.closest('#emps'), txt = (emp ? EMP_HELP : COL_HELP)[k] || COL_HELP[k] || EMP_HELP[k]; if (!txt) return;
+  const L = (emp ? EMP_COLS : REV_COLS).find(c => c[0] === k) || [k, k, ''];
+  const t = document.createElement('div'); t.id = 'ctip'; t.dataset.k = k; t._th = th; t.setAttribute('role', 'tooltip');
+  t.innerHTML = '<b>' + esc(L[1] + (L[2] ? ' ' + L[2] : '')) + '</b><div>' + txt + '</div>';
+  document.body.appendChild(t);
+  const r = th.getBoundingClientRect(), w = Math.min(280, innerWidth - 24), x = Math.max(12, Math.min(innerWidth - w - 12, r.left + r.width / 2 - w / 2));
+  t.style.width = w + 'px'; t.style.left = x + 'px'; t.style.top = (r.bottom + scrollY + 6) + 'px';
+  setTimeout(() => document.addEventListener('pointerdown', function cl(e) { if (e.target.closest('#ctip')) return; document.removeEventListener('pointerdown', cl, true); if (!e.target.closest('[data-a="colTip"]')) t.remove(); }, true), 0);
 }

@@ -5,9 +5,9 @@
 // #211 à l'ouverture d'un mois : le mois en cours se centre sur le prochain contrat, les autres mois s'ouvrent en haut
 function agScroll() {
   const ym = U.agYm || CURYM; if (U.agSeen === ym) return; U.agSeen = ym;
-  if (ym !== CURYM) { window.scrollTo(0, 0); return; }
+  if (ym !== CURYM || agView() === 'cal') { window.scrollTo(0, 0); return; } // V22.18 vue calendrier : s'ouvre toujours en haut, sans se recentrer
   const ev = [...document.querySelectorAll('#agw .ev[data-de]')].find(e => +e.dataset.de >= TODAY); // prochaine tuile : contrat ou suite d'un contrat pas encore terminée
-  if (ev) setTimeout(() => { const r = ev.getBoundingClientRect(); window.scrollTo({top: Math.max(0, r.top + scrollY - (innerHeight - r.height) / 2), behavior: 'smooth'}); }, 120); else window.scrollTo(0, 0);
+  if (ev) setTimeout(() => { const r = ev.getBoundingClientRect(), top = (document.querySelector('.agtop') || {offsetHeight: 0}).offsetHeight, nav = (document.querySelector('nav') || {offsetHeight: 0}).offsetHeight; window.scrollTo({top: Math.max(0, r.top + scrollY - top - Math.max(8, (innerHeight - top - nav - r.height) / 2)), behavior: 'smooth'}); }, 120); else window.scrollTo(0, 0); // V22.18 centré dans la partie visible, sous l'en-tête fixe
 }
 // #213 chiffres de l'en-tête (heures, jours, brut) : défilement de l'ancienne à la nouvelle valeur en 1,5 s
 let agStatPrev = null, agStatRaf = 0;
@@ -70,7 +70,7 @@ function agDayMap(lo, hi) {
     if (!a.start || a.type !== 'emploi') continue;
     if (isAE(a)) { for (let d = Math.max(lo, D(a.start)); d <= Math.min(hi, D(a.end || a.start)); d++) (M[d] = M[d] || {acts: []}).fac = true, M[d].acts.push(a); continue; }
     const runs = isDiscontinuous(a) ? groupRuns(dayList(a)) : [dayList(a)];
-    runs.forEach((r, i) => { for (const d of r) if (d >= lo && d <= hi) { const m = M[d] = M[d] || {acts: []}; m.acts.push(a); if (i) m.dot = true; else m.main = true; } });
+    runs.forEach((r, i) => { for (let d = Math.max(lo, r[0]); d <= Math.min(hi, r[r.length - 1]); d++) { const m = M[d] = M[d] || {acts: []}; m.acts.push(a); m.tr = m.tr || []; m.tr.push(i ? 'd' : ''); if (i) m.dot = true; else m.main = true; } }); // V22.18 tous les jours de chaque séquence (avant : seulement le 1er et le dernier) ; un trait par contrat
   }
   return M;
 }
@@ -81,8 +81,8 @@ function agCalH(ym, lo, hi) {
   for (let i = 0; i < dow; i++) o += '<button class="oth" tabindex="-1" aria-hidden="true"></button>';
   for (let d = lo; d <= hi; d++) {
     const m = M[d], past = d < TODAY;
-    const tr = !m ? '' : m.fac && !m.main ? 'fac' : m.main ? (past ? 'ps' : 'pv') : (past ? 'dps' : 'dpv');
-    o += '<button data-a="agDay" data-d="' + d + '" class="' + (d === U.agDay ? 'on ' : '') + (d === TODAY ? 'td' : '') + '">' + (d - lo + 1) + (tr ? '<i class="' + tr + '"></i>' : '') + '</button>';
+    const trs = !m ? [] : (m.tr || []).map(k => k + (past ? 'ps' : 'pv')).concat(m.acts.filter(isAE).map(() => 'fac')).slice(0, 4); // V22.18 un trait par contrat ce jour-là (4 au plus)
+    o += '<button data-a="agDay" data-d="' + d + '" class="' + (d === U.agDay ? 'on ' : '') + (d === TODAY ? 'td' : '') + '">' + (d - lo + 1) + (trs.length ? '<span class="trs">' + trs.map(t => '<i class="' + t + '"></i>').join('') + '</span>' : '') + '</button>';
   }
   o += '</div><div class="calleg agleg"><span><i class="ps"></i>passé</span><span><i class="pv"></i>prévu</span><span><i class="dpv"></i>jour d\'un contrat</span><span><i class="fac"></i>facture</span><span><span class="lg td"></span>aujourd\'hui</span><span><span class="lg on"></span>jour choisi</span></div></div>';
   const d = U.agDay, acts = [...new Set((M[d] || {acts: []}).acts)];

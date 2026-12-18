@@ -77,7 +77,7 @@ function aeAdminH() {
   if (Object.keys(T).length) o += '<hr class="sep">';
   // jauge de la franchise de TVA
   for (const [k, g] of Object.entries(T)) {
-    const pc = g.ca / g.s, col = g.ca > g.s ? 'var(--red)' : pc >= .8 ? 'var(--amb)' : 'var(--ok)';
+    const pc = g.ca / g.s, col = g.ca > g.s ? 'var(--c-fac2)' : 'var(--c-fac)'; // V22.18 (#30) jauge couleur framboise, celle des factures (plus foncée au-delà du seuil)
     o += '<div class="lbl" style="margin:0 0 4px">Chiffre d\'affaires ' + y + (k === 'serv' && T.vente ? ', services' : k === 'vente' && T.serv ? ', total' : '') + '</div><div class="row" style="align-items:baseline;gap:8px"><b class="n" style="font-size:18px">' + fE(g.ca) + '</b><span class="sub">sur ' + fE(g.s) + ' (franchise de TVA)</span></div><div class="prog" style="margin:6px 0 6px"><b style="width:' + Math.min(100, pc * 100).toFixed(1) + '%;background:' + col + '"></b></div>';
     const msg = g.over ? '<b style="color:var(--red)">Seuil de tolérance (' + fE(g.t) + ') dépassé</b> : tu dois facturer la TVA dès ta facture du ' + fD(g.over) + '.'
       : g.ca > g.s ? '<b style="color:var(--red)">Seuil dépassé</b> : tu factureras la TVA à partir du 1er janvier ' + (y + 1) + ', et tout de suite si tu dépasses ' + fE(g.t) + ' cette année.'

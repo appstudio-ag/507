@@ -66,6 +66,12 @@ document.addEventListener('focusout', e => { const t = e.target; if (t && t.data
 function rotSide() { const o = screen.orientation, a = o && typeof o.angle === 'number' ? o.angle : typeof window.orientation === 'number' ? window.orientation : 0; document.body.dataset.rot = ((a % 360) + 360) % 360 === 270 ? 'l' : 'r'; } // paysage : la barre de menus suit le bas du téléphone (à droite s'il a tourné vers la gauche, à gauche s'il a tourné vers la droite)
 const PC_MQ = '(min-width:1000px),(min-width:840px) and (min-height:521px)'; // même seuil que la version PC de css/app.css (V22.15)
 function fitZoom() { const iw = window.innerWidth || 390, sc = Math.min(screen.width || iw, screen.height || iw), pc = !!(window.matchMedia && matchMedia(PC_MQ).matches), w = pc ? iw : Math.min(iw, sc), z = pc ? 1 : Math.max(.82, Math.min(1.08, w / 390)); document.body.style.zoom = String(Math.round(z * 1000) / 1000); } // paysage : le côté court de l'écran, pour garder la taille du texte du portrait
+function reFit() {
+  const m = document.querySelector('meta[name=viewport]'), c = m && m.getAttribute('content'), pc = !!(window.matchMedia && matchMedia(PC_MQ).matches);
+  if (m && (!pc || document.documentElement.clientWidth > (screen.width || 1e9) + 2)) { m.setAttribute('content', c + ', maximum-scale=1'); requestAnimationFrame(() => m.setAttribute('content', c)); } // le navigateur recalcule la largeur de la page
+  const z = document.body.style.zoom; fitZoom(); rotSide(); if (document.body.style.zoom !== z) { fitCarousel(); }
+  if (document.documentElement.scrollLeft || document.body.scrollLeft) { document.documentElement.scrollLeft = 0; document.body.scrollLeft = 0; }
+}
 function boot() {
   fitZoom(); rotSide();
   if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', rotSide); else window.addEventListener('orientationchange', rotSide);
@@ -81,6 +87,10 @@ function boot() {
   window.addEventListener('focus', tick);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
   window.addEventListener('resize', () => { fitZoom(); rotSide(); fitCarousel(); if (U.page === 'droits') { U.dtFrom = null; slideSeg(); } const rc = $('#rcar'); if (rc) rc.scrollLeft = (U.revSl || 0) * rc.clientWidth; });
+  // V22.18 (#9) retour dans l'appli après un moment en arrière-plan : le téléphone peut donner une largeur fausse le temps de se réveiller (page dézoomée) → on réapplique le viewport et la taille, plusieurs fois
+  const wake = () => { if (document.hidden) return; [0, 250, 900, 2000].forEach(t => setTimeout(reFit, t)); };
+  document.addEventListener('visibilitychange', wake); window.addEventListener('pageshow', wake); window.addEventListener('focus', wake);
+  window.addEventListener('resize', () => setTimeout(reFit, 400));
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('./sw.js', {scope: './'}).catch(() => {});
   cloudInit().finally(gateCheck);
   minimaFetch(); // #210

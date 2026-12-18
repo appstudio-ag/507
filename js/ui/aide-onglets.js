@@ -17,8 +17,8 @@ const COL_HELP = {
   nav: 'Net avant impôt de tes bulletins (estimé sinon), congés spectacles inclus. Ni l\'ARE, ni les factures.',
   netimp: 'Net imposable des salaires et congés spectacles, de l\'ARE, et des factures après abattement (71, 50 ou 34 %).',
   aav: 'Allocation nette du mois (après CSG et CRDS), avant impôt. Montant reçu si tu l\'as saisi, sinon estimé.',
-  fbrut: 'Montant facturé (chiffre d\'affaires) de tes factures d\'auto-entrepreneur, compté le mois où la facture est payée.',
-  autre: 'Factures moins les cotisations URSSAF et la formation professionnelle, avant impôt sur le revenu. 1 000 € facturés en BNC donnent 742 €.',
+  fbrut: 'Factures hors taxe : montant facturé (chiffre d\'affaires) de tes factures d\'auto-entrepreneur, compté le mois où la facture est payée.',
+  autre: 'Factures nettes de cotisations : factures moins les cotisations URSSAF et la formation professionnelle, avant impôt sur le revenu. 1 000 € facturés en BNC donnent 742 €.',
   fnap: 'Factures nettes moins l\'impôt : le versement libératoire si tu l\'as choisi, sinon ton taux personnel sur leur montant imposable (après abattement de 71, 50 ou 34 %).',
   rav: 'Salaire net + ARE nette + autres revenus, avant impôt.',
   nap: 'Salaire net moins l\'impôt calculé à ton taux personnel. Peut différer du net payé du bulletin si ton employeur a prélevé à un autre taux (taux neutre par exemple).',
@@ -29,8 +29,8 @@ const COL_HELP = {
 };
 const EMP_HELP = {
   h: 'Heures faites pour cet employeur sur la période (cachets à 12 h, factures converties en heures).', hp: 'Part de tes heures faites chez cet employeur.', bh: 'Salaire brut divisé par les heures.',
-  brut: 'Brut des bulletins (estimé s\'ils ne sont pas saisis). Pour une facture : le montant facturé.', bp: 'Part de ton brut versée par cet employeur.',
-  netai: 'Net avant impôt des bulletins (estimé sinon). Pour une facture : montant facturé moins cotisations URSSAF.',
+  brut: 'Brut des bulletins (estimé s\'ils ne sont pas saisis). Les factures n\'y sont pas : elles ont leurs propres colonnes.', bp: 'Part de ton brut versée par cet employeur.',
+  netai: 'Net avant impôt des bulletins (estimé sinon). Sans les factures.', fht: 'Factures hors taxe : le montant facturé à ce client (chiffre d\'affaires), compté le mois où la facture est payée.', fnet: 'Factures nettes de cotisations : le montant facturé moins les cotisations URSSAF et la formation professionnelle, avant impôt.',
   netap: 'Net avant impôt moins l\'impôt à ton taux personnel. Peut différer du net payé du bulletin.',
   netimp: 'Net imposable : la ligne à reporter sur ta déclaration (factures : après abattement).', solde: 'Ton taux × net imposable − impôt payé ou estimé.',
   impot: 'Impôt prélevé sur les bulletins saisis, estimé sinon. Rien pour les factures.', j: 'Jours travaillés pour cet employeur.',

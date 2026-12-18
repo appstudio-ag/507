@@ -16,27 +16,33 @@ PAGES.droits = function () {
 };
 // bouton d'import en pointillé (V21)
 const impBtnH = (a, sub) => '<button class="pimp" data-a="' + a + '">' + I.doc + '<span class="sp"><b>Importer un PDF</b><span>' + sub + '</span></span>' + I.right + '</button>';
+// V22.18 (#8) seule la dernière saisie s'affiche ; une ligne « Historique » déplie les précédentes
+function histH(k, rows) {
+  if (rows.length < 2) return rows.join('');
+  const op = !!(U.histOpen || {})[k];
+  return rows[0] + '<button class="li hrow" data-a="histTog" data-k="' + k + '" aria-expanded="' + op + '"><span class="sp">Historique · ' + plural(rows.length - 1, 'saisie précédente', 'saisies précédentes') + '</span>' + I.right.replace('<svg', '<svg style="transform:rotate(' + (op ? -90 : 90) + 'deg)"') + '</button>' + (op ? '<div class="hlist">' + rows.slice(1).join('') + '</div>' : '');
+}
 function notifCardH() {
   let o = '<div class="card"><h3>France Travail</h3>' + impBtnH('pdfNotif', 'Notification d\'admission ARE');
-  for (const R of rightsSorted().reverse()) { const aj = rightAJ(R); o += '<button class="li" data-a="rightEdit" data-id="' + R.id + '"><div class="sp"><b>Indemnisation du ' + fD(R.debut) + '</b><span>' + (R.cat || 'annexe non précisée') + (R.fct ? ' · anniversaire ' + fD(addYear(R.fct)) : '') + '</span></div><span class="v">' + (aj ? fE(aj.net, 2) : '—') + '</span></button>'; }
+  o += histH('notif', rightsSorted().reverse().map(R => { const aj = rightAJ(R); return '<button class="li" data-a="rightEdit" data-id="' + R.id + '"><div class="sp"><b>Indemnisation du ' + fD(R.debut) + '</b><span>' + (R.cat || 'annexe non précisée') + (R.fct ? ' · anniversaire ' + fD(addYear(R.fct)) : '') + '</span></div><span class="v">' + (aj ? fE(aj.net, 2) : '—') + '</span></button>'; }));
   return o + '<button class="btn o w addb" data-a="rightEdit">+ Saisir une notification à la main</button></div>';
 }
 function droitsFisc() {
   let o = '<div class="card"><h3>Taux d\'imposition</h3>';
   // #176 un interrupteur « transmis » par ligne de taux
-  for (const t of [...S.taux].sort((a, b) => a.d < b.d ? 1 : -1)) { const on = t.tr !== 'non'; o += '<div class="li tli"><button class="sp tlb" data-a="tauxEdit" data-id="' + t.id + '"><b>' + fN(num(t.t), 1) + ' %</b><span>depuis le ' + fD(t.d) + '</span></button><button class="swl tsw" data-a="tauxTr" data-id="' + t.id + '" role="switch" aria-checked="' + on + '" aria-label="Taux transmis"><span class="sw' + (on ? ' on' : '') + '"><i></i></span>' + (on ? 'transmis' : 'neutre') + '</button></div>'; }
+  o += histH('taux', [...S.taux].sort((a, b) => a.d < b.d ? 1 : -1).map(t => { const on = t.tr !== 'non'; return '<div class="li tli"><button class="sp tlb" data-a="tauxEdit" data-id="' + t.id + '"><b>' + fN(num(t.t), 1) + ' %</b><span>depuis le ' + fD(t.d) + '</span></button><button class="swl tsw" data-a="tauxTr" data-id="' + t.id + '" role="switch" aria-checked="' + on + '" aria-label="Taux transmis"><span class="sw' + (on ? ' on' : '') + '"><i></i></span>' + (on ? 'transmis' : 'neutre') + '</button></div>'; }));
   if (tauxDue()) o += '<div class="txdue" style="margin-top:8px"><span><b>Nouveau taux à saisir</b> · il s\'applique à partir du 1er septembre</span></div>';
   o += '<button class="btn o w addb" data-a="tauxEdit">+ Ajouter un taux d\'imposition</button>';
   o += '<div class="sub" style="margin-top:8px">Active « transmis » si ce taux est transmis à tes employeurs et à France Travail. Sinon, ils appliquent le taux neutre et la différence s\'ajoute au solde de ton impôt. Ce choix se fait sur <a href="https://www.impots.gouv.fr" target="_blank" rel="noopener">impots.gouv.fr</a>.</div></div>';
   o += '<div class="card"><h3>Taux de CSG</h3>';
   if (!S.csgs.length) o += '<div class="row sub"><span class="sp">Par défaut (Réglages)</span><span>taux ' + ({plein:'plein', reduit:'réduit', exo:'exonéré'}[S.p.csg] || 'plein') + '</span></div>';
-  for (const t of [...S.csgs].sort((a, b) => a.d < b.d ? 1 : -1)) o += '<button class="li" data-a="csgEdit" data-id="' + t.id + '"><div class="sp">depuis le ' + fD(t.d) + '</div><span class="v" style="font-size:14px">' + ({plein:'taux plein', reduit:'taux réduit', exo:'exonéré'}[t.t] || t.t) + '</span></button>';
+  o += histH('csg', [...S.csgs].sort((a, b) => a.d < b.d ? 1 : -1).map(t => '<button class="li" data-a="csgEdit" data-id="' + t.id + '"><div class="sp">depuis le ' + fD(t.d) + '</div><span class="v" style="font-size:14px">' + ({plein:'taux plein', reduit:'taux réduit', exo:'exonéré'}[t.t] || t.t) + '</span></button>'));
   o += '<button class="btn o w addb" data-a="csgEdit">+ Ajouter un taux de CSG</button></div>';
   return o + aeAdminH();
 }
 function droitsCs() {
   let o = '<div class="card"><h3>Audiens · Congés Spectacles</h3>' + impBtnH('pdfCs', 'Attestation de paiement Audiens');
-  for (const c of csSorted()) { const bs = c.bul || [], net = bs.reduce((x, y) => x + num(y.net), 0), nr = bs.filter(y => y.recv).length, pd = csPay(c); o += '<button class="li" data-a="csEdit" data-id="' + c.id + '"><div class="sp"><b>' + (pd ? 'Session payée le ' + fD(pd) : 'Session sans date') + '</b><span>' + plural(bs.length, 'bulletin', 'bulletins') + ' · ' + (nr === bs.length ? 'virements reçus ✓' : plural(bs.length - nr, 'virement à saisir', 'virements à saisir')) + '</span></div><span class="v">' + fE(net) + '</span></button>'; } /* #151 */
+  o += histH('cs', csSorted().map(c => { const bs = c.bul || [], net = bs.reduce((x, y) => x + num(y.net), 0), nr = bs.filter(y => y.recv).length, pd = csPay(c); return '<button class="li" data-a="csEdit" data-id="' + c.id + '"><div class="sp"><b>' + (pd ? 'Session payée le ' + fD(pd) : 'Session sans date') + '</b><span>' + plural(bs.length, 'bulletin', 'bulletins') + ' · ' + (nr === bs.length ? 'virements reçus ✓' : plural(bs.length - nr, 'virement à saisir', 'virements à saisir')) + '</span></div><span class="v">' + fE(net) + '</span></button>'; })); /* #151 */
   return o + '<button class="btn o w addb" data-a="csEdit">+ Ajouter un relevé Audiens</button></div>';
 }
 function slideSeg() {

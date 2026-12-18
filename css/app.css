@@ -555,3 +555,35 @@ html.tlock,html.tlock body{overflow:hidden;overscroll-behavior:none;touch-action
 .first b{display:block;margin-bottom:4px;color:var(--acc-h)}
 .first .ok{display:inline-block;margin-top:10px;background:var(--acc);color:#fff;border:0;border-radius:10px;padding:8px 14px;font:600 13px var(--txt);cursor:pointer}
 .lexr{padding:9px 0;border-bottom:1px solid var(--line)}.lexr:last-of-type{border-bottom:0}.lexr b{display:block;font-size:14px}.lexr span{display:block;color:var(--t2);font-size:13px;line-height:1.4}
+/* V22.18 Agenda : glisser sur l'en-tête fixe change de mois (#3) ; un trait par contrat dans chaque jour (#4) */
+.agtop{touch-action:pan-y}
+.cal.fin button .trs{position:absolute;left:4px;right:4px;bottom:5px;display:flex;justify-content:center;gap:3px}
+.cal.fin button .trs i{position:static;flex:0 1 18px;min-width:5px;margin:0;height:3px;border-radius:2px}
+/* V22.18 vue calendrier plus compacte : calendrier + première tuile sans défilement sur un grand téléphone (#6) */
+.agcal{padding:10px 10px 8px}.agcal .cal{gap:4px}
+.agcal .cal.fin button{height:38px;padding-bottom:7px}
+.agcal .calleg{gap:4px 10px;margin-top:6px;font-size:11px}.agcal .calleg .lg{width:11px;height:11px}
+#agw .agdt{margin:10px 4px 6px;font-size:15px}
+/* V22.18 tableaux de revenus : lignes resserrées, intitulés sur 2 lignes pour des colonnes étroites (#7) ; bulle d'explication d'une colonne (#25) */
+table.t td{padding:5px 4px}
+table.t th{padding:6px 4px;white-space:normal;vertical-align:bottom;line-height:1.15;min-width:44px;max-width:78px;cursor:help}
+table.t th:first-child{cursor:default;min-width:0;max-width:none}
+table.t th .cth{display:block}
+table.t th:first-child,table.t td:first-child{padding-left:12px}table.t th:last-child,table.t td:last-child{padding-right:12px}
+#ctip{position:absolute;z-index:60;background:var(--ink);color:#fff;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.4;box-shadow:0 8px 24px rgba(21,32,43,.25)}
+#ctip b{display:block;margin-bottom:4px}
+/* V22.18 (#8) Admin : ligne « Historique » des saisies précédentes */
+.li.hrow{min-height:0;padding:6px 4px;margin:0;font-size:13px;color:var(--acc-h);font-weight:600;background:none;border:0;box-shadow:none;display:flex;align-items:center;justify-content:flex-start;gap:4px;width:100%;text-align:left}.li.hrow .sp{flex:0 1 auto;white-space:nowrap;display:block}.li.hrow svg{width:16px;height:16px;transition:transform .2s}
+.hlist .li{opacity:.85}
+/* V22.18 (#10) diapo « contrat du jour » du carrousel */
+.jct{display:flex;gap:10px;align-items:stretch;margin:2px 0 12px}.jct .vb{width:4px;border-radius:2px;background:var(--acc);flex:none}.jct b{display:block;font-size:15px}
+.sl .btn .clk{width:18px;height:18px;margin-right:6px;fill:none;stroke:currentColor;stroke-width:2}
+/* V22.18 (#26) estimations grisées quand le bulletin est saisi */
+.inp.gris{background:var(--gray-l);color:var(--gray-t);border-color:var(--gray-c)}.gris-n{margin:0 0 8px;font-size:12px;color:var(--gray-t)}
+/* V22.18 (#16) page de connexion : boutons centrés, « Quoi de neuf » en bas à hauteur fixe, déroulé au toucher */
+#gate{flex-direction:column;justify-content:flex-start;padding:24px 24px 0}
+#gate .gin{margin:auto 0;padding:12px 0}
+#gate .gnews{flex:none;width:100%;max-width:380px;height:128px;overflow:hidden;position:relative;margin:12px 0 calc(12px + env(safe-area-inset-bottom,0px));cursor:pointer;border-radius:18px;transition:height .3s ease}
+#gate .gnews .news{margin:0;padding-bottom:20px}#gate .gnews .nmore{display:none}
+#gate .gnews:not(.open):after{content:'Toucher pour lire la suite ›';position:absolute;left:1px;right:1px;bottom:1px;padding:24px 16px 8px;border-radius:0 0 17px 17px;background:linear-gradient(rgba(255,255,255,0),#fff 55%);font:600 13px var(--txt);color:var(--acc-h);text-align:left}
+#gate .gnews.open{height:min(60vh,520px);overflow:auto;-webkit-overflow-scrolling:touch}

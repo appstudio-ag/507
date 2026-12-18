@@ -131,6 +131,10 @@ function globalAct(n, el, e) {
     case 'vlAdd': { const P = vlPer().map(p => ({...p})), l = P[P.length - 1]; if (l && has(l.f)) P.push({d: String(+l.f + 1), f: ''}); return vlSave(P); }
     case 'vlDel': { const P = vlPer().map(p => ({...p})); P.splice(+d.i, 1); return vlSave(P); }
     case 'dtab': if (d.v === 'simu' || U.droitsTab === 'simu') { U.droitsTab = d.v; renderPage(); window.scrollTo(0, 0); return; } return droitsGo(0, d.v);
+    case 'jourHor': { const a = S.acts.find(x => x.id === d.id); if (!a) return; const L = openFiche(a), i = dayList(a).indexOf(+d.d); L.F.horOpen = true; drawLayer(L); setTimeout(() => { const r = L.el && L.el.querySelectorAll('.horb .hrow')[i]; if (r) r.scrollIntoView({block: 'center', behavior: 'smooth'}); }, 350); return; } // V22.18 (#10)
+    case 'jourAg': { const a = S.acts.find(x => x.id === d.id); if (!a) return; U.agHiDone = false; U.agDay = TODAY; return go('agenda', {agYm: ymOf(DS(TODAY)), agHi: [a.id]}); }
+    case 'histTog': U.histOpen = U.histOpen || {}; U.histOpen[d.k] = !U.histOpen[d.k]; return renderPage();
+    case 'colTip': return colTip(el);
     case 'agView': try { localStorage.setItem('507-agv', d.v); } catch (x) {} U.agSeen = null; renderPage(); return;
     case 'agDay': U.agDay = +d.d; return renderPage();
     case 'agNew': { const a = blankAct('emploi'); a.start = a.end = DS(+d.d); a.per = ymOf(a.start); return openFiche(a, {isNew: true}); }
@@ -150,7 +154,7 @@ function globalAct(n, el, e) {
     case 'revYearBar': { const y = +d.y; U.revYSel = U.revYSel === y ? null : y; return renderPage(); }
     case 'revYearRow': S.p.revView = 'm'; S.p.revYear = String(d.k); return changed();
     case 'empCols': U.empColsOpen = !U.empColsOpen; return renderPage();
-    case 'empCol': { const c = new Set(S.p.empCols && S.p.empCols.length ? S.p.empCols : EMP_DEF); if (!S.p.empAp && c.has('netai')) c.add('netap'); if (c.has(d.k)) c.delete(d.k); else c.add(d.k); S.p.empCols = EMP_COLS.map(x => x[0]).filter(k => c.has(k)); S.p.empAp = '1'; return changed(); }
+    case 'empCol': { const c = new Set(S.p.empCols && S.p.empCols.length ? S.p.empCols : EMP_DEF); if (!S.p.empAp && c.has('netai')) c.add('netap'); if (!S.p.empFac && S.acts.some(isAE)) { c.add('fht'); c.add('fnet'); } if (c.has(d.k)) c.delete(d.k); else c.add(d.k); S.p.empCols = EMP_COLS.map(x => x[0]).filter(k => c.has(k)); S.p.empAp = '1'; S.p.empFac = '1'; return changed(); }
     case 'revCols': U.revColsOpen = !U.revColsOpen; return renderPage();
     case 'revSl': { const c = $('#rcar'), i = +d.i; if (!c) { U.revSl = i; return renderPage(); } return c.scrollTo({left: i * c.clientWidth, behavior: calmMotion() ? 'auto' : 'smooth'}); }
     case 'revCol': { const c = revColsSel(); if (c.has(d.k)) c.delete(d.k); else c.add(d.k); S.p.revCols = REV_COLS.map(x => x[0]).filter(k => c.has(k)); S.p.revHr = '1'; S.p.revAp = '1'; S.p.revFac = '1'; return changed(); }

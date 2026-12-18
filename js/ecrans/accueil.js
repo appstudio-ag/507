@@ -39,8 +39,24 @@ function taxInfo() {
   const lo = D(ny + '-04-10'), hi = D(ny + '-06-05');
   return {yr, ny, lo, hi, on: TODAY >= lo && TODAY <= hi};
 }
-function carOrder() { const tx = taxInfo(); if (!tx.on) return ['decl', 'statut', 'tax']; return declOpen() ? ['decl', 'tax', 'statut'] : ['tax', 'decl', 'statut']; }
-function carouselDefault() { const o = carOrder(); if (o[0] !== 'decl') return 0; const m = declMonth(); return declOpen() && !S.actu[m] ? 0 : 1; }
+function carOrder0() { const tx = taxInfo(); if (!tx.on) return ['decl', 'statut', 'tax']; return declOpen() ? ['decl', 'tax', 'statut'] : ['tax', 'decl', 'statut']; }
+// V22.18 (#10, #21) diapo « contrat du jour » (et rappel des horaires d'hier, si activé dans Réglages) : en premier quand elle existe
+function jourActs(d) { return S.acts.filter(a => a.type === 'emploi' && a.start && !isAE(a) && dayList(a).includes(d)); }
+function veilleManque() { if (S.p.rappelVeille !== 'oui') return []; const d = TODAY - 1; return jourActs(d).filter(a => !dayInfo(a, dayList(a).indexOf(d), 0)); }
+function carOrder() { const o = carOrder0(); return jourActs(TODAY).length || veilleManque().length ? ['jour', ...o] : o; }
+function carouselDefault() { const o = carOrder(), j = o[0] === 'jour' ? 1 : 0; if (j && (jourActs(TODAY).length || veilleManque().length)) { const m = declMonth(); if (!(o[1] === 'decl' && declOpen() && !S.actu[m])) return 0; } if (o[j] !== 'decl') return j; const m = declMonth(); return declOpen() && !S.actu[m] ? j : j + 1; }
+function jourH() {
+  const T = jourActs(TODAY), V = veilleManque();
+  let o = '<div class="ct"><span>' + (T.length ? 'Contrat du jour' : 'Horaires d\'hier') + '</span><span class="sub" style="font-weight:400">' + capF(longDate(T.length ? TODAY : TODAY - 1)) + '</span></div>';
+  for (const a of T) {
+    const i = dayList(a).indexOf(TODAY), di = dayInfo(a, i, base(a).bh), x = a.days[i] || {}, hd = x.hdeb || a.hdeb, hf = x.hfin || a.hfin;
+    o += '<div class="jct"><div class="vb"></div><div style="min-width:0;flex:1"><b>' + esc(a.emp || 'Employeur ?') + (has(a.prod) ? '<span class="sub" style="font-weight:400"> · ' + esc(a.prod) + '</span>' : '') + '</b><div class="sub">' + (di ? 'Horaires : ' + esc(hd) + ' → ' + esc(hf) + ' · ' + fH(r2(di.h)) + ' h' : 'Horaires du jour pas encore saisis') + '</div></div></div>';
+    o += '<button class="btn ' + (di ? 'o' : 'p') + ' w" data-a="jourHor" data-id="' + a.id + '" data-d="' + TODAY + '">' + CLOCK_I + (di ? 'Modifier mes horaires du jour' : 'Saisir mes horaires du jour') + '</button>';
+    o += '<div style="text-align:center"><a class="lnk" style="display:inline-block;margin-top:8px" data-a="jourAg" data-id="' + a.id + '">Voir le contrat dans l\'Agenda ›</a></div>';
+  }
+  if (V.length) o += '<div class="txdue" style="margin-top:' + (T.length ? 12 : 0) + 'px;display:block"><b>Horaires d\'hier à saisir</b>' + V.map(a => '<div class="row" style="margin-top:6px"><span class="sp">' + esc(a.emp || 'Employeur ?') + '</span><a class="lnk" data-a="jourHor" data-id="' + a.id + '" data-d="' + (TODAY - 1) + '">Saisir ›</a></div>').join('') + '</div>';
+  return o;
+}
 const curCar = () => U.car == null ? carouselDefault() : U.car;
 function carouselH(info) {
   const idx = curCar();
@@ -84,9 +100,9 @@ function carouselH(info) {
     if (tx.on) d3 += '<a class="lnk" style="display:block;text-align:center;margin-top:10px;font-size:14px" data-a="taxPrep" data-y="' + yr + '">Préparer ma déclaration ' + yr + ' ›</a>';
   }
   d3 = '<div style="position:relative">' + d3 + '</div>';
-  const SL = {decl: d1, statut: d2, tax: d3}, order = carOrder();
+  const order = carOrder(), SL = {decl: d1, statut: d2, tax: d3, jour: order[0] === 'jour' ? jourH() : ''};
   const dot = i => '<button data-a="car" data-i="' + i + '" class="' + (idx === i ? 'on' : '') + '" aria-label="Page ' + (i + 1) + '"></button>';
-  return '<div class="card"><div class="car" id="car"><div class="tr" style="transform:translateX(' + (-idx * 100) + '%)">' + order.map(k => '<div class="sl">' + SL[k] + '</div>').join('') + '</div></div><div class="dots">' + dot(0) + dot(1) + dot(2) + '</div></div>';
+  return '<div class="card"><div class="car" id="car"><div class="tr" style="transform:translateX(' + (-idx * 100) + '%)">' + order.map(k => '<div class="sl">' + SL[k] + '</div>').join('') + '</div></div><div class="dots">' + order.map((k, i) => dot(i)).join('') + '</div></div>';
 }
 // carrousel : la page suit le doigt, le point actif s'étire en pilule vers le suivant
 function fitCarousel() {
@@ -100,7 +116,7 @@ function fitCarousel() {
   c.addEventListener('pointermove', e => {
     if (x0 == null) return; dx = e.clientX - x0;
     if (!drag) { if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(e.clientY - y0)) return; drag = true; tr.style.transition = 'none'; try { c.setPointerCapture(e.pointerId); } catch (er) {} }
-    const i = curCar(); let d = dx; if ((i === 0 && d > 0) || (i === 2 && d < 0)) d /= 3;
+    const i = curCar(), last = c.querySelectorAll('.sl').length - 1; let d = dx; if ((i === 0 && d > 0) || (i === last && d < 0)) d /= 3;
     tr.style.transform = 'translateX(calc(' + (-i * 100) + '% + ' + d + 'px))';
     const p = Math.min(1, Math.abs(d) / W), ds = dots(), j = i + (d < 0 ? 1 : -1);
     ds.forEach((b, k) => { b.style.transition = 'none'; b.style.width = ''; b.style.marginLeft = ''; });
@@ -110,7 +126,7 @@ function fitCarousel() {
     if (x0 == null) return; x0 = null;
     tr.style.transition = ''; dots().forEach(b => { b.style.transition = ''; b.style.width = ''; b.style.marginLeft = ''; });
     if (!drag) return; SWIPED = Date.now();
-    const i = curCar(); let j = i; if (Math.abs(dx) > W * .18) j = Math.max(0, Math.min(2, i + (dx < 0 ? 1 : -1)));
+    const i = curCar(); let j = i; if (Math.abs(dx) > W * .18) j = Math.max(0, Math.min(c.querySelectorAll('.sl').length - 1, i + (dx < 0 ? 1 : -1)));
     setCar(j);
   };
   c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
