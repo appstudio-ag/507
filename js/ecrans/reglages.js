@@ -253,12 +253,14 @@ function convFieldsH(vals, ref, pre, noBase) {
   }).join('') + (cls ? '</div>' : '')).join('');
 }
 // ---------- modèles de conventions ----------
+// V22.23 valeurs d'origine en vigueur aujourd'hui : modèle de base + barèmes officiels datés (minima.json), sans les saisies
+const convOff = (k, date = DS(TODAY)) => { const r = {...CONV_DEF[k]}; for (const x of (CONV_DEF[k].versions || []).filter(x => x && x.d && x.vals && x.d <= date).sort((a, b) => a.d < b.d ? -1 : 1)) Object.assign(r, x.vals); delete r.versions; return r; };
 function openConv(k) {
   let editing = null; // index du barème daté en cours, -1 = modèle de base
   const L = {html: () => {
-    const base0 = {...CONV_DEF[k], ...(S.convs[k] || {})};
+    const base0 = {...convOff(k), ...(S.convs[k] || {})};
     let b = '<div class="sub" style="margin-bottom:10px">IDCC ' + CONV_DEF[k].idcc + ' · les valeurs grisées sont celles d\'origine.</div>';
-    b += '<div style="font-weight:600;margin-bottom:8px">Modèle</div>' + convFieldsH(S.convs[k] || {}, CONV_DEF[k], 'm.');
+    b += '<div style="font-weight:600;margin-bottom:8px">Modèle</div>' + convFieldsH(S.convs[k] || {}, convOff(k), 'm.');
     b += '<button class="btn s w" data-a="orig">Valeurs d\'origine</button><hr class="sep"><div class="row" style="margin-bottom:8px"><b class="sp">Barèmes datés</b><button class="btn s o" data-a="addV">+ Nouveau barème</button></div>';
     const vs = S.convV[k] || [];
     if (!vs.length) b += '<div class="sub">Aucun barème daté : le modèle s\'applique à tous les contrats.</div>';
