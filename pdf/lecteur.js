@@ -41,6 +41,19 @@ async function ocrLire(file, images, choisi, suivi) {
   const r = await parOcr(file, images, suivi);
   const res = await formats(r.lignes, r.pos, choisi, true);
   const d = res.ok && res.docs.length === 1 && res.doc.type === 'bulletin' ? res.doc : null;
+  // V22.34 attestation Congés Spectacles lue par OCR : même deuxième lecture si un montant manque
+  const c = res.ok && res.docs.length === 1 && res.doc.type === 'cs' ? res.doc : null;
+  if (c && !r.deux && ['brut', 'net', 'netap'].some(k => c[k] == null)) {
+    try {
+      const r2 = await parOcr(file, images, f => suivi(f), {clair: 225});
+      r.deux = true; r.items = r.items.map((it, i) => it.concat(r2.items[i] || []));
+      const x = await formats(r2.lignes, r2.pos, 'audiens', true), c2 = x.ok && x.docs.length === 1 && x.doc.type === 'cs' ? x.doc : null;
+      if (c2) { for (const k of ['d', 'brut', 'net', 'netap', 'nimp']) if (c[k] == null && c2[k] != null) c[k] = c2[k];
+        if (c.brut != null && c.net != null && c.brut <= c.net) c.net = null; if (c.net != null && c.netap != null && c.netap > c.net + .01) c.netap = null;
+        c.manque = ['d', 'brut', 'net', 'netap'].filter(k => c[k] == null); }
+    } catch (e) {}
+    return res;
+  }
   if (!d || !(['brut', 'netai', 'netimp', 'netpaye', 'heures'].some(k => d[k] == null) || (d.depass != null && d.hsex == null)) || r.deux) return res; // V22.30 heures sup. sans leur montant exonéré : relire aussi
   try {
     const r2 = await parOcr(file, images, f => suivi(f), {clair: 225});

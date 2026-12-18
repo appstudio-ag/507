@@ -14,7 +14,8 @@ const dateDe = s => { const m = String(s || '').match(DATE); return m && +m[2] >
 const r2 = x => Math.round(x * 100) / 100;
 // montants à deux décimales d'une ligne, dans l'ordre : « 1 234,50 1 234,50 5,00 300,10 934,40 » → [1234.5, 1234.5, 5, 300.1, 934.4]
 function montants(s) {
-  const t = String(s || '').replace(/\d{1,2}[\/.]\d{1,2}[\/.]\d{2,4}/g, ' ');
+  const t = String(s || '').replace(/\d{1,2}[\/.]\d{1,2}[\/.]\d{2,4}/g, ' ')
+    .replace(/(?<![\d.,])(\d{1,3})\.(\d{3}),(\d{2})(?!\d)/g, '$1 $2,$3').replace(/(?<![\d.,])(\d+)\.(\d{2})(?![\d.,])/g, '$1,$2'); // V22.34 capture lue par OCR : « 1.887,17 », « 6205.63 »
   return (t.match(/(?<![\d,])\d{1,3}(?: \d{3})+,\d{2}(?!\d)|(?<![\d,])\d*,\d{2}(?!\d)/g) || []).map(x => +x.replace(/ /g, '').replace(',', '.'));
 }
 const dernier = s => { const a = montants(s); return a.length ? a[a.length - 1] : null; };
@@ -45,6 +46,17 @@ export function extrait(lignes) {
   d.netap = ligne(L, /net a payer total|net (?:a payer )?apres (?:impots?|prelevement)|net paye/);
   d.brut = tot ? tot[0] : ligne(L, /montant brut (?:de l')?indemnite/);
   if (tot && d.net == null) d.net = tot[4];
+  // V22.34 capture lue par OCR : colonnes perdues ou chiffres mal lus dans la ligne TOTAL. Brut, cotisations salariales et net avant impôt
+  // se vérifient entre eux (brut − cotisations = net) : on cherche ce trio dans la ligne TOTAL, sinon dans le cumul annuel s'il porte le même
+  // net ou le même brut que la ligne TOTAL (un seul paiement dans l'année) ; l'impôt est le montant qui suit le net
+  const trio = n => { for (let i = 0; i < n.length; i++) for (let j = i + 1; j < n.length; j++) for (let k = j + 1; k < n.length; k++) if (n[k] > 0 && n[i] > n[k] && Math.abs(n[i] - n[j] - n[k]) < .015) return {brut: n[i], net: n[k], imp: n[k + 1]}; return null; };
+  const cum = L.map(l => /^\s*cumul annuel\b/.test(l) ? montants(l) : []).find(a => a.length >= 3);
+  let ok = tot && trio(tot), ok2 = cum && trio(cum);
+  if (!ok && ok2 && tot && !tot.some(v => v === ok2.net || v === ok2.brut)) ok2 = null;
+  if (ok || ok2) { const t = ok || ok2; d.brut = t.brut; d.net = t.net;
+    const imps = [ok && ok.imp, ok2 && ok2.imp].filter(v => v != null && v >= 0 && v < t.net); d.impR = imps.length && imps.every(v => v === imps[0]) ? imps[0] : imps.length ? undefined : null; }
+  else if (tot && (d.brut == null || d.net == null || d.brut <= d.net || tot.length < 6)) { // ligne TOTAL incomplète (colonnes perdues) : rien plutôt qu'un montant faux
+    if (!(cum && cum.includes(d.brut))) d.brut = null; if (tot.length < 6 || d.brut == null || d.net >= d.brut) d.net = null; }
   // ancien modèle (avant le prélèvement à la source) : « NET A PAYER € : » sans montant sur sa ligne ; le montant est seul sur
   // une ligne et vaut le brut moins les charges salariales (un des montants de « TOTAL DES CHARGES »), où qu'il soit
   if (d.net == null) d.net = ligne(L, /net a payer(?! avant| total| apres)\s*(?:€\s*)?:?/); // « NET A PAYER € : 20,14 » sur une ligne
@@ -59,11 +71,16 @@ export function extrait(lignes) {
   if (ni.length > 1) d.src = {nimp: ni}; // champ rempli par une somme : la visionneuse montre chaque montant additionné
   if (d.netap == null && d.net != null) { // net payé = net avant impôt − impôt
     let pas = recap ? ligne(L, /^\s*impots?\b(?! sur)/) : null;
+    if (pas == null && d.impR !== undefined && d.impR != null) pas = d.impR;
+    if (pas == null && d.impR === undefined) pas = -1; // V22.34 impôt lu différemment d'une colonne à l'autre : net payé laissé à saisir
     if (pas == null) { const ps = L.map(prel).filter(x => x != null); if (ps.length) pas = r2(ps.reduce((a, b) => a + b, 0)); }
+    if (pas === -1) { /* V22.34 */ } else {
     if (pas != null && (pas < 0 || pas > d.net)) pas = null; // lu de travers
     if (pas != null) d.netap = r2(d.net - pas);
-    else if (!L.some(l => /prelevement a la source|impots? sur le revenu/.test(l))) d.netap = d.net; // avant le PAS : net à payer = net payé
+    else if (!L.some(l => /prelevement a la source|impots? sur le revenu|^\s*impots?\b/.test(l))) d.netap = d.net; } // avant le PAS : net à payer = net payé (V22.34 : pas de ligne « IMPOTS »)
   }
+  if (d.netap != null && d.net != null && d.netap > d.net + .01) d.netap = null; // V22.34 net payé plus grand que le net avant impôt : lu de travers
+  delete d.impR;
   d.manque = ['d', 'brut', 'net', 'netap'].filter(k => d[k] == null);
   return d.brut == null && d.net == null && d.netap == null ? null : d;
 }
