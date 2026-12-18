@@ -97,7 +97,7 @@ function pvFind(k, v, skip, avoid) {
     for (const it of pg.items) {
       if (skip && skip.includes(it)) continue;
       const n = pvNorm(it.s);
-      if (!(C.includes(n) || C.includes(n.replace(/(jours?|j|heures?|h)$/, '')) || C.some(c => c.length >= 4 && n.endsWith(c)))) continue;
+      if (!(C.includes(n) || C.includes(n.replace(/(jours?|j|heures?|h)$/, '')) || C.includes(n.replace(/[^\d,]+$/, '')) || C.some(c => c.length >= 4 && n.endsWith(c) && !/\d$/.test(n.slice(0, -c.length))))) continue; // V22.32 « 48,00 » n'est pas « 8,00 » ; « 8,00] » (trait de case lu par l'OCR) l'est
       const s0 = pvScore(pg, it, re); if (zero && !s0) continue; // un zéro sans son intitulé : pas sûr
       const sc = s0 * 2 + (avoid && pvTaken(pg, it, avoid) ? 0 : 1);
       if (!best || sc > best.sc) best = {pi, it, sc}; // à égalité, le premier trouvé (page, puis ordre du texte)
