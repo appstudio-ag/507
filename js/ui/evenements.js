@@ -23,8 +23,23 @@ document.addEventListener('click', e => {
   }
   globalAct(n, el, e);
 });
+// V22.33 date tapée au clavier : chaque chiffre donne déjà une date valide (change), le redessin coupait la saisie.
+// On attend la sortie du champ ou Entrée ; une date choisie dans le calendrier est prise tout de suite.
+const dateLike = el => el && el.tagName === 'INPUT' && (el.type === 'date' || el.type === 'month');
+document.addEventListener('keydown', e => {
+  const el = e.target; if (!dateLike(el)) return;
+  if (e.key === 'Enter') { if (el.dataset.dwait) { e.preventDefault(); dateCommit(el); } return; }
+  if (e.key !== 'Tab' && e.key !== 'Escape') el.dataset.kb = '1';
+}, true);
+document.addEventListener('pointerdown', e => { const el = e.target; if (dateLike(el)) delete el.dataset.kb; }, true);
+function dateCommit(el) {
+  const w = el.dataset.dwait; delete el.dataset.kb; delete el.dataset.dwait;
+  if (w) el.dispatchEvent(new Event('change', {bubbles: true}));
+}
+document.addEventListener('focusout', e => { if (dateLike(e.target)) dateCommit(e.target); }, true);
 document.addEventListener('change', e => {
   const el = e.target, L = layerOf(el);
+  if (dateLike(el) && el.dataset.kb) { el.dataset.dwait = '1'; return; }
   if (el.dataset.a === 'recv' && L) { L.act('recv', el, e); return; }
   if (el.dataset.a2) return pageInput(el, e);
   if (L && (el.dataset.f || el.dataset.p || el.dataset.hp || el.dataset.file) && L.input) return L.input(el, e); // data-file : fichier choisi (import CSV)
