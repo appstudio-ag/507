@@ -48,6 +48,7 @@ const csRecv = b => b.recv && (b.amts || []).some(has) ? r2(b.amts.reduce((s, v)
 // net après impôt connu : saisi, sinon virement reçu ; sinon estimé avec le taux t
 // V22.9 attestation d'avant le prélèvement à la source (2019) : un seul « net à payer », le net payé est le même
 const csAvantPas = b => has(b.d) && String(b.d) < '2019-01-01';
+const bulAvantPas = a => has(a.start) && String(a.start) < '2019-01-01'; // V22.22 (#11) bulletin d'avant le prélèvement à la source : un seul net à payer
 const csAp = b => has(b.netap) ? num(b.netap) : csRecv(b);
 // net imposable du bulletin : saisi, sinon le net avant impôt
 const csNI = b => has(b.nimp) ? num(b.nimp) : num(b.net);

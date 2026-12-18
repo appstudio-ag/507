@@ -6,7 +6,8 @@ const LSKEY = 'intermittence2';
 // V21 mode test : appli vide, rien n'est lu ni écrit dans les données de l'appareil, ni sur le Drive ; tout s'efface en quittant
 const TEST = (() => { try { return sessionStorage.getItem('507-test') === '1'; } catch (e) { return false; } })();
 // V21 « Quoi de neuf ? » (page de connexion, Réglages) : seulement ce qui change pour l'utilisateur, sans les corrections
-const NEWS = {v: '22.21', items: [
+const NEWS = {v: '22.22', items: [
+  ['Bulletins d\'avant 2019', 'Pour un contrat d\'avant le prélèvement à la source, la fiche de paie montre « Net à payer » et « Net imposable », comme sur le bulletin de l\'époque. Le net payé prend la même valeur.'],
   ['Captures et PDF scannés', 'Tu peux importer une capture d\'écran ou une photo (bulletin, actualisation, attestation, notification), et un PDF scanné : le texte est lu sur ton appareil, sans rien envoyer. Vérifie chaque montant dans l\'aperçu.'],
   ['Import des actualisations', 'Plus besoin de choisir technicien ou artiste : un cachet sur le document suffit. Les heures et les cachets d\'un même contrat sont lus ensemble, et « effectué 1 cachet » est reconnu.'],
   ['Agenda', 'Le mois (pastille) passe sous la carte heures, jours et brut.'],
@@ -79,7 +80,7 @@ const copyMoney = n => r2(n).toFixed(2).replace('.', ',');
 const pct = (n, d=0) => fN(n * 100, d) + ' %';
 
 // ---------- état ----------
-const APP_V = '22.21'; // version affichée dans Réglages : même numéro que VERSION dans sw.js et que les ?v= de index.html (outils/version.py)
+const APP_V = '22.22'; // version affichée dans Réglages : même numéro que VERSION dans sw.js et que les ?v= de index.html (outils/version.py)
 const DEF_P = {ajmin:'31,96', smic:'', smicD:'', aeTv:'12,3', aeTb:'21,2', aeTn:'25,6', pmss:'4005', seuil:'62', csg:'plein', midiDeb:'12:00', midiFin:'14:00', midiDur:'1', soirDeb:'19:00', soirFin:'21:00', soirDur:'1', revView:'m', revYears:'toutes', revAI:'avant', revYear:'', prenom:'', pas:'neutre', impCat:'technicien'};
 const blankS = () => ({acts:[], emps:{}, convs:{}, convV:{}, pay:{}, actu:{}, actuChk:{}, rights:[], cs:[], taux:[], csgs:[], aeNats:[], hist:{}, p:{...DEF_P}, updatedAt:0});
 let S = blankS();

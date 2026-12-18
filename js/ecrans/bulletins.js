@@ -94,6 +94,7 @@ function bulFill(L, F, c, autres, k) {
   if (c.netai != null) a.netai = sNum(c.netai);
   if (c.netimp != null) a.netimp = sNum(c.netimp);
   if (c.netpaye != null) a.netpaye = sNum(c.netpaye);
+  if (bulAvantPas(a)) { const n = has(a.netai) ? a.netai : a.netpaye; a.netai = a.netpaye = n; c.netai = c.netpaye = c.netai != null ? c.netai : c.netpaye; } // V22.22 (#11) un seul net à payer avant 2019
   if (c.paiement) { a.reglement = c.paiement; a.regAuto = false; }
   if (c.hsex != null) a.hsex = c.hsex > 0 ? sNum(c.hsex) : '';
   if (c.depass != null) a.depass = c.depass > 0 ? sNum(c.depass) : '';
@@ -102,7 +103,7 @@ function bulFill(L, F, c, autres, k) {
   if (!autres.length && c.days && !F.isNew && joursFlous(a)) { const ds = c.days.slice().sort(); Object.assign(a, {start: ds[0], end: ds[ds.length - 1], jours: String(ds.length), days: ds.map(d => ({date: d}))}); F.flou = false; F.sel = dayList(a); F.calOpen = false; }
   const ok = new Set(BUL_F.filter(([f, x]) => f === 'reglement' ? !!c.paiement : c[x] != null).map(([f]) => f));
   if (has(a.hsex)) ok.add('hsex'); if (has(a.depass)) ok.add('depass');
-  const mq = BUL_F.filter(([f]) => !ok.has(f) && !has(a[f])).map(([f, , l]) => [f, l]);
+  const avP = bulAvantPas(a), mq = BUL_F.filter(([f]) => !ok.has(f) && !has(a[f]) && !(avP && f === 'netpaye')).map(([f, , l]) => [f, avP && f === 'netai' ? 'net à payer' : l]);
   if (!a.emp) mq.unshift(['emp', 'employeur']);
   const repl = !F.isNew && BUL_F.concat([['hsex'], ['depass']]).some(([f]) => has(avant[f]) && (f === 'reglement' ? avant[f] !== a[f] : Math.abs(num(avant[f]) - num(a[f])) > .005));
   F.bul = {ok, mq, k, emp: c.emp, autres: autres.slice(), repl, nodate: !c.du, fic: c.fichier || '', n: c.n || 1, sur: c.sur || 1};
