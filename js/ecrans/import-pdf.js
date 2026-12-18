@@ -4,8 +4,9 @@
 // l'appareil, rien n'est envoyé ni gardé : seuls les champs extraits arrivent ici, et rien n'est enregistré sans validation.
 const IMP_CAT = {technicien: 'Technicien', artiste: 'Artiste', mix: 'Les deux'};
 const PDF_ERR = {taille: 'Fichier trop lourd : 10 Mo au plus', pages: 'Document trop long : 20 pages au plus (6 pour un PDF scanné)', mdp: 'PDF protégé par un mot de passe : pas encore pris en charge', vide: 'Aucun texte lisible : image floue, trop petite ou mal cadrée ?', inconnu: 'Document non reconnu. 507 lit les bulletins de salaire, les attestations Congés Spectacles, les notifications et le justificatif de déclaration mensuelle de France Travail', delai: 'Lecture trop longue : réessaie', module: 'Lecteur indisponible : il faut une connexion la première fois, ou un navigateur à jour', illisible: 'Ce fichier n\'a pas pu être lu (PDF, ou image PNG, JPG)'};
-// V22.21 fichiers acceptés : PDF, et captures ou photos (lues par OCR sur l'appareil)
+// V22.21 fichiers acceptés : PDF, et captures ou scans (lus par OCR sur l'appareil ; une photo prise avec l'appareil se lit mal)
 const PDF_ACC = 'application/pdf,.pdf,image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp';
+const estImg = f => /^image\//i.test(f.type) || /\.(png|jpe?g|webp)$/i.test(f.name);
 const pdfOk = f => f.type === 'application/pdf' || /^image\/(png|jpe?g|webp)$/i.test(f.type) || /\.(pdf|png|jpe?g|webp)$/i.test(f.name);
 // même employeur malgré une écriture différente (« STUDIO NORD PRODUCTIONS » / « Studio Nord », « LUNE FRANCE » / « Lune »)
 const empKey = s => sugNorm(s).replace(/&/g, ' et ').replace(/[^a-z0-9]+/g, ' ').replace(/\b(sas|sasu|sarl|eurl|sa|snc|ste|societe|groupe|group|france|productions?|prods?|the|les?|la)\b/g, ' ').replace(/\s+/g, '');
@@ -43,12 +44,34 @@ function impJours(a, flou, h) { // h : heures lues dans le PDF (pas écrites dan
 }
 const impQtyTxt = (c, cat) => c.cachets != null ? (c.heures ? fH(c.heures) + ' h et ' : '') + plural(c.cachets, 'cachet') : cat === 'artiste' && c.heures > 0 && c.heures % 12 === 0 ? plural(c.heures / 12, 'cachet') + ' (' + fH(c.heures) + ' h)' : fH(c.heures) + ' h';
 let PDF_IN = null, PDF_LAST = null, PDF_DROP = null;
-function pdfPick(ctx) {
-  if (PDF_DROP) { const f = PDF_DROP; PDF_DROP = null; return pdfRead(f, ctx); } // V21 fichier glissé-déposé sur la zone d'import
-  if (!PDF_IN) { PDF_IN = document.createElement('input'); PDF_IN.type = 'file'; PDF_IN.accept = PDF_ACC; PDF_IN.style.display = 'none'; PDF_IN.setAttribute('aria-hidden', 'true'); document.body.appendChild(PDF_IN); }
-  PDF_IN.value = '';
-  PDF_IN.onchange = () => { const f = PDF_IN.files && PDF_IN.files[0]; PDF_IN.value = ''; if (f) pdfRead(f, ctx); };
+// V22.27 plusieurs fichiers : plusieurs captures sont les pages d'un même bulletin ; un PDF reste seul
+function pdfChoisir(acc, cb) {
+  if (!PDF_IN) { PDF_IN = document.createElement('input'); PDF_IN.type = 'file'; PDF_IN.style.display = 'none'; PDF_IN.setAttribute('aria-hidden', 'true'); document.body.appendChild(PDF_IN); }
+  PDF_IN.accept = acc; PDF_IN.multiple = true; PDF_IN.value = '';
+  PDF_IN.onchange = () => { const fs = [...(PDF_IN.files || [])]; PDF_IN.value = ''; if (fs.length) cb(fs); };
   PDF_IN.click();
+}
+function pdfFichiers(fs, ctx) {
+  const ok = fs.filter(pdfOk);
+  if (!ok.length) return toast('« ' + pdfNom(fs[0]) + ' » n\'est ni un PDF ni une image', 4000);
+  if (ok.length === 1) return pdfRead(ok[0], ctx);
+  if (ok.every(estImg)) return ok.length > 6 ? toast('6 captures au plus pour un même bulletin', 4000) : pdfRead(ok, ctx);
+  toast('Un seul PDF à la fois (ou plusieurs captures d\'un même bulletin)', 4000);
+}
+// V22.27 téléphone : la galerie (captures, scans) plutôt que l'appareil photo, ou les fichiers pour un PDF
+const pdfTactile = () => !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+const PDF_PHOTO = 'Seules les captures d\'écran et les scans se lisent bien : une photo prise avec l\'appareil ne fonctionne pas.';
+function pdfSource(ctx) {
+  const bt = (a, ic, t, sub) => '<button class="pimp" style="margin-top:8px" data-a="' + a + '">' + ic + '<span class="sp"><b>' + t + '</b><span>' + sub + '</span></span>' + I.right + '</button>';
+  const L = {html: () => '<div class="sheet dlg"><div class="box">' + sheet({title: 'Importer', body: bt('srcImg', I.doc, 'Capture d\'écran ou scan', 'Depuis la galerie. Plusieurs captures : les pages d\'un même bulletin') + bt('srcPdf', I.doc, 'Fichier PDF', 'Depuis tes fichiers') + '<div class="sub" style="margin:12px 2px 0">' + PDF_PHOTO + '</div>'}).replace('class="sheet ', 'style="display:flex;flex-direction:column;min-height:0;flex:1" class="') + '</div></div>',
+    act: n => { if (n !== 'srcImg' && n !== 'srcPdf') return; closeLayer(L); pdfChoisir(n === 'srcImg' ? 'image/*' : 'application/pdf,.pdf', fs => pdfFichiers(fs, ctx)); }};
+  openLayer(L);
+}
+function pdfPick(ctx) {
+  if (PDF_DROP) { const f = PDF_DROP; PDF_DROP = null; return Array.isArray(f) ? pdfFichiers(f, ctx) : pdfRead(f, ctx); } // V21 fichier glissé-déposé sur la zone d'import
+  if (ctx.page) return pdfChoisir('image/*', fs => bulPage(ctx, fs)); // V22.27 page suivante d'un bulletin lu sur une capture
+  if (pdfTactile()) return pdfSource(ctx);
+  pdfChoisir(PDF_ACC, fs => pdfFichiers(fs, ctx));
 }
 // nom du fichier, raccourci au milieu s'il est long (« Bulletin_de_paie_2026…_septembre.pdf »)
 const pdfNom = f => { const n = String(f && f.name || '').trim() || 'document.pdf'; return n.length > 46 ? n.slice(0, 28) + '…' + n.slice(-15) : n; };
@@ -73,18 +96,25 @@ function pdfDup(o) {
 }
 const dupV = v => has(v) ? fN(num(v), 2) : ''; // montant comparé tel qu'affiché
 // un document à la fois : justificatif France Travail → écran de vérification ; bulletin de salaire → fiche du contrat
-async function pdfRead(f, ctx) {
-  const nom = pdfNom(f);
-  PDF_LAST = {file: f, name: nom}; // V21 gardé en mémoire pour la visionneuse de la fiche remplie, jamais enregistré
+// lecture sur l'appareil (pdf/lecteur.js), avec l'avancement dans la bulle ; f : un fichier, ou plusieurs captures (pages d'un bulletin)
+async function pdfLire(f, fmt, nom) {
   toast('Lecture de « ' + nom + ' » sur ton appareil…', 60000);
   let m, r;
   try { m = await import(new URL('./pdf/lecteur.js?v=' + APP_V, document.baseURI).href); }
-  catch (e) { toast(PDF_ERR.module, 5000); return; }
+  catch (e) { toast(PDF_ERR.module, 5000); return null; }
   let pc = -1; // V22.21 image : avancement de la lecture (OCR), dans la même bulle
   const suivi = (e, x) => { const n = Math.min(99, Math.floor(x * 10) * 10); if (n === pc) return; const msg = 'Lecture du texte de l\'image sur ton appareil… ' + n + ' %'; if (pc < 0) toast(msg, 130000); else $('#toast').textContent = msg; pc = n; };
-  try { r = await m.lire(f, ctx.fmt, suivi); } catch (e) { r = {ok: false, err: 'illisible'}; }
-  if (!r.ok) { toast('« ' + nom + ' » : ' + (PDF_ERR[r.err] || PDF_ERR.illisible), 6000); return; }
+  try { r = await m.lire(f, fmt, suivi); } catch (e) { r = {ok: false, err: 'illisible'}; }
+  if (!r.ok) { toast('« ' + nom + ' » : ' + (PDF_ERR[r.err] || PDF_ERR.illisible), 6000); return null; }
   if (r.ocr) setTimeout(() => toast('Lu sur une image : vérifie chaque montant dans l\'aperçu', 5000), 400);
+  return r;
+}
+const lotNom = fs => fs.length > 1 ? fs.length + ' captures (' + fs.length + ' pages)' : pdfNom(fs[0]);
+async function pdfRead(f, ctx) {
+  if (Array.isArray(f) && f.length === 1) f = f[0];
+  const nom = Array.isArray(f) ? lotNom(f) : pdfNom(f);
+  PDF_LAST = {file: f, name: nom}; // V21 gardé en mémoire pour la visionneuse de la fiche remplie, jamais enregistré
+  const r = await pdfLire(f, ctx.fmt, nom); if (!r) return;
   r.doc.fichier = nom;
   if (r.doc.type === 'ft-dsm') {
     if (ctx.F && !ctx.F.isNew) { toast('C\'est un justificatif France Travail : importe-le depuis « + »', 5000); return; }
@@ -93,9 +123,22 @@ async function pdfRead(f, ctx) {
   $('#toast').classList.remove('on');
   if (r.doc.type === 'ft-notif') return notifDup(r.doc);
   if (r.doc.type === 'cs') return csDup(r.doc);
-  if (r.doc.type === 'bulletin') return bulLire((r.docs || [r.doc]).map((d, i, Q) => Object.assign(d, {fichier: nom, n: i + 1, sur: Q.length, suite: null})), ctx);
+  if (r.doc.type === 'bulletin') return bulLire((r.docs || [r.doc]).map((d, i, Q) => Object.assign(d, {fichier: nom, n: i + 1, sur: Q.length, suite: null, ocr: !!r.ocr})), ctx);
   if (ctx.L && ctx.F && ctx.F.isNew && !ctx.F.a.emp && !ctx.F.sel.length) closeLayer(ctx.L); // fiche vide ouverte par « + » : remplacée par l'import
   openImport(r.doc);
+}
+// V22.27 « Ajouter une page » : la capture rejoint celles du bulletin déjà lu, et l'ensemble est relu comme un seul bulletin
+// (même n° d'objet, même période : sinon c'est un autre bulletin, à importer à part)
+async function bulPage(ctx, fs) {
+  const {L, F} = ctx, B = F && F.bul; if (!B || !B.files) return;
+  fs = fs.filter(estImg); if (!fs.length) return toast('Choisis une capture d\'écran ou un scan', 4000);
+  const lot = B.files.concat(fs); if (lot.length > 6) return toast('6 pages au plus pour un bulletin', 4000);
+  const nom = lotNom(lot), r = await pdfLire(lot, 'bulletin', nom); if (!r) return;
+  if (r.doc.type !== 'bulletin' || r.docs.length !== 1) return toast('Cette capture n\'est pas une page de ce bulletin (autres dates ou autre n° d\'objet) : importe-la depuis « + »', 6000);
+  $('#toast').classList.remove('on');
+  PDF_LAST = {file: lot, name: nom};
+  if (PV && PV.L === L) pvEnd(); // la visionneuse repart avec toutes les pages
+  bulFill(L, F, Object.assign(r.doc, {fichier: nom, n: 1, sur: 1, suite: null, ocr: true}), B.autres, B.k);
 }
 function openImport(doc) {
   const R = {doc, cat: 'mix', /* V22.20 (#15) plus de choix technicien / artiste : un cachet sur le document = artiste, sinon la catégorie déjà utilisée pour l'employeur */ actu: !!(doc.valideLe && doc.mois && S.actu[doc.mois] !== doc.valideLe),

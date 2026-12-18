@@ -49,19 +49,20 @@ function pvLayout() {
   if (wide && !was && !RM()) { P.el.animate([{transform: 'translateX(-100%)'}, {transform: 'none'}], {duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)'}); } // le PDF arrive par la gauche, l'appli glisse vers la droite (transition CSS)
 }
 // valeurs de la fiche retrouvées dans le PDF : surlignées en bleu, celle du champ choisi en orange (V22.4, plus de cadres)
-function pvNorm(t) { return String(t || '').replace(/[\s\u00a0\u202f€]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').toLowerCase(); }
+function pvNorm(t) { return String(t || '').replace(/[\s\u00a0\u202f€]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(/^(-?\d+)\.(\d{1,2}-?)$/, '$1,$2').toLowerCase(); } // V22.27 « 1500.00 » (point décimal) = « 1500,00 »
 function pvCands(k, v) {
   v = String(v || '').trim(); if (!v) return [];
   if (/^\d{4}-\d\d-\d\d$/.test(v)) { const [y, m, d] = v.split('-'); return [d + '/' + m + '/' + y, d + '.' + m + '.' + y, d + '/' + m + '/' + y.slice(2)]; }
-  const n = num(v); if (!(n > 0)) return [];
+  const n = num(v); if (!(n >= 0)) return []; // V22.27 zéro aussi (HS défiscalisées, impôt : 0,00), mais seulement à côté de son intitulé (pvFind)
   const f2 = n.toFixed(2).replace('.', ','), out = [f2];
   if (Number.isInteger(n)) out.push(String(n), n + ',0');
   return out.map(pvNorm);
 }
 // V22.2 un même montant peut être écrit plusieurs fois (net social = net avant impôt = net payé, colonnes Base / Montant / Cumul) :
 // on garde celui dont l'intitulé correspond au champ, sur la même ligne à gauche (ou dans le même texte), sinon juste au-dessus
-const PV_LBL = {netai: /avant(l'?)?imp/, net: /avant(l'?)?imp/, netpaye: /netpay|payeen|netverse|netapayer(?!avant)/, netap: /netapayertotal|apres|netpay/,
-  netimp: /imposable/, nimp: /imposable/, brutb: /brut/, brut: /brut/, heuresb: /heure/, hsex: /exoner|defiscal/, depass: /depassement/,
+const PV_LBL = {netai: /avant(l'?)?(imp|ir)/, net: /avant(l'?)?(imp|ir)/, netpaye: /netpay|payeen|netverse|netapayer(?!avant)|apayer(?!avant)|salari/, netap: /netapayertotal|apres|netpay/,
+  netimp: /imposable/, nimp: /imposable/, brutb: /brut|b[a-z]{3}imposable/, brut: /brut|b[a-z]{3}imposable/, // V22.27 « BAUT IMPOSABLE » (OCR)
+  heuresb: /heure/, hsex: /exoner|defiscal|hs\/hc|hc\/hs/, depass: /depassement/,
   reglement: /paiement|reglement|payele|versele|datedepaie/, d: /regle|paiement/, ajn: /journali|allocation/, sr: /reference/, nh: /heure/,
   debut: /indemnisable|debut|apartir/, fct: /contrat/, fcp: /conges/, fsal: /salaire/};
 // V22.3 sans accents ni espaces : certains bulletins coupent les mots du texte (« Mont ant net im posable »)
@@ -70,11 +71,14 @@ function pvScore(pg, it, re) {
   if (!re) return 0;
   const cy = it.y + it.h / 2, own = pvTxt(String(it.s || '').replace(/[\d\s.,€%-]+$/, ''));
   // V22.3 un intitulé peut être un texte très large (espaces de fin) : on regarde où il commence, pas où il finit
-  const row = pg.items.filter(x => x !== it && Math.abs(x.y + x.h / 2 - cy) < Math.max(x.h, it.h) * .6 && (x.x + x.w <= it.x + it.w * .2 || (x.x < it.x - it.w * .3 && /[a-z]{3}/.test(pvTxt(x.s))))).map(x => pvTxt(x.s)).join('|');
+  const row = pg.items.filter(x => x !== it && Math.abs(x.y + x.h / 2 - cy) < Math.max(x.h, it.h) * .6 && (x.x + x.w <= it.x + it.w * .2 || (x.x < it.x - it.w * .3 && /[a-z]{3}/.test(pvTxt(x.s))))).map(x => pvTxt(x.s)).join(''); // V22.27 sans séparateur : l'OCR rend un mot par texte (« avant » « impôt »)
   if (re.test(own) || re.test(row)) return 3;
   // au-dessus : un titre de colonne ou de case, centré à peu près sur la valeur (pas l'intitulé d'une ligne plus haut qui part de la gauche)
-  const above = pg.items.filter(x => x !== it && x.y + x.h <= it.y + it.h * .2 && it.y - (x.y + x.h) < it.h * 3 && x.x < it.x + it.w && x.x + x.w > it.x && Math.abs(x.x + x.w / 2 - (it.x + it.w / 2)) < it.w * 2 + .05).map(x => pvTxt(x.s)).join('|');
-  return re.test(above) ? 2 : 0;
+  const above = pg.items.filter(x => x !== it && x.y + x.h <= it.y + it.h * .2 && it.y - (x.y + x.h) < it.h * 3 && x.x < it.x + it.w && x.x + x.w > it.x && Math.abs(x.x + x.w / 2 - (it.x + it.w / 2)) < it.w * 2 + .05).map(x => pvTxt(x.s)).join('');
+  if (re.test(above)) return 2;
+  // V22.27 case : intitulé en haut à gauche, montant en bas à droite (« NET À PAYER AU SALARIÉ … 512,40 »)
+  const coin = pg.items.filter(x => x !== it && x.y + x.h <= it.y + it.h * .5 && it.y - (x.y + x.h) < it.h * 3.5 && x.x < it.x && it.x - (x.x + x.w) < .15).map(x => pvTxt(x.s)).join('');
+  return re.test(coin) ? 1 : 0;
 }
 // meilleure place d'une valeur dans tout le PDF : {pi, it} ou null ; skip = textes déjà pris pour ce champ (sommes)
 // avoid = textes déjà encadrés pour un autre champ : un même montant (net avant impôt = net payé) va sur une autre occurrence s'il y en a une
@@ -88,13 +92,14 @@ function pvTaken(pg, it, avoid) {
 function pvFind(k, v, skip, avoid) {
   const C = pvCands(k, v); if (!C.length) return null;
   const re = PV_LBL[String(k).replace(/^b\.\d+\./, '')];
-  let best = null;
+  let best = null; const zero = num(v) === 0;
   PV.pages.forEach((pg, pi) => {
     for (const it of pg.items) {
       if (skip && skip.includes(it)) continue;
       const n = pvNorm(it.s);
       if (!(C.includes(n) || C.includes(n.replace(/(jours?|j|heures?|h)$/, '')) || C.some(c => c.length >= 4 && n.endsWith(c)))) continue;
-      const sc = pvScore(pg, it, re) * 2 + (avoid && pvTaken(pg, it, avoid) ? 0 : 1);
+      const s0 = pvScore(pg, it, re); if (zero && !s0) continue; // un zéro sans son intitulé : pas sûr
+      const sc = s0 * 2 + (avoid && pvTaken(pg, it, avoid) ? 0 : 1);
       if (!best || sc > best.sc) best = {pi, it, sc}; // à égalité, le premier trouvé (page, puis ordre du texte)
     }
   });
@@ -279,7 +284,8 @@ document.addEventListener('drop', e => {
   e.preventDefault();
   const z = dropZone(e); dropOff(); if (!z) return;
   const fs = [...e.dataTransfer.files];
-  if (fs.length !== 1) return toast(fs.length ? 'Un seul fichier à la fois' : 'Dépose un PDF ou une capture', 4000);
+  if (fs.length > 1 && fs.every(estImg)) { PDF_DROP = fs; z.click(); PDF_DROP = null; return; } // V22.27 plusieurs captures : les pages d'un même bulletin
+  if (fs.length !== 1) return toast(fs.length ? 'Un seul PDF à la fois (ou plusieurs captures d\'un même bulletin)' : 'Dépose un PDF ou une capture', 4000);
   const f = fs[0];
   if (!pdfOk(f)) return toast('« ' + pdfNom(f) + ' » n\'est ni un PDF ni une image', 4000); // V22.21 images acceptées
   if (f.size > 10 * 1024 * 1024) return toast('« ' + pdfNom(f) + ' » est trop lourd (10 Mo maximum)', 4000);

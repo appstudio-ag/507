@@ -32,13 +32,11 @@ export function lignesOcr(pages) {
     for (const k in bas) bas[k] = mid(bas[k]);
     for (const m of pg.mots) {
       const s = String(m.s || '').replace(BORD, '');
-      if (!s || (m.c < 35 && !/\d/.test(s)) || (m.c < 20)) continue; // bruit : traits, taches
-      const k = cle(m), h = Math.max(4, med[k]) * .9;
+      if (!s || (!/^\p{L}{6,}$/u.test(s) && ((m.c < 35 && !/\d/.test(s)) || m.c < 20))) continue; // bruit : traits, taches (V22.27 : un long mot de lettres reste, même lu sans confiance : « NETAPAYERAVANTIMPOT… »)
+      const k = cle(m), h = Math.max(4, med[k]) * 1.15; // V22.27 ≈ taille de la police (comme le texte d'un PDF), pour les écarts entre mots et colonnes
       const b0 = gonfle(m) ? m.y0 + med[k] : m.by != null ? m.by : m.y1, b = bas[k] != null && Math.abs(b0 - bas[k]) < h * .6 ? bas[k] : b0;
-      its.push({s, x: m.x0, y: H - b, w: Math.max(1, m.x1 - m.x0), h});
-      it2.push({s, x: m.x0 / W, y: m.y0 / H, w: (m.x1 - m.x0) / W, h: (m.y1 - m.y0) / H});
+      its.push({s, x: m.x0, y: H - b, w: Math.max(1, m.x1 - m.x0), h, m});
     }
-    items.push(it2);
     its.sort((a, b) => b.y - a.y || a.x - b.x);
     const L = [];
     for (const it of its) {
@@ -47,17 +45,31 @@ export function lignesOcr(pages) {
     }
     for (const l of L) {
       l.it.sort((a, b) => a.x - b.x);
+      l.it = milliers(l.it);
+      for (const it of l.it) it2.push({s: it.s, x: it.m.x0 / W, y: it.m.y0 / H, w: (it.m.x1 - it.m.x0) / W, h: (it.m.y1 - it.m.y0) / H});
       const s = l.it.map(it => it.s).join(' ').replace(/\s+/g, ' ').trim();
       if (s) { lignes.push(s); pos.push({p, W, y: l.y, s, it: l.it.map(it => ({x: it.x, w: it.w, h: it.h, s: it.s, n: it.s.length, d: 0}))}); }
     }
+    items.push(it2);
   });
   return {lignes, pos, items};
+}
+// V22.27 montant coupé en deux mots par le blanc des milliers (« 1 » « 412.50 ») ou après la virgule (« 412, » « 50 ») : un seul mot, pour le lire et le surligner en entier
+function milliers(its) {
+  const out = [];
+  for (const it of its) {
+    const a = out[out.length - 1];
+    if (a && ((/^-?\d{1,3}(?: \d{3})*$/.test(a.s) && /^\d{3}(?:[.,]\d+)?-?$/.test(it.s)) || (/^-?\d[\d ]*[.,]$/.test(a.s) && /^\d{2}$/.test(it.s))) && it.x - (a.x + a.w) < it.h * .8 && Math.abs(it.y - a.y) < it.h * .5) {
+      const m = {x0: a.m.x0, x1: it.m.x1, y0: Math.min(a.m.y0, it.m.y0), y1: Math.max(a.m.y1, it.m.y1)};
+      out[out.length - 1] = {...a, s: a.s + (/[.,]$/.test(a.s) ? '' : ' ') + it.s, w: it.x + it.w - a.x, m}; // « 412, 50 » → « 412,50 »
+    } else out.push(it);
+  }
+  return out;
 }
 
 // ---------- image → mots ----------
 // préparation : niveaux de gris, et agrandie si elle est petite (capture d'écran) : Tesseract lit mieux un texte d'au moins 20 pixels
-const LARGE = 2400;
-async function prepare(blob) {
+export async function prepare(blob, LARGE = 2400, clair = 200) {
   const bmp = await createImageBitmap(blob, {colorSpaceConversion: 'none', premultiplyAlpha: 'none'}), w = bmp.width, h = bmp.height;
   const k = Math.min(3, Math.max(1, LARGE / w)), W = Math.round(w * k), H = Math.round(h * k);
   if (W * H > 40e6) { bmp.close(); throw Object.assign(new Error('taille'), {code: 'taille'}); }
@@ -69,7 +81,7 @@ async function prepare(blob) {
   const canal = c => { const t = new Uint8Array(w * h); for (let i = c, j = 0; j < t.length; i += 4, j++) t[j] = d[i]; return k > 1 ? bicubique(t, w, h, W, H) : t; };
   const R = canal(0), V = canal(1), B = canal(2);
   for (let j = 0; j < N; j++) { const r = R[j], v = V[j], b = B[j]; g[j] = (r * 299 + v * 587 + b * 114) / 1000; sat[j] = Math.max(r, v, b) - Math.min(r, v, b) > 60 ? 1 : 0; }
-  nettoie(g, W, H, sat);
+  nettoie(g, W, H, sat, undefined, clair);
   const cv = new OffscreenCanvas(W, H), ctx = cv.getContext('2d'), im = ctx.createImageData(W, H), o = im.data;
   for (let i = 0, j = 0; j < g.length; i += 4, j++) { o[i] = o[i + 1] = o[i + 2] = g[j]; o[i + 3] = 255; }
   ctx.putImageData(im, 0, 0);
@@ -98,7 +110,7 @@ export function bicubique(src, w, h, W, H) {
 // nettoyage d'une image en niveaux de gris (g : Uint8Array W×H, modifié sur place) :
 // - texte clair sur fond foncé (bandeaux de couleur des bulletins : « NET À PAYER » en blanc sur fond rose) → inversé ;
 // - puis noir et blanc selon la clarté du voisinage (seuil local), pour effacer les fonds gris et les aplats de couleur.
-export function nettoie(g, W, H, sat, o = {seuil: true, traits: true}) { // sat : 1 pour les pixels colorés (Uint8Array W×H)
+export function nettoie(g, W, H, sat, o = {seuil: true, traits: true}, CLAIR = 200) { // CLAIR : seuil du texte gris clair // sat : 1 pour les pixels colorés (Uint8Array W×H)
   const integrale = f => { const I = new Uint32Array((W + 1) * (H + 1)); for (let y = 0; y < H; y++) { let s = 0; for (let x = 0; x < W; x++) { s += f(g[y * W + x]); I[(y + 1) * (W + 1) + x + 1] = I[y * (W + 1) + x + 1] + s; } } return I; };
   const somme = I => (x0, y0, x1, y1) => { x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(W, x1); y1 = Math.min(H, y1); const n = (x1 - x0) * (y1 - y0) || 1; return (I[y1 * (W + 1) + x1] - I[y0 * (W + 1) + x1] - I[y1 * (W + 1) + x0] + I[y0 * (W + 1) + x0]) / n; };
   const moy = somme(integrale(v => v));
@@ -115,11 +127,38 @@ export function nettoie(g, W, H, sat, o = {seuil: true, traits: true}) { // sat 
     }
     if (deb >= 0) bande.fill(1, y * W + deb, y * W + fin);
   }
+  // V22.27 bandeaux noirs ou très foncés (texte blanc sur noir) : longues suites de pixels foncés, épaisses (un trait de tableau est fin),
+  // au-dessus et au-dessous du texte ; tout ce qui est entre les deux est dans le bandeau
+  { const Lk = Math.round(W / 30), Tk = Math.max(5, Math.round(W / 340)), Gv = Math.round(W / 25), R = new Uint8Array(W * H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W;) { if (g[y * W + x] >= 90) { x++; continue; } let e = x; while (e < W && g[y * W + e] < 90) e++; if (e - x >= Lk) R.fill(1, y * W + x, y * W + e); x = e; }
+    // entre deux morceaux : surtout du foncé autour (lettres blanches sur fond noir), pas une ligne de texte noir sur la page blanche
+    const nD = somme(integrale(v => v < 90 ? 1 : 0)), plein = (x, y0, y1) => nD(x - 2 * Lk, y0, x + 2 * Lk, y1) > .32;
+    for (let x = 0; x < W; x++) {
+      let fin = -1; // dernière ligne d'un morceau épais
+      for (let y = 0; y < H;) {
+        if (!R[y * W + x]) { y++; continue; }
+        let e = y; while (e < H && R[e * W + x]) e++;
+        if (e - y >= Tk) { const d = fin >= 0 && y - fin <= Gv && plein(x, fin, y) ? fin : y; for (let k = d; k < e; k++) bande[k * W + x] = 1; fin = e; }
+        y = e;
+      }
+    } }
   const r = Math.max(6, Math.round(W / 120));
+  // V22.27 bandeaux gris ou gris-bleu (pas assez colorés pour être vus plus haut) : fond fait surtout de gris moyens ;
+  // le texte y est ce qui s'écarte nettement de ce gris, plus clair (blanc sur gris) ou plus foncé (noir sur gris)
+  const GR = Math.max(12, Math.round(W / 40)), mi = v => v > 70 && v < 215 ? 1 : 0, nMi = somme(integrale(mi)), sMi = somme(integrale(v => mi(v) * v)), qMi = somme(integrale(v => mi(v) * v * v / 255)), nNoir = somme(integrale(v => v < 70 ? 1 : 0));
+  const uni = (x0, y0, x1, y1, n) => { const m = sMi(x0, y0, x1, y1) / n; return qMi(x0, y0, x1, y1) * 255 / n - m * m < 25 * 25; }; // gris uni (fond), pas les bords flous des lettres
+  // texte clair : entouré de ce gris dans les quatre directions (le blanc de la page au bord d'un bandeau ne l'est pas)
+  const loin = Math.round(GR * 1.2), en = new Uint8Array(W * H), fond = new Uint8Array(W * H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; fond[i] = mi(g[i]) && nMi(x - r, y - r, x + r, y + r) > .2 && nNoir(x - r, y - r, x + r, y + r) < .03 ? 1 : 0; }
+  { const M = 65535;
+    const passe = (i0, pas, n, k) => { let c = M; for (let t = 0, i = i0; t < n; t++, i += pas) { c = fond[i] ? 0 : Math.min(M, c + 1); if (c <= loin) en[i] |= k; } };
+    for (let y = 0; y < H; y++) { passe(y * W, 1, W, 1); passe(y * W + W - 1, -1, W, 2); }
+    for (let x = 0; x < W; x++) { passe(x, W, H, 4); passe((H - 1) * W + x, -W, H, 8); } }
   const out = new Uint8Array(W * H);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = y * W + x, inv = bande[i] === 1, m = moy(x - r, y - r, x + r, y + r), v = inv ? 255 - g[i] : g[i], mm = inv ? Math.max(150, 255 - m) : m;
-    out[i] = o.seuil ? (inv ? (v < 100 ? 0 : 255) : v < Math.min(mm - 12, 200) ? 0 : 255) : v; // texte inversé : seuil fixe, sinon les lettres grasses se collent
+    if (o.seuil && !inv && o.gris !== false && nNoir(x - r, y - r, x + r, y + r) < .03) { const f = nMi(x - GR, y - GR, x + GR, y + GR); const fs = f > .55 || f < .35 ? 0 : nMi(x - r, y - r, x + r, y + r), fp = fs > .3 ? fs : 0; if ((f > .55 && uni(x - GR, y - GR, x + GR, y + GR, f)) || (fp && uni(x - r, y - r, x + r, y + r, fp))) { const B = fp ? sMi(x - r, y - r, x + r, y + r) / fp : sMi(x - GR, y - GR, x + GR, y + GR) / f; out[i] = g[i] < B - 45 || (g[i] > B + 45 && (en[i] & 3) === 3 && (en[i] & 12)) ? 0 : 255; continue; } }
+    out[i] = o.seuil ? (inv ? (v < 100 ? 0 : 255) : v < Math.min(mm - 12, CLAIR) ? 0 : 255) : v; // texte inversé : seuil fixe, sinon les lettres grasses se collent
   }
   // traits des tableaux (lignes noires longues) effacés : collés aux chiffres, ils les rendent illisibles
   const L = o.traits ? Math.round(W / 22) : 1e9;
@@ -143,7 +182,7 @@ function workerIsole() {
 export const ligneDeBase = (li, wo) => { const b = li.baseline, x = (wo.bbox.x0 + wo.bbox.x1) / 2; if (!b || !b.has_baseline || b.x1 === b.x0) return wo.bbox.y1; const y = b.y0 + (b.y1 - b.y0) * (x - b.x0) / (b.x1 - b.x0); return Math.abs(y - wo.bbox.y1) > (wo.bbox.y1 - wo.bbox.y0) ? wo.bbox.y1 : y; }; // ligne de base loin du mot : bas du mot
 
 // reconnaitre(images Blob[], suivi(fraction)) → pages [{W, H, mots}] ; erreur {code: 'module'} si le moteur ne se charge pas
-export async function reconnaitre(images, suivi = () => {}) {
+export async function reconnaitre(images, suivi = () => {}, essai = {}) {
   let T;
   try { T = (await import(url('./lib/ocr/tesseract.esm.min.js'))).default; } catch (e) { throw Object.assign(new Error('module'), {code: 'module'}); }
   const wp = workerIsole(); let w;
@@ -151,10 +190,11 @@ export async function reconnaitre(images, suivi = () => {}) {
   try {
     w = await T.createWorker('fra', 1, {workerPath: wp, workerBlobURL: false, corePath: BASE, langPath: BASE, gzip: true, cacheMethod: 'none',
       logger: m => { if (m && m.status === 'recognizing text') suivi((fait + (m.progress || 0)) / n); }, errorHandler: () => {}});
-    await w.setParameters({preserve_interword_spaces: '1', user_defined_dpi: '300'});
+    const {large, clair, ...par} = essai;
+    await w.setParameters({preserve_interword_spaces: '1', user_defined_dpi: '300', ...par});
     const out = [];
     for (const b of images) {
-      const {img, W, H} = await prepare(b);
+      const {img, W, H} = await prepare(b, large, clair);
       const r = await w.recognize(img, {}, {blocks: true, text: false});
       const mots = [];
       for (const bl of r.data.blocks || []) for (const pa of bl.paragraphs || []) for (const li of pa.lines || []) for (const wo of li.words || [])

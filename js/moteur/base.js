@@ -6,13 +6,14 @@ const LSKEY = 'intermittence2';
 // V21 mode test : appli vide, rien n'est lu ni écrit dans les données de l'appareil, ni sur le Drive ; tout s'efface en quittant
 const TEST = (() => { try { return sessionStorage.getItem('507-test') === '1'; } catch (e) { return false; } })();
 // V21 « Quoi de neuf ? » (page de connexion, Réglages) : seulement ce qui change pour l'utilisateur, sans les corrections
-const NEWS = {v: '22.26', items: [
+const NEWS = {v: '22.27', items: [
+  ['Bulletins en plusieurs pages', 'Un bulletin sur 2 pages se lit en une fois : choisis ses captures ensemble, ou touche « Ajouter une page à ce bulletin » après la première. Sur téléphone, « Importer » ouvre la galerie (captures et scans) ou tes fichiers (PDF), plus l\'appareil photo.'],
   ['Semaine à forfait', 'Une semaine de 5 jours ou plus chez un employeur se calcule comme sur le bulletin : forfait de 35 h au taux horaire, puis chaque heure sup. à son taux majoré (+25 %, +50 %). Les jours d\'une semaine plus courte gardent le salaire à la journée.'],
   ['Dimanche et jour férié', 'Pour les 3 conventions, un dimanche férié ne cumule plus les deux majorations par défaut : seule la plus forte compte. Modifiable dans Réglages › Conventions.'],
   ['Conventions', 'Les valeurs d\'origine (grisées) des conventions montrent le barème officiel en vigueur, par exemple les nouveaux taux des prestataires techniques.'],
   ['Contrats à la semaine', 'Quand un employeur te fait travailler 5 jours ou plus dans la même semaine (lundi → dimanche), les heures sup. se comptent sur la semaine, dès la 36e heure, selon ta convention. En dessous, elles restent comptées jour par jour. La fiche indique le mode choisi et te laisse le forcer. Taux des prestataires techniques mis à jour (convention 3252).'],
   ['Bulletins d\'avant 2019', 'Pour un contrat d\'avant le prélèvement à la source, la fiche de paie montre « Net à payer » et « Net imposable », comme sur le bulletin de l\'époque. Le net payé prend la même valeur.'],
-  ['Captures et PDF scannés', 'Tu peux importer une capture d\'écran ou une photo (bulletin, actualisation, attestation, notification), et un PDF scanné : le texte est lu sur ton appareil, sans rien envoyer. Vérifie chaque montant dans l\'aperçu.'],
+  ['Captures et PDF scannés', 'Tu peux importer une capture d\'écran ou un scan (bulletin, actualisation, attestation, notification), et un PDF scanné : le texte est lu sur ton appareil, sans rien envoyer. Une photo prise avec l\'appareil ne se lit pas bien. Vérifie chaque montant dans l\'aperçu.'],
   ['Import des actualisations', 'Plus besoin de choisir technicien ou artiste : un cachet sur le document suffit. Les heures et les cachets d\'un même contrat sont lus ensemble, et « effectué 1 cachet » est reconnu.'],
   ['Agenda', 'Le mois (pastille) passe sous la carte heures, jours et brut.'],
   ['Heures sup. comptées une fois', 'Quand un bulletin a des heures sup. défiscalisées, ses lignes de dépassement ne sont plus comptées en plus : ce sont les mêmes heures. Un avertissement le signale dans la fiche.'],
@@ -84,7 +85,7 @@ const copyMoney = n => r2(n).toFixed(2).replace('.', ',');
 const pct = (n, d=0) => fN(n * 100, d) + ' %';
 
 // ---------- état ----------
-const APP_V = '22.26'; // version affichée dans Réglages : même numéro que VERSION dans sw.js et que les ?v= de index.html (outils/version.py)
+const APP_V = '22.27'; // version affichée dans Réglages : même numéro que VERSION dans sw.js et que les ?v= de index.html (outils/version.py)
 const DEF_P = {ajmin:'31,96', smic:'', smicD:'', aeTv:'12,3', aeTb:'21,2', aeTn:'25,6', pmss:'4005', seuil:'62', csg:'plein', midiDeb:'12:00', midiFin:'14:00', midiDur:'1', soirDeb:'19:00', soirFin:'21:00', soirDur:'1', revView:'m', revYears:'toutes', revAI:'avant', revYear:'', prenom:'', pas:'neutre', impCat:'technicien'};
 const blankS = () => ({acts:[], emps:{}, convs:{}, convV:{}, pay:{}, actu:{}, actuChk:{}, rights:[], cs:[], taux:[], csgs:[], aeNats:[], hist:{}, p:{...DEF_P}, updatedAt:0});
 let S = blankS();

@@ -7,7 +7,7 @@
 - `css/app.css` : tous les styles (un seul fichier, sections ci-dessous).
 - `js/` : le code de l'appli, en scripts classiques (pas des modules) chargés dans l'ordre de `index.html`. Ils partagent les mêmes noms globaux : une fonction d'un fichier peut appeler celle d'un autre.
   - `js/moteur/` : calculs, sans accès à la page ; `js/donnees/` : stockage, synchro, Drive ; `js/ui/` : mécanique de l'interface ; `js/ecrans/` : un fichier par écran ou fenêtre.
-- `pdf/` : lecteur de PDF isolé (Web Worker sans réseau, modules ES), indépendant du reste ; voir README. V22.21 : `pdf/ocr.js` + `pdf/lib/ocr/` (Tesseract.js) lisent les images et PDF scannés ; `lecteur.js` : `estImage`, `parOcr`, `formats()`, `rendre()` reprend la place des mots lus par OCR.
+- `pdf/` : lecteur de PDF isolé (Web Worker sans réseau, modules ES), indépendant du reste ; voir README. V22.21 : `pdf/ocr.js` + `pdf/lib/ocr/` (Tesseract.js) lisent les images et PDF scannés ; `lecteur.js` : `estImage`, `parOcr`, `formats()`, `rendre()` reprend la place des mots lus par OCR. V22.27 : plusieurs captures = pages d'un même bulletin (`estLot`, `lire([f1, f2])`, `rendre([…])`) ; `ocrLire` relit une 2e fois (seuil plus clair) si des montants manquent ; `ocr.js` `nettoie` traite aussi les bandeaux gris et noirs, `milliers` recolle « 1 » « 412.50 ».
 - `sw.js` (hors ligne), `manifest.webmanifest`, `minima.json` (montants officiels), `confidentialite.html`, `outils/version.py`.
 
 ## Règles pour ne rien casser
@@ -124,7 +124,7 @@ Noms : payYear, taxRows, HS_PLAF, taxHS, AE_CASE, AE_CASE_VL, taxAE, taxAre, tax
 
 ### js/ecrans/import-pdf.js · 183 lignes, 19 Ko
 Import de documents PDF (appelle pdf/lecteur.js) et import de jours.
-Noms : IMP_CAT, PDF_ERR, empKey, empSame, empKnown, lastCatOf, impH, impSpan, impFlou, impMatch, impQty, impJours, impQtyTxt, PDF_IN, PDF_LAST, PDF_DROP, pdfPick, pdfNom, ficH, pdfRead, openImport, openImpDays, impApply, importH
+Noms : IMP_CAT, PDF_ERR, estImg, empKey, empSame, empKnown, lastCatOf, impH, impSpan, impFlou, impMatch, impQty, impJours, impQtyTxt, PDF_IN, PDF_LAST, PDF_DROP, pdfChoisir, pdfFichiers, pdfTactile, PDF_PHOTO, pdfSource (téléphone : galerie ou PDF), pdfPick, pdfNom, ficH, pdfLire, lotNom, pdfRead, bulPage (V22.27 ajouter une page à un bulletin lu sur des captures), openImport, openImpDays, impApply, importH
 
 ### js/ecrans/bulletins.js · 209 lignes, 19 Ko
 Bulletins de salaire lus dans un PDF ; contenu de la fenêtre Déclarer (declareH).

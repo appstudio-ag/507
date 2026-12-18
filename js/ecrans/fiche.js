@@ -364,6 +364,7 @@ function ficheInput(L, F, el, ev) {
 function ficheAct(L, F, n, el, ev) {
   const a = F.a;
   if (n === 'pdfImp' || n === 'bulImp') return pdfPick({L, F}); // bulImp : le bulletin remplit cette fiche
+  if (n === 'bulPage') return pdfPick({L, F, page: true}); // V22.27 page suivante d'un bulletin lu sur des captures
   if (n === 'calDay') { calTap(F, +el.dataset.d); F.flou = false; return drawLayer(L); }
   if (n === 'ovOpen') { const o = S.acts.find(x => x.id === el.dataset.id); if (o) openFiche(o); return; }
   if (n === 'calYm') { const k = +el.dataset.d; F.calYm = ymAdd(F.calYm, k); drawLayer(L); return fxSlide([L.el.querySelector('.calh .cm'), L.el.querySelector('.cal.fin')], k); } // V21 le mois glisse dans le sens du changement

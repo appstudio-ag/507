@@ -25,14 +25,37 @@ export const LIMITES = {octets: 10 * 1024 * 1024, pages: 20, ms: 20000, msOcr: 1
 // tant que le fichier est en mémoire (pas de deuxième lecture), puis oublié avec lui.
 const IMG = /^image\/(png|jpe?g|webp)$/i;
 export const estImage = f => !!f && (IMG.test(f.type || '') || (!f.type && /\.(png|jpe?g|webp)$/i.test(f.name || '')));
-const OCR = new WeakMap(); // fichier → {lignes, pos, items}
-async function parOcr(file, images, suivi) {
-  if (OCR.has(file)) return OCR.get(file);
+const OCR = new WeakMap(); // fichier (ou liste de captures) → {lignes, pos, items}
+async function parOcr(file, images, suivi, essai) {
+  if (!essai && OCR.has(file)) return OCR.get(file);
   let m; try { m = await import(url('./ocr.js')); } catch (e) { throw Object.assign(new Error('module'), {code: 'module'}); }
-  const r = m.lignesOcr(await Promise.race([m.reconnaitre(images, suivi), delai(LIMITES.msOcr)]));
-  OCR.set(file, r);
+  const r = m.lignesOcr(await Promise.race([m.reconnaitre(images, suivi, essai), delai(LIMITES.msOcr)]));
+  if (!essai) OCR.set(file, r);
   return r;
 }
+// V22.27 l'OCR se trompe d'une lecture à l'autre (petits tableaux, texte gris clair) : si des montants du bulletin manquent,
+// deuxième lecture avec un seuil plus clair ; elle ne fait que compléter les champs vides, et ses mots servent aussi à surligner
+const CLES = ['emp', 'du', 'au', 'heures', 'brut', 'netai', 'netimp', 'netpaye', 'pas', 'paiement', 'hsex', 'depass'];
+const LBL = {emp: 'employeur', du: 'dates', heures: 'heures', brut: 'brut', netai: 'net avant impôt', netimp: 'net imposable', netpaye: 'net payé'};
+async function ocrLire(file, images, choisi, suivi) {
+  const r = await parOcr(file, images, suivi);
+  const res = await formats(r.lignes, r.pos, choisi, true);
+  const d = res.ok && res.docs.length === 1 && res.doc.type === 'bulletin' ? res.doc : null;
+  if (!d || !['brut', 'netai', 'netimp', 'netpaye', 'heures'].some(k => d[k] == null) || r.deux) return res;
+  try {
+    const r2 = await parOcr(file, images, f => suivi(f), {clair: 225});
+    r.deux = true; r.items = r.items.map((it, i) => it.concat(r2.items[i] || []));
+    const x = await formats(r2.lignes, r2.pos, 'bulletin', true), d2 = x.ok && x.docs.length === 1 && x.doc.type === 'bulletin' ? x.doc : null;
+    if (d2) {
+      for (const k of CLES) if ((d[k] == null || d[k] === '') && d2[k] != null && d2[k] !== '') { d[k] = d2[k]; if (k === 'du') { d.days = d2.days; d.jours = d2.jours; d.hJour = d2.hJour; } }
+      if (d.brut != null && d.netai != null && d.brut <= d.netai) d.brut = null; // les deux lectures se contredisent
+      d.manque = Object.keys(LBL).filter(k => d[k] == null || d[k] === '').map(k => LBL[k]);
+    }
+  } catch (e) {} // la première lecture reste
+  return res;
+}
+// V22.27 plusieurs captures d'un même bulletin (une par page) : une liste de fichiers, lus comme les pages d'un seul document
+export const estLot = f => Array.isArray(f) && f.length > 0 && f.every(estImage);
 
 const url = p => new URL(p + V, import.meta.url).href;
 
@@ -81,10 +104,17 @@ const delai = ms => new Promise((_, rej) => setTimeout(() => rej(Object.assign(n
 // ou {ok: false, err: 'taille' | 'pages' | 'mdp' | 'illisible' | 'vide' | 'inconnu' | 'delai' | 'module'}
 // suivi(étape, fraction) : 'ocr' pendant la lecture d'une image (peut prendre plusieurs secondes)
 export async function lire(file, choisi, suivi = () => {}) { // choisi : format attendu (bouton d'import d'Admin), essayé en premier avec une reconnaissance plus large
+  if (estLot(file)) {
+    if (file.length > LIMITES.pagesOcr) return {ok: false, err: 'pages'};
+    if (file.some(f => f.size > LIMITES.octets)) return {ok: false, err: 'taille'};
+    suivi('ocr', 0);
+    try { return await ocrLire(file, file, choisi, f => suivi('ocr', f)); }
+    catch (e) { return {ok: false, err: e && e.code === 'module' ? 'module' : e && e.code === 'delai' ? 'delai' : 'illisible'}; }
+  }
   if (!file || file.size > LIMITES.octets) return {ok: false, err: 'taille'};
   if (estImage(file)) {
     suivi('ocr', 0);
-    try { const r = await parOcr(file, [file], f => suivi('ocr', f)); return formats(r.lignes, r.pos, choisi, true); }
+    try { return await ocrLire(file, [file], choisi, f => suivi('ocr', f)); }
     catch (e) { return {ok: false, err: e && e.code === 'module' ? 'module' : e && e.code === 'delai' ? 'delai' : 'illisible'}; }
   }
   const data = new Uint8Array(await file.arrayBuffer());
@@ -118,7 +148,7 @@ export async function lire(file, choisi, suivi = () => {}) { // choisi : format 
         const rp = await rendre(file, 2400, false);
         if (!rp || !rp.ok) return {ok: false, err: rp && rp.err || 'illisible'};
         if (rp.pages.length > LIMITES.pagesOcr) return {ok: false, err: 'pages'};
-        r = await parOcr(file, rp.pages.map(pg => pg.img), f => suivi('ocr', f));
+        return await ocrLire(file, rp.pages.map(pg => pg.img), choisi, f => suivi('ocr', f));
       }
       return formats(r.lignes, r.pos, choisi, true);
     } catch (e) { return {ok: false, err: e && e.code === 'module' ? 'module' : e && e.code === 'delai' ? 'delai' : e && e.code === 'pages' ? 'pages' : 'vide'}; }
@@ -141,6 +171,14 @@ async function formats(lignes, pos, choisi, ocr) {
 // Dessin des pages dans un processus isolé et sans réseau (rendu.js), arrêté après le rendu. Mêmes limites que la lecture.
 // V22.21 image ou PDF scanné déjà lu par OCR : la place des mots vient de l'OCR (ocr : false pour le seul dessin des pages)
 export async function rendre(file, largeur = 1100, ocr = true) {
+  if (estLot(file)) { // une page par capture
+    const lu = ocr && OCR.get(file), pages = [];
+    for (const [i, f] of file.entries()) {
+      try { const bm = await createImageBitmap(f), w = bm.width, h = bm.height; bm.close(); pages.push({img: f, w, h, items: lu ? lu.items[i] || [] : []}); }
+      catch (e) { return {ok: false, err: 'illisible'}; }
+    }
+    return {ok: true, pages};
+  }
   if (!file || file.size > LIMITES.octets) return {ok: false, err: 'taille'};
   const lu = ocr && OCR.get(file);
   if (estImage(file)) {
