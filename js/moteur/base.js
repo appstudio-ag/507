@@ -7,6 +7,7 @@ const LSKEY = 'intermittence2';
 const TEST = (() => { try { return sessionStorage.getItem('507-test') === '1'; } catch (e) { return false; } })();
 // V21 « Quoi de neuf ? » (page de connexion, Réglages) : seulement ce qui change pour l'utilisateur, sans les corrections
 const NEWS = {v: '22.29', items: [
+  ['ARE du mois d\'ouverture', 'Le mois où ton droit commence, seules les heures travaillées à partir de cette date retirent des jours d\'ARE (avant, celles qui ont ouvert le droit en retiraient aussi). Le salaire net non saisi est maintenant estimé à 78 % du brut, plus proche de tes bulletins.'],
   ['Heures sup. à la semaine', 'Un contrat de 5 jours ou plus dans la même semaine passe tout seul en heures sup. à la semaine. Tu peux le basculer à la journée dans la fiche (Rémunération estimée) : l\'appli garde ton dernier choix pour cet employeur et l\'applique à ses prochains contrats.'],
   ['Jauge de TVA', 'Sous la jauge de la franchise de TVA (Réglages › Auto-entreprise), l\'appli indique la somme qu\'il te reste avant le seuil, ou le montant du dépassement une fois le seuil franchi.'],
   ['Bulletins en plusieurs pages', 'Un bulletin sur 2 pages se lit en une fois : choisis ses captures ensemble, ou touche « Ajouter une page à ce bulletin » après la première. Sur téléphone, « Importer » ouvre la galerie (captures et scans) ou tes fichiers (PDF), plus l\'appareil photo.'],

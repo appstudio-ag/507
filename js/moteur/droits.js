@@ -129,6 +129,17 @@ function anticipatedNow(info) {
   const F = ends[ends.length - 1], ex = exam(F, from), c = ajCalc(ex.sr, ex.total, ex.cat, undefined, F + 1);
   return {F: DS(F), ex, aj: c, fr: franchises(ex.jours, ex.sr, c.sjm, true, F), debut: DS(F + 1), end: addYear(DS(F))};
 }
+// V22.29 : heures et brut des jours a0 → b0 seulement (prorata des jours calendaires, comme monthStats) : le travail fait avant le début du droit ne retire pas de jours
+function moisPart(a0, b0) {
+  let heures = 0, bcum = 0;
+  for (const a of S.acts) {
+    if ((a.type !== 'emploi' && !(a.type === 'formation' && a.remun)) || !a.start) continue;
+    const s = D(a.start), e = D(a.end || a.start), lo = Math.max(s, a0), hi = Math.min(e, b0); if (hi < lo) continue;
+    const f = (hi - lo + 1) / (e - s + 1), N = nets(a);
+    heures += heuresCumul(a) * f; bcum += (N.ae ? N.netimp : N.brut) * f;
+  }
+  return {heures, bcum};
+}
 // indemnisation mois par mois
 function simulateRight(R, lo, hi, ajNet, ajBrute, cat, fr, acc) {
   let wait = fr.wait, cp = fr.fcp, sal = fr.fsal, spe = fr.fspe || 0, paid = 0, cpDue = 0; const cpRate = fr.cpRate || (fr.fcp >= 24 ? 3 : 2), salRate = fr.salRate || Math.ceil(fr.fsal / 8);
@@ -139,7 +150,7 @@ function simulateRight(R, lo, hi, ajNet, ajBrute, cat, fr, acc) {
     const days = b0 - a0 + 1;
     const blocked = new Set();
     for (const a of S.acts) { if (!blockedTypes(a) || !a.start) continue; const s = Math.max(D(a.start), a0), e = Math.min(D(a.end||a.start), b0); for (let d = s; d <= e; d++) blocked.add(d); }
-    const m = MS[ym] || {}, pl = plafond(ymFirst(ym)); // #212 plafond Sécu du mois
+    const m = a0 > ymFirst(ym) || b0 < ymLast(ym) ? moisPart(a0, b0) : MS[ym] || {}, pl = plafond(ymFirst(ym)); // #212 plafond Sécu du mois ; V22.29 : mois coupé par le début ou la fin du droit → seulement les heures et le brut de ses jours
     const hM = m.heures || 0, bM = m.bcum != null ? m.bcum : (m.brut || 0);
     const nonInd = cat === 'artiste' ? Math.floor(hM * 1.3 / 10) : Math.floor(hM * 1.4 / 8);
     let j = Math.max(0, days - blocked.size - nonInd), cap = false;

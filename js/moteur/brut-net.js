@@ -144,7 +144,7 @@ function nets(a) {
   if (a.type !== 'emploi') return {brut, netai:0, netimp:0, prelev:0, netpaye:0, est:false, impot:0};
   if (isAE(a)) { const ca = num(a.brut), nat = aeNatOf(a), d = aeDate(a), ni = r2(ca * (1 - AE_AB[nat])), cot = r2(ca * aeCotRate(nat, d) * acreF(d)), cfp = r2(ca * cfpRate(nat, d)), vl = vlOn(d) ? r2(ca * vlRate(nat, d)) : 0; return {brut: ca, netai: r2(ca - cot - cfp), cot, cfp, vl, vlOn: vlOn(d), acre: acreF(d) < 1, netimp: ni, prelev: 0, netpaye: ca, est: false, impot: 0, ae: true}; }
   if (isPaidElsewhere(a)) return {brut, netai:0, netimp:0, prelev:0, netpaye:0, est:false, impot:0, zero:true};
-  const eNai = !has(a.netai), netai = eNai ? r2(brut * .77) : num(a.netai);
+  const eNai = !has(a.netai), netai = eNai ? r2(brut * .78) : num(a.netai);
   const netimp = has(a.netimp) ? num(a.netimp) : r2(netai + brut * .9825 * .029);
   const b = Math.max(0, netimp - (actDur(a) <= 62 ? pAt('abat', a.end || a.start) : 0)); // contrat de 2 mois au plus : abattement daté (moitié du SMIC net imposable)
   const tp = transmisAt(ymOf(a.end || a.start)) ? persoRate(ymOf(a.end || a.start)) : null; // #176 taux transmis ou non, ligne de taux en vigueur

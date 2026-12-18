@@ -211,7 +211,7 @@ function revTable(title, rows, extra, T, yearly) {
   for (const r of rows) o += '<tr><td class="mo" data-a="' + r.act + '" data-k="' + r.key + '">' + (st.length ? '<i class="mdot ' + (r.cls || '') + '"></i>' : '') + r.label + (r.cap ? ' ▲' : '') + '</td>' + cols.map(k => cellH(k, r[k], fmt)).join('') + '</tr>';
   for (const r of extra) o += '<tr class="avg"><td>' + r.label + '</td>' + cols.map(k => { const t = fmt(k, r[k]), z = k !== 'solde' && /^-?0(,0+)?$/.test(t), cl = [AP_K.has(k) ? 'ap' : '', z ? 'z' : ''].filter(Boolean).join(' '); return '<td' + (cl ? ' class="' + cl + '"' : '') + '>' + (z ? '–' : t) + '</td>'; }).join('') + '</tr>';
   o += '<tr class="tot"><td>Total</td>' + cols.map(k => cellH(k, T(k), fmt)).join('') + '</tr></tbody></table></div>';
-  o += '<div class="foot">Glisse le tableau, ou tourne ton téléphone, pour voir toutes les colonnes. Congés spectacles inclus dans les salaires.' + (cap ? '<br>▲ plafond de cumul atteint : ' + fE(plafond()) + ' bruts par mois.' : '') + '<br>Net avant impôt non saisi : estimé à 77 % du brut. Solde d\'impôt = impôt dû sur le net imposable (ton taux) − impôt prélevé : en rouge, ce qu\'il te restera à payer.</div></div>';
+  o += '<div class="foot">Glisse le tableau, ou tourne ton téléphone, pour voir toutes les colonnes. Congés spectacles inclus dans les salaires.' + (cap ? '<br>▲ plafond de cumul atteint : ' + fE(plafond()) + ' bruts par mois.' : '') + '<br>Net avant impôt non saisi : estimé à 78 % du brut. Solde d\'impôt = impôt dû sur le net imposable (ton taux) − impôt prélevé : en rouge, ce qu\'il te restera à payer.</div></div>';
   return o;
 }
 function empsH(months, title) {
