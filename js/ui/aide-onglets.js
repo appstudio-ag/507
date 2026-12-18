@@ -34,7 +34,7 @@ const EMP_HELP = {
   netap: 'Net avant impôt moins l\'impôt à ton taux personnel. Peut différer du net payé du bulletin.',
   netimp: 'Net imposable : la ligne à reporter sur ta déclaration (factures : après abattement).', solde: 'Ton taux × net imposable − impôt payé ou estimé.',
   impot: 'Impôt prélevé sur les bulletins saisis, estimé sinon. Rien pour les factures.', j: 'Jours travaillés pour cet employeur.',
-  hsex: 'Heures sup. défiscalisées : montant net exonéré saisi sur tes bulletins.', depass: 'Heures de dépassement : montant brut saisi sur tes bulletins.',
+  hsex: 'Heures sup. défiscalisées : montant net exonéré saisi sur tes bulletins.', depass: 'Heures de dépassement : montant brut saisi sur tes bulletins. Pas compté quand le bulletin a des heures sup. défiscalisées (ce sont les mêmes heures).',
 };
 const colHelpH = (cols, H) => '<p>Contrats à cheval sur deux mois : leurs montants sont répartis au prorata des jours. Montants estimés tant que le bulletin n\'est pas saisi.</p><p><b>Couleurs</b> : gris pour les heures et les jours, <b style="color:var(--c-brut)">bleu grisé</b> pour le brut, <b style="color:var(--c-sal)">bleu</b> pour les salaires, <b style="color:var(--c-are)">violet</b> pour l\'ARE, <b style="color:var(--c-fac)">framboise</b> pour les factures, <b style="color:var(--c-imp)">ardoise</b> pour l\'impôt ; le revenu net en gras. Fond gris-bleu : après impôt. Impôt payé en vert ; solde d\'impôt en rouge s\'il reste à payer, en vert sinon.</p>' + cols.map(([k, l, l2]) => H[k] ? '<p><b>' + l + (l2 ? ' ' + l2 : '') + '</b> : ' + H[k] + '</p>' : '').join('');
 const HELP = {

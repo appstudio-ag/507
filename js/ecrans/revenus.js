@@ -225,7 +225,7 @@ function empsH(months, title) {
     for (const x of sh) e.netap += (N.netai - (N.vlOn ? N.vl : N.netimp * persoRate(x.ym))) * x.f; // après impôt à ton taux, comme le tableau des revenus
     const imp = N.ae || N.zero ? 0 : has(a.netai) && has(a.netpaye) ? N.impot : N.prelev; // bulletin pas saisi : prélèvement estimé
     e.brut += N.brut * f; e.h += heuresCumul(a) * f; e.netai += N.netai * f; e.netimp += N.netimp * f; e.impot += imp * f;
-    if (!N.zero) { e.hsex += num(a.hsex) * f; e.depass += num(a.depass) * f; }
+    if (!N.zero) { e.hsex += num(a.hsex) * f; e.depass += depassOf(a) * f; }
     if (!N.vlOn) e.solde += (N.netimp * persoRate(sh[0].ym) - imp) * f;
     e.j += dayList(a).filter(d => set.has(ymOf(DS(d)))).length;
   }

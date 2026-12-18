@@ -157,3 +157,5 @@ function alerts(a) {
   return out;
 }
 const isPlanned = a => a.end ? D(a.end) >= TODAY : (a.start ? D(a.start) >= TODAY : false);
+// V22.19 (#2) dépassement et HS défiscalisées = mêmes heures : si une case HS exonérées est remplie, le dépassement n'est pas compté
+const depassOf = a => num(a.hsex) > 0 ? 0 : num(a.depass);

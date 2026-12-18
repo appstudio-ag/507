@@ -23,7 +23,7 @@ function taxHS(yr) {
   const E = {};
   for (const a of S.acts) {
     if (a.type !== 'emploi' || !a.start || payYear(a) !== yr || isAE(a) || isPaidElsewhere(a)) continue;
-    const hs = num(a.hsex), dp = num(a.depass); if (!hs && !dp) continue;
+    const hs = num(a.hsex), dp = depassOf(a); if (!hs && !dp) continue;
     const name = (a.emp || '—').trim() || '—', e = E[name] || (E[name] = {hs: 0, dp: 0}); e.hs += hs; e.dp += dp;
   }
   const rows = Object.entries(E).map(([emp, e]) => ({emp, hs: r2(e.hs), dp: r2(e.dp)}));
