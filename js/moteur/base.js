@@ -7,7 +7,7 @@ const LSKEY = 'intermittence2';
 const TEST = (() => { try { return sessionStorage.getItem('507-test') === '1'; } catch (e) { return false; } })();
 // V21 « Quoi de neuf ? » (page de connexion, Réglages) : seulement ce qui change pour l'utilisateur, sans les corrections
 const NEWS = {v: '22.32', items: [
-  ['Surlignage des montants', 'Dans l\'aperçu d\'un bulletin, un montant n\'est plus surligné sur un autre qui finit pareil (8,00 ne tombe plus sur 48,00).'],
+  ['Bulletins : surlignage, brut et heures', 'Dans l\'aperçu d\'un bulletin, un montant n\'est plus surligné sur un autre qui finit pareil (8,00 ne tombe plus sur 48,00). Sur une capture, le « Montant brut » d\'un bandeau gris et les heures d\'une ligne de contrat « du … au … » (nombre × taux = montant) sont mieux lus.'],
   ['Dépassement et heures sup.', 'Quand un bulletin a des heures sup. défiscalisées et des heures de dépassement, le champ Dépassement reste vide à l\'import (ce sont les mêmes heures). Le message qui l\'explique reste, en orange, avec le montant lu sur le bulletin.'],
   ['Lecture des captures de bulletins', 'Mieux lus sur une capture : les heures du petit tableau « Brut | Heures » et celles d\'une ligne de contrat, le net imposable du tableau des cumuls, le brut mal lu (repris du montant qui sert de base aux cotisations), les heures supplémentaires dans le dépassement. Le montant « dont évolution de la rémunération » n\'est plus pris pour le net.'],
   ['ARE du mois d\'ouverture', 'Le mois où ton droit commence, seules les heures travaillées à partir de cette date retirent des jours d\'ARE (avant, celles qui ont ouvert le droit en retiraient aussi). Le salaire net non saisi est maintenant estimé à 78 % du brut, plus proche de tes bulletins.'],

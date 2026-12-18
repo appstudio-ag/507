@@ -132,7 +132,7 @@ export function extrait(lignes, pos) {
   doc.netai = val([/(?:net\s*)?(?:[àa]\s*)?payer\s*avant\s*(?:l['’]\s*)?(?:imp[ôo]ts?(?:\s*sur\s*le\s*revenu)?|ir\b)/i, {suivante: true}]); // V22.27 « avant IR » ; V22.30 « NET » perdu par l'OCR
   if (doc.netai != null && evol.has(doc.netai)) doc.netai = null;
   if (doc.netai == null) { const r = rangee(P, /netapayeravantlimpo|netapayeravantimpo|netpayeravantimpo/); if (r && !evol.has(r[0])) doc.netai = r[0]; }
-  doc.brut = val([/(?:\*+|(?:^|\s)\++)\s*brut\s*(?:[*+]+|(?=\s+-?\d))/i, {}], [/^(?:\d+\s+)?montant\s+brut\b/i, {}], [/\bsalaire\s+brut\b/i, {dernier: true}],
+  doc.brut = val([/(?:\*+|(?:^|\s)\++)\s*brut\s*(?:[*+]+|(?=\s+-?\d))/i, {}], [/^(?:\d+\s+)?montant\s+brut\b/i, {suivante: true}], [/\bsalaire\s+brut\b/i, {dernier: true, suivante: true}],
     [/r[ée]mun[ée]ration\s+brute\b[^\d]*/i, {dernier: true}], [/\bbrut\s+(?:imposable|imp[ôo]ts?|mois)\b/i, {}], [/^b[a-z]{3}\s+imposable\b/i, {}], [/^(?:\d{3,6}\s+)?[*+]?\s*brut(?=\s+-?\d)/i, {}],
     [/^\d{3,6}\s+[^\w\s]*\s*brut\s*[^\w\s]*(?=\s+-?\d)/i, {}]); // V22.27 « 125000 “.. BRUT + 412,50 » (étoiles mal lues par l'OCR)
   if (doc.brut == null) doc.brut = dessous(P, /^brut\s+(?:fiscal|du\s+mois|de\s+la\s+p[ée]riode)\s*:?$/i); // V22.27 panneau « Base du mois » : valeur sous l'intitulé
@@ -178,6 +178,7 @@ export function extrait(lignes, pos) {
   secours(doc, L, tout);
   if (doc.netai != null && (doc.netpaye == null || doc.netpaye > doc.netai + .01 || doc.netpaye < doc.netai * .5)) doc.netpaye = doc.pas != null && doc.pas >= 0 && doc.pas < doc.netai ? r2(doc.netai - doc.pas) : doc.netpaye != null && doc.netpaye <= doc.netai + .01 ? doc.netpaye : null;
   if (doc.netpaye == null && doc.netai != null && doc.pas === 0) doc.netpaye = doc.netai;
+  if (doc.netai == null && doc.netpaye != null && doc.pas === 0 && (doc.brut == null || (doc.netpaye < doc.brut && doc.netpaye > doc.brut * .5))) doc.netai = doc.netpaye; // V22.32 rien de prélevé : net avant impôt = net payé (montant du net avant impôt illisible)
   if (doc.netai != null && doc.netpaye != null && doc.pas > 0 && Math.abs(doc.netpaye - doc.netai) < .01) doc.netpaye = r2(doc.netai - doc.pas); // V22.27 impôt prélevé : le net payé n'est pas le net avant impôt (« Net à payer » lu au mauvais endroit)
   if (doc.brut != null && doc.netai != null && (doc.brut < doc.netai || doc.netai < doc.brut * .5)) doc.brut = null; // lu de travers, ou cumul de l'année (V22.27)
   if (doc.netimp != null && doc.netai != null && (doc.netimp < doc.netai * .5 || (doc.brut != null && doc.netimp > doc.brut * 1.2))) doc.netimp = null;
@@ -224,6 +225,15 @@ export function extrait(lignes, pos) {
   if (doc.heures == null) doc.heures = colonne(P, /(?<=^(?:\W?brut\s*)?)[hm][eo]ures$/i, /^-?\d/, {memeLigne: /^\W?brut(?:\s*[hm][eo]ures)?$/i}); // petit tableau « Brut | Heures » (V22.30 « “Brut Meures » lu par l'OCR)
   if (doc.heures == null) { const i = L.findIndex(l => /^heures\b.*\btrav/i.test(l)); if (i >= 0) { const r = apres(/^p[ée]riode\b/i, {i0: i + 1}); if (r && r.i <= i + 3) doc.heures = r.v; } }
   if (doc.heures == null) { let t = 0, any = false; for (const l of L) { const m = l.match(/\(?\s*n[°o]\s*objet\s*:?\s*(?:[0-9a-z]{6,}\)?)?/i); /* V22.30 parenthèse ou numéro perdus par l'OCR */ if (!m) continue; const r = l.slice(m.index + m[0].length), n = montants(r); if (n.length >= 2) { t += qte(n, r); any = true; } } if (any) doc.heures = r2(t); }
+  // V22.32 ligne de contrat « du 13/06/2026 au 14/06/2026 16,00 33,13 530,00 » : nombre × taux = montant ; le nombre est en heures
+  // s'il n'est ni le nombre de jours de la plage, ni les jours travaillés du bulletin
+  if (doc.heures == null) { let t = 0, any = false;
+    for (const l of L) { const m = l.match(new RegExp('\\bdu\\s*:?\\s*' + D + '\\s*(?:au|à|-)\\s*:?\\s*' + D)); if (!m) continue;
+      const r = l.slice(m.index + m[0].length), n = montants(r); if (n.length < 3) continue;
+      const [q, tx, a] = n.slice(-3), nj = jour(iso(m[4], m[5], m[6]) || '1970-01-01') - jour(iso(m[1], m[2], m[3]) || '1970-01-01') + 1;
+      if (!(q > 0) || Math.abs(q * tx - a) > Math.max(.05, a * .01) || q === nj || q === doc.jours || nj < 1 || q > nj * 24) continue;
+      t += q; any = true; }
+    if (any) doc.heures = r2(t); }
   if (doc.heures == null) { const r = apres(/\bsalaire\s+brut\b/i); if (r && r.n.length >= 2 && r.n[0] < r.n[1] && r.n[0] <= 300) doc.heures = r.n[0]; }
   // intitulé illisible : la ligne de montants qui commence par le brut, suivie des heures (tableau « Brut | Heures »)
   if (doc.heures == null && doc.brut != null) for (const l of L) { const n = seulsMontants((l.match(/^[-\d\s.,]+(?=\s|$)/) || [''])[0]); /* V22.30 la rangée peut continuer (banque, BIC) */ if (n && n.length >= 2 && Math.abs(n[0] - doc.brut) < .005 && n[1] > 0 && n[1] <= doc.brut / 10) { doc.heures = n[1]; break; } }
