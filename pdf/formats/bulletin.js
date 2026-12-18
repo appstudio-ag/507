@@ -176,6 +176,11 @@ export function extrait(lignes, pos) {
   if (doc.netpaye == null) doc.netpaye = val([/\bnet\s*pay[ée](?:\s*en\s*euros)?\s*:?/i, {suivante: true}], [/montant\s+net\s+[àa]\s+payer\s*\(en\s+euros\)/i, {}],
     [/(?:^|\s)net\s+[àa]\s+payer(?!\s+avant)(?:\s+en\s+euros)?\s*:?/i, {suivante: true, exclure: /avant\s*imp/i}]);
   secours(doc, L, tout);
+  // V22.33 net avant impôt et net payé différents alors que rien n'est prélevé : l'un des deux est mal lu (« 408,06 » pour 498,96).
+  // On garde celui qui s'accorde avec le net imposable (net imposable − CSG/CRDS non déductibles + heures exonérées), sinon avec ~78 % du brut
+  if (doc.netai != null && doc.netpaye != null && Math.abs(doc.netai - doc.netpaye) > .01 && !(doc.pas > 0)) {
+    const ref = doc.netimp != null && doc.brut != null ? doc.netimp - doc.brut * .029 + (doc.hsex || 0) : doc.brut != null ? doc.brut * .78 : null;
+    if (ref != null) { const v = Math.abs(doc.netpaye - ref) < Math.abs(doc.netai - ref) ? doc.netpaye : doc.netai; doc.netai = v; if (doc.pas === 0) doc.netpaye = v; } }
   if (doc.netai != null && (doc.netpaye == null || doc.netpaye > doc.netai + .01 || doc.netpaye < doc.netai * .5)) doc.netpaye = doc.pas != null && doc.pas >= 0 && doc.pas < doc.netai ? r2(doc.netai - doc.pas) : doc.netpaye != null && doc.netpaye <= doc.netai + .01 ? doc.netpaye : null;
   if (doc.netpaye == null && doc.netai != null && doc.pas === 0) doc.netpaye = doc.netai;
   if (doc.netai == null && doc.netpaye != null && doc.pas === 0 && (doc.brut == null || (doc.netpaye < doc.brut && doc.netpaye > doc.brut * .5))) doc.netai = doc.netpaye; // V22.32 rien de prélevé : net avant impôt = net payé (montant du net avant impôt illisible)
@@ -207,7 +212,7 @@ export function extrait(lignes, pos) {
   }
 
   // ---------- date de paiement ---------- (V22.27 : « Date de p…… » aussi, « paiement » mal lu par l'OCR)
-  { let m = tout.match(new RegExp('date\\s+de\\s+p(?:aie(?:ment)?|[a-z]{5,8})\\s*:?\\s*' + D, 'i')) || tout.match(new RegExp('paiement(?:\\s+effectu[ée])?\\s+le\\s*:?\\s*' + D, 'i')) || tout.match(new RegExp('pay[ée]\\s+le\\s*:?\\s*' + D, 'i'));
+  { let m = tout.match(new RegExp('date\\s+de\\s+p(?:aie(?:ment)?|a[il1]e|[a-z]{5,8})\\s*:?\\s*' + D, 'i')) || tout.match(new RegExp('paiement(?:\\s+effectu[ée])?\\s+le\\s*:?\\s*' + D, 'i')) || tout.match(new RegExp('pay[ée]\\s+le\\s*:?\\s*' + D, 'i'));
     if (m) doc.paiement = iso(m[1], m[2], m[3]);
     else if ((m = tout.match(/date\s+de\s+paiement\s*:?\s*(\d{1,2})\s+([a-zéû]+)\s+(\d{4})/i))) doc.paiement = iso(m[1], MOIS.indexOf(sansAcc(m[2])) + 1, m[3]);
     else doc.paiement = dessous(P, /^date\s+de\s+(?:paie(?:ment)?|r[èe]glement)\s*:?$/i, s => { const d = s.trim().match(new RegExp('^' + D + '$')); return d ? iso(d[1], d[2], d[3]) || null : null; }) || ''; }
@@ -379,9 +384,13 @@ function periode(doc, L, P, tout) {
   if (!E) for (let i = 0; i + 1 < Math.min(L.length, 25); i++) { const a = L[i].match(new RegExp(D + '$')), b = L[i + 1].match(new RegExp(D + '$')); if (!a || !b || /paie|pay|r[èe]glement|vers/i.test(L[i])) continue;
     const x = de(a), y = de(b); if (x && y && x < y && jour(y) - jour(x) <= 62 && x !== doc.paiement && y !== doc.paiement) { E = [x, y]; break; } }
   if (!E && R.length) E = [R.reduce((x, r) => r[0] < x ? r[0] : x, R[0][0]), R.reduce((x, r) => r[1] > x ? r[1] : x, R[0][1])];
+  // V22.33 en-tête illisible : colonne « Dates » d'un bandeau (jour, puis heures du jour, en fin de ligne) sans son titre
+  const hJ0 = {};
+  { for (const l of L) { const m = l.match(new RegExp(D + '[,.]?\\s+(\\d{1,2}[.,]\\d{2}|\\d{3})$')); if (!m) continue; const d = iso(m[1], m[2], m[3]), h = /^\d{3}$/.test(m[4]) ? +m[4] / 100 : nb(m[4]); if (d && h > 0 && h <= 24) hJ0[d] = h; }
+    const ds = Object.keys(hJ0).sort(); if (!E && ds.length && jour(ds[ds.length - 1]) - jour(ds[0]) <= 31) E = [ds[0], ds[ds.length - 1]]; }
   if (!E) return;
   // jours datés dans une colonne « Dates » (avec les heures du jour à côté)
-  const hJ = {};
+  const hJ = {}; for (const d in hJ0) if (d <= E[1] && jour(d) >= jour(E[0]) - 92) hJ[d] = hJ0[d];
   for (let i = 0; i < P.length; i++) {
     const h = P[i].it.find(it => /^dates?$/i.test(it.s)); if (!h) continue;
     for (let j = i + 1; j < P.length && P[j].p === P[i].p; j++) {

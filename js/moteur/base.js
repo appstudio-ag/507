@@ -6,7 +6,8 @@ const LSKEY = 'intermittence2';
 // V21 mode test : appli vide, rien n'est lu ni écrit dans les données de l'appareil, ni sur le Drive ; tout s'efface en quittant
 const TEST = (() => { try { return sessionStorage.getItem('507-test') === '1'; } catch (e) { return false; } })();
 // V21 « Quoi de neuf ? » (page de connexion, Réglages) : seulement ce qui change pour l'utilisateur, sans les corrections
-const NEWS = {v: '22.32', items: [
+const NEWS = {v: '22.33', items: [
+  ['Bulletins : nets, dates et jours', 'Quand le net avant impôt et le net à payer ne disent pas la même chose sans impôt prélevé, l\'appli garde celui qui colle avec le net imposable (un 9 lu comme un 0 ne passe plus). La date de paie est lue même écrite en gras serré, et les jours travaillés de la colonne « Dates » (M6) remplissent les jours du contrat.'],
   ['Bulletins : surlignage, brut et heures', 'Dans l\'aperçu d\'un bulletin, un montant n\'est plus surligné sur un autre qui finit pareil (8,00 ne tombe plus sur 48,00). Sur une capture, le « Montant brut » d\'un bandeau gris et les heures d\'une ligne de contrat « du … au … » (nombre × taux = montant) sont mieux lus.'],
   ['Dépassement et heures sup.', 'Quand un bulletin a des heures sup. défiscalisées et des heures de dépassement, le champ Dépassement reste vide à l\'import (ce sont les mêmes heures). Le message qui l\'explique reste, en orange, avec le montant lu sur le bulletin.'],
   ['Lecture des captures de bulletins', 'Mieux lus sur une capture : les heures du petit tableau « Brut | Heures » et celles d\'une ligne de contrat, le net imposable du tableau des cumuls, le brut mal lu (repris du montant qui sert de base aux cotisations), les heures supplémentaires dans le dépassement. Le montant « dont évolution de la rémunération » n\'est plus pris pour le net.'],
@@ -91,7 +92,7 @@ const copyMoney = n => r2(n).toFixed(2).replace('.', ',');
 const pct = (n, d=0) => fN(n * 100, d) + ' %';
 
 // ---------- état ----------
-const APP_V = '22.32'; // version affichée dans Réglages : même numéro que VERSION dans sw.js et que les ?v= de index.html (outils/version.py)
+const APP_V = '22.33'; // version affichée dans Réglages : même numéro que VERSION dans sw.js et que les ?v= de index.html (outils/version.py)
 const DEF_P = {ajmin:'31,96', smic:'', smicD:'', aeTv:'12,3', aeTb:'21,2', aeTn:'25,6', pmss:'4005', seuil:'62', csg:'plein', midiDeb:'12:00', midiFin:'14:00', midiDur:'1', soirDeb:'19:00', soirFin:'21:00', soirDur:'1', revView:'m', revYears:'toutes', revAI:'avant', revYear:'', prenom:'', pas:'neutre', impCat:'technicien'};
 const blankS = () => ({acts:[], emps:{}, convs:{}, convV:{}, pay:{}, actu:{}, actuChk:{}, rights:[], cs:[], taux:[], csgs:[], aeNats:[], hist:{}, p:{...DEF_P}, updatedAt:0});
 let S = blankS();
