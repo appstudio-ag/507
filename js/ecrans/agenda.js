@@ -47,9 +47,9 @@ PAGES.agenda = function () {
     }
   }
   items.sort((x, y) => x.d - y.d || (x.main ? -1 : 1) || String(x.a.start).localeCompare(y.a.start));
-  let o = '<div class="agtop"><div class="agh" style="position:relative"><span data-a="mpick" data-w="ag" role="button" aria-label="Choisir le mois" style="display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:999px;cursor:pointer;font:600 16px var(--txt);background:var(--acc-l);color:var(--acc-h)">' + CAL_I + '<span class="mpt">' + monthYear(ym) + '</span></span><span class="sp"></span>' + pageInfo('agenda') + (U.mpick === 'ag' ? pickerH(ym) : '') + '</div>';
+  let o = '<div class="agtop">' + '\u0001' + '<div class="agh" style="position:relative"><span data-a="mpick" data-w="ag" role="button" aria-label="Choisir le mois" style="display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:999px;cursor:pointer;font:600 16px var(--txt);background:var(--acc-l);color:var(--acc-h)">' + CAL_I + '<span class="mpt">' + monthYear(ym) + '</span></span><span class="sp"></span>' + pageInfo('agenda') + (U.mpick === 'ag' ? pickerH(ym) : '') + '</div>';
   U.agStat = {ym, v: [H, WD.size, B]}; // #213 valeurs de l'en-tête, pour l'animation au changement de mois
-  o += '<div class="card stat3"><div><b data-sv="0">' + fN(H) + ' h</b><span>heures</span></div><div><b data-sv="1">' + WD.size + '</b><span>' + (WD.size > 1 ? 'jours travaillés' : 'jour travaillé') + '</span></div><div><b data-sv="2">' + fE(B) + '</b><span>brut</span></div></div><div class="abelt">' + beltH('ag') + agViewTogH() + '</div></div>';
+  const statH = '<div class="card stat3"><div><b data-sv="0">' + fN(H) + ' h</b><span>heures</span></div><div><b data-sv="1">' + WD.size + '</b><span>' + (WD.size > 1 ? 'jours travaillés' : 'jour travaillé') + '</span></div><div><b data-sv="2">' + fE(B) + '</b><span>brut</span></div></div>'; o = o.replace('\u0001', statH); o += '<div class="abelt">' + beltH('ag') + agViewTogH() + '</div></div>'; // V22.20 (#5) pastille du mois sous la carte heures, jours, brut
   o += '<div id="agw" data-anim>';
   if (agView() === 'cal') return o + agCalH(ym, lo, hi) + '</div>'; // V21 vue Calendrier
   o += ftCardH(ym); // #162 carte France Travail du mois (avis de paiement)

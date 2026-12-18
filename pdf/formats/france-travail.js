@@ -18,7 +18,8 @@ const COMPLETEE = /Les informations sont compl[ée]t[ée]es\.?/i;
 const DEBUT = /^Activit[ée]\s+(?!connue)(.+)$/i;                             // « Activité pour un employeur », ou un autre type d'activité
 const DATES = /Du\s+(\d{1,2})(?:er)?\s+([a-zéèêëûüôîïàâç]+|\d{1,2})\s+(\d{4})\s+au\s+(\d{1,2})(?:er)?\s+([a-zéèêëûüôîïàâç]+|\d{1,2})\s+(\d{4})/i;
 const DATES_N = /Du\s+(\d{1,2})\/(\d{1,2})\/(\d{4})\s+au\s+(\d{1,2})\/(\d{1,2})\/(\d{4})/i;
-const TRAVAIL = /travaill[ée]\s+([\d\s.,]+?)\s*(h\b|heures?|cachets?)[\s\S]*?montant\s+de\s+([\d\s.,]+?)\s*€/i;
+const TRAVAIL = /(?:travaill[ée]|effectu[ée])\s+[\s\S]*?montant\s+de\s+([\d\s.,]+?)\s*€/i; // V22.20 « travaillé 6h et effectué 17 cachet(s) », « effectué 1 cachet(s) »
+const HEURES = /travaill[ée]\s+([\d\s.,]+?)\s*(?:h\b|heures?)/i, CACHETS = /([\d\s.,]+?)\s*cachets?(?:\(s\))?/i;
 
 export const reconnait = texte => /d[ée]claration\s+de\s+situation\s+mensuelle/i.test(texte) && /France\s+Travail|P[ôo]le\s+emploi/i.test(texte);
 
@@ -58,8 +59,8 @@ export function extrait(lignes) {
     else if ((dm = t.match(DATES_N))) { du = iso(dm[1], +dm[2], dm[3]); au = iso(dm[4], +dm[5], dm[6]); }
     const w = t.match(TRAVAIL);
     if (!salarie || !b.emp || !du || !w) { doc.autres.push({emp: b.emp, nature: b.nature, du, au}); continue; }
-    const q = nb(w[1]), cach = /cachet/i.test(w[2]);
-    doc.contrats.push({emp: b.emp, du, au: au && au >= du ? au : du, heures: cach ? null : q, cachets: cach ? q : null, brut: nb(w[3]), connue: b.connue});
+    const zone = t.slice(0, w.index + w[0].length), hm = zone.match(HEURES), cm = zone.match(CACHETS);
+    doc.contrats.push({emp: b.emp, du, au: au && au >= du ? au : du, heures: hm ? nb(hm[1]) : null, cachets: cm ? nb(cm[1]) : null, brut: nb(w[1]), connue: b.connue}); // heures et cachets peuvent être tous les deux présents
   }
   // total du document, pour contrôler la lecture
   const tot = L.slice(i1).join(' ').match(/(\d+)\s+pour un employeur\s+([\d\s.,]+?)\s*h\s*\/\s*([\d\s.,]+?)\s*€/i);

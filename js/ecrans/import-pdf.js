@@ -9,7 +9,7 @@ const empKey = s => sugNorm(s).replace(/&/g, ' et ').replace(/[^a-z0-9]+/g, ' ')
 const empSame = (x, y) => { const a = empKey(x), b = empKey(y); return !!a && !!b && (a === b || (Math.min(a.length, b.length) >= 4 && (a.includes(b) || b.includes(a)))); };
 const empKnown = n => { const ks = [...new Set([...Object.keys(S.emps), ...S.acts.filter(a => a.type === 'emploi' && a.emp).map(a => a.emp.trim())])]; return ks.find(k => k === n.trim()) || ks.find(k => empSame(k, n)) || ''; };
 const lastCatOf = emp => { let b = null; for (const a of S.acts) if (a.type === 'emploi' && (a.cat === 'artiste' || a.cat === 'technicien') && empSame(a.emp, emp) && (!b || a.start > b.start)) b = a; return b ? b.cat : ''; };
-const impH = c => c.heures != null ? c.heures : 12 * (c.cachets || 0);
+const impH = c => (c.heures || 0) + 12 * (c.cachets || 0); // V22.20 heures et cachets peuvent se cumuler
 // le justificatif ne donne pas le nombre de jours : au moins 8 h (ou un cachet) par jour de la période = tous les jours travaillés ;
 // moins = forcément moins de jours (déclaration globale de l'employeur, heures sup) : on demande lesquels
 const impSpan = c => D(c.au) - D(c.du) + 1;
@@ -38,7 +38,7 @@ function impJours(a, flou, h) { // h : heures lues dans le PDF (pas écrites dan
   const sp = actDur(a);
   a.jours = String(!flou ? sp : Math.max(1, Math.min(sp - 1, has(a.cachets) ? Math.ceil(num(a.cachets)) : Math.round(num(h != null ? h : a.heures) / 8) || 1)));
 }
-const impQtyTxt = (c, cat) => c.cachets != null ? plural(c.cachets, 'cachet') : cat === 'artiste' && c.heures > 0 && c.heures % 12 === 0 ? plural(c.heures / 12, 'cachet') + ' (' + fH(c.heures) + ' h)' : fH(c.heures) + ' h';
+const impQtyTxt = (c, cat) => c.cachets != null ? (c.heures ? fH(c.heures) + ' h et ' : '') + plural(c.cachets, 'cachet') : cat === 'artiste' && c.heures > 0 && c.heures % 12 === 0 ? plural(c.heures / 12, 'cachet') + ' (' + fH(c.heures) + ' h)' : fH(c.heures) + ' h';
 let PDF_IN = null, PDF_LAST = null, PDF_DROP = null;
 function pdfPick(ctx) {
   if (PDF_DROP) { const f = PDF_DROP; PDF_DROP = null; return pdfRead(f, ctx); } // V21 fichier glissé-déposé sur la zone d'import
@@ -92,8 +92,8 @@ async function pdfRead(f, ctx) {
   openImport(r.doc);
 }
 function openImport(doc) {
-  const R = {doc, cat: IMP_CAT[S.p.impCat] ? S.p.impCat : 'technicien', actu: !!(doc.valideLe && doc.mois && S.actu[doc.mois] !== doc.valideLe),
-    rows: doc.contrats.map((c, i) => { const m = impMatch(c); return {i, c, m, on: m.k === 'new', upd: false, cat: lastCatOf(c.emp) || 'technicien', emp: empKnown(c.emp) || c.emp}; })};
+  const R = {doc, cat: 'mix', /* V22.20 (#15) plus de choix technicien / artiste : un cachet sur le document = artiste, sinon la catégorie déjà utilisée pour l'employeur */ actu: !!(doc.valideLe && doc.mois && S.actu[doc.mois] !== doc.valideLe),
+    rows: doc.contrats.map((c, i) => { const m = impMatch(c); return {i, c, m, on: m.k === 'new', upd: false, cat: c.cachets > 0 ? 'artiste' : lastCatOf(c.emp) || 'technicien', emp: empKnown(c.emp) || c.emp}; })};
   const L = {html: () => importH(R), act: (n, el) => {
     if (n === 'impCat') { R.cat = el.dataset.v; S.p.impCat = R.cat; changed(true); drawLayer(L); return; } // choix gardé pour le prochain document
     if (n === 'impRow') { const r = R.rows[+el.dataset.i]; if (r.m.k === 'diff') r.upd = !r.upd; else r.on = !r.on; drawLayer(L); return; }
@@ -169,8 +169,6 @@ function importH(R) {
   if (!okT) b += '<div class="small" style="color:var(--amb-t)">Le total du justificatif (' + plural(T.n, 'activité') + ' · ' + fH(T.heures) + ' h · ' + fN(T.brut) + ' €) ne correspond pas à la lecture : vérifie les lignes avant d\'ajouter.</div>';
   if (d.autres.length) b += '<div class="small" style="color:var(--amb-t)">' + plural(d.autres.length, 'autre activité', 'autres activités') + ' (non salariée…) : non importée' + (d.autres.length > 1 ? 's' : '') + ', à saisir à la main.</div>';
   b += '</div>';
-  b += '<div class="lbl" style="margin:14px 4px 6px">Ce document concerne</div>' + segH('impCat', Object.entries(IMP_CAT), R.cat, 'data-a="impCat"');
-  if (R.cat === 'mix') b += '<div class="sub" style="margin:6px 4px 0">Choisis pour chaque contrat : l\'appli propose la catégorie déjà utilisée pour cet employeur.</div>';
   const nFl = rows.filter(r => (r.m.k === 'new' || r.m.k === 'maybe') && r.on && impFlou(r.c) && !r.days).length;
   const nNew = rows.filter(r => r.m.k === 'new').length, nIn = rows.filter(r => r.m.k === 'ok' || r.m.k === 'part').length, nD = rows.filter(r => r.m.k === 'diff').length, nM = rows.filter(r => r.m.k === 'maybe').length;
   b += '<div class="lbl" style="margin:14px 4px 6px">' + [nNew ? nNew + ' nouveau' + (nNew > 1 ? 'x' : '') : '', nIn ? nIn + ' déjà dans l\'appli' : '', nD ? plural(nD, 'écart') : '', nM ? nM + ' doublon' + (nM > 1 ? 's' : '') + ' possible' + (nM > 1 ? 's' : '') : '', nFl ? nFl + ' à préciser' : ''].filter(Boolean).join(' · ') + '</div><div class="card dl">';
@@ -185,7 +183,6 @@ function importH(R) {
     if (k === 'maybe') sub += '<div class="dsub">Mêmes dates, heures et brut que « ' + esc(r.m.M[0].emp || '—') + ' » : sans doute le même contrat. Coche pour l\'ajouter quand même.</div>';
     if ((k === 'new' || k === 'maybe') && r.on && impFlou(c)) sub += r.days ? '<div class="dsub">Travaillé ' + datesPhrase(r.days, ymOf(c.du)) + ' (' + plural(r.days.length, 'jour') + ') · <a class="lnk" data-a="impDays" data-i="' + r.i + '">modifier</a></div>'
       : '<div class="dsub" style="color:var(--amb-t)">Période de ' + plural(impSpan(c), 'jour') + ' pour ' + impQtyTxt(c, cat) + ' : moins ' + (c.cachets != null ? 'd\'un cachet' : 'de 8 h') + ' par jour, donc pas tous les jours travaillés. Lesquels ?</div><button class="btn s" style="margin-top:6px" data-a="impDays" data-i="' + r.i + '">Choisir les jours</button>';
-    if (R.cat === 'mix' && (k === 'new' || k === 'maybe') && r.on) sub += segH('impRc', [['technicien', 'Technicien'], ['artiste', 'Artiste']], r.cat, 'data-a="impRc" data-i="' + r.i + '"');
     b += '<div class="dr imr' + (act && !on ? ' done' : '') + '">' + (act ? '<button class="rd sm' + (on ? ' on' : '') + '" data-a="impRow" data-i="' + r.i + '" aria-label="' + (k === 'diff' ? 'Corriger' : 'Ajouter') + '">' + (on ? chk : '') + '</button>' : '<span class="rd sm dis" aria-hidden="true">' + chk + '</span>') +
       '<div class="sp" style="min-width:0"><div class="de">' + esc(r.emp) + '</div><div class="dv">' + (c.du === c.au ? fDM(c.du) : fDM(c.du) + '<span class="mut">→</span>' + fDM(c.au)) + '<span class="dot">·</span>' + impQtyTxt(c, cat) + '<span class="dot">·</span>' + (c.brut != null ? fN(c.brut, Number.isInteger(c.brut) ? 0 : 2) + ' €' : '—') + '</div>' + sub + '</div><span class="pill ' + pill[0] + '">' + pill[1] + '</span></div>';
   }
