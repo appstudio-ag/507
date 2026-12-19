@@ -312,14 +312,14 @@ function ficheAutre(F) {
     if (a.remun) o += '<div class="fld"><label>Brut du mois</label><input class="inp" inputmode="decimal" data-f="brut" value="' + esc(a.brut) + '"></div>';
     o += '<label class="chk"><input type="checkbox" data-f="susp"' + (a.susp ? ' checked' : '') + '> Suspend l\'indemnisation</label>';
     o += '<label class="chk"><input type="checkbox" data-f="ptp"' + (a.ptp ? ' checked' : '') + '> Projet de transition professionnelle (PTP)</label>';
-    o += '<div class="sub">Formations : 338 h au maximum pour les 507 h.</div>';
+    o += '<div class="sub">' + (a.ptp ? 'PTP : chaque heure compte comme une heure travaillée (pas de limite de 338 h), son brut entre dans le salaire de référence.' : 'Formations : 338 h au maximum pour les 507 h, sans compter dans le calcul de l\'allocation.') + '</div>';
   } else if (['maladie', 'at', 'maternite'].includes(t)) {
     o += '<div class="lbl" style="margin-bottom:6px">Métier</div>' + segH('metier', [['technicien', 'technicien'], ['artiste', 'artiste']], a.metier || 'technicien', 'data-a="fset"');
     o += '<div class="fld" style="margin-top:10px"><label>Jours de carence</label><input class="inp" inputmode="numeric" data-f="carence" value="' + esc(a.carence) + '"></div>';
     o += '<label class="chk"><input type="checkbox" data-f="fincontrat"' + (a.fincontrat ? ' checked' : '') + '> Fin de contrat pendant l\'arrêt</label>';
     o += '<label class="chk"><input type="checkbox" data-f="ald"' + (a.ald ? ' checked' : '') + '> Affection longue durée (ALD)</label>';
-    o += '<div class="sub">Compté 5 heures par jour pour les 507 h ; pas d\'allocation ces jours-là.</div>';
-  } else o += '<div class="sub">Pas d\'allocation pendant la suspension.</div>';
+    o += '<div class="sub">' + (t === 'maladie' ? 'Pendant un contrat (ou ALD) : compté 5 heures par jour pour les 507 h. Entre deux contrats : pas d\'heures, la période de 12 mois est allongée d\'autant.' : 'Compté 5 heures par jour pour les 507 h.') + ' Pas d\'allocation ces jours-là.</div>';
+  } else o += '<div class="sub">Suspension d\'un contrat : comptée 5 heures par jour pour les 507 h. Pas d\'allocation pendant la suspension.</div>';
   return o + '</div>';
 }
 function knownEmps() { const o = {}; for (const a of S.acts) if (a.type === 'emploi' && has(a.emp)) o[a.emp.trim()] = 1; return o; } // #93 : seulement les employeurs présents dans un contrat enregistré

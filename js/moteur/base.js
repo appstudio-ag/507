@@ -6,7 +6,8 @@ const LSKEY = 'intermittence2';
 // V21 mode test : appli vide, rien n'est lu ni écrit dans les données de l'appareil, ni sur le Drive ; tout s'efface en quittant
 const TEST = (() => { try { return sessionStorage.getItem('507-test') === '1'; } catch (e) { return false; } })();
 // V21 « Quoi de neuf ? » (page de connexion, Réglages) : seulement ce qui change pour l'utilisateur, sans les corrections
-const NEWS = {v: '22.34', items: [
+const NEWS = {v: '22.35', items: [
+  ['Calculs France Travail revus avec le guide', 'Allocation plafonnée à 174,80 € par jour. Les heures de formation ne gonflent plus l\'allocation (le PTP compte comme du travail). Franchise congés : 3 jours par mois seulement au-delà de 24 jours. Franchise salaires : répartie sur les mois du droit (8 au plus), jours non pris reportés, salaires du régime général compris. Pas de 2e délai d\'attente dans les 12 mois. Arrêt maladie entre deux contrats : allonge la période de 12 mois au lieu de compter 5 h par jour ; suspension d\'un contrat : 5 h par jour. Contrat en cours à la date anniversaire : examen reporté à la fin du contrat. Régime Alsace-Moselle (1,5 %) pris en compte.'],
   ['Bulletins : nets, dates et jours', 'Quand le net avant impôt et le net à payer ne disent pas la même chose sans impôt prélevé, l\'appli garde celui qui colle avec le net imposable (un 9 lu comme un 0 ne passe plus). La date de paie est lue même écrite en gras serré, et les jours travaillés de la colonne « Dates » (M6) remplissent les jours du contrat. Récapitulatif Congés Spectacles en capture : brut, net avant impôt et net payé vérifiés entre eux (brut − cotisations = net), plus de brut à 29 ni de cotisations patronales prises pour le net.'],
   ['Dates tapées au clavier', 'Une date tapée à la main dans un champ avec calendrier n\'est plus validée au premier chiffre : elle l\'est en quittant le champ ou avec Entrée. Retaper par-dessus une date déjà saisie marche aussi. Une date choisie dans le calendrier est prise tout de suite.'],
   ['Bulletins : surlignage, brut et heures', 'Dans l\'aperçu d\'un bulletin, un montant n\'est plus surligné sur un autre qui finit pareil (8,00 ne tombe plus sur 48,00). Sur une capture, le « Montant brut » d\'un bandeau gris et les heures d\'une ligne de contrat « du … au … » (nombre × taux = montant) sont mieux lus.'],
@@ -93,7 +94,7 @@ const copyMoney = n => r2(n).toFixed(2).replace('.', ',');
 const pct = (n, d=0) => fN(n * 100, d) + ' %';
 
 // ---------- état ----------
-const APP_V = '22.34'; // version affichée dans Réglages : même numéro que VERSION dans sw.js et que les ?v= de index.html (outils/version.py)
+const APP_V = '22.35'; // version affichée dans Réglages : même numéro que VERSION dans sw.js et que les ?v= de index.html (outils/version.py)
 const DEF_P = {ajmin:'31,96', smic:'', smicD:'', aeTv:'12,3', aeTb:'21,2', aeTn:'25,6', pmss:'4005', seuil:'62', csg:'plein', midiDeb:'12:00', midiFin:'14:00', midiDur:'1', soirDeb:'19:00', soirFin:'21:00', soirDur:'1', revView:'m', revYears:'toutes', revAI:'avant', revYear:'', prenom:'', pas:'neutre', impCat:'technicien'};
 const blankS = () => ({acts:[], emps:{}, convs:{}, convV:{}, pay:{}, actu:{}, actuChk:{}, rights:[], cs:[], taux:[], csgs:[], aeNats:[], hist:{}, p:{...DEF_P}, updatedAt:0});
 let S = blankS();

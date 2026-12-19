@@ -272,7 +272,7 @@ function openFtAvis(ym) {
     const kv = (a, b, c) => '<div class="row" style="font-size:14px;margin-top:6px"><span class="sp" style="color:var(--t2)">' + a + '</span><b class="n" style="' + (c || '') + '">' + b + '</b></div>';
     let o = '';
     if (has(v.j)) { const d = Math.round(num(v.j)) - aj; o += kv('Jours (appli / avis)', aj + ' j / ' + fN(num(v.j)) + ' j' + (d ? '' : ' ✓'), 'color:var(' + (d ? '--red' : '--ok') + ')'); if (d) o += '<div class="small" style="color:var(--t2);margin-top:4px">' + (d < 0 ? 'Écart probable : des jours de franchise (congés payés, salaires) ou de délai d\'attente reportés d\'un autre mois, ou une activité déclarée à l\'actualisation qui manque dans l\'appli.' : 'Écart probable : une franchise déjà écoulée, ou un contrat saisi dans l\'appli mais pas déclaré à l\'actualisation.') + '</div>'; }
-    if (has(v.n)) { const k = areImpK(calc().info.R0 && calc().info.R0.csg), ni = r2((num(v.n) + (has(v.p) ? num(v.p) : 0)) * k); o += kv('Net imposable de l\'ARE', fE(ni, 2)); if (has(v.p)) o += kv('Impôt prélevé', fE(num(v.p), 2) + (ni ? ' · ' + fN(num(v.p) / ni * 100, 1) + ' %' : ''), 'color:var(--ok)'); }
+    if (has(v.n)) { const k = areImpK(calc().info.R0 && calc().info.R0.csg, calc().info.R0 && calc().info.R0.alsace), ni = r2((num(v.n) + (has(v.p) ? num(v.p) : 0)) * k); o += kv('Net imposable de l\'ARE', fE(ni, 2)); if (has(v.p)) o += kv('Impôt prélevé', fE(num(v.p), 2) + (ni ? ' · ' + fN(num(v.p) / ni * 100, 1) + ' %' : ''), 'color:var(--ok)'); }
     return o ? '<div style="margin-top:12px;padding:8px 10px;border-radius:10px;background:rgba(21,32,43,.05)">' + o + '</div>' : '';
   };
   const L = {html: () => {

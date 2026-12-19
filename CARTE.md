@@ -56,7 +56,8 @@ Noms : monthShares, monthStats, CSN, csBuls, csList, csPay, csSorted, csRecv, cs
 
 ### js/moteur/droits.js · 203 lignes, 14 Ko
 Moteur : droits ARE (5.4) : 507 h, AJ, franchises, CSG, examen anticipé, simulation.
-Noms : P, plafond, curCSG, CSG_T, ajCalc, franchises, EXAM_FORM_MAX, subYear, exam, hoursByMonth, rightAJ, rightsSorted, currentRight, rightAnniv, rightsInfo, nextRight, anticipated, anticipatedNow, simulateRight, rightFr, frLeftAt, areImpK, areRate, simulate
+V22.35 (guide France Travail) : AJ_MAX, ALSACE, cpRateOf (> 24 j → 3/mois), moisCivils, waitDue (1 délai d'attente par 12 mois), ASSIM/assimJours (5 h/j ; maladie hors contrat neutralisée → allonge la période), exam().nht (sans formation) et .srAll (tous régimes, franchise salaires), report d'examen si contrat en cours à la date anniversaire (info.report), simulateRight : franchises du mois puis reliquats CP et salaires.
+Noms : P, plafond, curCSG, CSG_T, AJ_MAX, ALSACE, ajCalc, franchises, cpRateOf, moisCivils, waitDue, ASSIM, contratsSpan, assimJours, nextAlsace, EXAM_FORM_MAX, subYear, exam, hoursByMonth, rightAJ, rightsSorted, currentRight, rightAnniv, rightsInfo, nextRight, anticipated, anticipatedNow, simulateRight, rightFr, frLeftAt, areImpK, areRate, simulate
 
 ### js/moteur/virements.js · 126 lignes, 7 Ko
 Moteur : virements attendus et reçus (tuiles), mois à déclarer.
