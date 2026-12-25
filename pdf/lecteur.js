@@ -25,52 +25,63 @@ export const LIMITES = {octets: 10 * 1024 * 1024, pages: 20, ms: 20000, msOcr: 1
 // tant que le fichier est en mémoire (pas de deuxième lecture), puis oublié avec lui.
 const IMG = /^image\/(png|jpe?g|webp)$/i;
 export const estImage = f => !!f && (IMG.test(f.type || '') || (!f.type && /\.(png|jpe?g|webp)$/i.test(f.name || '')));
-const OCR = new WeakMap(); // fichier (ou liste de captures) → {lignes, pos, items}
-async function parOcr(file, images, suivi, essai) {
-  if (!essai && OCR.has(file)) return OCR.get(file);
-  const m = await charge('./ocr.js');
-  const r = m.lignesOcr(await Promise.race([m.reconnaitre(images, suivi, essai), delai(LIMITES.msOcr)]));
-  if (!essai) OCR.set(file, r);
-  return r;
-}
-// V22.27 l'OCR se trompe d'une lecture à l'autre (petits tableaux, texte gris clair) : si des montants du bulletin manquent,
-// deuxième lecture avec un seuil plus clair ; elle ne fait que compléter les champs vides, et ses mots servent aussi à surligner
+const OCR = new WeakMap(); // fichier (ou liste de captures) → {lignes, pos, items, choisi, res} (res : résultat de la lecture)
 const CLES = ['emp', 'du', 'au', 'heures', 'brut', 'netai', 'netimp', 'netpaye', 'pas', 'paiement', 'hsex', 'depass', 'depMot'];
 const LBL = {emp: 'employeur', du: 'dates', heures: 'heures', brut: 'brut', netai: 'net avant impôt', netimp: 'net imposable', netpaye: 'net payé'};
+// image déjà lue : même résultat, ou les mêmes mots essayés avec un autre format attendu
+async function dejaLu(file, choisi) {
+  const vu = OCR.get(file); if (!vu) return null;
+  const x = vu.choisi === choisi ? null : await formats(vu.lignes, vu.pos, choisi, true);
+  return x && x.ok && !(vu.res.ok && x.doc.type === vu.res.doc.type) ? x : structuredClone(vu.res);
+}
 async function ocrLire(file, images, choisi, suivi) {
-  const r = await parOcr(file, images, suivi);
-  const res = await formats(r.lignes, r.pos, choisi, true);
-  const d = res.ok && res.docs.length === 1 && res.doc.type === 'bulletin' ? res.doc : null;
-  // V22.34 attestation Congés Spectacles lue par OCR : même deuxième lecture si un montant manque
-  const c = res.ok && res.docs.length === 1 && res.doc.type === 'cs' ? res.doc : null;
-  if (c && !r.deux && ['brut', 'net', 'netap'].some(k => c[k] == null)) {
-    try {
-      const r2 = await parOcr(file, images, f => suivi(f), {clair: 225});
-      r.deux = true; r.items = r.items.map((it, i) => it.concat(r2.items[i] || []));
-      const x = await formats(r2.lignes, r2.pos, 'audiens', true), c2 = x.ok && x.docs.length === 1 && x.doc.type === 'cs' ? x.doc : null;
+  const vu = await dejaLu(file, choisi); if (vu) return vu;
+  const m = await charge('./ocr.js'); let mo = null; // un seul moteur pour toutes les lectures de cette image
+  const borne = f => Promise.race([(mo = mo || m.moteur()).then(f), delai(LIMITES.msOcr)]);
+  const passe = async (essai, avance = suivi) => { const pages = await borne(M => M.lire(images, avance, essai)); return {pages, ...m.lignesOcr(pages)}; };
+  const seul = (x, type) => x.ok && x.docs.length === 1 && x.doc.type === type ? x.doc : null;
+  try {
+    const r = await passe(undefined, f => suivi(f * .65)); let res = await formats(r.lignes, r.pos, choisi, true);
+    const c = seul(res, 'cs'), d1 = seul(res, 'bulletin');
+    // V22.34 attestation Congés Spectacles lue par OCR : deuxième lecture si un montant manque
+    if (c && ['brut', 'net', 'netap'].some(k => c[k] == null)) try {
+      const r2 = await passe({clair: 225}); r.items = joint(r.items, r2.items);
+      const c2 = seul(await formats(r2.lignes, r2.pos, 'audiens', true), 'cs');
       if (c2) { for (const k of ['d', 'brut', 'net', 'netap', 'nimp']) if (c[k] == null && c2[k] != null) c[k] = c2[k];
         if (c.brut != null && c.net != null && c.brut <= c.net) c.net = null; if (c.net != null && c.netap != null && c.netap > c.net + .01) c.netap = null;
         c.manque = ['d', 'brut', 'net', 'netap'].filter(k => c[k] == null); }
-    } catch (e) {}
+    } catch (e) {} // la première lecture reste
+    if (d1) try {
+      const f = await charge('./formats/bulletin.js');
+      // V24.30 chaque ligne utile du bulletin est relue de près (texte net, agrandi) : bien plus sûr que la page entière. La première
+      // lecture a trouvé où sont les lignes ; elle complète ce que la relecture n'a pas vu
+      const Z = m.bandes(r.pages, r, l => !f.detail(l)), r2 = m.lignesOcr(m.fusion(r.pages, Z, await borne(M => M.relire(r.pages, Z, f => suivi(.65 + f * .35)))), true), x = await formats(r2.lignes, r2.pos, 'bulletin', true);
+      let d = seul(x, 'bulletin'), T = r2.lignes.concat(r.lignes);
+      if (d) { complete(f, d, d1, T); res = x; Object.assign(r, r2); } else d = d1;
+      // V22.27 il manque encore un montant : page entière relue avec un seuil plus clair (texte gris pâle), pour compléter les champs vides
+      if (['brut', 'netai', 'netimp', 'netpaye', 'heures'].some(k => d[k] == null) || (d.depass != null && d.hsex == null)) { // V22.30 heures sup. sans leur montant exonéré
+        const r3 = await passe({clair: 225}), d3 = seul(await formats(r3.lignes, r3.pos, 'bulletin', true), 'bulletin'); r.items = joint(r.items, r3.items);
+        if (d3) complete(f, d, d3, T.concat(r3.lignes));
+      }
+    } catch (e) {} // ce qui a déjà été lu reste
+    OCR.set(file, {lignes: r.lignes, pos: r.pos, items: r.items, choisi, res: structuredClone(res)});
     return res;
-  }
-  if (!d || !(['brut', 'netai', 'netimp', 'netpaye', 'heures'].some(k => d[k] == null) || (d.depass != null && d.hsex == null)) || r.deux) return res; // V22.30 heures sup. sans leur montant exonéré : relire aussi
-  try {
-    const r2 = await parOcr(file, images, f => suivi(f), {clair: 225});
-    r.deux = true; r.items = r.items.map((it, i) => it.concat(r2.items[i] || []));
-    const x = await formats(r2.lignes, r2.pos, 'bulletin', true), d2 = x.ok && x.docs.length === 1 && x.doc.type === 'bulletin' ? x.doc : null;
-    if (d2) {
-      for (const k of CLES) if ((d[k] == null || d[k] === '') && d2[k] != null && d2[k] !== '') { d[k] = d2[k]; if (k === 'du') { d.days = d2.days; d.jours = d2.jours; d.hJour = d2.hJour; } }
-      if (d.brut != null && d.netai != null && d.brut <= d.netai) d.brut = null; // les deux lectures se contredisent
-      // V22.41 montants des deux lectures vérifiés entre eux ; un montant hésitant lu pareil la deuxième fois n'est plus à vérifier
-      const T = r.lignes.concat(r2.lignes);
-      (await charge('./formats/bulletin.js')).coherence(d, T);
-      if (d.emp && d2.emp && d.emp !== d2.emp) { const n = e => T.filter(l => l.toLowerCase().includes(e.toLowerCase())).length; if (n(d2.emp) > n(d.emp)) d.emp = d2.emp; } // employeur lu différemment : celui qui revient le plus souvent
-      d.doute = (d.doute || []).filter(l => { const k = Object.keys(LBL).find(x => LBL[x] === l), v = d2[k]; return !(v != null && Math.abs(v - d[k]) < .005 && !(d2.doute || []).includes(l)); });
-      d.manque = Object.keys(LBL).filter(k => d[k] == null || d[k] === '').map(k => LBL[k]);
-    }
-  } catch (e) {} // la première lecture reste
-  return res;
+  } finally { if (mo) mo.then(M => M.fin(), () => {}); }
+}
+const joint = (a, b) => a.map((it, i) => it.concat(b[i] || [])); // les mots des deux lectures servent à surligner
+// champs vides de d remplis avec une autre lecture (d2) du même bulletin, puis montants vérifiés entre eux ; T : lignes de toutes les lectures
+function complete(f, d, d2, T) {
+  const dr = 'date de règlement', sur = x => x.paiement && !(x.doute || []).includes(dr); if (!sur(d) && sur(d2)) { d.paiement = ''; d.doute = (d.doute || []).filter(x => x !== dr); } // V24.30 date lue à côté de son intitulé, plutôt que devinée
+  // V24.30 heures lues différemment : celles qui donnent un salaire horaire courant, à vérifier
+  if (d.heures && d2.heures && d.heures !== d2.heures && d.brut) { const ok = h => d.brut / h > 11 && d.brut / h < 80; if (!ok(d.heures) && ok(d2.heures)) d.heures = d2.heures; d.doute = [...new Set([...(d.doute || []), 'heures'])]; }
+  for (const k of CLES) if ((d[k] == null || d[k] === '') && d2[k] != null && d2[k] !== '') { d[k] = d2[k]; if (k === 'du') { d.days = d2.days; d.jours = d2.jours; d.hJour = d2.hJour; } }
+  if (d.brut != null && d.netai != null && d.brut <= d.netai) d.brut = null; // les deux lectures se contredisent
+  f.coherence(d, T, true); // V22.41
+  if (d.emp && d2.emp && d.emp !== d2.emp && !d.emp.toLowerCase().includes(d2.emp.toLowerCase())) { const n = e => T.filter(l => l.toLowerCase().includes(e.toLowerCase())).length; if (n(d2.emp) > n(d.emp)) d.emp = d2.emp; } // employeur lu différemment : celui qui revient le plus souvent
+  // un montant hésitant lu pareil la deuxième fois n'est plus à vérifier
+  d.doute = (d.doute || []).filter(l => { const k = Object.keys(LBL).find(x => LBL[x] === l), v = d2[k]; return !(v != null && Math.abs(v - d[k]) < .005 && !(d2.doute || []).includes(l)); });
+  if (d.paiement) d.sansDate = false;
+  d.manque = Object.keys(LBL).filter(k => d[k] == null || d[k] === '').map(k => LBL[k]);
 }
 // V22.27 plusieurs captures d'un même bulletin (une par page) : une liste de fichiers, lus comme les pages d'un seul document
 export const estLot = f => Array.isArray(f) && f.length > 0 && f.every(estImage);
@@ -177,14 +188,11 @@ export async function lire(file, choisi, suivi = () => {}) { // choisi : format 
   if (lignes.join('').replace(/\s/g, '').length < 40) { // PDF scanné (pages en image, au plus quelques mots) : lu par OCR
     suivi('ocr', 0);
     try {
-      let r = OCR.get(file);
-      if (!r) {
-        const rp = await rendre(file, 2400, false);
-        if (!rp || !rp.ok) return {ok: false, err: rp && rp.err || 'illisible'};
-        if (rp.pages.length > LIMITES.pagesOcr) return {ok: false, err: 'pages'};
-        return await ocrLire(file, rp.pages.map(pg => pg.img), choisi, f => suivi('ocr', f));
-      }
-      return formats(r.lignes, r.pos, choisi, true);
+      const vu = await dejaLu(file, choisi); if (vu) return vu;
+      const rp = await rendre(file, 2400, false);
+      if (!rp || !rp.ok) return {ok: false, err: rp && rp.err || 'illisible'};
+      if (rp.pages.length > LIMITES.pagesOcr) return {ok: false, err: 'pages'};
+      return await ocrLire(file, rp.pages.map(pg => pg.img), choisi, f => suivi('ocr', f));
     } catch (e) { return {ok: false, err: e && e.code === 'module' ? 'module' : e && e.code === 'delai' ? 'delai' : e && e.code === 'pages' ? 'pages' : 'vide'}; }
   }
   return formats(lignes, pos, choisi, false);
@@ -195,7 +203,7 @@ async function formats(lignes, pos, choisi, ocr) {
   for (const nom of choisi ? [choisi, ...FORMATS.filter(x => x !== choisi)] : FORMATS) {
     let f; try { f = await charge('./formats/' + nom + '.js'); } catch (e) { return {ok: false, err: 'module'}; }
     if (!(nom === choisi && f.reconnaitLarge ? f.reconnaitLarge(texte) : f.reconnait(texte))) continue;
-    const docs = f.extraitTous ? f.extraitTous(lignes, pos) : [f.extrait(lignes, pos)].filter(Boolean);
+    const docs = f.extraitTous ? f.extraitTous(lignes, pos, ocr) : [f.extrait(lignes, pos)].filter(Boolean);
     if (docs.length) return {ok: true, doc: docs[0], docs, ocr};
   }
   return {ok: false, err: 'inconnu'};

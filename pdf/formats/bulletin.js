@@ -6,12 +6,12 @@
 // et heures de dépassement. Nom, adresse, numéros (sécurité sociale, matricule, IBAN) ne sont jamais lus.
 //
 // Champs rendus : {type: 'bulletin', emp, du, au, jours, days: ['AAAA-MM-JJ'…] | null, hJour: {date: heures} | null,
-//   heures, brut, netai, netimp, netpaye, pas, paiement, hsex, depass, depMot (V24.22 : part de depass écrite « dépassement » sur le bulletin), manque: [champs non trouvés], doute: [champs à vérifier] (V22.41)}
+//   heures, brut, netai, netimp, netpaye, pas, paiement, hsex, depass, depMot (V24.22 : part de depass écrite « dépassement » sur le bulletin), sansDate (V24.30 : case « Date de paiement » vide), manque: [champs non trouvés], doute: [champs à vérifier] (V22.41)}
 
 const MOIS = ['janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', 'septembre', 'octobre', 'novembre', 'decembre'];
 const sansAcc = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 const p2 = n => String(n).padStart(2, '0');
-const iso = (j, m, a) => +m >= 1 && +m <= 12 && +j >= 1 && +j <= 31 && +a > 1990 ? a + '-' + p2(+m) + '-' + p2(+j) : '';
+const iso = (j, m, a) => +m >= 1 && +m <= 12 && +j >= 1 && +j <= new Date(Date.UTC(+a, +m, 0)).getUTCDate() && +a > 1990 ? a + '-' + p2(+m) + '-' + p2(+j) : ''; // V24.30 jour qui existe (l'OCR lit « 31/04 » pour « 31/01 »)
 const jour = s => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) / 864e5; // AAAA-MM-JJ → numéro de jour
 const dateDe = n => new Date(n * 864e5).toISOString().slice(0, 10);
 const r2 = x => Math.round(x * 100) / 100;
@@ -54,7 +54,10 @@ function recolleur() {
   return f;
 }
 
-export const reconnait = texte => /bulletin\W{0,2}de\W{0,2}(paie|sal\W?aire)/i.test(texte) || (/net\s+[àa]\s+payer/i.test(texte) && /brut/i.test(texte));
+export const reconnait = texte => /bulletin\W{0,2}de\W{0,2}(paie|sal\W?aire)/i.test(texte) || (/net\s+[àa]\s+payer/i.test(texte) && /brut|cotisations/i.test(texte));
+
+// V24.30 ligne du détail des cotisations : inutile de la relire de près (captures)
+export const detail = l => /^\W*(?:sante|securite sociale|complementaire|retraite|famille|assurance chomage|chomage|apec|agirc|accidents? du travail)\b/.test(sansAcc(l));
 
 // V24.21 bulletin de deux pages sous le même en-tête : la première a le détail et le net avant impôt, l'autre seulement le bas du bulletin
 // (net payé, cumuls, net imposable, date de paiement). C'est la suite, pas un autre bulletin : même employeur, dates communes, ni brut ni
@@ -71,10 +74,10 @@ const estSuite = (a, b) => {
 // une page sans titre (annexe, mentions) reste avec le bulletin d'avant. Un bulletin commence aussi à une page « Page 1/… »
 // ou au titre d'une autre période. Rend la liste des bulletins lus.
 const NET_FIN = /\bnet\s*(?:[àa]\s*)?payer(?:\s*avant\s*(?:l['’]\s*)?imp[ôo]ts?(?:\s*sur\s*le\s*revenu)?)?|\bnet\s*pay[ée](?:\s*en\s*euros)?/i;
-export function extraitTous(lignes, pos) {
+export function extraitTous(lignes, pos, ocr = false) { // ocr : texte lu sur une image, donc avec des erreurs
   const pages = [...new Set(pos.map(l => l.p))];
-  const lit = ps => { const k = pos.map((l, i) => ps.includes(l.p) ? i : -1).filter(i => i >= 0); return extrait(k.map(i => lignes[i]), k.map(i => pos[i])); };
-  if (pages.length < 2) { const d = extrait(lignes, pos); return d ? [d] : []; }
+  const lit = ps => { const k = pos.map((l, i) => ps.includes(l.p) ? i : -1).filter(i => i >= 0); return extrait(k.map(i => lignes[i]), k.map(i => pos[i]), ocr); };
+  if (pages.length < 2) { const d = extrait(lignes, pos, ocr); return d ? [d] : []; }
   const rc = recolleur();
   const info = pages.map(p => {
     const P = pos.filter(l => l.p === p).map(l => ({...l, s: rc(l.s)})), L = P.map(l => l.s), t = L.join('\n');
@@ -119,13 +122,13 @@ function perTete(t) {
   return n ? sansAcc(n[1]) : '';
 }
 
-export function extrait(lignes, pos) {
+export function extrait(lignes, pos, ocr = false) {
   const rc = recolleur();
   const L = lignes.map(l => rc(String(l).trim()));
   const P = (pos || L.map((s, i) => ({p: 1, W: 600, y: -i, s, it: [{x: 0, w: 0, h: 10, s}]}))).map(l => ({...l, s: rc(l.s), it: l.it.map(it => { const s = rc(it.s); return s === it.s ? it : {...it, s, n: (it.n || it.s.length) - (it.s.length - s.length)}; })}));
   const tout = L.join('\n');
   const doc = {type: 'bulletin', titre: 'Bulletin de salaire', emp: '', du: '', au: '', jours: null, days: null, hJour: null,
-    heures: null, brut: null, netai: null, netimp: null, netpaye: null, pas: null, paiement: '', hsex: null, depass: null, depMot: null, manque: []};
+    heures: null, brut: null, netai: null, netimp: null, netpaye: null, pas: null, paiement: '', hsex: null, depass: null, depMot: null, sansDate: false, manque: []};
 
   // premier nombre après l'intitulé ; sinon sur la ligne d'à côté si elle ne contient qu'un nombre (valeur sous l'intitulé)
   const apres = (re, {i0 = 0, suivante = false, dernier = false, exclure = null} = {}) => {
@@ -179,17 +182,20 @@ export function extrait(lignes, pos) {
     return null; });
   imp(() => { const r = rangee(P, /^net(?:imposable)?mois$/); return r && r[0]; }); // V22.27 panneau « Net mois » (montant un peu plus bas)
   // impôt prélevé : base, taux, montant (+ cumul) ; le taux se reconnaît à ses 3 ou 4 décimales
-  { const r = apres(/(?:imp[ôo]t\s*)?(?:sur\s*\S{1,3}\s*)?revenu\s*pr[ée]lev[ée]|(?:^|\s)ir\s+pr[ée]lev[ée]/i);
+  { const r = apres(/(?:imp[ôo]t\s*)?(?:sur\s*\S{1,3}\s*)?revenu\s*pr[ée]l[éeo][vy][ée]|(?:^|\s)ir\s+pr[ée]lev[ée]/i);
     if (r) {
-      const t = (L[r.i].slice(L[r.i].search(/pr[ée]lev[ée]/i)).replace(/\d+(?:[.,]\d+)?\s*%/g, ' ').match(NUM) || []).filter(x => /[.,]\d/.test(x));
+      let s = L[r.i].slice(L[r.i].search(/pr[ée]l[éeo][vy][ée]/i)); if (ocr) s = s.replace(/(?<!\S)000(?!\S)/g, '0,00'); // V24.30 virgule perdue
+      const t = (s.replace(/\d+(?:[.,]\d+)?\s*%/g, ' ').match(NUM) || []).filter(x => /[.,]\d/.test(x));
       const k = t.findIndex(x => /[.,]\d{3,4}-?$/.test(x)); // le taux
-      doc.pas = k >= 0 && k + 1 < t.length ? nb(t[k + 1]) : t.length >= 3 ? nb(t[2]) : t.length === 1 ? nb(t[0]) : t.length && t.every(x => nb(x) === 0) ? 0 : null; // que des zéros : rien de prélevé
+      doc.pas = k >= 0 && k + 1 < t.length ? nb(t[k + 1]) : t.length >= 3 ? nb(t[2]) : t.length === 1 ? nb(t[0]) : t.length && t.slice(ocr ? 1 : 0).every(x => nb(x) === 0) ? 0 : null; // que des zéros : rien de prélevé
     }
     if (doc.pas == null) { const v = rangee(P, /impotsurlerevenupreleve/); if (v) doc.pas = v.length >= 3 ? v[2] : v.length === 1 ? v[0] : null; } } // base, taux, montant, cumul
+  if (ocr && doc.pas > 0 && doc.netai != null && doc.pas > doc.netai * .5) doc.pas = null; // V24.30 la base, pas l'impôt
   doc.netpaye = val([/\bnet\s*pay[ée](?:\s*en\s*euros)?\s*:?/i, {}]);
   if (doc.netpaye == null) doc.netpaye = dessous(P, /^net\s*pay[ée](?:\s*en\s*euros)?\s*:?$/i, undefined, {motif: /^netpaye(?:eneuros)?$/}); // case : valeur sous l'intitulé
   if (doc.netpaye == null) doc.netpaye = val([/\bnet\s*pay[ée](?:\s*en\s*euros)?\s*:?/i, {suivante: true}], [/montant\s+net\s+[àa]\s+payer\s*\(en\s+euros\)/i, {}],
     [/(?:^|\s)net\s+[àa]\s+payer(?!\s+avant)(?:\s+en\s+euros)?\s*:?/i, {suivante: true, exclure: /avant\s*imp/i}]);
+  if (doc.netpaye == null) doc.netpaye = sousCase(P, /^\d*(?:n?et)+a?payer$/, v => v > 0 && (doc.brut == null || v < doc.brut)); // V24.30 rangée d'en-têtes « Net à payer | Cotis. Sal. | … » et montants à droite, plus bas
   secours(doc, L, tout);
   // heures sup. exonérées (montant net du mois) et heures de dépassement (brut)
   for (let i = 0; i < L.length && doc.hsex == null; i++) {
@@ -202,7 +208,7 @@ export function extrait(lignes, pos) {
   { let t = 0, td = 0, any = false;
     for (const l of L) { if (!/d[ée]passement|heures?\s+sup(?:pl[ée]mentaires|p?\.)/i.test(l) || /cumul|exon|d[ée]fisc|r[ée]duc|cotis|csg|net/i.test(l)) continue; /* V22.30 « Heures supplémentaires 25 % » : dépassement aussi */ const n = montants(l); if (n.length >= 2 && n[n.length - 1] > 0) { t += n[n.length - 1]; any = true; if (/d[ée]passement/i.test(l)) td += n[n.length - 1]; } }
     if (any) doc.depass = r2(t); if (td) doc.depMot = r2(td); }
-  coherence(doc, L);
+  coherence(doc, L, ocr);
   // V22.33 net avant impôt et net payé différents alors que rien n'est prélevé : l'un des deux est mal lu (un 9 lu comme un 0).
   // On garde celui qui s'accorde avec le net imposable (net imposable − CSG/CRDS non déductibles + heures exonérées), sinon avec ~78 % du brut
   if (doc.netai != null && doc.netpaye != null && Math.abs(doc.netai - doc.netpaye) > .01 && !(doc.pas > 0)) {
@@ -221,7 +227,7 @@ export function extrait(lignes, pos) {
     for (const l of L) {
       const n = seulsMontants(l.replace(/^(?:mensuel\w*|mois|p[ée]riode)\s*:?\s*/i, '').replace(/\s+[^\d\s]{1,2}$/, '').replace(/^\d{3,8}(?=\s)/, t => +t === Math.round(doc.brut * 100) ? doc.brut.toFixed(2) : t)); // V22.27 virgule du brut perdue par l'OCR (« 141250 » pour 1 412,50)
       if (!n || n.length < 3 || Math.abs(n[0] - doc.brut) > .005) continue;
-      const c = n.slice(1).filter(v => v >= doc.netai * .85 && v <= doc.brut).sort((x, y) => Math.abs(x - vise) - Math.abs(y - vise));
+      const c = n.slice(1).filter(v => v >= doc.netai * .85 && v <= doc.brut && Math.abs(v - doc.netai) > .005 && (doc.netpaye == null || Math.abs(v - doc.netpaye) > .005)).sort(/* V24.30 « 300,00 8,00 235,00 » : le net payé, écrit à la même hauteur dans la case d'à côté */ (x, y) => Math.abs(x - vise) - Math.abs(y - vise));
       if (c.length && Math.abs(c[0] - vise) <= doc.netai * .1) { doc.netimp = c[0]; break; }
     }
   }
@@ -229,9 +235,11 @@ export function extrait(lignes, pos) {
   // ---------- date de paiement ---------- (V22.27 : « Date de p…… » aussi, « paiement » mal lu par l'OCR)
   // V24.26 dates du bulletin aux années sur deux chiffres : relues en entier, seulement si rien n'a été trouvé
   let C = null; const court = () => C || (C = {L: L.map(annees), P: P.map(l => ({...l, s: annees(l.s), it: l.it.map(it => { const s = annees(it.s); return s === it.s ? it : {...it, s, n: (it.n || it.s.length) + s.length - it.s.length}; })})), tout: annees(tout)});
+  let impossible = null; // V24.30 date lue, mais qui n'existe pas (« 31/04 »)
   const paie = (tout, P) => {
-    let m = tout.match(new RegExp('date\\s+de\\s+p(?:aie(?:ment)?|a[il1]e|[a-z]{5,8})\\s*:?\\s*' + D, 'i')) || tout.match(new RegExp('paiement(?:\\s+effectu[ée])?\\s+le\\s*:?\\s*' + D, 'i')) || tout.match(new RegExp('pay[ée]\\s+le\\s*:?\\s*' + D, 'i'));
-    if (m) return iso(m[1], m[2], m[3]);
+    if (ocr) tout = tout.replace(/(?<![\d\/])(\d{2})\/?(\d{2})\/?(20\d{2})(?!\d)/g, '$1/$2/$3'); // V24.30 barre perdue par l'OCR (« 28/022026 »)
+    let m = tout.match(new RegExp('date\\s+de\\s+p(?:aie(?:ment)?|a[il1][eo]|[a-z]{5,8})\\s*:?\\s*' + D, 'i')) || tout.match(new RegExp('paiement(?:\\s+effectu[ée])?\\s+le\\s*:?\\s*' + D, 'i')) || tout.match(new RegExp('pay[ée]\\s+le\\s*:?\\s*' + D, 'i'));
+    if (m) { const d = iso(m[1], m[2], m[3]); if (!d) impossible = m; return d; }
     if ((m = tout.match(/date\s+de\s+paiement\s*:?\s*(\d{1,2})\s+([a-zéû]+)\s+(\d{4})/i))) return iso(m[1], MOIS.indexOf(sansAcc(m[2])) + 1, m[3]);
     const d = dessous(P, /^date\s+de\s+(?:paie(?:ment)?|r[èe]glement)\s*:?$/i, s => { const d = s.trim().match(new RegExp('^' + D + '$')); return d ? iso(d[1], d[2], d[3]) || null : null; });
     if (d) return d;
@@ -272,14 +280,22 @@ export function extrait(lignes, pos) {
     if (any) doc.heures = r2(t); }
   if (doc.heures == null) { const r = apres(/\bsalaire\s+brut\b/i); if (r && r.n.length >= 2 && r.n[0] < r.n[1] && r.n[0] !== doc.brut /* V24.26 brut du mois, puis de l'année */ && r.n[0] <= 300) doc.heures = r.n[0]; }
   // intitulé illisible : la ligne de montants qui commence par le brut, suivie des heures (tableau « Brut | Heures »)
-  if (doc.heures == null && doc.brut != null) for (const l of L) { const n = seulsMontants((l.match(/^[-\d\s.,]+(?=\s|$)/) || [''])[0]); /* V22.30 la rangée peut continuer (banque, BIC) */ if (n && n.length >= 2 && Math.abs(n[0] - doc.brut) < .005 && n[1] > 0 && n[1] <= doc.brut / 10) { doc.heures = n[1]; break; } }
+  if (doc.heures == null && doc.brut != null) for (const l of L) { const n = seulsMontants((l.match(/^[-\d\s.,]+(?=\s|$)/) || [''])[0]); /* V22.30 la rangée peut continuer (banque, BIC) */ if (n && n.length >= 2 && Math.abs(n[0] - doc.brut) < .005 && n[1] >= .5 && n[1] <= doc.brut / 10 && (!ocr || Number.isInteger(n[1] * 4)) && !/^\S*(?: \d{3}\S*)?\s+\d+[.,]\d{3}/.test(l) /* V24.30 « 300,00 0,024 0,07 » : un taux de cotisation */) { doc.heures = n[1]; break; } }
   if (doc.heures != null && (doc.heures <= 0 || doc.heures > 24 * 31)) doc.heures = null;
 
   // ---------- dates ----------
   periode(doc, L, P, tout);
   if (!doc.du && tout !== annees(tout)) periode(doc, court().L, court().P, court().tout);
+  // V24.30 année mal lue par l'OCR (« 28/02/2006 ») : celle de la période, ou la suivante, si le paiement tombe juste après
+  if (ocr && doc.paiement && doc.au && Math.abs(jour(doc.paiement) - jour(doc.au)) > 300) {
+    const v = [0, 1].map(n => iso(doc.paiement.slice(8), doc.paiement.slice(5, 7), +doc.au.slice(0, 4) + n)).find(d => d && jour(d) >= jour(doc.au) - 3 && jour(d) <= jour(doc.au) + 95);
+    if (v) { doc.paiement = v; doc.doute = [...new Set([...(doc.doute || []), 'date de règlement'])]; }
+  }
+  if (ocr && !doc.paiement && impossible) dateReparee(doc, impossible[1] + impossible[2], impossible[3]);
+  // V24.30 date de paiement absente : case vide sur le bulletin, ou intitulé que l'OCR n'a pas su lire
+  if (!doc.paiement) { if (ocr) dateEnTete(doc, L); doc.sansDate = !doc.paiement && caseVide(P); }
   { const ids = tout.match(/(?:^|\s)IDS\|\d{9,14}\|([^|\n]{2,60})\|/); // ligne cachée de certains logiciels : on n'en lit que l'employeur
-    doc.emp = ids ? ids[1].replace(/\s+/g, ' ').trim() : employeur(P);
+    doc.emp = ids ? ids[1].replace(/\s+/g, ' ').trim() : employeur(P, ocr);
     if (rc.avant.size) doc.emp = doc.emp.replace(new RegExp('([' + [...rc.avant].join('') + ']) (?=([a-zàâçéèêëîïôûùü]+))', 'g'), (m, c, x) => PETITS.test(x) ? m : c); }
 
   for (const k of ['netai', 'netpaye']) if (doc.brut != null && doc[k] != null && doc[k] >= doc.brut) doc[k] = null; // un net ne peut pas atteindre le brut
@@ -323,7 +339,48 @@ function secours(doc, L, tout) {
 // 98,25 % du brut) − heures sup. exonérées. L'OCR peut se tromper d'un chiffre (un 9 lu comme un 0) ou de rangée (plafond de la
 // Sécurité sociale pris pour le net imposable) : on cherche dans tout le bulletin les montants qui respectent cette règle.
 // lignes : toutes les lignes lues (une ou deux lectures). Un montant remplacé est noté dans doc.doute, pour être signalé dans la fiche.
-export function coherence(doc, lignes) {
+// V24.30 règle exacte du bulletin clarifié, vraie au centime sur tous les modèles vus : net imposable = montant net social + CSG/CRDS non
+// déductibles (2,9 % de leur base, celle des heures sup. comprise) − heures sup. exonérées. On cherche sur le bulletin le montant qui la
+// respecte. nets : net social lu, brut − total des cotisations, net avant impôt (le même s'il n'y a ni repas ni prime en plus).
+// Rend ce montant, ou null (un terme illisible, ou aucun montant à cette valeur).
+export function netImposable(doc, lignes, ocr) {
+  const nets = [], csg = new Map(), csgHs = new Set(), ded = [];
+  for (const l of lignes) {
+    const n = montants(l).map(Math.abs);
+    if (/net\s*social/i.test(l)) { const v = montants(l.slice(l.search(/net\s*social/i))); if (v.length) nets.push(v[0]); continue; }
+    if (doc.brut != null && /^\W*total\b.{0,8}cotis/i.test(l) && n.length) nets.push(doc.brut - n[0]);
+    if (n.length < 2 || !(/csg|crds|d[ée]duct/i.test(l) || n.some(x => x === 2.9 || x === 9.7 || x === 6.8))) continue;
+    const m = n[n.length - 1], pres = (b, t) => b > m && Math.abs(b * t - m) <= .011;
+    for (const b of n.slice(0, -1)) { if (pres(b, .029)) csg.set(b, b * .029); else if (pres(b, .097)) csgHs.add(b); else if (pres(b, .068)) ded.push(b); }
+  }
+  for (const v of [doc.netai, doc.netpaye]) if (v != null) nets.push(v);
+  const hs = [...csgHs].reduce((t, b) => t + b * .029, 0), C = [...csg.values()].map(c => c + hs); if (!C.length && !hs) for (const b of ded) C.push(b * .029); // seule la CSG déductible est lisible : même base
+  const V = lignes.flatMap(l => montants(l).concat(ocr ? (l.match(/(?<![\d.,\/])\d{4,6}(?![\d.,\/])/g) || []).map(x => +x / 100) : [])); // virgule perdue par l'OCR (« 24500 »)
+  let best = null;
+  for (const n of nets) for (const c of C) { const vise = n + c - (doc.hsex || 0); for (const v of V) { const e = Math.abs(v - vise); if (e <= .025 && (!best || e < best.e)) best = {v, e}; } }
+  return best && (doc.brut == null || best.v < doc.brut * 1.2) ? best.v : null;
+}
+// V24.30 captures : rangée « brut | heures » du bas du bulletin, écrite deux fois (mois, année) et lue deux fois : on garde les heures qui
+// reviennent le plus. Une rangée de cotisation (base, taux, montant) n'en est pas une.
+function heuresDuBrut(doc, lignes) {
+  if (doc.brut == null) return;
+  const n = new Map(), cts = String(Math.round(doc.brut * 100)), max = doc.du && doc.au ? 24 * (jour(doc.au) - jour(doc.du) + 1) : 744; // pas plus de 24 h par jour du contrat
+  for (const l of lignes) {
+    const m = l.match(/^([\d .,]+?)\s+(\d{1,3}[.,]\d{2})(?=\s|$)/); if (!m || m[1].replace(/\D/g, '') !== cts) continue;
+    const h = nb(m[2]), r = montants(l.slice(m[0].length)); if (h < .5 || h > max || h > doc.brut / 10 || (r.length && Math.abs(doc.brut * h / 100 - Math.abs(r[0])) < .02)) continue;
+    n.set(h, (n.get(h) || 0) + (Number.isInteger(h * 4) ? 2 : 1)); // presque toujours au quart d'heure près
+  }
+  const best = [...n].sort((a, b) => b[1] - a[1])[0];
+  const plein = best && Number.isInteger(best[0] * 4);
+  if (best && ((doc.heures == null && plein) || doc.heures > max || (n.has(doc.heures) && best[1] > n.get(doc.heures)))) doc.heures = best[0];
+  if (n.size > 1 && n.has(doc.heures) && [...n].some(([h, x]) => h !== doc.heures && x >= n.get(doc.heures))) doc.doute = [...new Set([...(doc.doute || []), 'heures'])];
+}
+export function coherence(doc, lignes, ocr = false) {
+  if (doc.netimp == null || ocr) {
+    const v = netImposable(doc, lignes, ocr);
+    if (v != null) { doc.netimp = v; if (doc.doute) doc.doute = doc.doute.filter(x => x !== 'net imposable'); doc.impSur = true; }
+  }
+  if (ocr) heuresDuBrut(doc, lignes);
   if (doc.netai == null || doc.pas > 0) return;
   const oppose = doc.pas === 0 && doc.netpaye != null && Math.abs(doc.netai - doc.netpaye) > .01; // rien de prélevé : les deux nets sont égaux
   const R = lignes.map(montants), vu = doc.netimp != null && R.filter(n => n.includes(doc.netimp)).length >= 2; // net imposable lu au moins deux fois : sûr
@@ -403,6 +460,17 @@ function dessous(P, tete, lit = s => { const n = seulsMontants(s); return n && n
   return null;
 }
 
+// V24.30 montant d'une case dont l'intitulé est en haut à gauche et le montant en bas à droite : le plus proche en dessous, sans
+// jamais prendre celui de la case de gauche. motif : expression cherchée dans cle(morceau) ; ok(v) : montant possible
+function sousCase(P, motif, ok) {
+  for (let i = 0; i < P.length; i++) for (const g of segs(P[i]).filter(g => motif.test(cle(g.s)))) {
+    const deb = P[i].it.find(it => it.x >= g.x - 1 && it.x < g.x + g.w && /\p{L}/u.test(it.s)); if (deb) { g.w -= deb.x - g.x; g.x = deb.x; } // montant de la case d'avant collé à l'intitulé (« 245,00 Net à payer »)
+    for (let j = i + 1; j < P.length && P[j].p === P[i].p && P[i].y - P[j].y <= g.h * 4.5; j++)
+      for (const t of segs(P[j])) { const n = t.x > g.x - g.h * .4 && t.x < g.x + g.w + g.h * 3 ? seulsMontants(t.s) : null; if (n && n.length === 1 && ok(n[0])) return n[0]; }
+  }
+  return null;
+}
+
 // valeur d'un tableau : colonne dont l'en-tête correspond à « tete », ligne qui commence par « ligne »
 // (ou la ligne juste sous l'en-tête) ; on prend le nombre le plus proche de l'en-tête horizontalement
 function colonne(P, tete, ligne, {memeLigne = null} = {}) {
@@ -476,8 +544,39 @@ function periode(doc, L, P, tout) {
   else if (nj != null && nj >= sp) { doc.jours = sp; doc.days = null; }
 }
 
+// V24.30 case « Date de paiement » lisible, sans date à côté ni dessous
+function caseVide(P) {
+  const d = /\d{1,2}\s?[\/.-]\s?\d{2}/;
+  for (let i = 0; i < P.length; i++) { const g = segs(P[i]).find(g => /^datede(?:paie(?:ment)?|reglement)$/.test(cle(g.s))); if (!g) continue;
+    return !P.some((l, j) => l.p === P[i].p && Math.abs(j - i) <= 2 && segs(l).some(t => d.test(t.s) && t.x > g.x - g.h * 3 && t.x < g.x + g.w + g.h * 12)); }
+  return false;
+}
+// V24.30 jour ou mois impossible, un seul chiffre mal lu par l'OCR (« 31/04 » pour « 31/01 ») : la seule date possible juste après le contrat
+const PRIS = {0: '689', 1: '47', 2: '7', 3: '89', 4: '1', 5: '6', 6: '058', 7: '12', 8: '036', 9: '03'}; // chiffres que l'OCR confond
+function dateReparee(doc, jm, a) {
+  if (!doc.au) return; const vu = new Set();
+  for (let i = 0; i < 4; i++) for (const c of PRIS[jm[i]]) { const u = jm.slice(0, i) + c + jm.slice(i + 1), d = iso(u.slice(0, 2), u.slice(2), a); if (d && jour(d) >= jour(doc.au) - 3 && jour(d) <= jour(doc.au) + 95) vu.add(d); }
+  if (vu.size === 1) { doc.paiement = [...vu][0]; doc.doute = [...new Set([...(doc.doute || []), 'date de règlement'])]; }
+}
+// V24.30 captures : la seule date de l'en-tête qui peut être celle du paiement (ni la période, ni le contrat, ni une autre date annoncée),
+// jusqu'à trois mois après la fin de la période. L'année ou une barre mal lue est réparée. Toujours à vérifier dans la fiche.
+function dateEnTete(doc, L) {
+  if (!doc.au) return;
+  const fin = jour(doc.au), tab = L.findIndex(l => /\b(?:base|taux)\b/i.test(l) && /montant|nombre/i.test(l)), T = L.slice(0, tab > 0 && tab < 30 ? tab : 30), vu = new Set();
+  const lit = l => { const m = l.match(/(?<!\d)(\d{2})[\/.]?(\d{2})[\/.](\d{4})$/); return m ? iso(m[1], m[2], m[3]) : ''; };
+  const mois = (p, q) => p && q && p.slice(0, 7) === q.slice(0, 7) && /-01$/.test(p) && jour(q) - jour(p) >= 27; // « Période du 01/… » et « au 31/… » sur deux lignes
+  T.forEach((l, i) => {
+    const x = lit(l); if (mois(x, lit(T[i + 1] || '')) || mois(lit(T[i - 1] || ''), x)) return;
+    for (const m of l.matchAll(/(?<!\d)(\d{2})[\/.]?(\d{2})[\/.](\d{4})(?!\d)/g)) {
+      if (/p[ée]ri|\bdu\b|\bau\b|entr[ée]e|sortie|naiss|ancien|embauche|d[ée]but|\bfin\b|contrat|[ée]dit|impr/i.test(l.slice(0, m.index))) continue;
+      const v = [m[3], doc.au.slice(0, 4), String(+doc.au.slice(0, 4) + 1)].map(y => iso(m[1], m[2], y)).find(d => d && d !== doc.du && d !== doc.au && jour(d) > fin && jour(d) <= fin + 95); if (v) vu.add(v);
+    }
+  });
+  if (vu.size === 1) { doc.paiement = [...vu][0]; doc.doute = [...new Set([...(doc.doute || []), 'date de règlement'])]; }
+}
+
 // employeur : en haut à gauche, au-dessus du SIRET ; on saute le titre, l'adresse et les numéros
-function employeur(P) {
+function employeur(P, ocr) {
   const p1 = P.filter(l => l.p === P[0].p);
   let fin = p1.findIndex(l => /siret/i.test(l.s)); if (fin < 0) fin = Math.min(p1.length - 1, 14);
   const tab = p1.findIndex(l => /\b(?:base|taux)\b/i.test(l.s) && /montant|nombre|gain|payer|d[ée]duire|retenue/i.test(l.s)); if (tab >= 0 && tab < fin) fin = tab - 1; // V22.27 capture sans l'en-tête : pas de nom pris dans le tableau
@@ -485,9 +584,11 @@ function employeur(P) {
   for (let i = 0; i <= fin; i++) {
     const l = p1[i];
     const g = segs(l).find(s => s.x < l.W * .45 && s.h >= 5); if (!g) continue; // pas le texte minuscule caché (ligne « IDS » chiffrée)
-    const t = g.s.replace(/\s+/g, ' ').trim().replace(/^soci[ée]t[ée]\s*:?\s+(?!d['’e]|des?\b)/i, ''); // V22.27 « Société : ABC SA » (deux-points perdus par l'OCR)
-    if (/^soci[ée]t[ée]\s*:?$/i.test(t)) { const h = segs(l).filter(s => s.x > g.x + g.w && s.x < l.W * .45 && !/^[ée]tabl/i.test(s.s)).map(s => s.s.trim()).join(' '); if (h && !NON.test(h) && /\p{L}{2}/u.test(h)) return /^d['’e]|^des?\b/i.test(h) ? t.replace(/\s*:$/, '') + ' ' + h : h; continue; }
-    if (NON.test(t) || !/\p{L}{2}/u.test(t) || t.length > 60 || /\||\S{25,}/.test(t)) continue; // ni code (« …=|IDS| », suite sans espace)
+    const t = g.s.replace(/\s+/g, ' ').trim().replace(/^soc[il1][ée][tl][ée]\s*:?\s+(?!d['’e]|des?\b)/i, ''); // V22.27 « Société : ABC SA » (deux-points perdus par l'OCR) ; V24.30 « Soclété »
+    if (/^soc[il1][ée][tl][ée]\s*:?$/i.test(t)) { const h = segs(l).filter(s => s.x > g.x + g.w && s.x < l.W * .45 && !/^[ée]tabl/i.test(s.s)).map(s => s.s.trim()).join(' '); if (h && !NON.test(h) && /\p{L}{2}/u.test(h)) return /^d['’e]|^des?\b/i.test(h) ? t.replace(/\s*:$/, '') + ' ' + h : h; continue; }
+    if (NON.test(t) || !/\p{L}{2}/u.test(t) || (ocr && (!/\p{L}{3}|\p{L}\d/u.test(t) || /^(?:[a-z]{0,2}uc)?tions?$/i.test(t))) /* V24.30 morceau de logo (« Fr », « TIONS ») */ || t.length > 60 || /\||\S{25,}/.test(t)) continue; // ni code (« …=|IDS| », suite sans espace)
+    // V24.30 capture : un seul mot court est souvent un logo mal lu (« Looreeee ») ; le nom écrit juste au-dessus de l'adresse est plus sûr
+    if (ocr && /^\S{1,9}$/.test(t)) { const a = p1.findIndex((l, j) => j > i && j <= fin + 2 && /^\d{1,4}\s*(?:bis|ter)?[ ,]+(?:rue|av|bd|boul|quai|all|esp|pl|ch|imp|route|cours)/i.test(l.s)), h = a > i + 1 ? segs(p1[a - 1]).find(s => s.x < l.W * .45) : null; if (h && /^[\p{L}\d'&.-]{2,}(?: [\p{L}\d'&.-]{2,})+$/u.test(h.s.trim()) && !NON.test(h.s)) return h.s.trim(); }
     return t;
   }
   return '';

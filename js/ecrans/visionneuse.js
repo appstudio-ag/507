@@ -107,25 +107,33 @@ function pvCands(k, v) {
 }
 // V22.2 un même montant peut être écrit plusieurs fois (net social = net avant impôt = net payé, colonnes Base / Montant / Cumul) :
 // on garde celui dont l'intitulé correspond au champ, sur la même ligne à gauche (ou dans le même texte), sinon juste au-dessus
-const PV_LBL = {netai: /avant(l'?)?(imp|ir)/, net: /avant(l'?)?(imp|ir)/, netpaye: /netpay|payeen|netverse|netapayer(?!avant)|apayer(?!avant)|salari/, netap: /netapayertotal|apres|netpay/,
-  netimp: /imposable/, nimp: /imposable/, brutb: /brut|b[a-z]{3}imposable/, brut: /brut|b[a-z]{3}imposable/, // V22.27 « BAUT IMPOSABLE » (OCR)
+const PV_LBL = {netai: /avant(l'?)?(imp|ir)/, net: /avant(l'?)?(imp|ir)/, netpaye: /netpay(?!eravant)|payeen|netverse|netapayer(?!avant)|apayer(?!avant)|salari/, netap: /netapayertotal|apres|netpay/,
+  netimp: /imposable|netmois|netfiscal/, nimp: /imposable/, brutb: /brut|b[a-z]{3}imposable/, brut: /brut|b[a-z]{3}imposable/, // V22.27 « BAUT IMPOSABLE » (OCR)
   heuresb: /heure/, hsex: /exoner|defiscal|hs\/hc|hc\/hs/, depass: /depassement/,
   reglement: /paiement|reglement|payele|versele|datedepaie/, d: /regle|paiement/, ajn: /journali|allocation/, sr: /reference/, nh: /heure/,
   debut: /indemnisable|debut|apartir/, fct: /contrat/, fcp: /conges/, fsal: /salaire/};
 // V22.3 sans accents ni espaces : certains bulletins coupent les mots du texte (« Mont ant net im posable »)
 const pvTxt = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '');
+// V24.30 le même montant peut être écrit pour le mois et pour l'année (« Net imposable annuel », « Net imposable mensuel ») : celui du mois d'abord
+const pvAn = t => /annuel|annee|cumul/.test(t) && !/mensuel|mois/.test(t) ? .4 : 0;
+// intitulé entier au-dessus d'une valeur : l'OCR rend un mot par texte, et seul celui du milieu (« imposable ») est juste au-dessus
+function pvTete(pg, it) {
+  const T = pg.items.filter(x => x !== it && x.y + x.h <= it.y + it.h * .2 && it.y - (x.y + x.h) < it.h * 3 && x.x < it.x + it.w && x.x + x.w > it.x), W = PV.pages.length && pg.w && pg.h ? pg.h / pg.w : 1.414;
+  for (let i = 0; i < T.length; i++) for (const x of pg.items) if (!T.includes(x) && x !== it && Math.abs(x.y + x.h / 2 - T[i].y - T[i].h / 2) < T[i].h * .5 && Math.max(x.x, T[i].x) - Math.min(x.x + x.w, T[i].x + T[i].w) < T[i].h * W * .6) T.push(x);
+  return T.sort((a, b) => a.y - b.y || a.x - b.x).map(x => pvTxt(x.s)).join('');
+}
 function pvScore(pg, it, re, z) {
   if (!re) return 0;
   const cy = it.y + it.h / 2, own = pvTxt(z ? z.av : String(it.s || '').replace(/[\d\s.,€%-]+$/, ''));
   // V22.3 un intitulé peut être un texte très large (espaces de fin) : on regarde où il commence, pas où il finit
   const row = pg.items.filter(x => x !== it && Math.abs(x.y + x.h / 2 - cy) < Math.max(x.h, it.h) * .6 && (x.x + x.w <= it.x + it.w * .2 || (x.x < it.x - it.w * .3 && /[a-z]{3}/.test(pvTxt(x.s))))).map(x => pvTxt(x.s)).join(''); // V22.27 sans séparateur : l'OCR rend un mot par texte (« avant » « impôt »)
-  if (re.test(own) || re.test(row)) return 3;
+  if (re.test(own) || re.test(row)) return 3 - pvAn(own + row);
   // au-dessus : un titre de colonne ou de case, centré à peu près sur la valeur (pas l'intitulé d'une ligne plus haut qui part de la gauche)
   const above = pg.items.filter(x => x !== it && x.y + x.h <= it.y + it.h * .2 && it.y - (x.y + x.h) < it.h * 3 && x.x < it.x + it.w && x.x + x.w > it.x && Math.abs(x.x + x.w / 2 - (it.x + it.w / 2)) < it.w * 2 + .05).map(x => pvTxt(x.s)).join('');
-  if (re.test(above)) return 2;
+  if (re.test(above)) return 2 - pvAn(pvTete(pg, it));
   // V22.27 case : intitulé en haut à gauche, montant en bas à droite (« NET À PAYER AU SALARIÉ … 512,40 »)
   const coin = pg.items.filter(x => x !== it && x.y + x.h <= it.y + it.h * .5 && it.y - (x.y + x.h) < it.h * 3.5 && x.x < it.x && it.x - (x.x + x.w) < .15).map(x => pvTxt(x.s)).join('');
-  return re.test(coin) ? 1 : 0;
+  return re.test(coin) ? 1 - pvAn(coin) : 0;
 }
 // meilleure place d'une valeur dans tout le PDF : {pi, it} ou null ; skip = textes déjà pris pour ce champ (sommes)
 // avoid = textes déjà encadrés pour un autre champ : un même montant (net avant impôt = net payé) va sur une autre occurrence s'il y en a une
@@ -152,14 +160,16 @@ function pvFind(k, v, skip, avoid) {
   const re = PV_LBL[String(k).replace(/^b\.\d+\./, '')];
   // V24.21 date de règlement saisie à la main : repérée seulement à côté d'un intitulé de paiement (« Sortie : 12/09/2026 » n'en est pas un)
   const reg = k === 'reglement', B = PV.L.F && PV.L.F.bul, main = reg && !(B && B.paye === v);
+  // V24.30 capture : virgule du montant perdue à la lecture (« 24500 » pour 245,00), ou date dont l'année est mal lue ; seulement si le reste concorde
+  const ocr = !!(B && B.files), nu = ocr && !reg && /^\d{2,},\d\d$/.test(C[0]) ? C[0].replace(',', '') : '', jm = ocr && reg ? C[0].slice(0, 5).replace('/', '') + '20' : '';
   let best = null; const zero = num(v) === 0;
   PV.pages.forEach((pg, pi) => {
     for (const it of pg.items) {
       if (skip && skip.includes(it)) continue;
-      const n = pvNorm(it.s); let z = null;
-      if (!(C.includes(n) || C.includes(n.replace(/(jours?|j|heures?|h)$/, '')) || C.includes(n.replace(/[^\d,]+$/, '')) || C.some(c => c.length >= 4 && n.endsWith(c) && !/\d$/.test(n.slice(0, -c.length)))) && !(z = reg && pvDans(it.s, v, re))) continue; // V22.32 « 48,00 » n'est pas « 8,00 » ; « 8,00] » (trait de case lu par l'OCR) l'est
-      const s0 = pvScore(pg, it, re, z); if ((zero || main || z) && !s0) continue; // un zéro sans son intitulé : pas sûr
-      const sc = s0 * 2 + (avoid && pvTaken(pg, it, avoid) ? 0 : 1);
+      const n = pvNorm(it.s); let z = null, flou = false;
+      if (!(C.includes(n) || C.includes(n.replace(/(jours?|j|heures?|h)$/, '')) || C.includes(n.replace(/[^\d,]+$/, '')) || C.some(c => c.length >= 4 && n.endsWith(c) && !/\d$/.test(n.slice(0, -c.length)))) && !(z = reg && pvDans(it.s, v, re)) && !(flou = nu ? n.replace(/\D/g, '') === nu : !!jm && /^\d\d\D?\d\d\D?\d{4}$/.test(n) && n.replace(/\D/g, '').startsWith(jm))) continue; // V22.32 « 48,00 » n'est pas « 8,00 » ; « 8,00] » (trait de case lu par l'OCR) l'est
+      const s0 = pvScore(pg, it, re, z); if ((zero || main || z || (flou && !reg)) && !s0) continue; // un zéro sans son intitulé : pas sûr
+      const sc = s0 * 2 - (flou ? .3 : 0) + (avoid && pvTaken(pg, it, avoid) ? 0 : 1);
       if (!best || sc > best.sc) best = {pi, it, sc, z: z || (reg && !C.includes(n) ? pvDans(it.s, v, re) : null) /* V24.26 « 30/04/26 par virement » : la date seule */, seul: reg && re.test(pvTxt(z ? z.av : it.s))}; // à égalité, le premier trouvé (page, puis ordre du texte)
     }
   });

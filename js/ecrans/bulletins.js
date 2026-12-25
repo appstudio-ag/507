@@ -131,7 +131,7 @@ function bulFill(L, F, c, autres, k) {
   if (!a.emp) mq.unshift(['emp', 'employeur']);
   const repl = !F.isNew && BUL_F.concat([['hsex'], ['depass']]).some(([f]) => has(avant[f]) && (f === 'reglement' ? avant[f] !== a[f] : Math.abs(num(avant[f]) - num(a[f])) > .005));
   const fl = c.ocr && PDF_LAST ? [].concat(PDF_LAST.file) : null; // V22.27 captures lues : on peut y ajouter une page
-  F.bul = {ok, mq, k, emp: c.emp, paye: c.paiement || '', autres: autres.slice(), repl, nodate: !c.du, fic: c.fichier || '', n: c.n || 1, sur: c.sur || 1, files: fl, partiel: !!c.autrePage, doute: c.doute || []};
+  F.bul = {ok, mq, k, emp: c.emp, paye: c.paiement || '', autres: autres.slice(), repl, nodate: !c.du, fic: c.fichier || '', n: c.n || 1, sur: c.sur || 1, files: fl, partiel: !!c.autrePage, doute: c.doute || [], sansDate: !!c.sansDate};
   if (c.suite) L.onClose = () => setTimeout(() => bulOpen(c.suite, {}), 450); // bulletin suivant du même PDF
   // les autres contrats du bulletin ne changent qu'à l'enregistrement de cette fiche (bulRepartir)
   if (autres.length) F.grp = {ids: autres.map(x => x.id), w: Object.fromEntries(M.map((x, i) => [x.id, {h: P[i].h || 0, b: P[i].b || 0}]))};
@@ -151,8 +151,9 @@ function bulNote(F) {
   if (B.autres.length) l.push('Ce bulletin paie aussi ' + (B.autres.length > 1 ? 'les contrats ' : 'le contrat ') + B.autres.map(per).join(', ') + ' : les montants sont les totaux du bulletin. À l\'enregistrement, ' + (B.autres.length > 1 ? 'ils passeront' : 'il passera') + ' en « payé avec un autre contrat ».');
   if (B.repl) l.push('Les montants déjà saisis sont remplacés : touche Annuler pour les garder.');
   if (B.nodate) l.push('<span class="am">Dates non trouvées sur le bulletin : choisis les jours dans le calendrier.</span>');
-  const mq = B.mq.filter(([f]) => !has(F.a[f])).map(x => x[1]); // ce qui reste vide
+  const mq = B.mq.filter(([f]) => !has(F.a[f]) && !(f === 'reglement' && B.sansDate)).map(x => x[1]); // ce qui reste vide
   if (mq.length) l.push('<span class="am">Pas trouvé sur le bulletin : ' + mq.join(', ') + '. À saisir ' + (mq[0] === 'employeur' ? 'dans la fiche' : 'ci-dessous') + ', ou plus tard.</span>');
+  if (B.sansDate && !has(F.a.reglement)) l.push('<span class="am">La case « Date de paiement » est vide sur ce bulletin : saisis la date toi-même ci-dessous.</span>'); // V24.30
   const dt = (B.doute || []).filter(l => !mq.includes(l)); // V22.41 montants lus différemment à deux endroits du bulletin, ou retrouvés par calcul
   if (dt.length) l.push('<span class="am">Lecture incertaine : compare avec le bulletin ' + dt.join(', ') + '.</span>');
   // V22.27 bulletin sur plusieurs pages, lu sur des captures : ajouter la page suivante (même bulletin)
