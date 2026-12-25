@@ -120,7 +120,9 @@ const aeHeures = a => num(a.brut) > 0 ? Math.ceil(num(a.brut) / smicAt(aeDate(a)
 // heures estimées (saisies sur le contrat ou calculées) / #201 heures du bulletin : prioritaires pour tous les calculs
 const heuresEst = a => isAE(a) ? aeHeures(a) : has(a.heures) ? num(a.heures) : (a.type === 'emploi' ? autoHeures(a) : 0);
 const hasHb = a => a.type === 'emploi' && !isAE(a) && has(a.heuresb); // contrat payé avec un autre : sa part des heures du bulletin
-const heuresOf = a => hasHb(a) ? num(a.heuresb) : heuresEst(a);
+// V24.15 au cachet, les heures du bulletin ne s'ajoutent pas aux 12 h de chaque cachet : seul ce qui dépasse compte, ou les heures en plus saisies à la main
+const heuresBul = a => a.cat !== 'artiste' || a.cach !== 'oui' ? num(a.heuresb) : a.hAuto === false && has(a.heures) ? num(a.heures) : Math.max(0, r2(num(a.heuresb) - 12 * num(a.cachets)));
+const heuresOf = a => hasHb(a) ? heuresBul(a) : heuresEst(a);
 const CAT_ZERO = ['rg', 'ae'];
 // #206 plafonds des heures retenues pour les 507 h (annexes 8 et 10) : 10 h par jour, 48 h par semaine, 208 h par mois civil,
 // majorés de 20 % (12 h, 58 h, 250 h) quand il y a plusieurs employeurs sur la période ; artistes : 28 cachets par mois au plus.

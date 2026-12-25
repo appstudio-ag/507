@@ -9,9 +9,10 @@ const CACHET_H = 9; // art. 5.5.1 : le cachet du comédien couvre 9 h, maquillag
 function base(a) {
   const e = empOf(a);
   const C = e.conv ? convRules(e.conv, a.start, e.custom) || {} : {};
-  const bh = num(a.baseh) || Math.max(num(e.baseH) || num(C.baseH) || 8, comedien(a) ? CACHET_H : 0);
+  const auC = artCach(a), hor = artHor(a); // V24.15 artiste : prix du cachet (e.baseC), ou taux horaire
+  const bh = num(a.baseh) || Math.max(num(e.baseH) || num(C.baseH) || 8, comedien(a) && !hor ? CACHET_H : 0);
   const rate = num(a.taux) || num(e.rate);
-  const bs = num(a.bases) || num(e.baseS) || (rate ? rate * bh : 0) || num(C.baseS);
+  const bs = num(a.bases) || (auC ? num(e.baseC) : hor ? rate * bh : 0) || num(e.baseS) || (rate ? rate * bh : 0) || num(C.baseS);
   const r = bs ? bs / bh : 0;
   return {bh, bs, r, rr: r2(r)};
 }
@@ -30,11 +31,15 @@ function dayInfo(a, i, bh) {
   const ps = d.mpsoir ? !!d.psoir : (a.psoir === '' || a.psoir == null ? aS : !!a.psoir);
   const cp = coupPerso(d); // V22.37 (#36) coupure perso du jour, en plus des coupures repas
   let h = (e - s) / 60 - (pm ? num(p.midiDur) : 0) - (ps ? num(p.soirDur) : 0) - cp;
-  return {s, e, pm, ps, aM, aS, cp, raw: h, h: Math.max(h, bh)};
+  return {s, e, pm, ps, aM, aS, cp, raw: h, h: artHor(a) ? Math.max(h, 0) : Math.max(h, bh)};
 }
 const hasHoraires = a => { const n = dayList(a).length; for (let i = 0; i < n; i++) if (dayInfo(a, i, 0)) return true; return false; };
 // artiste payé au cachet : le cachet vaut 12 h, pas d'heures automatiques en plus (les heures restent saisissables à la main)
-const artCach = a => a.cat === 'artiste' && num(a.cachets) > 0;
+// V24.15 a.cach : choix de la fiche, gardé pour l'employeur (e.cach). Un contrat d'avant ('') est au cachet s'il a un nombre de cachets
+const artCach = a => a.cat === 'artiste' && (a.cach === 'oui' || a.cach !== 'non' && num(a.cachets) > 0);
+// artiste payé à l'heure (répétitions, services…) : ses vraies heures, sans minimum par jour
+const artHor = a => a.cat === 'artiste' && a.cach === 'non';
+const cachDef = e => e.cach || (num(e.rate) && !num(e.baseS) && !num(e.baseC) ? 'non' : 'oui'); // mode d'un nouveau contrat chez cet employeur
 function autoHeures(a) {
   const n = dayList(a).length; if (!n || artCach(a)) return 0;
   const {bh} = base(a);

@@ -10,6 +10,7 @@ const ARRET_OPTS = [['maladie', 'Arrêt maladie'], ['at', 'Accident du travail']
 
 function syncAuto(a) {
   if (a.type !== 'emploi') return;
+  if (a.cat === 'artiste' && a.cach === 'oui' && a.cAuto) a.cachets = String(dayList(a).length || ''); // V24.15 un cachet par jour, tant que le nombre n'est pas saisi
   if (a.hAuto) a.heures = dayList(a).length ? sNum(autoHeures(a)) : '';
   const c = calcBrut(a);
   if (c.ok) { a.brutc = sNum(c.total); if (a.auto) a.brut = sNum(c.total); }
@@ -42,6 +43,24 @@ const catEmp = (emp, exceptId) => { // même nom exact d'abord, sinon nom proche
   let b = null; for (const a of S.acts) if (a.id !== exceptId && a.type === 'emploi' && !isAE(a) && (a.emp || '').trim() === n && (!b || (a.start || '') > (b.start || ''))) b = a;
   return b ? b.cat : lastCatOf(n);
 };
+// V24.15 artiste au cachet ou à l'heure. Nouveau contrat : le dernier choix chez cet employeur (au cachet par défaut), sauf choix fait dans la fiche (F.cachMain)
+// ou nombres déjà remplis (copie, import). Contrat enregistré : seulement s'il vient de passer en artiste (neuf)
+function cachSuit(F, neuf) {
+  const a = F.a; if (a.type !== 'emploi') return;
+  if (a.cat !== 'artiste') { if (a.cAuto) a.cachets = ''; a.cach = ''; a.cAuto = false; F.cachMain = false; return; }
+  if (!F.isNew && !neuf || F.cachMain) return;
+  if (has(a.cachets) && !a.cAuto) a.cach = 'oui';
+  else if (!a.hAuto && has(a.heures)) a.cach = 'non';
+  else cachMode(a, cachDef(empOf(a)));
+}
+// nombre de cachets encore automatique et bulletin seul sur ce contrat : 12, 24, 36 h… = autant de cachets, plus sûr que « 1 par jour »
+function cachBul(F) { const a = F.a, h = num(a.heuresb); if (F.grp || !artCach(a) || !a.cAuto || !(h > 0) || h % 12 || h / 12 === num(a.cachets)) return false; a.cachets = sNum(h / 12); a.cAuto = false; syncAuto(a); return true; }
+function cachVide(L, F) { const c = L.el.querySelector('#f-c'), b = L.el.querySelector('#f-hb'), a = F.a; if (b) b.addEventListener('blur', () => { if (!L.drawing && cachBul(F)) { drawLayer(L); toast(plural(num(a.cachets), 'cachet') + ', d\'après les heures du bulletin'); } }); if (c) c.addEventListener('blur', () => { if (L.drawing || has(a.cachets) || a.cAuto || !artCach(a)) return; a.cAuto = true; syncAuto(a); drawLayer(L); }); }
+function cachMode(a, v) { a.cach = v; a.cAuto = v === 'oui'; a.hAuto = true; if (v === 'non') a.cachets = ''; }
+// prix du cachet jamais saisi : inconnu, ou l'employeur n'a que le salaire de technicien
+const empTech = n => S.acts.some(b => b.type === 'emploi' && !isAE(b) && b.cat !== 'artiste' && (b.emp || '').trim() === n);
+const baseManque = a => !base(a).bs || artCach(a) && !num(a.bases) && !num(empOf(a).baseC) && empTech((a.emp || '').trim());
+const qteTxt = a => { const h = heuresOf(a); return artCach(a) ? plural(num(a.cachets), 'cachet') + (h ? ' + ' + fH(h) + '\u00a0h' : '') : fH(h) + '\u00a0h'; };
 function openFiche(a, opt={}) {
   const isNew = !a || opt.isNew;
   const d = a ? clone(a) : blankAct('emploi');
@@ -53,9 +72,9 @@ function openFiche(a, opt={}) {
   const grp = isNew ? [] : bulGroupe(d); // ce contrat porte le bulletin d'autres contrats : sa fiche montre les totaux
   const F = {a: d, isNew, grp: grp.length ? {ids: grp.map(b => b.id), w: Object.fromEntries([d, ...grp].map(x => [x.id, {h: num(x.heuresb), b: num(x.brutb)}]))} : null, open, flou, calOpen: d.type === 'emploi' && (!sel.length || flou), calYm: d.start ? ymOf(d.start) : (U.page === 'agenda' && U.agYm ? U.agYm : CURYM), sel: flou ? [...new Set([D(d.start), D(d.end), ...(d.days || []).filter(x => x && x.date).map(x => D(x.date))])].sort((x, y) => x - y) : sel, horOpen: false, perDay: (d.days || []).some(x => x && (x.hdeb || x.hfin)), origPer: d.per, origStart: d.start, vide: !a, cat1: d.cat};
   for (const f of ['heuresb', 'brutb']) if (grp.length && [d, ...grp].some(x => has(x[f]))) d[f] = sNum(r2([d, ...grp].reduce((t, x) => t + num(x[f]), 0)));
-  const L = {kind: 'fiche', F, html: () => ficheH(F), act: (n, el, ev) => ficheAct(L, F, n, el, ev), input: (el, ev) => ficheInput(L, F, el, ev), after: () => tpAfter(L, F)};
+  const L = {kind: 'fiche', F, html: () => ficheH(F), act: (n, el, ev) => ficheAct(L, F, n, el, ev), input: (el, ev) => ficheInput(L, F, el, ev), after: () => { tpAfter(L, F); cachVide(L, F); }};
   if (isNew && d.cat === 'ae' && !AE_AB[d.aeNat]) d.aeNat = lastAeNat();
-  if (isNew) syncAuto(d); // #179 : un contrat déjà enregistré garde son brut et ses heures tant qu'on ne le modifie pas
+  if (isNew) { F.cachMain = d.cat === 'artiste' && !!d.cach; cachSuit(F); syncAuto(d); } // #179 : un contrat déjà enregistré garde son brut et ses heures tant qu'on ne le modifie pas
   F.s0 = brSig(F); // V22.46 ce qui est saisi ensuite est gardé en brouillon
   openLayer(L);
   return L;
@@ -120,7 +139,7 @@ function calH(F) {
 const ficheKind = a => a.type === 'emploi' ? (isAE(a) ? 'fac' : 'ctt') : isArret(a) ? 'arr' : '';
 function ficheType(L, F, v) { // v : « emploi|catégorie », « maladie »…
   const a = F.a, [t, c] = v.split('|'), rien = F.isNew && !brDirty(F); if (a.type === 'emploi' && !isAE(a)) F.cat0 = a.cat;
-  a.type = t; a.ald = false; if (c && t === 'emploi') a.cat = c; if (c === 'ae' && !AE_AB[a.aeNat]) a.aeNat = lastAeNat(); if (t === 'emploi') { F.calOpen = !dayList(a).length; F.sel = dayList(a); } F.tried = false; syncAuto(a);
+  a.type = t; a.ald = false; if (c && t === 'emploi') a.cat = c; if (c === 'ae' && !AE_AB[a.aeNat]) a.aeNat = lastAeNat(); if (t === 'emploi') { F.calOpen = !dayList(a).length; F.sel = dayList(a); } F.tried = false; cachSuit(F, true); syncAuto(a); cachBul(F);
   if (rien) F.s0 = brSig(F); // rien n'était saisi : changer de type seul ne fait pas un brouillon
   return drawLayer(L);
 }
@@ -194,16 +213,16 @@ function ficheEmploi(F) {
   if (emp && !isAE(a)) {
     // V23.25 base saisie pour cet employeur : « base 304 € / 8 h » ; payé à l'heure : « base 8 h · 28,50 €/h » ; salaire vide : « base 8 h »
     const hb = fH(bh) + '\u00a0h', eur = n => fE(n, Number.isInteger(r2(n)) ? 0 : 2), nb = t => ' · <span style="white-space:nowrap">' + t + '</span>';
-    const bt = num(e.baseS) ? nb('base ' + eur(num(e.baseS)) + ' / ' + hb) : nb('base ' + hb) + (num(e.rate) ? nb(eur(num(e.rate)) + '/h') : '');
+    const bt = artCach(a) ? (bs ? nb('cachet ' + eur(bs)) : '') : artHor(a) ? (bs ? nb(eur(bs / bh) + '/h') : '') : num(e.baseS) ? nb('base ' + eur(num(e.baseS)) + ' / ' + hb) : nb('base ' + hb) + (num(e.rate) ? nb(eur(num(e.rate)) + '/h') : '');
     const lbl = e.conv ? 'Convention : ' + convLabel(e.conv) + bt : 'Aucune convention (taux simple)' + (bs ? bt : '');
-    o += '<div class="row" style="margin-top:-2px">' + I.bank.replace('class="ic"', 'class="ic" style="width:16px;height:16px;color:var(--t2);flex:none"') + '<span class="sub sp" style="font-size:13px">' + lbl + (bs ? '' : '<br><span style="color:var(--amb-t)">Salaire de base à renseigner pour calculer le brut</span>') + '</span><button class="ib" data-a="empEdit" data-e="' + esc(emp) + '" aria-label="Réglages de l\'employeur" style="color:var(--acc)">' + I.pen + '</button></div>';
+    o += '<div class="row" style="margin-top:-2px">' + I.bank.replace('class="ic"', 'class="ic" style="width:16px;height:16px;color:var(--t2);flex:none"') + '<span class="sub sp" style="font-size:13px">' + lbl + (bs ? '' : '<br><span style="color:var(--amb-t)">' + (artCach(a) ? 'Prix du cachet' : artHor(a) ? 'Taux horaire' : 'Salaire de base') + ' à renseigner pour calculer le brut</span>') + '</span><button class="ib" data-a="empEdit" data-e="' + esc(emp) + '" aria-label="Réglages de l\'employeur" style="color:var(--acc)">' + I.pen + '</button></div>';
   }
   o += '</div>' + ensH(a);
   // dates
   o += '<div class="card">';
   if (F.calOpen) o += calH(F);
   { const list = dayList(a), op = F.calOpen; // V22.46 (#12) calendrier ouvert : jours, heures et brut estimé suivent chaque jour touché, juste dessous
-    if (!op || (list.length && !F.flou)) o += '<div class="dline"' + (op ? ' style="margin-top:12px;border-top:1px solid var(--line);padding-top:12px"' : '') + '>' + I.cal + '<div class="sp"><b>' + (list.length ? selPhrase(list, true) : 'Aucune date') + '</b><div class="sub">' + plural(list.length, 'jour') + (isAE(a) && op ? '' : ' · ' + fH(heuresOf(a)) + '\u00a0h') + (op && !isAE(a) && num(a.brut) > 0 ? ' · ~' + fE(num(a.brut)) + '\u00a0brut' : '') + '</div></div>' + (op ? '<button class="btn mod" data-a="calOk">Replier</button>' : '<button class="btn mod" data-a="calEdit">' + I.pen.replace('class="ic"', 'class="ic" style="width:16px;height:16px"') + 'Modifier</button>') + '</div>';
+    if (!op || (list.length && !F.flou)) o += '<div class="dline"' + (op ? ' style="margin-top:12px;border-top:1px solid var(--line);padding-top:12px"' : '') + '>' + I.cal + '<div class="sp"><b>' + (list.length ? selPhrase(list, true) : 'Aucune date') + '</b><div class="sub">' + plural(list.length, 'jour') + (isAE(a) && op ? '' : ' · ' + qteTxt(a)) + (op && !isAE(a) && num(a.brut) > 0 ? ' · ~' + fE(num(a.brut)) + '\u00a0brut' : '') + '</div></div>' + (op ? '<button class="btn mod" data-a="calOk">Replier</button>' : '<button class="btn mod" data-a="calEdit">' + I.pen.replace('class="ic"', 'class="ic" style="width:16px;height:16px"') + 'Modifier</button>') + '</div>';
     if (list.length && !F.flou && !isAE(a)) o += horairesH(F); }
   o += '</div>';
   if (isAE(a)) return o + aeH(a);
@@ -211,19 +230,24 @@ function ficheEmploi(F) {
   const n = dayList(a).length, cb = calcBrut(a), same = cb.ok && Math.abs(cb.total - num(a.brut)) < .01; // #179 brut figé : le détail n'est montré que s'il correspond
   const hE = heuresEst(a), N = nets(a);
   o += colCard(F, 'est', 'Rémunération estimée', (artCach(a) ? plural(num(a.cachets), 'cachet') + (hE ? ' + ' + fH(hE) + ' h' : '') : fH(hE) + ' h') + (num(a.brut) ? ' · ' + fE(num(a.brut)) : ''), () => {
-    let c = (has(a.brutb) ? '<div class="sub gris-n">Le bulletin est saisi : ces estimations ne comptent plus dans les calculs.</div>' : '') /* V22.18 (#26) */ + '<div class="g2"><div class="fld" style="margin:0"><label for="f-h">Heures</label><span class="hint">' + (a.hAuto ? (artCach(a) ? 'payé au cachet · 0 h auto' : hasHoraires(a) ? 'calculé avec les horaires' : 'auto · modifiable') : 'saisie manuelle · vider = calcul') + '</span><input id="f-h" class="inp big' + (has(a.brutb) ? ' gris' : '') + '" inputmode="decimal" data-f="heures" value="' + esc(a.heures) + '">' + douteH(a.heures) + '</div>';
-    c += '<div class="fld" style="margin:0"><label for="f-b">Brut estimé</label><span class="hint">' + (a.auto ? (!cb.ok ? 'salaire de base inconnu' : same ? n + ' × ' + fE(base(a).bs) : 'calculé à la création · <a data-a="recalc">recalculer</a>') : 'saisi à la main · <a data-a="recalc">recalculer</a>') + '</span><input id="f-b" class="inp big' + (has(a.brutb) ? ' gris' : '') + '" inputmode="decimal" data-f="brut" value="' + esc(a.brut) + '">' + douteH(a.brut) + '</div></div>';
-    if (a.cat === 'artiste') c += '<div class="fld" style="margin-top:10px"><label for="f-c">Cachets (1 cachet = 12 h)</label><input id="f-c" class="inp" inputmode="decimal" data-f="cachets" value="' + esc(a.cachets) + '">' + douteH(a.cachets) + '</div>';
+    const gris = has(a.brutb) ? ' gris' : '', art = a.cat === 'artiste', auC = artCach(a), bA = base(a);
+    let c = has(a.brutb) ? '<div class="sub gris-n">Le bulletin est saisi : ces estimations ne comptent plus dans les calculs.</div>' : ''; // V22.18 (#26)
+    if (art) c += '<div class="lbl" style="margin-bottom:6px">Tu es payé</div>' + segH('cach', [['oui', 'au cachet'], ['non', 'à l\'heure']], auC ? 'oui' : 'non', 'data-a="fset"') + '<div style="height:14px"></div>'; // V24.15
+    const champ = (id, k, lbl, hint, v, big) => '<div class="fld" style="margin:0"><label for="' + id + '">' + lbl + '</label><span class="hint">' + hint + '</span><input id="' + id + '" class="inp' + (big ? ' big' : '') + gris + '" inputmode="decimal" data-f="' + k + '" value="' + esc(v) + '">' + douteH(v) + '</div>';
+    c += '<div class="g2">' + (auC ? champ('f-c', 'cachets', 'Cachets', a.cAuto ? '1 par jour · modifiable' : 'saisi · vider = 1 par jour', a.cachets, true)
+      : champ('f-h', 'heures', 'Heures', a.hAuto ? (hasHoraires(a) ? 'calculé avec les horaires' : 'auto · modifiable') : 'saisie manuelle · vider = calcul', a.heures, true));
+    c += champ('f-b', 'brut', 'Brut estimé', a.auto ? (!cb.ok ? (auC ? 'prix du cachet inconnu' : artHor(a) ? 'taux horaire inconnu' : 'salaire de base inconnu') : same ? (auC ? fN(num(a.cachets)) + ' × ' + fE(bA.bs) : artHor(a) ? fH(hE) + ' h × ' + fE(bA.rr, 2) : n + ' × ' + fE(bA.bs)) : 'calculé à la création · <a data-a="recalc">recalculer</a>') : 'saisi à la main · <a data-a="recalc">recalculer</a>', a.brut, true) + '</div>';
+    if (auC) c += '<div class="sub" style="margin-top:8px">France Travail compte 12 h par cachet : ' + plural(num(a.cachets), 'cachet') + ' = ' + fH(12 * num(a.cachets)) + '\u00a0h.</div><div style="height:12px"></div>' + champ('f-h', 'heures', 'Heures en plus des cachets', 'facultatif · répétitions payées à l\'heure', a.hAuto ? '' : a.heures) + (heuresEst(a) && !num(e.rate) ? '<div class="sub" style="margin-top:6px">Ces heures comptent pour tes 507 h, mais pas dans le brut estimé : 507 ne connaît pas ton taux horaire. Ajoute leur salaire au brut.</div>' : '');
     { const R = reglesDe(a); // V22.23 (#19) heures sup. à la journée ou à la semaine
       const sM = semOf(a), mem = !a.sem && !!sM; // V22.29 : dernier choix gardé pour l'employeur
-      if ((num(R.w1h) > 0 || sM) && !R.hsem && !artCach(a) && sem5(semainesDe(a))) { /* V22.36 (#32) : le choix n'apparaît qu'avec 5 jours chez l'employeur dans une même semaine */ const nS = cb.ok ? cb.sem : 0, nT = dayList(a).length;
+      if ((num(R.w1h) > 0 || sM) && !R.hsem && !artCach(a) && !artHor(a) && sem5(semainesDe(a))) { /* V22.36 (#32) : le choix n'apparaît qu'avec 5 jours chez l'employeur dans une même semaine */ const nS = cb.ok ? cb.sem : 0, nT = dayList(a).length;
         c += '<hr class="sep"><div class="lbl" style="margin-bottom:6px">Contrat à la journée ou à la semaine</div>' + segH('sem', [['', 'auto'], ['jour', 'à la journée'], ['sem', 'à la semaine']], sM, 'data-a="fset"');
         c += '<div class="sub" style="margin-top:6px">' + (mem ? 'Ton dernier choix chez cet employeur. ' : '') + (sM === 'jour' ? 'Contrat à la journée, comme un contrat de moins de 5 jours.' : sM === 'sem' ? 'Contrat à la semaine : heures sup. dès la ' + num(R.w1h) + 'e heure de la semaine.' : nS ? (nS === nT ? 'Contrat à la semaine' : nS + ' jour' + (nS > 1 ? 's' : '') + ' sur ' + nT + ' en contrat à la semaine') + ' : 5 jours ou plus dans la même semaine (lundi → dimanche), heures sup. dès la ' + num(R.w1h) + 'e heure.' : 'Contrat à la journée : moins de 5 jours dans la semaine.') + ' Change-le seulement si ton bulletin dit autre chose.</div>'; } }
     if (artTv(a)) { const m = musOf(a), g = genOf(a), prod = empOf(a).conv === 'prod'; // V24.12 artistes de télévision : leurs majorations ne sont pas celles des techniciens
       c += '<hr class="sep"><div class="lbl" style="margin-bottom:6px">Ton métier</div>' + segH('mus', [['non', 'comédien, autre'], ['oui', 'musicien']], m ? 'oui' : 'non', 'data-a="fset"');
       if (!m || prod) c += '<div class="lbl" style="margin:12px 0 6px">Type d\'émission</div>' + segH('gen', [['flux', 'enregistrée'], ...(m ? [] : [['fic', 'fiction']]), ['dir', 'en direct']], m && g === 'fic' ? 'flux' : g, 'data-a="fset"')
-        + '<div class="sub" style="margin-top:6px">' + (m ? 'Ton cachet couvre un service ou une journée. ' + (g === 'dir' ? 'En direct, seuls la nuit (+25 %) et le 1er mai (+100 %) sont majorés.' : 'Nuit à +25 %, dimanche à +50 %, jours fériés à +100 %.')
-          : 'Ton cachet couvre 9 h, maquillage compris. Heures sup. dès la 10e heure. ' + (g === 'dir' ? 'En direct, ni la nuit ni les jours fériés ne sont majorés, sauf le 1er mai.' : 'Jours fériés à +100 %. Nuit à +100 %, de ' + (g === 'fic' ? '20 h à 6 h du 21 décembre au 20 mars, de 22 h à 7 h le reste de l\'année' : 'minuit à 7 h') + ' ; dès 6 h de nuit, ton cachet du jour est doublé.')) + '</div>'; }
+        + '<div class="sub" style="margin-top:6px">' + (m ? (artCach(a) ? 'Ton cachet couvre un service ou une journée. ' : '') + (g === 'dir' ? 'En direct, seuls la nuit (+25 %) et le 1er mai (+100 %) sont majorés.' : 'Nuit à +25 %, dimanche à +50 %, jours fériés à +100 %.')
+          : (artCach(a) ? 'Ton cachet couvre 9 h, maquillage compris. ' : '') + 'Heures sup. dès la 10e heure. ' + (g === 'dir' ? 'En direct, ni la nuit ni les jours fériés ne sont majorés, sauf le 1er mai.' : 'Jours fériés à +100 %. Nuit à +100 %, de ' + (g === 'fic' ? '20 h à 6 h du 21 décembre au 20 mars, de 22 h à 7 h le reste de l\'année' : 'minuit à 7 h') + (artCach(a) ? ' ; dès 6 h de nuit, ton cachet du jour est doublé.' : '.'))) + '</div>'; }
     else if (empOf(a).conv === 'prod' && !artCach(a)) { const g = genOf(a), dc = decoOf(a); // V24.6 production audiovisuelle : la nuit et les heures sup. dépendent du type de production et du métier
       c += '<hr class="sep"><div class="lbl" style="margin-bottom:6px">Type de production</div>' + segH('gen', [['flux', 'plateau, flux'], ['fic', 'fiction, docu']], g, 'data-a="fset"');
       c += '<button class="swl" style="margin-top:6px" data-a="fset" data-k="deco" data-v="' + (dc ? 'non' : 'oui') + '" role="switch" aria-checked="' + dc + '"><span class="sw' + (dc ? ' on' : '') + '"><i></i></span>Décor, machinerie ou éclairage</button>';
@@ -244,16 +268,18 @@ function ficheEmploi(F) {
     else {
       // #201 heures du bulletin ; #202 heures et brut estimés pré-remplis en ambre italique tant que la saisie reste à faire
       const pre = (k, est) => has(a[k]) ? '' : ' placeholder="' + esc(est) + '"';
-      const anyTodo = !has(a.heuresb) || !has(a.brutb), todo = k => has(a[k]) ? (anyTodo ? '<span class="hint">&nbsp;</span>' : '') : '<span class="hint todo">estimé · à saisir</span>';
+      let cachN = ''; const anyTodo = !has(a.heuresb) || !has(a.brutb), todo = k => has(a[k]) ? (anyTodo ? '<span class="hint">&nbsp;</span>' : '') : '<span class="hint todo">estimé · à saisir</span>';
       c += '<button class="pimp" style="margin:12px 0 0" data-a="bulImp">' + I.doc + '<span class="sp"><b>Lire le bulletin PDF</b><span>Remplit la fiche de paie à partir du bulletin de salaire</span></span>' + I.right + '</button>';
       c += bulNote(F);
       c += '<div class="g2" style="margin-top:12px"><div class="fld"><label for="f-hb">Heures du bulletin</label>' + todo('heuresb') + '<input id="f-hb" class="inp pre' + bulCls(F, 'heuresb') + '" inputmode="decimal" data-f="heuresb" value="' + esc(a.heuresb || '') + '"' + pre('heuresb', hE ? sNum(r2(hE)) : '') + '>' + douteH(a.heuresb) + '</div>';
+      if (artCach(a) && has(a.heuresb)) cachN = '<div class="sub" style="grid-column:1/-1;margin:-4px 0 8px">ⓘ Tes cachets comptent déjà 12 h chacun : ce contrat vaut ' + fH(heuresOf(a) + 12 * num(a.cachets)) + '\u00a0h pour tes 507 h (' + qteTxt(a) + ').</div>'; // V24.15
       c += '<div class="fld"><label for="f-bb">Brut du bulletin</label>' + todo('brutb') + '<input id="f-bb" class="inp pre' + bulCls(F, 'brutb') + '" inputmode="decimal" data-f="brutb" value="' + esc(a.brutb || '') + '"' + pre('brutb', num(a.brut) ? sNum(r2(num(a.brut))) : '') + '>' + douteH(a.brutb);
       // #198 brut du bulletin nettement différent du brut estimé
       const eb = F.grp ? [a, ...F.grp.ids.map(id => S.acts.find(x => x.id === id)).filter(Boolean)].reduce((t, x) => t + num(x.brut), 0) : num(a.brut), bb = num(a.brutb);
       if (has(a.brutb) && eb > 0 && Math.abs(bb - eb) > Math.max(30, eb * BRUT_ECART)) c += '<div class="fwarn">⚠ ' + (bb > eb ? '+' : '−') + fN(Math.abs(bb - eb) / eb * 100, 0) + ' % par rapport au brut estimé (' + fE(eb, 2) + '). Vérifie la saisie.</div>';
       c += '</div>';
       if (F.grp) { const gm = F.grp.ids.map(id => S.acts.find(x => x.id === id)).filter(Boolean); if (gm.length) c += '<div class="sub" style="grid-column:1/-1;margin:-4px 0 6px">ⓘ Totaux du bulletin, qui paie aussi ' + (gm.length > 1 ? 'les contrats ' : 'le contrat ') + gm.map(x => datesPhrase(dayList(x), ymOf(x.start), false, true)).join(', ') + ' : heures et brut sont répartis entre les contrats.</div>'; }
+      c += cachN;
       const avP = bulAvantPas(a); // V22.22 (#11) avant 2019 : « Net à payer » (= net avant impôt = net payé) et « Net imposable »
       c += '<div class="fld"><label for="f-na">' + (avP ? 'Net à payer' : 'Net avant impôt') + '</label>' + (avP ? '<span class="hint">avant 2019, pas de prélèvement</span>' : '') + '<input id="f-na" class="inp' + bulCls(F, 'netai') + '" inputmode="decimal" data-f="netai" value="' + esc(a.netai) + '">' + douteH(a.netai) + '</div><div class="fld"><label for="f-ni">Net imposable</label>' + (avP ? '<span class="hint">&nbsp;</span>' : '') + '<input id="f-ni" class="inp' + bulCls(F, 'netimp') + '" inputmode="decimal" data-f="netimp" value="' + esc(a.netimp) + '">' + douteH(a.netimp) + '</div>';
       if (!avP) c += '<div class="fld"><label for="f-np">Net payé</label><input id="f-np" class="inp' + bulCls(F, 'netpaye') + '" inputmode="decimal" data-f="netpaye" value="' + esc(a.netpaye) + '">' + douteH(a.netpaye, has(a.netai) && has(a.netpaye) && num(a.netpaye) - num(a.netai) > .02 ? fE(num(a.netpaye) - num(a.netai), 2) + ' de plus que le net avant impôt : vérifie ces deux montants.' : '') + '</div>';
@@ -395,21 +421,21 @@ function knownEmps() { const o = {}; for (const a of S.acts) if (a.type === 'emp
 // V23.21 aussi pour un employeur déjà connu (contrats importés…), à chaque nouvelle saisie de son nom tant que ce salaire manque
 function empNouveau(L, F) {
   const a = F.a, nom = (a.emp || '').trim();
-  if (!nom || a.type !== 'emploi' || isAE(a) || F.empVu === nom || base(a).bs) return;
+  if (!nom || a.type !== 'emploi' || isAE(a) || F.empVu === nom || !baseManque(a)) return;
   const ouvrir = () => {
     if (PDOWN) return setTimeout(ouvrir, 50); // l'appui qui a quitté le champ (Enregistrer, Fermer…) se termine d'abord
-    if (LAYERS[LAYERS.length - 1] !== L || (a.emp || '').trim() !== nom || isAE(a) || base(a).bs) return;
+    if (LAYERS[LAYERS.length - 1] !== L || (a.emp || '').trim() !== nom || isAE(a) || !baseManque(a)) return;
     if (F.empVu !== nom) { // V23.19 la fenêtre sort du crayon : s'il est hors de l'écran, il remonte d'abord
       F.empVu = nom;
       if (document.activeElement) document.activeElement.blur(); // range le clavier du téléphone
       const c = L.el.querySelector('[data-a="empEdit"]'), bd = c && c.closest('.bd'), y = bd ? c.getBoundingClientRect().bottom - bd.getBoundingClientRect().bottom : 0;
       if (y > -12) { bd.scrollBy({top: y + bd.clientHeight / 3, behavior: RM() ? 'auto' : 'smooth'}); return setTimeout(ouvrir, RM() ? 0 : 380); }
     }
-    empRegler(L, a, nom);
+    empRegler(L, F, nom);
   };
   setTimeout(ouvrir, 60);
 }
-const empRegler = (L, a, nom) => openEmp(nom, () => { syncAuto(a); drawLayer(L); });
+const empRegler = (L, F, nom) => openEmp(nom, () => { if (F.isNew && F.a.cat === 'artiste' && (F.a.cAuto || F.a.hAuto) && cachDef(empOf(F.a)) !== F.a.cach) { F.cachMain = false; cachMode(F.a, cachDef(empOf(F.a))); } syncAuto(F.a); drawLayer(L); }, F.a.cat === 'artiste', F.a.cach);
 
 function ficheInput(L, F, el, ev) {
   const a = F.a, k = el.dataset.f;
@@ -434,10 +460,12 @@ function ficheInput(L, F, el, ev) {
   }
   if (k === 'heures') { a.heures = v; a.hAuto = !has(v); syncAuto(a); }
   else if (k === 'brut') { a.brut = v; a.auto = !has(v); syncAuto(a); }
+  else if (k === 'cachets') { a.cachets = v; a.cach = 'oui'; a.cAuto = false; syncAuto(a); } // vidé : 1 par jour seulement en quittant le champ (cachVide), pour pouvoir taper un autre nombre
   else if (k === 'emp') {
     a.emp = v;
     if (ev.type === 'change' || knownEmps()[v.trim()]) { if (F.isNew && !has(a.coffre) && has(v)) a.coffre = lastCoffre(v, a.id); }
-    if (ev.type === 'change' && F.isNew && !F.catMain && !isAE(a) && !has(a.cachets)) a.cat = catEmp(v, a.id) || F.cat1;
+    if (ev.type === 'change' && F.isNew && !F.catMain && !isAE(a) && (!has(a.cachets) || a.cAuto)) a.cat = catEmp(v, a.id) || F.cat1;
+    if (ev.type === 'change') cachSuit(F);
     syncAuto(a); gcDot(L, F);
     if (ev.type === 'change') empNouveau(L, F);
   }
@@ -448,7 +476,7 @@ function ficheInput(L, F, el, ev) {
     if (has(v) && k !== 'reglement') a.docs.bulletin = true;
   }
   else if (k === 'start' || k === 'end') { a[k] = v; if (k === 'start' && !isArret(a) && (!a.end || a.end < v)) a.end = v; if (F.isNew || a.per === ymOf(F.origStart || '')) a.per = v ? ymOf(a.start) : ''; a.jours = ''; a.days = []; }
-  else { const pk = k === 'prime' || k === 'voy', p0 = pk ? primesDans(a) : 0; a[k] = v; if (pk) syncPrime(a, p0); else if (['hdeb', 'hfin', 'pmidi', 'psoir', 'cachets', 'nuit'].includes(k)) syncAuto(a); }
+  else { const pk = k === 'prime' || k === 'voy', p0 = pk ? primesDans(a) : 0; a[k] = v; if (pk) syncPrime(a, p0); else if (['hdeb', 'hfin', 'pmidi', 'psoir', 'nuit'].includes(k)) syncAuto(a); }
   if (el.tagName === 'TEXTAREA' || (k === 'emp' && ev.type === 'input') || k === 'coffre' || k === 'prod') return ficheFtSync(L, F); // pas de redessin pendant la frappe libre (V22.36 : le bouton Enregistrer suit)
   drawLayer(L);
 }
@@ -488,7 +516,7 @@ function ficheAct(L, F, n, el, ev) {
   if (n === 'ens') { a.ens = !a.ens; return drawLayer(L); }
   if (n === 'ens50') { S.p.ens50 = ensMax() > 70 ? '' : 'oui'; changed(true); return drawLayer(L); }
   if (n === 'recalc') { a.auto = true; syncAuto(a); return drawLayer(L); }
-  if (n === 'fset') { const k = el.dataset.k, p0 = k === 'voy' ? primesDans(a) : 0; a[k] = el.dataset.v; if (k === 'aeNat') S.p.aeNatLast = el.dataset.v; if (['sem', 'gen', 'deco', 'mus'].includes(k) && a.emp && S.emps[a.emp.trim()]) S.emps[a.emp.trim()][k] = el.dataset.v; /* V22.29 : mémoire par employeur */ if (k === 'voy') syncPrime(a, p0); else syncAuto(a); return drawLayer(L); }
+  if (n === 'fset') { const k = el.dataset.k, p0 = k === 'voy' ? primesDans(a) : 0; if (k === 'cach') { F.cachMain = true; if ((artCach(a) ? 'oui' : 'non') !== el.dataset.v) cachMode(a, el.dataset.v); } a[k] = el.dataset.v; if (k === 'aeNat') S.p.aeNatLast = el.dataset.v; if (['sem', 'gen', 'deco', 'mus', 'cach'].includes(k) && a.emp && S.emps[a.emp.trim()]) S.emps[a.emp.trim()][k] = el.dataset.v; /* V22.29 : mémoire par employeur */ if (k === 'voy') syncPrime(a, p0); else syncAuto(a); if (k === 'cach' && a.auto && !calcBrut(a).ok) a.brut = a.brutc = ''; drawLayer(L); if (k === 'cach') { F.empVu = ''; empNouveau(L, F); } return; } // V24.15 prix du cachet ou taux horaire jamais saisi : la fenêtre de l'employeur le demande
   if (n === 'nbul') {
     const v = el.dataset.v;
     if (String(a.nbul) === v) { a.nbul = ''; a.docs.bulletin = false; }
@@ -498,7 +526,7 @@ function ficheAct(L, F, n, el, ev) {
   if (n === 'ijAdd') { a.ijs.push({id: newId('i'), d: '', net: '', pas: ''}); return drawLayer(L); }
   if (n === 'ijDel') { a.ijs.splice(+el.dataset.i, 1); return drawLayer(L); }
   if (n === 'doc') { a.docs[el.dataset.k] = !a.docs[el.dataset.k]; return drawLayer(L); }
-  if (n === 'empEdit') return empRegler(L, a, el.dataset.e);
+  if (n === 'empEdit') return empRegler(L, F, el.dataset.e);
   if (n === 'ficheDel') {
     if (U.delArm !== 'fiche') { U.delArm = 'fiche'; armNow(); drawLayer(L); setTimeout(() => { if (U.delArm === 'fiche') { U.delArm = null; if (LAYERS.includes(L)) drawLayer(L); } }, 3500); return; }
     if (!armOk()) return;
@@ -538,6 +566,7 @@ function saveFiche(L, F, quiet) {
   const saved = clone(a);
   if (i >= 0) S.acts[i] = saved; else S.acts.push(saved);
   if (a.type === 'emploi' && a.emp && !S.emps[a.emp]) S.emps[a.emp] = {conv:'', baseH:'', baseS:'', rate:'', custom:{}};
+  if (F.isNew && a.type === 'emploi' && a.cat === 'artiste' && a.cach && a.emp) S.emps[a.emp].cach = a.cach; // V24.15
   if ((F.isNew || F.catMain) && a.type === 'emploi' && (a.cat === 'artiste' || a.cat === 'technicien')) S.p.catLast = a.cat; // V23.45
   F.isNew = false; F.catMain = false; F.s0 = null; brDrop(a.id); // V22.46 enregistré : plus de brouillon
   changed(true);

@@ -4,8 +4,9 @@
 let ID_T = 0;
 const newId = (p='a') => { ID_T = Math.max(Date.now(), ID_T + 1); return p + ID_T.toString(36) + Math.random().toString(36).slice(2,5); };
 function blankAct(type='emploi') {
+  // V24.15 artiste : cach 'oui' (au cachet) ou 'non' (à l'heure), '' = contrat d'avant ; cAuto : nombre de cachets calculé (1 par jour)
   return {id:newId(), type, cat:'technicien', per:'', emp:'', start:'', end:'', jours:'', days:[], hdeb:'', hfin:'', pmidi:'', psoir:'',
-    heures:'', cachets:'', hAuto:true, nuit:'', baseh:'', bases:'', taux:'', voy:'', prime:'', brut:'', brutc:'', brutb:'', heuresb:'', auto:true, nbul:'',
+    heures:'', cachets:'', cach:'', cAuto:false, hAuto:true, nuit:'', baseh:'', bases:'', taux:'', voy:'', prime:'', brut:'', brutc:'', brutb:'', heuresb:'', auto:true, nbul:'',
     netai:'', frais:'', netimp:'', netpaye:'', hsex:'', depass:'', depassBul:'', reglement:'', regAuto:false, km:'', docs:{bulletin:false, aem:false}, aem:'initiale', coffre:'', note:'',
     remun:false, susp:false, ptp:false, ens:false, carence:'', ald:false, indem:'', ijs:[], decl:false, reins:false, aeNat:'', prod:''}; // V22.45 arrêts : ald, carence, indem (indemnisé par), ijs (versements), decl et reins (rappels faits)
 }

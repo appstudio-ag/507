@@ -8,7 +8,7 @@ const BR_KEY = '507-brouillons', BR_MAX = 5, BR_DUREE = 7 * 864e5;
 let BR = null; // {id du contrat: {at, base, F}}
 const brSig = F => JSON.stringify([F.a, F.sel]); // ce qui est saisi
 const brBase = a => a ? JSON.stringify(Object.keys(a).sort().map(k => [k, a[k]])) : '';
-const brPack = F => { const {a, isNew, grp, open, flou, calOpen, calYm, sel, horOpen, perDay, origPer, origStart, cat0, cat1, catMain} = F; return clone({a, isNew, grp, open, flou, calOpen, calYm, sel, horOpen, perDay, origPer: origPer || '', origStart: origStart || '', cat0: cat0 || '', cat1: cat1 || a.cat, catMain: !!catMain}); };
+const brPack = F => { const {a, isNew, grp, open, flou, calOpen, calYm, sel, horOpen, perDay, origPer, origStart, cat0, cat1, catMain, cachMain} = F; return clone({a, isNew, grp, open, flou, calOpen, calYm, sel, horOpen, perDay, origPer: origPer || '', origStart: origStart || '', cat0: cat0 || '', cat1: cat1 || a.cat, catMain: !!catMain, cachMain: !!cachMain}); };
 const brDirty = F => F.s0 != null && brSig(F) !== F.s0;
 function brWrite() { if (!TEST && !comptePerime()) try { if (Object.keys(BR).length) localStorage.setItem(BR_KEY, JSON.stringify(BR)); else localStorage.removeItem(BR_KEY); } catch (e) {} }
 // brouillons encore bons, du plus récent au plus ancien

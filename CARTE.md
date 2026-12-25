@@ -45,7 +45,7 @@ Noms : newId, blankAct, ACT_DEF, compactAct, expandAct, actDur, nJours, overlaps
 
 ### js/moteur/heures.js · 46 lignes, 3 Ko
 Moteur : heures d'un contrat (5.1) : base, pauses, horaires, cachets, heures minimum. partsJour : part des heures de chaque jour travaillé (V24.5).
-Noms : partsJour, partEntre, hm, empOf, base, pauseAuto, dayInfo, hasHoraires, artCach, autoHeures, minHeures, coupPerso, artTv, musOf, comedien, CACHET_H (V24.12 artistes de télévision : cachet de 9 h)
+Noms : partsJour, partEntre, hm, empOf, base, pauseAuto, dayInfo, hasHoraires, artCach, autoHeures, minHeures, coupPerso, artTv, musOf, comedien, CACHET_H (V24.12 artistes de télévision : cachet de 9 h), artHor, cachDef (V24.15 artiste : a.cach 'oui' au cachet / 'non' à l'heure / '' ancien contrat ; a.cAuto = 1 cachet par jour ; employeur : e.cach, e.baseC prix du cachet, e.rate taux horaire. Au cachet : brut = cachets × prix, a.heures = heures en plus ; à l'heure : heures faites × taux, sans minimum par jour ; heuresBul : les heures du bulletin ne doublent pas les 12 h du cachet)
 
 ### js/moteur/micro-entreprise.js · 184 lignes, 18 Ko
 Moteur : auto-entrepreneur (URSSAF, CFP, versement libératoire, TVA, ACRE), SMIC daté, heures retenues, plafonds.
@@ -140,7 +140,7 @@ Noms : RC_PAS, rcNom, rcTexte, rcListe, rcLigne, openRech
 ### js/ecrans/fiche.js · 556 lignes, 60 Ko
 Fenêtre Fiche d'activité (contrat) : champs, calendrier, horaires, primes, enregistrement.
 V23.6 liste des types (ficheH) : seulement ceux de l'onglet choisi ; pas de liste pour une facture neuve ; ALD = case dans la fiche maladie (arret.js) ; un ancien type « adoption » est gardé et s'affiche sous « Maternité ou adoption ».
-Noms : sNum, clone, TYPE_OPTS, ARRET_OPTS, syncAuto, primesOf, primesDans, syncPrime, lastCoffre, catDefaut et catEmp (V23.45 : catégorie d'un nouveau contrat ; S.p.catLast = dernière enregistrée, F.catMain = choisie à la main), openFiche, selPhrase, draftWithSel, applySel, calTap, calH, ficheH, BRUT_ECART, pasNombre, douteH, colCard, ficheEmploi, aeH, horairesH, parseHM, tpopH, horSet, tpAfter, ficheAutre, knownEmps, empNouveau (V23.18 : réglages d'un employeur ouverts tout seuls ; V23.21 : tant que son salaire de base manque), empRegler, ficheInput, prelTxt (V23.49 : impôt prélevé comparé au taux saisi), ficheAct, saveFiche, duplicate, ficheMiss, ficheFt, ficheFtSync, ficheKind, ficheType, sugNames, tpNext, delAct, ensH (V24.8 : « J'y donne des cours »)
+Noms : sNum, clone, TYPE_OPTS, ARRET_OPTS, syncAuto, primesOf, primesDans, syncPrime, lastCoffre, catDefaut et catEmp (V23.45 : catégorie d'un nouveau contrat ; S.p.catLast = dernière enregistrée, F.catMain = choisie à la main), cachSuit, cachMode, cachBul, cachVide, baseManque, qteTxt (V24.15 mode de paie d'un artiste ; F.cachMain = choisi à la main), openFiche, selPhrase, draftWithSel, applySel, calTap, calH, ficheH, BRUT_ECART, pasNombre, douteH, colCard, ficheEmploi, aeH, horairesH, parseHM, tpopH, horSet, tpAfter, ficheAutre, knownEmps, empNouveau (V23.18 : réglages d'un employeur ouverts tout seuls ; V23.21 : tant que son salaire de base manque), empRegler, ficheInput, prelTxt (V23.49 : impôt prélevé comparé au taux saisi), ficheAct, saveFiche, duplicate, ficheMiss, ficheFt, ficheFtSync, ficheKind, ficheType, sugNames, tpNext, delAct, ensH (V24.8 : « J'y donne des cours »)
 
 ### js/ecrans/arret.js · 102 lignes, 12 Ko
 Fiche d'un arrêt ou d'un congé (appelée par ficheH de fiche.js), tuile de l'Agenda, rappels de l'accueil (V22.45).
