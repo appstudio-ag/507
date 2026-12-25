@@ -63,6 +63,7 @@ const baseManque = a => !base(a).bs || artCach(a) && !num(a.bases) && !num(empOf
 const qteTxt = a => { const h = heuresOf(a); return artCach(a) ? plural(num(a.cachets), 'cachet') + (h ? ' + ' + fH(h) + '\u00a0h' : '') : fH(h) + '\u00a0h'; };
 function openFiche(a, opt={}) {
   const isNew = !a || opt.isNew;
+  if (isNew && !opt.brou) empMenage(); // V24.16
   const d = a ? clone(a) : blankAct('emploi');
   if (!a) { d.per = ''; d.cat = catDefaut(); }
   const sel = dayList(d);
@@ -416,6 +417,14 @@ function ficheAutre(F) {
   return o + '</div>';
 }
 function knownEmps() { const o = {}; for (const a of S.acts) if (a.type === 'emploi' && has(a.emp)) o[a.emp.trim()] = 1; return o; } // #93 : seulement les employeurs présents dans un contrat enregistré
+// V24.16 employeur sans aucun contrat (contrat annulé ou supprimé, essai) : ses réglages sont oubliés à la nouvelle fiche suivante, pour qu'il redevienne un nouvel employeur.
+// Pas dès la fermeture : « Reprendre » et « Annuler la suppression » doivent retrouver ses réglages. Une saisie gardée en brouillon compte comme un contrat.
+function empMenage() {
+  const o = knownEmps(); let n = 0;
+  for (const F of [...brAll().map(b => b.F), ...LAYERS.map(L => L.F)]) if (F && F.a && has(F.a.emp)) o[F.a.emp.trim()] = 1;
+  for (const e of Object.keys(S.emps)) if (!o[e.trim()]) { delete S.emps[e]; n++; }
+  if (n) changed(true);
+}
 
 // V23.18 employeur sans salaire de base : ses réglages s'ouvrent tout seuls, une seule fois par fiche ; le crayon reste pour la suite
 // V23.21 aussi pour un employeur déjà connu (contrats importés…), à chaque nouvelle saisie de son nom tant que ce salaire manque

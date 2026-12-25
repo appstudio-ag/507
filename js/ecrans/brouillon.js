@@ -51,7 +51,7 @@ const brGet = id => brAll().find(b => b.id === id);
 function brOpen(b) {
   if (!b) return;
   const cur = S.acts.find(a => a.id === b.id); if (!b.F.isNew && !cur) return;
-  const L = openFiche(b.F.isNew ? clone(b.F.a) : cur, {isNew: b.F.isNew});
+  const L = openFiche(b.F.isNew ? clone(b.F.a) : cur, {isNew: b.F.isNew, brou: true});
   brPut(L, b); return L;
 }
 function brPut(L, b) { Object.assign(L.F, clone(b.F)); if (b.F.isNew) L.F.s0 = ''; /* reprise d'une nouvelle fiche : toujours à enregistrer */ L.brOwn = true; drawLayer(L, true); }

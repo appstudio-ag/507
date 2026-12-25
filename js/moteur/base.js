@@ -6,7 +6,8 @@ const LSKEY = 'intermittence2';
 // V21 mode test : appli vide, rien n'est lu ni écrit dans les données de l'appareil, ni sur le Drive ; tout s'efface en quittant
 const TEST = (() => { try { return sessionStorage.getItem('507-test') === '1'; } catch (e) { return false; } })();
 // V21 « Quoi de neuf ? » (page de connexion, Réglages) : seulement ce qui change pour l'utilisateur, sans les corrections
-const NEWS = {v: '24.15', items: [
+const NEWS = {v: '24.16', items: [
+  ['Employeurs d\'essai oubliés', 'Un employeur sans aucun contrat n\'est plus gardé en mémoire. Si tu annules ou supprimes son seul contrat, il redevient un nouvel employeur, et 507 te redemande son salaire de base la prochaine fois.'],
   ['Artistes : au cachet ou à l\'heure', 'Dans un contrat d\'artiste, choisis « au cachet » ou « à l\'heure ». Au cachet, 507 te demande le prix du cachet et compte un cachet par jour, que tu peux changer. Ton choix est gardé pour l\'employeur. Dans tes anciens contrats d\'artiste, vérifie que le nombre de cachets est rempli.'],
   ['Avis France Travail : où lire les 3 valeurs', 'Dans l\'Agenda, touche la carte France Travail. Chaque champ a son « ? » : une image te montre où lire les jours, le net ou l\'impôt sur ton avis de paiement.'],
   ['Prestataires : deux branches', 'La convention des prestataires a maintenant deux choix : audiovisuel et cinéma, ou spectacle vivant et événement. Les majorations ne sont pas les mêmes. Si un employeur fait des concerts, du théâtre ou des événements, change sa convention avec le crayon, sous son nom, dans la fiche du contrat.'],
@@ -215,7 +216,7 @@ const copyNum = n => { n = r2(n); return Number.isInteger(n) ? String(n) : Strin
 const copyMoney = n => r2(n).toFixed(2).replace('.', ',');
 
 // ---------- état ----------
-const APP_V = '24.15'; // version affichée dans Réglages : même numéro que VERSION dans sw.js et que les ?v= de index.html (outils/version.py)
+const APP_V = '24.16'; // version affichée dans Réglages : même numéro que VERSION dans sw.js et que les ?v= de index.html (outils/version.py)
 const DEF_P = {ajmin:'31,96', smic:'', smicD:'', aeTv:'12,3', aeTb:'21,2', aeTn:'25,6', pmss:'4005', seuil:'62', csg:'plein', midiDeb:'12:00', midiFin:'14:00', midiDur:'1', soirDeb:'19:00', soirFin:'21:00', soirDur:'1', revView:'m', revYears:'toutes', revImp:'apres', revYear:'', prenom:'', pas:'neutre', impCat:'technicien', paidTo:'', gcal:'', gcalId:''};
 const blankS = () => ({acts:[], emps:{}, convs:{}, convV:{}, pay:{}, actu:{}, actuChk:{}, rights:[], cs:[], taux:[], csgs:[], aeNats:[], vers:[], versM:[], hist:{}, p:{...DEF_P}, updatedAt:0});
 let S = blankS();
