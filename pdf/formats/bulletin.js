@@ -18,6 +18,9 @@ const r2 = x => Math.round(x * 100) / 100;
 
 // ---------- nombres ----------
 const D = '(\\d{2})[\\/.](\\d{2})[\\/.](\\d{4})'; // « 14/09/2026 » ou « 14.09.2026 »
+// V24.26 année sur deux chiffres (« 18/04/26 ») écrite en entier
+const DC = /(?<![\d\/.])(\d{2})\/(\d{2})\/(\d{2})(?!\d|[\/.]\d)/g;
+const annees = s => s.replace(DC, (t, j, m, a) => iso(j, m, '20' + a) ? j + '/' + m + '/20' + a : t);
 const NUM = /-?\d{1,3}(?:\.\d{3})+,\d+-?|-?\d{1,3}(?:[ ]\d{3})+(?:[.,]\d+)?-?|-?\d+(?:[.,]\d+)?-?/g; // « 1 204,70 », « 1.147,25 », « 35.5450 », « 5216- »
 const nb = t => { const neg = /-/.test(t); const v = +t.replace(/[\s-]/g, '').replace(/\.(?=\d{3}(?:\.|,))/g, '').replace(',', '.'); return isFinite(v) ? (neg ? -v : v) : null; };
 // montants d'un bout de ligne (avec décimales) ; sans les dates, les pourcentages et les codes
@@ -224,10 +227,18 @@ export function extrait(lignes, pos) {
   }
 
   // ---------- date de paiement ---------- (V22.27 : « Date de p…… » aussi, « paiement » mal lu par l'OCR)
-  { let m = tout.match(new RegExp('date\\s+de\\s+p(?:aie(?:ment)?|a[il1]e|[a-z]{5,8})\\s*:?\\s*' + D, 'i')) || tout.match(new RegExp('paiement(?:\\s+effectu[ée])?\\s+le\\s*:?\\s*' + D, 'i')) || tout.match(new RegExp('pay[ée]\\s+le\\s*:?\\s*' + D, 'i'));
-    if (m) doc.paiement = iso(m[1], m[2], m[3]);
-    else if ((m = tout.match(/date\s+de\s+paiement\s*:?\s*(\d{1,2})\s+([a-zéû]+)\s+(\d{4})/i))) doc.paiement = iso(m[1], MOIS.indexOf(sansAcc(m[2])) + 1, m[3]);
-    else doc.paiement = dessous(P, /^date\s+de\s+(?:paie(?:ment)?|r[èe]glement)\s*:?$/i, s => { const d = s.trim().match(new RegExp('^' + D + '$')); return d ? iso(d[1], d[2], d[3]) || null : null; }) || ''; }
+  // V24.26 dates du bulletin aux années sur deux chiffres : relues en entier, seulement si rien n'a été trouvé
+  let C = null; const court = () => C || (C = {L: L.map(annees), P: P.map(l => ({...l, s: annees(l.s), it: l.it.map(it => { const s = annees(it.s); return s === it.s ? it : {...it, s, n: (it.n || it.s.length) + s.length - it.s.length}; })})), tout: annees(tout)});
+  const paie = (tout, P) => {
+    let m = tout.match(new RegExp('date\\s+de\\s+p(?:aie(?:ment)?|a[il1]e|[a-z]{5,8})\\s*:?\\s*' + D, 'i')) || tout.match(new RegExp('paiement(?:\\s+effectu[ée])?\\s+le\\s*:?\\s*' + D, 'i')) || tout.match(new RegExp('pay[ée]\\s+le\\s*:?\\s*' + D, 'i'));
+    if (m) return iso(m[1], m[2], m[3]);
+    if ((m = tout.match(/date\s+de\s+paiement\s*:?\s*(\d{1,2})\s+([a-zéû]+)\s+(\d{4})/i))) return iso(m[1], MOIS.indexOf(sansAcc(m[2])) + 1, m[3]);
+    const d = dessous(P, /^date\s+de\s+(?:paie(?:ment)?|r[èe]glement)\s*:?$/i, s => { const d = s.trim().match(new RegExp('^' + D + '$')); return d ? iso(d[1], d[2], d[3]) || null : null; });
+    if (d) return d;
+    m = tout.match(new RegExp('r[èée]glement\\s*:?\\s*(?:le\\s*:?\\s*)?' + D, 'i')); // V24.26 « Règlement 30/04/26 par virement »
+    return m ? iso(m[1], m[2], m[3]) : '';
+  };
+  doc.paiement = paie(tout, P) || (tout !== annees(tout) ? paie(court().tout, court().P) : '');
 
   // ---------- jours et heures ----------
   { const j1 = apres(/nombre\s+de\s+jour\(?s?\)?[^:\d]*:?/i) || apres(/jours\s+travaill[ée]s(?:\s+intermittents?)?/i);
@@ -251,13 +262,22 @@ export function extrait(lignes, pos) {
       if (!(q > 0) || Math.abs(q * tx - a) > Math.max(.05, a * .01) || q === nj || q === doc.jours || nj < 1 || q > nj * 24) continue;
       t += q; any = true; }
     if (any) doc.heures = r2(t); }
-  if (doc.heures == null) { const r = apres(/\bsalaire\s+brut\b/i); if (r && r.n.length >= 2 && r.n[0] < r.n[1] && r.n[0] <= 300) doc.heures = r.n[0]; }
+  // V24.26 petit tableau « Base | Période | Cumul » en bas du bulletin : rangée « Heures », nombre de la période
+  if (doc.heures == null) { const i = L.findIndex((l, i) => /^heures\s+\d/i.test(l) && [1, 2, 3].some(k => /p[ée]riode/i.test(L[i - k]) && /cumul/i.test(L[i - k]))); if (i >= 0) { const n = montants(L[i]); if (n.length) doc.heures = n[0]; } }
+  // V24.26 lignes du détail : « 8 Heures 37,50 300,00 », « 1 Journée de 8h 300,00 300,00 » (nombre × taux = montant)
+  if (doc.heures == null) { let t = 0, any = false;
+    for (const l of L) { const m = l.match(/^(\d{1,3}(?:[.,]\d+)?)\s+(?:heures?(?=\s+\d)|journ[ée]es?\s+(?:de\s+)?(\d{1,2})\s*h(?:eures?)?\s?([0-5]\d)?(?=\s))/i); if (!m) continue;
+      const q = nb(m[1]), n = montants(l.slice(m[0].length)); if (n.length < 2 || Math.abs(q * n[0] - n[1]) > Math.max(.05, n[1] * .01)) continue;
+      t += m[2] ? q * (+m[2] + (+m[3] || 0) / 60) : q; any = true; }
+    if (any) doc.heures = r2(t); }
+  if (doc.heures == null) { const r = apres(/\bsalaire\s+brut\b/i); if (r && r.n.length >= 2 && r.n[0] < r.n[1] && r.n[0] !== doc.brut /* V24.26 brut du mois, puis de l'année */ && r.n[0] <= 300) doc.heures = r.n[0]; }
   // intitulé illisible : la ligne de montants qui commence par le brut, suivie des heures (tableau « Brut | Heures »)
   if (doc.heures == null && doc.brut != null) for (const l of L) { const n = seulsMontants((l.match(/^[-\d\s.,]+(?=\s|$)/) || [''])[0]); /* V22.30 la rangée peut continuer (banque, BIC) */ if (n && n.length >= 2 && Math.abs(n[0] - doc.brut) < .005 && n[1] > 0 && n[1] <= doc.brut / 10) { doc.heures = n[1]; break; } }
   if (doc.heures != null && (doc.heures <= 0 || doc.heures > 24 * 31)) doc.heures = null;
 
   // ---------- dates ----------
   periode(doc, L, P, tout);
+  if (!doc.du && tout !== annees(tout)) periode(doc, court().L, court().P, court().tout);
   { const ids = tout.match(/(?:^|\s)IDS\|\d{9,14}\|([^|\n]{2,60})\|/); // ligne cachée de certains logiciels : on n'en lit que l'employeur
     doc.emp = ids ? ids[1].replace(/\s+/g, ' ').trim() : employeur(P);
     if (rc.avant.size) doc.emp = doc.emp.replace(new RegExp('([' + [...rc.avant].join('') + ']) (?=([a-zàâçéèêëîïôûùü]+))', 'g'), (m, c, x) => PETITS.test(x) ? m : c); }
