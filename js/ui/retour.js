@@ -21,6 +21,7 @@ function bkList() {
   if (gcPal()) P.push({x: gcPalClose}); // couleurs de l'employeur
   if (PV && PV.full && !PV.split) P.push({x: pvClose}); // PDF en plein écran
   if (TOUR) P.push({x: endTour});
+  if (CHARGE) P.push({x: chargeStop}); // lecture d'une capture en cours
   return P;
 }
 // après chaque ouverture ou fermeture : l'historique suit (plusieurs changements de suite = un seul passage)

@@ -34,10 +34,11 @@ async function dejaLu(file, choisi) {
   const x = vu.choisi === choisi ? null : await formats(vu.lignes, vu.pos, choisi, true);
   return x && x.ok && !(vu.res.ok && x.doc.type === vu.res.doc.type) ? x : structuredClone(vu.res);
 }
-async function ocrLire(file, images, choisi, suivi) {
+async function ocrLire(file, images, choisi, suivi, stop) { // stop : AbortSignal (V24.31), arrête le moteur
   const vu = await dejaLu(file, choisi); if (vu) return vu;
   const m = await charge('./ocr.js'); let mo = null; // un seul moteur pour toutes les lectures de cette image
-  const borne = f => Promise.race([(mo = mo || m.moteur()).then(f), delai(LIMITES.msOcr)]);
+  const arret = new Promise((ok, ko) => { if (!stop) return; const n = () => ko(Object.assign(new Error('annule'), {code: 'annule'})); if (stop.aborted) n(); else stop.addEventListener('abort', n, {once: true}); }); arret.catch(() => {});
+  const borne = f => Promise.race([(mo = mo || m.moteur()).then(f), delai(LIMITES.msOcr), arret]), pasStop = e => { if (stop && stop.aborted) throw e; };
   const passe = async (essai, avance = suivi) => { const pages = await borne(M => M.lire(images, avance, essai)); return {pages, ...m.lignesOcr(pages)}; };
   const seul = (x, type) => x.ok && x.docs.length === 1 && x.doc.type === type ? x.doc : null;
   try {
@@ -45,25 +46,25 @@ async function ocrLire(file, images, choisi, suivi) {
     const c = seul(res, 'cs'), d1 = seul(res, 'bulletin');
     // V22.34 attestation Congés Spectacles lue par OCR : deuxième lecture si un montant manque
     if (c && ['brut', 'net', 'netap'].some(k => c[k] == null)) try {
-      const r2 = await passe({clair: 225}); r.items = joint(r.items, r2.items);
+      const r2 = await passe({clair: 225}, f => suivi(.65 + f * .35)); r.items = joint(r.items, r2.items);
       const c2 = seul(await formats(r2.lignes, r2.pos, 'audiens', true), 'cs');
       if (c2) { for (const k of ['d', 'brut', 'net', 'netap', 'nimp']) if (c[k] == null && c2[k] != null) c[k] = c2[k];
         if (c.brut != null && c.net != null && c.brut <= c.net) c.net = null; if (c.net != null && c.netap != null && c.netap > c.net + .01) c.netap = null;
         c.manque = ['d', 'brut', 'net', 'netap'].filter(k => c[k] == null); }
-    } catch (e) {} // la première lecture reste
+    } catch (e) { pasStop(e); } // la première lecture reste
     if (d1) try {
       const f = await charge('./formats/bulletin.js');
       // V24.30 chaque ligne utile du bulletin est relue de près (texte net, agrandi) : bien plus sûr que la page entière. La première
       // lecture a trouvé où sont les lignes ; elle complète ce que la relecture n'a pas vu
-      const Z = m.bandes(r.pages, r, l => !f.detail(l)), r2 = m.lignesOcr(m.fusion(r.pages, Z, await borne(M => M.relire(r.pages, Z, f => suivi(.65 + f * .35)))), true), x = await formats(r2.lignes, r2.pos, 'bulletin', true);
+      const Z = m.bandes(r.pages, r, l => !f.detail(l)), r2 = m.lignesOcr(m.fusion(r.pages, Z, await borne(M => M.relire(r.pages, Z, f => suivi(.65 + f * .32)))), true), x = await formats(r2.lignes, r2.pos, 'bulletin', true);
       let d = seul(x, 'bulletin'), T = r2.lignes.concat(r.lignes);
       if (d) { complete(f, d, d1, T); res = x; Object.assign(r, r2); } else d = d1;
       // V22.27 il manque encore un montant : page entière relue avec un seuil plus clair (texte gris pâle), pour compléter les champs vides
       if (['brut', 'netai', 'netimp', 'netpaye', 'heures'].some(k => d[k] == null) || (d.depass != null && d.hsex == null)) { // V22.30 heures sup. sans leur montant exonéré
-        const r3 = await passe({clair: 225}), d3 = seul(await formats(r3.lignes, r3.pos, 'bulletin', true), 'bulletin'); r.items = joint(r.items, r3.items);
+        const r3 = await passe({clair: 225}, f => suivi(.97 + f * .03)), d3 = seul(await formats(r3.lignes, r3.pos, 'bulletin', true), 'bulletin'); r.items = joint(r.items, r3.items);
         if (d3) complete(f, d, d3, T.concat(r3.lignes));
       }
-    } catch (e) {} // ce qui a déjà été lu reste
+    } catch (e) { pasStop(e); } // ce qui a déjà été lu reste
     OCR.set(file, {lignes: r.lignes, pos: r.pos, items: r.items, choisi, res: structuredClone(res)});
     return res;
   } finally { if (mo) mo.then(M => M.fin(), () => {}); }
@@ -147,19 +148,20 @@ const delai = ms => new Promise((_, rej) => setTimeout(() => rej(Object.assign(n
 
 // lire(fichier[, format attendu, suivi]) → {ok: true, doc, docs, ocr} (docs : tous les documents du PDF, doc le premier ; ocr : texte lu sur une image)
 // ou {ok: false, err: 'taille' | 'pages' | 'mdp' | 'illisible' | 'vide' | 'inconnu' | 'delai' | 'module'}
-// suivi(étape, fraction) : 'ocr' pendant la lecture d'une image (peut prendre plusieurs secondes)
-export async function lire(file, choisi, suivi = () => {}) { // choisi : format attendu (bouton d'import d'Admin), essayé en premier avec une reconnaissance plus large
+// suivi(étape, fraction) : 'ocr' pendant la lecture d'une image (peut prendre plusieurs secondes) ; 'pages', images d'un PDF scanné avant leur lecture
+// stop (AbortSignal) : arrête la lecture d'une image, sans rien garder
+export async function lire(file, choisi, suivi = () => {}, stop) { // choisi : format attendu (bouton d'import d'Admin), essayé en premier avec une reconnaissance plus large
   if (estLot(file)) {
     if (file.length > LIMITES.pagesOcr) return {ok: false, err: 'pages'};
     if (file.some(f => f.size > LIMITES.octets)) return {ok: false, err: 'taille'};
     suivi('ocr', 0);
-    try { return await ocrLire(file, file, choisi, f => suivi('ocr', f)); }
+    try { return await ocrLire(file, file, choisi, f => suivi('ocr', f), stop); }
     catch (e) { return {ok: false, err: e && e.code === 'module' ? 'module' : e && e.code === 'delai' ? 'delai' : 'illisible'}; }
   }
   if (!file || file.size > LIMITES.octets) return {ok: false, err: 'taille'};
   if (estImage(file)) {
     suivi('ocr', 0);
-    try { return await ocrLire(file, [file], choisi, f => suivi('ocr', f)); }
+    try { return await ocrLire(file, [file], choisi, f => suivi('ocr', f), stop); }
     catch (e) { return {ok: false, err: e && e.code === 'module' ? 'module' : e && e.code === 'delai' ? 'delai' : 'illisible'}; }
   }
   const data = new Uint8Array(await file.arrayBuffer());
@@ -192,7 +194,8 @@ export async function lire(file, choisi, suivi = () => {}) { // choisi : format 
       const rp = await rendre(file, 2400, false);
       if (!rp || !rp.ok) return {ok: false, err: rp && rp.err || 'illisible'};
       if (rp.pages.length > LIMITES.pagesOcr) return {ok: false, err: 'pages'};
-      return await ocrLire(file, rp.pages.map(pg => pg.img), choisi, f => suivi('ocr', f));
+      const im = rp.pages.map(pg => pg.img); suivi('pages', im);
+      return await ocrLire(file, im, choisi, f => suivi('ocr', f), stop);
     } catch (e) { return {ok: false, err: e && e.code === 'module' ? 'module' : e && e.code === 'delai' ? 'delai' : e && e.code === 'pages' ? 'pages' : 'vide'}; }
   }
   return formats(lignes, pos, choisi, false);

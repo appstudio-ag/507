@@ -174,6 +174,10 @@ Noms : openSettings, regGo, RTABS, regSeg, settingsH, settingsInput, settingsAct
 Fenêtres « Préparer ma déclaration d'impôt » et Déclarer (actualisation).
 Noms : payYear, taxRows, HS_PLAF, taxHS, AE_CASE, AE_CASE_VL, taxAE, taxAre, taxTrop, openTax, taxH, openDeclare
 
+### js/ecrans/chargement.js
+V24.31 : écran de chargement (appli floutée, image qui devient nette, barre, Annuler) pendant la lecture d'une capture ou d'un PDF scanné. Ouvert et suivi par pdfLire (import-pdf.js) ; Annuler, Retour et Échap arrêtent le moteur (AbortSignal passé à lire(), pdf/lecteur.js).
+Noms : CHARGE, chargeBarre, chargeOuvre, chargeVa, chargeFin, chargeStop
+
 ### js/ecrans/import-pdf.js · 281 lignes, 28 Ko
 Import de documents PDF (appelle pdf/lecteur.js) et import de jours.
 Noms : PDF_ERR, estImg, empKey, empSame, empKnown, lastCatOf, impH, impSpan, impFlou, impMatch, impQty, impJours, impQtyTxt, PDF_IN, PDF_LAST, PDF_DROP, pdfChoisir, pdfFichiers, pdfTactile, PDF_PHOTO, pdfSource (téléphone : galerie ou PDF), pdfPick, pdfNom, ficH, pdfLire, lotNom, pdfRead, bulPage (V22.27 ajouter une page à un bulletin lu sur des captures), openImport, openImpDays, impApply, importH, EMP_ALIAS, EMP_COURANT, empDans, empMots, impCorr, pdfDup, csDup, notifDup, PDF_ACC, pdfOk, dupV

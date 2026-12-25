@@ -745,3 +745,14 @@ body{background:none}html{background:var(--bg)}body::before{content:"";position:
 /* V24.14 « ? » dans les champs de l'avis France Travail (js/ui/avis-ft.js) ; le spécimen reste blanc en mode sombre, comme une feuille */
 .avc{position:relative}.avc .inp{width:100%;padding-right:40px}.qbtn.avq{position:absolute;right:11px;top:50%;margin:-11px 0 0}.qbtn.avq.on{background:var(--ink);color:var(--card)}
 .fhb.avb{padding:8px 8px 10px}.avspec{background:#fff;border-radius:8px;overflow:hidden}.avspec svg{display:block;width:100%;height:auto}.avl{margin:8px 4px 0}
+
+/* V24.31 écran de chargement pendant la lecture d'une capture (js/ecrans/chargement.js) ; l'image reste sur fond blanc en mode sombre, comme une feuille */
+#charge{position:fixed;inset:0;z-index:8000;display:grid;place-items:center;padding:24px;outline:none;background:color-mix(in srgb,var(--bg) 80%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);opacity:0;transition:opacity .3s;color:var(--ink);font:400 15px/1.45 var(--txt)}
+#charge.on{opacity:1}#charge:not(.on){pointer-events:none}.cgc{width:100%;max-width:300px;text-align:center}
+.cgv{position:relative;width:fit-content;margin:0 auto 22px;border-radius:10px;overflow:hidden;background:#fff;box-shadow:0 14px 40px rgba(21,32,43,.22)}
+.cgv img{display:block;max-width:100%;max-height:46vh}.cgf{filter:blur(4px);opacity:.55}.cgn{position:absolute;inset:0;width:100%;height:100%;transition:clip-path .35s linear}
+.cgl{position:absolute;left:0;right:0;height:3px;margin-top:-2px;background:var(--accf);box-shadow:0 0 14px 5px rgba(35,70,217,.38);transition:top .35s linear}
+.cgr{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:10px;text-align:left}.cgr b{font:600 17px/1.3 var(--txt)}.cgr .n{font-weight:600;color:var(--acc)}
+.cgb{height:8px;border-radius:8px;background:color-mix(in srgb,var(--acc) 18%,transparent);overflow:hidden}.cgb i{display:block;height:100%;border-radius:8px;background:var(--accf);transform-origin:0 50%;transition:transform .35s linear}
+.cgx{height:44px;padding:0 20px;margin-top:14px;font-weight:500;color:var(--t2)}#charge.saut *{transition:none}
+@media(prefers-reduced-motion:reduce){#charge,#charge *{transition:none}}
