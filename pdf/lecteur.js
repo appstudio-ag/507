@@ -35,7 +35,7 @@ async function parOcr(file, images, suivi, essai) {
 }
 // V22.27 l'OCR se trompe d'une lecture à l'autre (petits tableaux, texte gris clair) : si des montants du bulletin manquent,
 // deuxième lecture avec un seuil plus clair ; elle ne fait que compléter les champs vides, et ses mots servent aussi à surligner
-const CLES = ['emp', 'du', 'au', 'heures', 'brut', 'netai', 'netimp', 'netpaye', 'pas', 'paiement', 'hsex', 'depass'];
+const CLES = ['emp', 'du', 'au', 'heures', 'brut', 'netai', 'netimp', 'netpaye', 'pas', 'paiement', 'hsex', 'depass', 'depMot'];
 const LBL = {emp: 'employeur', du: 'dates', heures: 'heures', brut: 'brut', netai: 'net avant impôt', netimp: 'net imposable', netpaye: 'net payé'};
 async function ocrLire(file, images, choisi, suivi) {
   const r = await parOcr(file, images, suivi);

@@ -6,7 +6,7 @@
 // et heures de dépassement. Nom, adresse, numéros (sécurité sociale, matricule, IBAN) ne sont jamais lus.
 //
 // Champs rendus : {type: 'bulletin', emp, du, au, jours, days: ['AAAA-MM-JJ'…] | null, hJour: {date: heures} | null,
-//   heures, brut, netai, netimp, netpaye, pas, paiement, hsex, depass, manque: [champs non trouvés], doute: [champs à vérifier] (V22.41)}
+//   heures, brut, netai, netimp, netpaye, pas, paiement, hsex, depass, depMot (V24.22 : part de depass écrite « dépassement » sur le bulletin), manque: [champs non trouvés], doute: [champs à vérifier] (V22.41)}
 
 const MOIS = ['janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', 'septembre', 'octobre', 'novembre', 'decembre'];
 const sansAcc = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -122,7 +122,7 @@ export function extrait(lignes, pos) {
   const P = (pos || L.map((s, i) => ({p: 1, W: 600, y: -i, s, it: [{x: 0, w: 0, h: 10, s}]}))).map(l => ({...l, s: rc(l.s), it: l.it.map(it => { const s = rc(it.s); return s === it.s ? it : {...it, s, n: (it.n || it.s.length) - (it.s.length - s.length)}; })}));
   const tout = L.join('\n');
   const doc = {type: 'bulletin', titre: 'Bulletin de salaire', emp: '', du: '', au: '', jours: null, days: null, hJour: null,
-    heures: null, brut: null, netai: null, netimp: null, netpaye: null, pas: null, paiement: '', hsex: null, depass: null, manque: []};
+    heures: null, brut: null, netai: null, netimp: null, netpaye: null, pas: null, paiement: '', hsex: null, depass: null, depMot: null, manque: []};
 
   // premier nombre après l'intitulé ; sinon sur la ligne d'à côté si elle ne contient qu'un nombre (valeur sous l'intitulé)
   const apres = (re, {i0 = 0, suivante = false, dernier = false, exclure = null} = {}) => {
@@ -196,9 +196,9 @@ export function extrait(lignes, pos) {
     const n = montants(l.slice(m.index + m[0].length)); if (n.length) doc.hsex = n[0];
   }
   if (doc.hsex == null) { const r = rangee(P, /heures(?:compl|supp?l?)\w*exoner/, {exclure: /cotisation|csg|crds|allegement/}); if (r) doc.hsex = r[0]; }
-  { let t = 0, any = false;
-    for (const l of L) { if (!/d[ée]passement|heures?\s+sup(?:pl[ée]mentaires|p?\.)/i.test(l) || /cumul|exon|d[ée]fisc|r[ée]duc|cotis|csg|net/i.test(l)) continue; /* V22.30 « Heures supplémentaires 25 % » : dépassement aussi */ const n = montants(l); if (n.length >= 2 && n[n.length - 1] > 0) { t += n[n.length - 1]; any = true; } }
-    if (any) doc.depass = r2(t); }
+  { let t = 0, td = 0, any = false;
+    for (const l of L) { if (!/d[ée]passement|heures?\s+sup(?:pl[ée]mentaires|p?\.)/i.test(l) || /cumul|exon|d[ée]fisc|r[ée]duc|cotis|csg|net/i.test(l)) continue; /* V22.30 « Heures supplémentaires 25 % » : dépassement aussi */ const n = montants(l); if (n.length >= 2 && n[n.length - 1] > 0) { t += n[n.length - 1]; any = true; if (/d[ée]passement/i.test(l)) td += n[n.length - 1]; } }
+    if (any) doc.depass = r2(t); if (td) doc.depMot = r2(td); }
   coherence(doc, L);
   // V22.33 net avant impôt et net payé différents alors que rien n'est prélevé : l'un des deux est mal lu (un 9 lu comme un 0).
   // On garde celui qui s'accorde avec le net imposable (net imposable − CSG/CRDS non déductibles + heures exonérées), sinon avec ~78 % du brut

@@ -6,7 +6,8 @@ const LSKEY = 'intermittence2';
 // V21 mode test : appli vide, rien n'est lu ni écrit dans les données de l'appareil, ni sur le Drive ; tout s'efface en quittant
 const TEST = (() => { try { return sessionStorage.getItem('507-test') === '1'; } catch (e) { return false; } })();
 // V21 « Quoi de neuf ? » (page de connexion, Réglages) : seulement ce qui change pour l'utilisateur, sans les corrections
-const NEWS = {v: '24.21', items: [
+const NEWS = {v: '24.22', items: [
+  ['Heures supplémentaires : plus d\'avertissement', 'Quand un bulletin parle d\'heures supplémentaires et pas d\'heures de dépassement, la fiche n\'affiche plus d\'avertissement. Pour un contrat déjà enregistré, lis de nouveau son bulletin.'],
   ['Bulletins de deux pages et date de règlement', 'Un bulletin de deux pages est lu en entier : le net imposable et la date de règlement, écrits en page 2, se remplissent tout seuls, et la date est repérée dans le PDF. Quand tu touches le champ vide, la date qui s\'affiche est maintenant bien enregistrée avec la fiche. S\'il manque ces deux valeurs dans un contrat, importe de nouveau son bulletin.'],
   ['Virements : la saisie ne se coupe plus', 'Pendant que tu tapes un montant, la synchronisation avec Google Drive ne redessine plus la page : tu peux le saisir en entier, d\'un seul coup. Si tu as saisi des virements sur ordinateur, vérifie que les derniers montants sont complets.'],
   ['Réglages : « Tout effacer » retiré', 'Le bouton « Tout effacer » n\'est plus dans les Réglages, pour éviter de perdre tes données par erreur. La page de confidentialité explique comment effacer tes données toi-même.'],
@@ -219,7 +220,7 @@ const copyNum = n => { n = r2(n); return Number.isInteger(n) ? String(n) : Strin
 const copyMoney = n => r2(n).toFixed(2).replace('.', ',');
 
 // ---------- état ----------
-const APP_V = '24.21'; // version affichée dans Réglages : même numéro que VERSION dans sw.js et que les ?v= de index.html (outils/version.py)
+const APP_V = '24.22'; // version affichée dans Réglages : même numéro que VERSION dans sw.js et que les ?v= de index.html (outils/version.py)
 const DEF_P = {ajmin:'31,96', smic:'', smicD:'', aeTv:'12,3', aeTb:'21,2', aeTn:'25,6', pmss:'4005', seuil:'62', csg:'plein', midiDeb:'12:00', midiFin:'14:00', midiDur:'1', soirDeb:'19:00', soirFin:'21:00', soirDur:'1', revView:'m', revYears:'toutes', revImp:'apres', revYear:'', prenom:'', pas:'neutre', impCat:'technicien', paidTo:'', gcal:'', gcalId:''};
 const blankS = () => ({acts:[], emps:{}, convs:{}, convV:{}, pay:{}, actu:{}, actuChk:{}, rights:[], cs:[], taux:[], csgs:[], aeNats:[], vers:[], versM:[], hist:{}, p:{...DEF_P}, updatedAt:0});
 let S = blankS();
