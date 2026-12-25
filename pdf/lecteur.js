@@ -38,7 +38,7 @@ async function ocrLire(file, images, choisi, suivi, stop) { // stop : AbortSigna
   const vu = await dejaLu(file, choisi); if (vu) return vu;
   const m = await charge('./ocr.js'); let mo = null; // un seul moteur pour toutes les lectures de cette image
   const arret = new Promise((ok, ko) => { if (!stop) return; const n = () => ko(Object.assign(new Error('annule'), {code: 'annule'})); if (stop.aborted) n(); else stop.addEventListener('abort', n, {once: true}); }); arret.catch(() => {});
-  const borne = f => Promise.race([(mo = mo || m.moteur()).then(f), delai(LIMITES.msOcr), arret]), pasStop = e => { if (stop && stop.aborted) throw e; };
+  const borne = f => Promise.race([(mo = mo || m.moteur(images)).then(f), delai(LIMITES.msOcr), arret]), pasStop = e => { if (stop && stop.aborted) throw e; };
   const passe = async (essai, avance = suivi) => { const pages = await borne(M => M.lire(images, avance, essai)); return {pages, ...m.lignesOcr(pages)}; };
   const seul = (x, type) => x.ok && x.docs.length === 1 && x.doc.type === type ? x.doc : null;
   try {
