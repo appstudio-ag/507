@@ -45,7 +45,7 @@ Noms : newId, blankAct, ACT_DEF, compactAct, expandAct, actDur, nJours, overlaps
 
 ### js/moteur/heures.js · 46 lignes, 3 Ko
 Moteur : heures d'un contrat (5.1) : base, pauses, horaires, cachets, heures minimum. partsJour : part des heures de chaque jour travaillé (V24.5).
-Noms : partsJour, partEntre, hm, empOf, base, pauseAuto, dayInfo, hasHoraires, artCach, autoHeures, minHeures, coupPerso
+Noms : partsJour, partEntre, hm, empOf, base, pauseAuto, dayInfo, hasHoraires, artCach, autoHeures, minHeures, coupPerso, artTv, musOf, comedien, CACHET_H (V24.12 artistes de télévision : cachet de 9 h)
 
 ### js/moteur/micro-entreprise.js · 184 lignes, 18 Ko
 Moteur : auto-entrepreneur (URSSAF, CFP, versement libératoire, TVA, ACRE), SMIC daté, heures retenues, plafonds.
@@ -53,8 +53,9 @@ Noms : isAE, AE_AB, AE_NL, AE_TK, aeNatList, natAt, aeNatOf, lastAeNat, aeCotRat
 
 ### js/moteur/brut-net.js · 255 lignes, 22 Ko
 Moteur : jours fériés, nuit, brut (5.1), net et impôt à la source (5.2), alertes (5.5).
-Noms : easter, HOL, CS_COL, IJ_COL, holidays, holidayOf, HOL_LBL, nightMinutes, lundiDe, joursH, semainesDe (V22.23 contrats à la semaine : 5 jours chez un employeur dans la semaine civile → paliers w1h… de la convention ; a.sem auto/jour/sem), genOf, decoOf (V24.6 choix de la fiche en production audiovisuelle, a.gen et a.deco, gardés pour l'employeur), reglesDe (convention, employeur, puis ces choix : à utiliser au lieu de convRules pour un contrat), nuitDe (nuit selon la saison en fiction), holTaux, voyJ, voyDe (prime de voyage ; télédiffusion : part de journée, a.voy j05, j1, j15), calcBrut, brutOf, neutreRate, pasNeutre (taux neutre : mois par mois au-delà d'un mois), isPaidElsewhere, bulManquant, nets, impInfo, tauxAt, persoRate, transmisAt, ftPeu, joursFlous, alerts, isPlanned, avantPas, tauxConnu, tauxDoute, semOf, sem5, depassOf, bulDu
+Noms : easter, HOL, CS_COL, IJ_COL, holidays, holidayOf, HOL_LBL, nightMinutes, lundiDe, joursH, semainesDe (V22.23 contrats à la semaine : 5 jours chez un employeur dans la semaine civile → paliers w1h… de la convention ; a.sem auto/jour/sem), genOf, decoOf (V24.6 choix de la fiche en production audiovisuelle, a.gen et a.deco, gardés pour l'employeur), reglesDe (convention, employeur, puis ces choix : à utiliser au lieu de convRules pour un contrat), nuitDe (nuit selon la saison en fiction), holTaux, voyJ, voyDe (prime de voyage ; télédiffusion : part de journée, a.voy j05, j1, j15), calcBrut, brutOf, neutreRate, pasNeutre (taux neutre : mois par mois au-delà d'un mois), isPaidElsewhere, bulManquant, nets, impInfo, tauxAt, persoRate, transmisAt, ftPeu, joursFlous, alerts, isPlanned, avantPas, tauxConnu, tauxDoute, semOf, sem5, depassOf, bulDu, heuresPay
 V22.46 : S.p.revImp ('apres' au départ, 'avant') remplace revAI pour le résumé de Revenus ; impMot() écrit « avant impôt » ou « après impôt ». S.p.paidTo ('2025-07') : mois marqués payés, aucun montant changé (payeJusqua, tileSolde).
+V24.12 conventions relues sur Légifrance (25/12/2026). Prestataires (IDCC 3252) en deux clés : `presta` (annexe I, audiovisuel et cinéma) et `prestaSv` (spectacle vivant et événement). Règles de minima.json : `dispo` (13 : temps de disponibilité, majoré aussi dans une semaine complète, jamais compté dans les 35 h) et `hsem` (heures sup. de la semaine dès le premier jour, pas de contrat « à la semaine »). Artistes en `prod` et `tele` : reglesDe pose les règles du comédien (IDCC 1734) ou du musicien (a.mus), a.gen 'dir' = en direct ; heuresPay : un cachet sans heures compte sa journée de base.
 
 ### js/moteur/mois.js · 82 lignes, 8 Ko
 Moteur : répartition mensuelle, congés spectacles (Audiens). monthShares : pour chaque mois d'un contrat, f = part du calendrier (brut, net, impôt), h = part des heures d'après les jours travaillés (V24.5).

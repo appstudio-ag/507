@@ -30,17 +30,19 @@ function nightMinutes(s, e, nd, nfn) {
 // (les paliers t1h… sont ceux des CDD d'usage de moins de 5 jours dans la semaine : production audiovisuelle art. VI.8,
 // prestataires audiovisuels CCN 3252 annexe 1 art. 3.1). a.sem : '' automatique, 'jour' ou 'sem' (choix forcé sur la fiche, gardé pour l'employeur : emp.sem). V22.29 : auto = semaine seulement si le contrat a 5 jours ou plus dans la semaine.
 const lundiDe = d => d - ((wd(d) + 6) % 7);
+// heures payées d'un contrat ; V24.12 artiste au cachet sans heures saisies : sa journée de base (il restait à 0 h : pas de majoration, et un brut de 0 € pour 5 jours dans la semaine)
+const heuresPay = a => heuresEst(a) || (artCach(a) ? minHeures(a) : 0);
 function joursH(x) { // [[jour, heures]] d'un contrat
   const list = dayList(x), n = list.length; if (!n) return [];
-  const {bh} = base(x), hor = hasHoraires(x), H = heuresEst(x);
+  const {bh} = base(x), hor = hasHoraires(x), H = heuresPay(x);
   return list.map((d, i) => { if (!hor) return [d, H / n]; const di = dayInfo(x, i, bh); return [d, di ? di.raw : bh]; });
 }
 // jour du contrat → {sem : 5 jours ou plus chez l'employeur cette semaine-là, avant : heures déjà faites chez lui plus tôt dans la semaine, n : jours}
-function semainesDe(a, mine = joursH(a)) { // mine : heures du contrat par jour, si déjà connues
+function semainesDe(a, mine = joursH(a), cap = Infinity) { // mine : heures du contrat par jour, si déjà connues ; cap : heures du jour au-delà desquelles le temps n'est plus du travail effectif (V24.12, R.dispo)
   const out = new Map(); if (!mine.length) return out;
   const k = (a.emp || '').trim().toLowerCase(), lo = DS(lundiDe(mine[0][0])), hi = DS(lundiDe(mine[mine.length - 1][0]) + 6);
   const h = new Map(); // jour → heures chez l'employeur (tous ses contrats)
-  const ajoute = l => { for (const [d, x] of l) h.set(d, (h.get(d) || 0) + x); };
+  const ajoute = l => { for (const [d, x] of l) h.set(d, (h.get(d) || 0) + Math.min(x, cap)); };
   ajoute(mine);
   if (k) for (const x of S.acts) if (x.id !== a.id && x.type === 'emploi' && !isAE(x) && (x.emp || '').trim().toLowerCase() === k && x.start && x.start <= hi && (x.end || x.start) >= lo) ajoute(joursH(x));
   const moi = new Set(mine.map(x => x[0])); // V22.29 : la semaine ne compte que si CE contrat a 5 jours ou plus dans la semaine
@@ -56,12 +58,23 @@ const semOf = a => a.sem || empOf(a).sem || '';
 // V22.36 (#32) : l'employeur a-t-il 5 jours ou plus dans une même semaine (tous ses contrats) ? Sinon rien à choisir : contrat à la journée
 const sem5 = (SW) => { for (const x of SW.values()) if (x.n >= 5) return true; return false; };
 // V24.6 production audiovisuelle : deux choix de la fiche, gardés pour l'employeur comme « à la semaine » ('' = dernier choix, sinon plateau ou flux et autre métier)
-const genOf = a => a.gen || empOf(a).gen || 'flux', decoOf = a => (a.deco || empOf(a).deco) === 'oui';
+// V24.12 'dir' (émission en direct) n'existe que pour les artistes ; un technicien chez le même employeur reste en plateau, flux
+const genOf = a => { const g = a.gen || empOf(a).gen || 'flux'; return g === 'dir' && !artTv(a) ? 'flux' : g; }, decoOf = a => (a.deco || empOf(a).deco) === 'oui';
 // règles d'un contrat : convention et changements de l'employeur, puis fiction ou documentaire (art. VI.10 : nuit de 20 h à 6 h du 21 décembre au 20 mars, sinon de 22 h à 7 h)
 // et décor, machinerie, éclairage (nuit à +50 %, +100 % dès la 48e heure de la semaine, soit la 13e heure sup.). Une règle changée pour l'employeur garde la main
 function reglesDe(a) {
-  const e = empOf(a), R = convRules(e.conv, a.start, e.custom) || {}; if (e.conv !== 'prod') return R;
+  const e = empOf(a), R = convRules(e.conv, a.start, e.custom) || {}; if (e.conv !== 'prod' && !artTv(a)) return R;
   const c = e.custom || {}, pose = o => { for (const [k, v] of Object.entries(o)) if (!has(c[k])) R[k] = v; };
+  if (artTv(a)) { // V24.12 un artiste n'a pas les majorations des techniciens
+    const dir = genOf(a) === 'dir', f = dir ? 0 : 100;
+    if (!musOf(a)) { // IDCC 1734 : art. 5.7 (dès la 10e heure du jour, ou la 46e de la semaine), 5.8 (nuit, sauf direct), 5.9 (fériés, sauf direct ; Pentecôte sans majoration) ; rien de prévu pour le dimanche
+      pose({t1h: 10, t1p: 25, t2h: '', t2p: '', t3h: '', t3p: '', w1h: 46, w1p: 25, w2h: 48, w2p: 50, w3h: '', w3p: '', nP: f, dim: 0, fer: f, ferN: f, ferR: f, mai: 100, pent: 0});
+      if (!has(c.nDeb) && !has(c.nFin)) { R.nDeb = '00:00'; R.nFin = '07:00'; if (genOf(a) === 'fic') R.fic = true; }
+      if (num(R.nP)) R.nJ = 6; // art. 5.8.2 : dès 6 h de nuit, le cachet du jour est doublé
+    } else if (e.conv === 'prod') // accord musiciens, titre III art. 3 : payé au service ou à la journée, pas d'heures sup. en % ; le 1er mai est majoré même en direct
+      pose({t1h: '', t1p: '', t2h: '', t2p: '', t3h: '', t3p: '', w1h: '', w1p: '', w2h: '', w2p: '', w3h: '', w3p: '', nP: 25, dim: dir ? 0 : 50, fer: f, ferN: f, ferR: f, mai: 100});
+    return R;
+  }
   if (decoOf(a)) pose({nP: 50, w3h: 48, w3p: 100});
   if (genOf(a) === 'fic' && !has(c.nDeb) && !has(c.nFin)) R.fic = true;
   return R;
@@ -79,18 +92,21 @@ function calcBrut(a) {
   out.ok = true;
   const add = (l, v) => { v = r2(v); if (v) out.lines.push({l, v}); };
   const hor = hasHoraires(a);
-  const H = heuresEst(a);
-  const paliers = (l, w) => l.filter(x => has(x[0]) && num(x[0]) > 0).map(x => ({t: num(x[0]) - 1, p: num(x[1]) / 100, w})).sort((x, y) => x.t - y.t);
-  const sM = semOf(a), lvW = sM === 'jour' ? [] : paliers([[R.w1h, R.w1p], [R.w2h, R.w2p], [R.w3h, R.w3p]], true);
-  const lv = paliers([[R.t1h, R.t1p], [R.t2h, R.t2p], [R.t3h, R.t3p]], false).concat(lvW); // paliers du jour puis de la semaine
-  const SW = lvW.length ? semainesDe(a) : null;
+  const H = heuresPay(a);
+  const dispo = num(R.dispo), hsem = !!R.hsem; // V24.12 prestataires (CCN 3252) : dispo, temps de disponibilité après la 12e heure (art. 5.5.4, annexe I art. 3.2) ; hsem, heures sup. de la semaine quel que soit le nombre de jours (art. 5.6.2)
+  const paliers = (l, w) => l.filter(x => has(x[0]) && num(x[0]) > 0).map(x => ({t: num(x[0]) - 1, p: num(x[1]) / 100, w, dis: !w && !!dispo && num(x[0]) === dispo})).sort((x, y) => x.t - y.t);
+  const sM = semOf(a), lvW = sM === 'jour' && !hsem ? [] : paliers([[R.w1h, R.w1p], [R.w2h, R.w2p], [R.w3h, R.w3p]], true);
+  const lvJ = paliers([[R.t1h, R.t1p], [R.t2h, R.t2p], [R.t3h, R.t3p]], false), lv = [...lvJ.filter(l => !l.dis), ...lvW, ...lvJ.filter(l => l.dis)]; // paliers du jour, puis de la semaine, puis temps de disponibilité (il l'emporte)
+  const cap = lv.some(l => l.dis) ? dispo - 1 : Infinity;
+  const SW = lvW.length && !hsem ? semainesDe(a) : null;
   const ok5 = !!SW && sem5(SW); // V22.36 (#32) : sans 5 jours chez l'employeur dans une même semaine, c'est un contrat à la journée (choix « semaine » ignoré)
   const enSem = list.map(d => !!SW && !!SW.get(d) && (sM === 'sem' && ok5 || SW.get(d).sem));
   out.sem = enSem.filter(Boolean).length; // jours comptés à la semaine (affiché dans la fiche)
   // heures du jour : à la journée, au moins la base du jour (salaire journalier) ; à la semaine, les heures faites (salaire à l'heure, cf. bulletin à forfait 35 h)
   const nJ = n - out.sem, hSemSans = nJ && out.sem && H - nJ * bh > 0 ? (H - nJ * bh) / out.sem : 0; // sans horaires : les jours à la journée gardent leur base, le reste va à la semaine
   const dh = list.map((d, i) => { if (hor) { const di = dayInfo(a, i, bh); return di ? (enSem[i] ? di.raw : di.h) : bh; } return hSemSans ? (enSem[i] ? hSemSans : bh) : H / n; });
-  const SWh = out.sem ? semainesDe(a, list.map((d, i) => [d, dh[i]])) : null; // heures de la semaine recalculées avec celles retenues ici
+  const eh = !hsem ? null : list.map((d, i) => { const di = hor ? dayInfo(a, i, bh) : null; return di ? di.raw : dh[i]; }); // heures vraiment faites : un jour payé 8 h pour 5 h de travail n'en compte que 5 dans la semaine
+  const SWh = out.sem || hsem ? semainesDe(a, list.map((d, i) => [d, (eh || dh)[i]]), cap) : null; // heures de la semaine recalculées avec celles retenues ici
   if (nJ) add('Base : ' + nJ + ' × ' + fE(bs, 2), nJ * bs);
   if (out.sem) { // semaine à forfait : heures × taux horaire, au moins le forfait de la semaine (35 h) partagé entre les contrats de l'employeur
     const hS = dh.reduce((t, h, i) => t + (enSem[i] ? h : 0), 0), F0 = (num(R.w1h) || 36) - 1, vu = new Set(); let comp = 0;
@@ -101,18 +117,19 @@ function calcBrut(a) {
   const cumA = !(R.cumulA === false || R.cumulA === 'false');
   const days = list.map(() => ({sup: lv.map(() => ({x:0, p:0, plus:0})), supP:0, plain:0, nh:0, nP:0, sp:{}, spP:0}));
   dh.forEach((h, i) => {
-    const D = days[i], w = enSem[i], o = w ? SWh.get(list[i]).avant : 0; // à la semaine : heures comptées depuis lundi
-    const cuts = [0, h, bh, ...lv.filter(l => l.w === w).map(l => l.t - o)].filter(c => c >= 0 && c <= h).sort((x, y) => x - y);
+    const D = days[i], w = enSem[i], o = w || hsem ? SWh.get(list[i]).avant : 0; // à la semaine : heures comptées depuis lundi
+    const vu = l => l.dis || l.w === w || l.w && hsem, t0 = l => l.w ? l.t - o : l.t;
+    const cuts = [0, h, bh, ...(eh ? [eh[i]] : []), ...lv.filter(vu).map(t0)].filter(c => c >= 0 && c <= h).sort((x, y) => x - y);
     for (let k = 0; k < cuts.length - 1; k++) {
       const s0 = cuts[k], s1 = cuts[k+1], len = s1 - s0; if (len <= 0) continue;
-      let li = -1; lv.forEach((l, q) => { if (l.w === w && s0 + o >= l.t - 1e-9) li = q; });
+      let li = -1; lv.forEach((l, q) => { if (vu(l) && s0 >= t0(l) - 1e-9 && (!eh || s0 < eh[i] - 1e-9)) li = q; });
       const beyond = w ? li >= 0 : s0 >= bh - 1e-9; // à la semaine (comme sur le bulletin) : forfait jusqu'à 35 h, puis chaque heure sup. payée à son taux majoré
       if (beyond) { if (li >= 0) D.sup[li].plus += len; else D.plain += len; } // heures au-delà de la base : taux horaire (+ majoration de leur tranche)
-      if (li >= 0) { D.sup[li].x += len; const tx = w ? r : rr; D.sup[li].p += len * tx * lv[li].p; D.supP += len * tx * lv[li].p; } // à la semaine : taux horaire exact, comme le bulletin
+      if (li >= 0) { D.sup[li].x += len; const tx = w && lv[li].w ? r : rr; D.sup[li].p += len * tx * lv[li].p; D.supP += len * tx * lv[li].p; } // à la semaine : taux horaire exact, comme le bulletin
     }
   });
   const nP = num(R.nP) / 100;
-  if (nP) list.forEach((d, i) => { let h = 0; if (hor) { const di = dayInfo(a, i, bh); if (di) h = nightMinutes(di.s, di.e, ...nuitDe(R, d)) / 60; } else h = num(a.nuit) / n; days[i].nh = h; days[i].nP = h * r * nP; });
+  if (nP) list.forEach((d, i) => { let h = 0; if (hor) { const di = dayInfo(a, i, bh); if (di) h = nightMinutes(di.s, di.e, ...nuitDe(R, d)) / 60; } else h = num(a.nuit) / n; days[i].nh = h; days[i].nP = R.nJ && h >= R.nJ ? Math.max(h * r, bs) * nP : h * r * nP; });
   list.forEach((d, i) => {
     const k = []; if (wd(d) === 0) k.push('dim'); const ho = holidayOf(d); if (ho) k.push(ho);
     const ks = k.filter(x => holTaux(R, x) > 0); if (!ks.length) return;
@@ -127,16 +144,17 @@ function calcBrut(a) {
     if (keep !== 'nuit') { D.nh = 0; D.nP = 0; }
     if (keep !== 'sp') { D.sp = {}; D.spP = 0; }
   }
-  if (out.semBase) { const {hS, comp, F0} = out.semBase, hx = lv.reduce((t, l, q) => t + (l.w ? days.reduce((u, D) => u + D.sup[q].plus, 0) : 0), 0), hb = hS - hx;
+  if (out.semBase) { const {hS, comp, F0} = out.semBase, hx = days.reduce((t, D, i) => t + (enSem[i] ? D.sup.reduce((u, x) => u + x.plus, 0) : 0), 0), hb = hS - hx;
     add('Forfait à la semaine : ' + fH(r2(hb)) + ' h × ' + fE(rr, 2), hb * r);
     if (comp > 1e-9) add('Complément au forfait de ' + fH(F0) + ' h (' + fH(r2(comp)) + ' h)', comp * r); }
   // une ligne par tranche d'heures sup. : taux horaire + majoration ; les heures en plus sans tranche gardent leur ligne
   { const pl = days.reduce((t, D) => t + D.plain, 0); if (pl > 1e-9) add('Heures en plus sans majoration (' + fH(r2(pl)) + ' h × ' + fE(rr, 2) + ')', pl * rr); }
   lv.forEach((l, q) => {
     const x = days.reduce((t, D) => t + D.sup[q].x, 0), pl = days.reduce((t, D) => t + D.sup[q].plus, 0), v = days.reduce((t, D) => t + D.sup[q].p, 0);
-    if (x > 1e-9) add('Heures sup. ' + (l.w ? 'de la semaine ' : '') + 'à +' + fN(l.p * 100) + ' % (' + fH(r2(x)) + ' h' + (Math.abs(x - pl) < 1e-9 ? ' × ' + fE((l.w ? r : rr) * (1 + l.p), 2) : '') + ')', pl * (l.w ? r : rr) + v);
+    const tx = l.w && !hsem ? r : rr;
+    if (x > 1e-9) add((l.dis ? 'Au-delà de ' + fH(l.t) + ' h par jour, ' : 'Heures sup. ' + (l.w ? 'de la semaine ' : '')) + 'à +' + fN(l.p * 100) + ' % (' + fH(r2(x)) + ' h' + (Math.abs(x - pl) < 1e-9 ? ' × ' + fE(tx * (1 + l.p), 2) : '') + ')', pl * tx + v);
   });
-  { const nh = days.reduce((t, D) => t + D.nh, 0); if (nP && nh > 0) add('Nuit ' + fH(r2(nh)) + ' h (' + (R.fic && new Set(list.map(d => nuitDe(R, d)[0])).size > 1 ? '' : nuitDe(R, list[0]).join('–') + ', ') + '+' + fN(nP * 100) + ' %)', days.reduce((t, D) => t + D.nP, 0)); }
+  { const nh = days.reduce((t, D) => t + D.nh, 0); if (nP && nh > 0) add('Nuit ' + fH(r2(nh)) + ' h (' + (R.fic && new Set(list.map(d => nuitDe(R, d)[0])).size > 1 ? '' : nuitDe(R, list[0]).join('–') + ', ') + '+' + fN(nP * 100) + ' %' + (R.nJ && days.some(D => D.nh >= R.nJ && D.nh * r < bs) ? ', cachet doublé' : '') + ')', days.reduce((t, D) => t + D.nP, 0)); }
   const sp = {};
   list.forEach((d, i) => { for (const [x, v] of Object.entries(days[i].sp)) { sp[x] = sp[x] || {h:0, v:0}; sp[x].h += dh[i]; sp[x].v += v; } });
   for (const x of ['dim', 'fer', 'ferN', 'mai', 'ferR', 'pent']) if (sp[x]) add(HOL_LBL[x] + ' (' + fH(r2(sp[x].h)) + ' h, +' + fN(holTaux(R, x)) + ' %)', sp[x].v);

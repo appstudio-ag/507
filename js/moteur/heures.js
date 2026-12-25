@@ -2,10 +2,14 @@
 // ---------- heures (5.1) ----------
 const hm = s => { if (!s) return NaN; const m = String(s).match(/^(\d{1,2})[:h]?(\d{2})?$/); return m ? (+m[1]) * 60 + (+(m[2]||0)) : NaN; };
 function empOf(a) { return S.emps[(a.emp||'').trim()] || {}; }
+// V24.12 artiste de télévision (production audiovisuelle, télédiffusion) : comédien et autres artistes-interprètes (IDCC 1734, repris en annexe VI de la 2642), ou musicien (accord du 16/09/2015).
+// Choix de la fiche (a.mus), gardé pour l'employeur
+const artTv = a => a.cat === 'artiste' && ['prod', 'tele'].includes(empOf(a).conv), musOf = a => (a.mus || empOf(a).mus) === 'oui', comedien = a => artTv(a) && !musOf(a);
+const CACHET_H = 9; // art. 5.5.1 : le cachet du comédien couvre 9 h, maquillage et habillage compris
 function base(a) {
   const e = empOf(a);
   const C = e.conv ? convRules(e.conv, a.start, e.custom) || {} : {};
-  const bh = num(a.baseh) || num(e.baseH) || num(C.baseH) || 8;
+  const bh = num(a.baseh) || Math.max(num(e.baseH) || num(C.baseH) || 8, comedien(a) ? CACHET_H : 0);
   const rate = num(a.taux) || num(e.rate);
   const bs = num(a.bases) || num(e.baseS) || (rate ? rate * bh : 0) || num(C.baseS);
   const r = bs ? bs / bh : 0;

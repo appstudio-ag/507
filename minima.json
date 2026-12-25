@@ -22,13 +22,13 @@
   "tvaV": "Franchise de TVA, vente : seuil (€)",
   "tvaVT": "Franchise de TVA, vente : seuil de tolérance (€)",
   "neutre": "Grille du taux neutre de prélèvement à la source : [limite mensuelle en €, taux en %] ; null = au-delà",
-  "conventions": "Règles des conventions collectives ; « versions » = changements datés {\"d\": date, \"vals\": {...}}. ferN : 1er janvier et 25 décembre (vide = comme les autres fériés) ; pent : lundi de Pentecôte (vide = comme les fériés réduits) ; voyJ : voyage payé en journées de salaire",
+  "conventions": "Règles des conventions collectives ; « versions » = changements datés {\"d\": date, \"vals\": {...}}. ferN : 1er janvier et 25 décembre (vide = comme les autres fériés) ; pent : lundi de Pentecôte (vide = comme les fériés réduits) ; voyJ : voyage payé en journées de salaire ; dispo : heure de la journée à partir de laquelle le temps est « de disponibilité » (prestataires, art. 5.5.4 : majoré même dans une semaine complète, jamais compté dans les 35 h) ; hsem : heures sup. comptées sur la semaine quel que soit le nombre de jours",
   "abat": "Abattement des contrats courts au taux neutre (€ par mois) : moitié du SMIC mensuel net imposable",
   "actu02": "Jour d'ouverture de l'actualisation France Travail en février (les autres mois : le 28)",
   "aeFa": "Formation professionnelle micro-entrepreneur, artisans (% du chiffre d'affaires)",
   "reval": "Hausse annuelle des allocations chômage, décidée par l'Unédic (%), au 1er juillet : appliquée au salaire de référence quand il a plus de 6 mois. 0 = pas de hausse cette année-là"
  },
- "maj": "2026-12-25c",
+ "maj": "2026-12-25d",
  "params": {
   "smic": [
    [
@@ -626,7 +626,7 @@
    "versions": []
   },
   "presta": {
-   "nom": "Prestataires techniques",
+   "nom": "Prestataires audiovisuel et cinéma",
    "idcc": "3252",
    "regles": {
     "t1h": 9,
@@ -650,7 +650,8 @@
     "w2h": 44,
     "w2p": 50,
     "w3h": "",
-    "w3p": ""
+    "w3p": "",
+    "dispo": 13
    },
    "versions": [
     {
@@ -663,11 +664,42 @@
       "t3h": 13,
       "t3p": 75,
       "fer": 25,
-      "ferR": 25,
-      "ferN": 100
+      "ferR": 25
      }
     }
    ]
+  },
+  "prestaSv": {
+   "nom": "Prestataires spectacle vivant et événement",
+   "idcc": "3252",
+   "regles": {
+    "t1h": 13,
+    "t1p": 50,
+    "t2h": "",
+    "t2p": "",
+    "t3h": "",
+    "t3p": "",
+    "nDeb": "00:00",
+    "nFin": "06:00",
+    "nP": 25,
+    "dim": 0,
+    "fer": 0,
+    "ferN": 100,
+    "mai": 100,
+    "ferR": 0,
+    "vAS": "",
+    "vAR": "",
+    "cumul": false,
+    "w1h": 36,
+    "w1p": 25,
+    "w2h": 44,
+    "w2p": 50,
+    "w3h": "",
+    "w3p": "",
+    "dispo": 13,
+    "hsem": true
+   },
+   "versions": []
   }
  }
 }
