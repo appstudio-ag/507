@@ -111,7 +111,7 @@ Noms : RM, FXQ, FXFROM, fxAfter, fxRun, EASE_OUT, plusPt, fxPlusOpen, fxSheetIn,
 
 ### js/ui/couches.js · 124 lignes, 13 Ko
 Interface : fenêtres (LAYERS, sheet), PAGES, renderPage, navigation, petits morceaux d'affichage.
-Noms : LAYERS, openLayer, closeLayer, PDOWN, releasePtr, drawLayer, taFit, drawLayer0, sheet, renderAll, PAGES, go, go0, renderNav, renderPage, afterPage, calmMotion, payToggle, hPill, hBarH, capF, longDate, shortDay, plural, mShort, segH, AGMV, paySet
+Noms : LAYERS, openLayer, closeLayer, PDOWN, releasePtr, drawLayer, taFit, drawLayer0, sheet, renderAll, enSaisie, fondRender (V24.19 : redessin venu de la synchro, attend la fin de la saisie), PAGES, go, go0, renderNav, renderPage, afterPage, calmMotion, payToggle, hPill, hBarH, capF, longDate, shortDay, plural, mShort, segH, AGMV, paySet
 
 ### js/ui/retour.js · 51 lignes, 3 Ko
 Interface (V22.46) : bouton Retour du téléphone et touche Échap. bkList() liste ce qui est ouvert, du plus ancien au plus récent, avec la façon de le fermer ; bkSync() tient l'historique du navigateur au même nombre d'étapes. Toute nouvelle chose qui s'ouvre par-dessus la page (bulle, plein écran) s'ajoute dans bkList(), et appelle bkSync() quand elle s'ouvre ou se ferme.

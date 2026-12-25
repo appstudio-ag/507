@@ -41,6 +41,13 @@ function sheet({title, sub='', body, foot='', back=false, cls='', croix=true}) {
 }
 function renderAll() { renderPage(); for (const L of LAYERS) drawLayer(L); if (typeof gateCheck === 'function') gateCheck(); fxRun(); }
 
+// V24.19 redessin venu de l'arrière-plan (synchro, nouveau jour…) : il attend la fin de la saisie dans la page, sinon le champ est recréé et perd le curseur
+let FOND = false;
+const enSaisie = () => { const a = document.activeElement; return !!a && $('#page').contains(a) && (a.matches('input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea') || !!a.closest('.tile.big')); };
+function fondRender() { if (enSaisie()) FOND = true; else { FOND = false; renderAll(); } }
+const fondSuite = () => { if (FOND) setTimeout(() => { if (FOND && !PDOWN) fondRender(); }, 500); }; // 0,5 s : l'appui en cours (« Valider ») passe avant
+for (const t of ['focusout', 'pointerup', 'pointercancel', 'mouseup']) document.addEventListener(t, fondSuite, true);
+
 // ---------- navigation ----------
 const PAGES = {};
 // changement de page : la nouvelle page remplace l'ancienne tout de suite (remontée comprise, dans la même image), puis un fondu très court

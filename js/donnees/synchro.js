@@ -152,7 +152,7 @@ function syncApply(raw, legacyMs) {
 }
 // données liées : chaque employeur cité par un contrat existe (un virement sans contrat reste rangé, il réapparaît avec son contrat)
 function syncLinks() { for (const a of S.acts) if (a.type === 'emploi' && a.emp && !S.emps[a.emp]) S.emps[a.emp] = {conv: '', baseH: '', baseS: '', rate: '', custom: {}}; }
-window.addEventListener('storage', e => { if (TEST || !SY || comptePerime() || e.key !== SYK || !e.newValue) return; try { const raw = JSON.parse(localStorage.getItem(LSKEY) || 'null'), o = JSON.parse(e.newValue); if (!raw || !o) return; if (LAYERS.length) { SY_DEFER = true; return; } const r = syncApply({...raw, _sync: {...o, t: o.t}}, 0); if (r.local) renderAll(); } catch (er) {} }); // autre onglet
+window.addEventListener('storage', e => { if (TEST || !SY || comptePerime() || e.key !== SYK || !e.newValue) return; try { const raw = JSON.parse(localStorage.getItem(LSKEY) || 'null'), o = JSON.parse(e.newValue); if (!raw || !o) return; if (LAYERS.length) { SY_DEFER = true; return; } const r = syncApply({...raw, _sync: {...o, t: o.t}}, 0); if (r.local) fondRender(); } catch (er) {} }); // autre onglet
 const syncOn = () => CLOUD.mode === 'drive' && driveOn();
 function syncDone(sent) { SY.pend = !!sent && curSt() !== sent; SY.mark = sent || curSt(); SY.fresh = false; sySave(); } // sent : dernier tampon au moment de l'envoi
 

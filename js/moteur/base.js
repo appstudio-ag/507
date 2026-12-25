@@ -6,7 +6,8 @@ const LSKEY = 'intermittence2';
 // V21 mode test : appli vide, rien n'est lu ni écrit dans les données de l'appareil, ni sur le Drive ; tout s'efface en quittant
 const TEST = (() => { try { return sessionStorage.getItem('507-test') === '1'; } catch (e) { return false; } })();
 // V21 « Quoi de neuf ? » (page de connexion, Réglages) : seulement ce qui change pour l'utilisateur, sans les corrections
-const NEWS = {v: '24.18', items: [
+const NEWS = {v: '24.19', items: [
+  ['Virements : la saisie ne se coupe plus', 'Pendant que tu tapes un montant, la synchronisation avec Google Drive ne redessine plus la page : tu peux le saisir en entier, d\'un seul coup. Si tu as saisi des virements sur ordinateur, vérifie que les derniers montants sont complets.'],
   ['Réglages : « Tout effacer » retiré', 'Le bouton « Tout effacer » n\'est plus dans les Réglages, pour éviter de perdre tes données par erreur. La page de confidentialité explique comment effacer tes données toi-même.'],
   ['Employeurs d\'essai oubliés', 'Un employeur sans aucun contrat n\'est plus gardé en mémoire. Si tu annules ou supprimes son seul contrat, il redevient un nouvel employeur, et 507 te redemande son salaire de base la prochaine fois.'],
   ['Artistes : au cachet ou à l\'heure', 'Dans un contrat d\'artiste, choisis « au cachet » ou « à l\'heure ». Au cachet, 507 te demande le prix du cachet et compte un cachet par jour, que tu peux changer. Des horaires plus longs ne changent pas le prix du cachet, sauf pour un comédien de télévision dès la 10e heure. Ton choix est gardé pour l\'employeur. Dans tes anciens contrats d\'artiste, vérifie que le nombre de cachets est rempli.'],
@@ -217,7 +218,7 @@ const copyNum = n => { n = r2(n); return Number.isInteger(n) ? String(n) : Strin
 const copyMoney = n => r2(n).toFixed(2).replace('.', ',');
 
 // ---------- état ----------
-const APP_V = '24.18'; // version affichée dans Réglages : même numéro que VERSION dans sw.js et que les ?v= de index.html (outils/version.py)
+const APP_V = '24.19'; // version affichée dans Réglages : même numéro que VERSION dans sw.js et que les ?v= de index.html (outils/version.py)
 const DEF_P = {ajmin:'31,96', smic:'', smicD:'', aeTv:'12,3', aeTb:'21,2', aeTn:'25,6', pmss:'4005', seuil:'62', csg:'plein', midiDeb:'12:00', midiFin:'14:00', midiDur:'1', soirDeb:'19:00', soirFin:'21:00', soirDur:'1', revView:'m', revYears:'toutes', revImp:'apres', revYear:'', prenom:'', pas:'neutre', impCat:'technicien', paidTo:'', gcal:'', gcalId:''};
 const blankS = () => ({acts:[], emps:{}, convs:{}, convV:{}, pay:{}, actu:{}, actuChk:{}, rights:[], cs:[], taux:[], csgs:[], aeNats:[], vers:[], versM:[], hist:{}, p:{...DEF_P}, updatedAt:0});
 let S = blankS();
@@ -240,7 +241,7 @@ async function minimaFetch() {
     const r = await fetch('./minima.json', {cache: 'no-cache'}); if (!r.ok) return;
     const m = await r.json(); if (!minimaOk(m) || JSON.stringify(m) === JSON.stringify(MINIMA)) return;
     minimaApply(m); try { localStorage.setItem('507-minima', JSON.stringify(m)); } catch (e) {}
-    CACHE = CAPC = null; renderAll();
+    CACHE = CAPC = null; fondRender();
   } catch (e) {}
 }
 // #212 paramètres de calcul datés : la valeur en vigueur à une date est la dernière (officielle ou saisie) dont la date est antérieure.

@@ -12,7 +12,7 @@ function ecrit() {
   try { paire(); PLEIN = false; }
   catch (e) { try { for (const k of ['507-prev', SECIL]) localStorage.removeItem(k); paire(); PLEIN = false; } catch (x) { PLEIN = true; } }
   if (PLEIN === avant) return;
-  setTimeout(renderAll, 0); if (PLEIN) toast('Cet appareil est plein : ta saisie n\'y est pas gardée', 4500);
+  setTimeout(fondRender, 0); if (PLEIN) toast('Cet appareil est plein : ta saisie n\'y est pas gardée', 4500);
 }
 function migrate(o) {
   // ancien format Orlaim : unit/qty

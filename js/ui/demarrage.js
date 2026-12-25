@@ -81,7 +81,7 @@ function boot() {
   renderPage(); secRetrouve().catch(() => {});
   if (driveOn()) raccourci(); // sinon après la page de connexion (gateCheck)
   if (redirApp() && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); // V24.5 appli installée : le téléphone garde ses données même s'il manque de place
-  const tick = () => { const m = taxDef(); if (refreshToday()) { if (taxDef() !== m) U.taxYm = null; /* V24.3 le 15, la page Impôts passe au nouveau mois */ CACHE = CAPC = null; renderAll(); } };
+  const tick = () => { const m = taxDef(); if (refreshToday()) { if (taxDef() !== m) U.taxYm = null; /* V24.3 le 15, la page Impôts passe au nouveau mois */ CACHE = CAPC = null; fondRender(); } };
   setInterval(tick, 60000);
   window.addEventListener('focus', tick);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
@@ -226,7 +226,7 @@ function pickFile(accept, onText) {
 }
 // ---------- #136 installer l'appli (bannière d'accueil + page d'aide selon le navigateur) ----------
 let INSTP = null;
-window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); INSTP = e; if (U.page === 'home' && !LAYERS.length) renderPage(); for (const L of LAYERS) if (L.inst) drawLayer(L); });
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); INSTP = e; if (U.page === 'home' && !LAYERS.length) fondRender(); for (const L of LAYERS) if (L.inst) drawLayer(L); });
 window.addEventListener('appinstalled', () => { INSTP = null; try { localStorage.setItem('507-inst-hide', '1'); } catch (e) {} renderPage(); });
 function instState() {
   const ua = navigator.userAgent || '', ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), android = /Android/i.test(ua);

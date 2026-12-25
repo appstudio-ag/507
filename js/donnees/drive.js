@@ -65,7 +65,7 @@ function oauthReturn() {
 function gisClient() {
   if (CLOUD.tc) return CLOUD.tc;
   CLOUD.tc = google.accounts.oauth2.initTokenClient({client_id: GCLIENT, scope: GSCOPE, callback: r => {
-    if ((!r || r.error || !r.access_token) && CLOUD.auto) { CLOUD.auto = false; CLOUD.fail = true; CLOUD.status = ''; renderAll(); return; } // V22.14
+    if ((!r || r.error || !r.access_token) && CLOUD.auto) { CLOUD.auto = false; CLOUD.fail = true; CLOUD.status = ''; fondRender(); return; } // V22.14
     if ((!r || r.error || !r.access_token) && driveOn() && gcRetour(false)) return; // V22.48
     if (!r || r.error || !r.access_token) { CLOUD.status = r && r.error === 'access_denied' ? 'Connexion refusée : 507 n\'a pas eu ton accord. Réessaie, puis accepte l\'accès à Google Drive.' : 'Connexion impossible' + (r && r.error ? ' (' + r.error + ')' : ''); renderAll(); return; }
     if (google.accounts.oauth2.hasGrantedAllScopes && !google.accounts.oauth2.hasGrantedAllScopes(r, GSCOPE)) { CLOUD.status = 'Coche l\'accès à Google Drive pour que la sauvegarde fonctionne.'; renderAll(); return; }
@@ -73,7 +73,7 @@ function gisClient() {
     try { localStorage.setItem(DTOK, JSON.stringify({t: CLOUD.tok, e: CLOUD.exp, s: CLOUD.sc})); } catch (e) {}
     const first = !driveOn(); localStorage.setItem(DKEY, '1');
     cloudPull(first).finally(() => gcSuite());
-  }, error_callback: e => { if (!CLOUD.auto && driveOn() && gcRetour(false)) return; if (CLOUD.auto) { CLOUD.auto = false; CLOUD.fail = true; CLOUD.status = ''; renderAll(); return; } CLOUD.status = e && e.type === 'popup_closed' ? 'Fenêtre Google fermée avant la fin.' : e && e.type === 'popup_failed_to_open' ? 'La fenêtre Google n\'a pas pu s\'ouvrir (bloqueur de fenêtres ?).' : 'Connexion impossible'; renderAll(); }});
+  }, error_callback: e => { if (!CLOUD.auto && driveOn() && gcRetour(false)) return; if (CLOUD.auto) { CLOUD.auto = false; CLOUD.fail = true; CLOUD.status = ''; fondRender(); return; } CLOUD.status = e && e.type === 'popup_closed' ? 'Fenêtre Google fermée avant la fin.' : e && e.type === 'popup_failed_to_open' ? 'La fenêtre Google n\'a pas pu s\'ouvrir (bloqueur de fenêtres ?).' : 'Connexion impossible'; renderAll(); }});
   return CLOUD.tc;
 }
 async function cloudInit() {
@@ -178,8 +178,8 @@ async function driveFind() {
   const r = await gfetch('https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=' + q + '&fields=files(id,appProperties,modifiedTime)&orderBy=modifiedTime%20desc');
   const f = (await r.json()).files || []; return f[0] || null;
 }
-function driveDone() { CLOUD.last = Date.now(); localStorage.setItem(DKEY + '-last', String(CLOUD.last)); CLOUD.status = ''; renderAll(); }
-function driveErr(e) { if (e.message !== 'jeton') CLOUD.status = 'Synchronisation en attente (' + (navigator.onLine === false ? 'hors ligne' : e.name === 'TimeoutError' ? 'Google ne répond pas' : e.message) + ')'; renderAll(); }
+function driveDone() { CLOUD.last = Date.now(); localStorage.setItem(DKEY + '-last', String(CLOUD.last)); CLOUD.status = ''; fondRender(); }
+function driveErr(e) { if (e.message !== 'jeton') CLOUD.status = 'Synchronisation en attente (' + (navigator.onLine === false ? 'hors ligne' : e.name === 'TimeoutError' ? 'Google ne répond pas' : e.message) + ')'; fondRender(); }
 // #214 synchro : lire → fusionner → écrire si besoin (jamais d'écrasement à l'aveugle)
 async function cloudPull(first) { try { if (!await compteVu()) return; } catch (e) { return driveErr(e); } await cloudSync(); if (first && !CLOUD.status) toast('Sauvegarde synchronisée avec ton Google Drive'); }
 async function cloudSync() {
@@ -194,7 +194,7 @@ async function cloudSync() {
     res = await driveSync();
     CLOUD.busy = false; driveDone(); secRevenu(res.local); gcSync().catch(() => {}); // V22.48 puis le Google Agenda, avec les données de tous les appareils
   } catch (e) { CLOUD.busy = false; driveErr(e); }
-  if (res.local) renderAll();
+  if (res.local) fondRender();
   if (CLOUD.dirty) cloudPush();
 }
 async function driveSync() {
