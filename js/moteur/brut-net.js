@@ -94,8 +94,8 @@ function calcBrut(a) {
   const add = (l, v) => { v = r2(v); if (v) out.lines.push({l, v}); };
   const hor = hasHoraires(a);
   const H = heuresPay(a);
-  // V24.15 artiste au cachet : nC cachets au prix du cachet ; sans horaires ni heures saisies (forfait), aucune heure sup. À l'heure (horA) : heures faites × taux horaire
-  const auC = artCach(a), nC = num(a.cachets), forf = auC && !hor && (a.cach === 'oui' || !heuresEst(a)), horA = artHor(a);
+  // V24.15 artiste au cachet : nC cachets au prix du cachet ; sans horaires ni heures saisies (forfait), aucune heure sup. V24.17 avec des horaires non plus, sauf le comédien de télévision (IDCC 1734, dès la 10e heure) ; nuit, dimanche et fériés suivent la convention. À l'heure (horA) : heures faites × taux horaire
+  const auC = artCach(a), nC = num(a.cachets), forf = auC && (!comedien(a) || !hor && (a.cach === 'oui' || !heuresEst(a))), horA = artHor(a);
   const dispo = num(R.dispo), hsem = !!R.hsem && !forf; // V24.12 prestataires (CCN 3252) : dispo, temps de disponibilité après la 12e heure (art. 5.5.4, annexe I art. 3.2) ; hsem, heures sup. de la semaine quel que soit le nombre de jours (art. 5.6.2)
   const paliers = (l, w) => l.filter(x => has(x[0]) && num(x[0]) > 0).map(x => ({t: num(x[0]) - 1, p: num(x[1]) / 100, w, dis: !w && !!dispo && num(x[0]) === dispo})).sort((x, y) => x.t - y.t);
   const sM = semOf(a), lvW = forf || (sM === 'jour' || horA || auC && nC !== n) && !hsem ? [] : paliers([[R.w1h, R.w1p], [R.w2h, R.w2p], [R.w3h, R.w3p]], true);
@@ -129,7 +129,7 @@ function calcBrut(a) {
       const s0 = cuts[k], s1 = cuts[k+1], len = s1 - s0; if (len <= 0) continue;
       let li = -1; lv.forEach((l, q) => { if (vu(l) && s0 >= t0(l) - 1e-9 && (!eh || s0 < eh[i] - 1e-9)) li = q; });
       const beyond = w ? li >= 0 : s0 >= bh - 1e-9; // à la semaine (comme sur le bulletin) : forfait jusqu'à 35 h, puis chaque heure sup. payée à son taux majoré
-      if (beyond) { if (li >= 0) D.sup[li].plus += len; else D.plain += len; } // heures au-delà de la base : taux horaire (+ majoration de leur tranche)
+      if (beyond) { if (li >= 0) D.sup[li].plus += len; else if (!auC) D.plain += len; } // heures au-delà de la base : taux horaire (+ majoration de leur tranche)
       if (li >= 0) { D.sup[li].x += len; const tx = w && lv[li].w ? r : rr; D.sup[li].p += len * tx * lv[li].p; D.supP += len * tx * lv[li].p; } // à la semaine : taux horaire exact, comme le bulletin
     }
   });
@@ -139,7 +139,7 @@ function calcBrut(a) {
     const k = []; if (wd(d) === 0) k.push('dim'); const ho = holidayOf(d); if (ho) k.push(ho);
     const ks = k.filter(x => holTaux(R, x) > 0); if (!ks.length) return;
     const use = R.cumul === false || R.cumul === 'false' ? [ks.reduce((m, x) => holTaux(R, x) > holTaux(R, m) ? x : m)] : ks;
-    for (const x of use) { const v = (dh[i] * r + (auC ? (nC / n - 1) * bs : 0)) * holTaux(R, x) / 100; days[i].sp[x] = v; days[i].spP += v; }
+    for (const x of use) { const v = (forf ? nC / n * bs : dh[i] * r + (auC ? (nC / n - 1) * bs : 0)) * holTaux(R, x) / 100; days[i].sp[x] = v; days[i].spP += v; }
   });
   if (!cumA) for (const D of days) {
     const best = Math.max(D.supP, D.nP, D.spP);
@@ -162,7 +162,7 @@ function calcBrut(a) {
   { const nh = days.reduce((t, D) => t + D.nh, 0); if (nP && nh > 0) add('Nuit ' + fH(r2(nh)) + ' h (' + (R.fic && new Set(list.map(d => nuitDe(R, d)[0])).size > 1 ? '' : nuitDe(R, list[0]).join('–') + ', ') + '+' + fN(nP * 100) + ' %' + (R.nJ && !horA && days.some(D => D.nh >= R.nJ && D.nh * r < bs) ? ', cachet doublé' : '') + ')', days.reduce((t, D) => t + D.nP, 0)); }
   const sp = {};
   list.forEach((d, i) => { for (const [x, v] of Object.entries(days[i].sp)) { sp[x] = sp[x] || {h:0, v:0}; sp[x].h += dh[i]; sp[x].v += v; } });
-  for (const x of ['dim', 'fer', 'ferN', 'mai', 'ferR', 'pent']) if (sp[x]) add(HOL_LBL[x] + ' (' + fH(r2(sp[x].h)) + ' h, +' + fN(holTaux(R, x)) + ' %)', sp[x].v);
+  for (const x of ['dim', 'fer', 'ferN', 'mai', 'ferR', 'pent']) if (sp[x]) add(HOL_LBL[x] + ' (' + (forf ? '' : fH(r2(sp[x].h)) + ' h, ') + '+' + fN(holTaux(R, x)) + ' %)', sp[x].v);
   if (auC && a.cach === 'oui' && num(empOf(a).rate)) add('Heures en plus : ' + fH(heuresEst(a)) + ' h × ' + fE(num(empOf(a).rate), 2), heuresEst(a) * num(empOf(a).rate));
   if (voyDe(a, R)) add('Prime de voyage' + ({simple: ' aller simple', ar: ' aller-retour', j05: ' (½ journée)', j1: ' (1 journée)', j15: ' (1,5 journée)'}[a.voy] || ''), voyDe(a, R));
   if (num(a.prime)) add('Autre prime', num(a.prime));

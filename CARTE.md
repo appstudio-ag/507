@@ -45,7 +45,7 @@ Noms : newId, blankAct, ACT_DEF, compactAct, expandAct, actDur, nJours, overlaps
 
 ### js/moteur/heures.js · 46 lignes, 3 Ko
 Moteur : heures d'un contrat (5.1) : base, pauses, horaires, cachets, heures minimum. partsJour : part des heures de chaque jour travaillé (V24.5).
-Noms : partsJour, partEntre, hm, empOf, base, pauseAuto, dayInfo, hasHoraires, artCach, autoHeures, minHeures, coupPerso, artTv, musOf, comedien, CACHET_H (V24.12 artistes de télévision : cachet de 9 h), artHor, cachDef (V24.15 artiste : a.cach 'oui' au cachet / 'non' à l'heure / '' ancien contrat ; a.cAuto = 1 cachet par jour ; employeur : e.cach, e.baseC prix du cachet, e.rate taux horaire. Au cachet : brut = cachets × prix, a.heures = heures en plus ; à l'heure : heures faites × taux, sans minimum par jour ; heuresBul : les heures du bulletin ne doublent pas les 12 h du cachet)
+Noms : partsJour, partEntre, hm, empOf, base, pauseAuto, dayInfo, hasHoraires, artCach, autoHeures, minHeures, coupPerso, artTv, musOf, comedien, CACHET_H (V24.12 artistes de télévision : cachet de 9 h), artHor, cachDef (V24.15 artiste : a.cach 'oui' au cachet / 'non' à l'heure / '' ancien contrat ; a.cAuto = 1 cachet par jour ; employeur : e.cach, e.baseC prix du cachet, e.rate taux horaire. Au cachet : brut = cachets × prix, sans heures sup. même avec des horaires (V24.17, sauf comedien), a.heures = heures en plus ; à l'heure : heures faites × taux, sans minimum par jour ; heuresBul : les heures du bulletin ne doublent pas les 12 h du cachet)
 
 ### js/moteur/micro-entreprise.js · 184 lignes, 18 Ko
 Moteur : auto-entrepreneur (URSSAF, CFP, versement libératoire, TVA, ACRE), SMIC daté, heures retenues, plafonds.
