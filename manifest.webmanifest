@@ -1,0 +1,21 @@
+{
+  "name": "507 · intermittents du spectacle",
+  "short_name": "507",
+  "lang": "fr",
+  "id": "/507/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#15202B",
+  "background_color": "#E9F0FA",
+  "icons": [
+    {"src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ],
+  "shortcuts": [
+    {"name": "Ajouter un contrat", "url": "./?go=contrat", "icons": [{"src": "./raccourcis/contrat.png", "sizes": "192x192", "type": "image/png"}]},
+    {"name": "Mes horaires du jour", "url": "./?go=horaires", "icons": [{"src": "./raccourcis/horaires.png", "sizes": "192x192", "type": "image/png"}]},
+    {"name": "Saisir un virement", "url": "./?go=virement", "icons": [{"src": "./raccourcis/virement.png", "sizes": "192x192", "type": "image/png"}]}
+  ]
+}
