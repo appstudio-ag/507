@@ -6,8 +6,8 @@ const LSKEY = 'intermittence2';
 // V21 mode test : appli vide, rien n'est lu ni écrit dans les données de l'appareil, ni sur le Drive ; tout s'efface en quittant
 const TEST = (() => { try { return sessionStorage.getItem('507-test') === '1'; } catch (e) { return false; } })();
 // V21 « Quoi de neuf ? » (page de connexion, Réglages) : seulement ce qui change pour l'utilisateur, sans les corrections
-const NEWS = {v: '24.13', items: [
-  ['Avis France Travail : où lire les 3 valeurs', 'Dans l\'Agenda, touche la carte France Travail, puis le « ? » à côté de « Mon avis de paiement ». Sur un exemple d\'avis, 507 te montre où trouver les jours, le net et l\'impôt, et tu remplis chaque case au même endroit.'],
+const NEWS = {v: '24.14', items: [
+  ['Avis France Travail : où lire les 3 valeurs', 'Dans l\'Agenda, touche la carte France Travail. Chaque champ a son « ? » : une image te montre où lire les jours, le net ou l\'impôt sur ton avis de paiement.'],
   ['Prestataires : deux branches', 'La convention des prestataires a maintenant deux choix : audiovisuel et cinéma, ou spectacle vivant et événement. Les majorations ne sont pas les mêmes. Si un employeur fait des concerts, du théâtre ou des événements, change sa convention avec le crayon, sous son nom, dans la fiche du contrat.'],
   ['Artistes de télévision', 'Le brut estimé d\'un artiste suit ses propres règles, et plus celles des techniciens. Dans la fiche, indique si tu es musicien, et si l\'émission est enregistrée, une fiction ou en direct.'],
   ['Un logo par sujet', 'Virements, Heures, France Travail, Impôts et Congés Spectacles ont chacun leur logo et leur couleur, les mêmes sur l\'Accueil et dans leurs pages. Dans les graphiques, les congés spectacles passent en bleu canard et les indemnités d\'arrêt en vert.'],
@@ -214,7 +214,7 @@ const copyNum = n => { n = r2(n); return Number.isInteger(n) ? String(n) : Strin
 const copyMoney = n => r2(n).toFixed(2).replace('.', ',');
 
 // ---------- état ----------
-const APP_V = '24.13'; // version affichée dans Réglages : même numéro que VERSION dans sw.js et que les ?v= de index.html (outils/version.py)
+const APP_V = '24.14'; // version affichée dans Réglages : même numéro que VERSION dans sw.js et que les ?v= de index.html (outils/version.py)
 const DEF_P = {ajmin:'31,96', smic:'', smicD:'', aeTv:'12,3', aeTb:'21,2', aeTn:'25,6', pmss:'4005', seuil:'62', csg:'plein', midiDeb:'12:00', midiFin:'14:00', midiDur:'1', soirDeb:'19:00', soirFin:'21:00', soirDur:'1', revView:'m', revYears:'toutes', revImp:'apres', revYear:'', prenom:'', pas:'neutre', impCat:'technicien', paidTo:'', gcal:'', gcalId:''};
 const blankS = () => ({acts:[], emps:{}, convs:{}, convV:{}, pay:{}, actu:{}, actuChk:{}, rights:[], cs:[], taux:[], csgs:[], aeNats:[], vers:[], versM:[], hist:{}, p:{...DEF_P}, updatedAt:0});
 let S = blankS();

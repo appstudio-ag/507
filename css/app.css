@@ -731,9 +731,6 @@ body{background:none}html{background:var(--bg)}body::before{content:"";position:
 .bdh.tit{margin:0;min-width:0}.bdh.vir{--k:var(--acc)}.bdh.hrs{--k:var(--ink)}.bdh.cs{--k:var(--cs)}
 .paym{min-width:152px;justify-content:center}.paym .mpt{flex:1;text-align:center}@media (max-width:345px){.paym{min-width:132px}.paym svg{display:none}}
 
-/* V24.13 guide de l'avis de paiement France Travail (js/ui/avis-ft.js) ; le spécimen reste blanc en mode sombre, comme une feuille */
-.avpas{display:flex;gap:6px;margin:0 0 12px}.avpas i{flex:1;height:4px;border-radius:2px;background:var(--sur)}.avpas i.on{background:var(--accf)}
-.avcap{font-size:12px;color:var(--t2);margin:0 2px 5px}.avcap b{color:var(--ink)}
-.avspec{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}.avspec svg{display:block;width:100%;height:auto}
-.card.avin{display:flex;align-items:center;gap:12px;margin:10px 0 0;padding:8px 8px 8px 14px}.avin label{flex:1;font-weight:600;font-size:15px}.avin .inp{width:132px;flex:none}
-.avex{margin:10px 2px 0;font-size:14px;line-height:1.45}.avex span{color:var(--t2);display:block;margin-top:5px}
+/* V24.14 « ? » dans les champs de l'avis France Travail (js/ui/avis-ft.js) ; le spécimen reste blanc en mode sombre, comme une feuille */
+.avc{position:relative}.avc .inp{width:100%;padding-right:40px}.qbtn.avq{position:absolute;right:11px;top:50%;margin:-11px 0 0}.qbtn.avq.on{background:var(--ink);color:var(--card)}
+.fhb.avb{padding:8px 8px 10px}.avspec{background:#fff;border-radius:8px;overflow:hidden}.avspec svg{display:block;width:100%;height:auto}.avl{margin:8px 4px 0}

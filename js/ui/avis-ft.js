@@ -1,12 +1,11 @@
-'use strict'; // 507 · Interface : où lire les 3 cases de l'avis de paiement France Travail (V24.13) (voir CARTE.md)
+'use strict'; // 507 · Interface : où lire les 3 cases de l'avis de paiement France Travail (V24.14) (voir CARTE.md)
 // ===================================================================
-// GUIDE DE L'AVIS DE PAIEMENT : « ? » de la fenêtre France Travail (openFtAvis), une étape par case, sur un spécimen
+// « ? » DES CHAMPS DE L'AVIS DE PAIEMENT (openFtAvis) : une bulle par champ, avec l'image de la case à lire sur un spécimen
 // ===================================================================
-// k : case de openFtAvis ; col : colonne du tableau « Allocations dues » de l'avis
-const AVG = [
-  {k: 'j', col: 0, l: 'Jours indemnisés', im: 'numeric', t: 'Le nombre de jours que France Travail te paie ce mois-ci.', non: 'Pas les 31 jours de la période, ni les jours « non indemnisés » des lignes du dessus.'},
-  {k: 'n', col: 5, l: 'ARE nette versée (€)', im: 'decimal', t: 'Ce que France Travail te verse pour ce mois, une fois l\'impôt retiré.', non: 'Pas le « Montant net social » en haut de la feuille : il est calculé avant l\'impôt.'},
-  {k: 'p', col: 4, l: 'Impôt prélevé (€)', im: 'decimal', t: 'L\'impôt déjà retenu par France Travail sur ton allocation.', non: 'S\'il affiche 0,00, écris 0 : l\'appli saura qu\'il n\'y a pas eu d\'impôt.'}];
+// case de openFtAvis → colonne du tableau « Allocations dues » de l'avis, et ligne sous l'image
+const AVQ = {j: [0, ''], n: [5, ' Ne prends pas le «&nbsp;Montant net social&nbsp;».'], p: [4, '']};
+// bouton placé dans le champ, à droite : l'intitulé garde toute sa ligne
+const avisQ = (k, l) => '<button type="button" class="qbtn avq" data-av="' + k + '" aria-label="Aide : ' + l + '">?</button>';
 // spécimen dessiné, montants inventés (mêmes repères que la feuille : x des colonnes de gauche et de droite, y des lignes)
 const AVX1 = [214, 291, 344, 401, 458, 514, 571], AVX2 = [571, 647, 701, 758, 814, 871, 928], AVY = [760, 797, 833, 870, 906];
 const AVH = [['Nb d\'alloc.', 'Journalière(s)'], ['Montant', 'Brut'], ['Retraite', 'Comp.'], ['Cotis.', 'Sociales'], ['Impôt', 'Revenu'], ['Montant', 'Net']], AVV = ['18', '1152,00', '45,36', '72,54', '21,10', '1013,00'];
@@ -24,27 +23,10 @@ function avisDoc() {
   for (const x of [...AVX1.slice(1, 6), ...AVX2.slice(1, 6)]) d += 'M' + x + ' 722V906';
   return AVD = o + '</g><path d="' + d + '" stroke="#222" fill="none"/>';
 }
-// le tableau entier, partie droite entourée ; puis cette partie en grand, colonne et case à lire
-const avisMini = () => '<svg viewBox="66 660 868 216" role="img" aria-label="Tableau du bas de l\'avis de paiement">' + avisDoc() + '<path fill="#fff" fill-opacity=".62" fill-rule="evenodd" d="M66 640H934V940H66ZM571 695H928V870H571Z"/><rect x="571" y="695" width="357" height="175" rx="6" fill="none" stroke="#2346D9" stroke-width="6"/></svg>';
+// partie droite du tableau, colonne et case à lire
 function avisZoom(i) {
   const x = AVX2[i], w = AVX2[i + 1] - x;
   return '<svg viewBox="564 692 370 184" role="img" aria-label="Allocations dues, colonne ' + AVH[i].join(' ') + ' : ' + AVV[i] + '">' + avisDoc() + '<rect x="' + x + '" y="722" width="' + w + '" height="148" fill="#2346D9" fill-opacity=".13"/><rect x="' + (x - 3) + '" y="830" width="' + (w + 6) + '" height="43" rx="8" fill="none" stroke="#2346D9" stroke-width="3.5"/></svg>';
 }
-// v : les valeurs de openFtAvis, partagées ; L.pas : étape affichée (Retour du téléphone : une étape en arrière, bkList)
-function openAvisGuide(v) {
-  const va = n => { L.pas = n; drawLayer(L, true); const b = L.el.querySelector('.bd'); if (b) b.scrollTop = 0; };
-  const L = {pas: 0, html: () => {
-    const f = AVG[L.pas], fin = L.pas === AVG.length - 1;
-    const b = '<div class="avpas">' + AVG.map((_, i) => '<i class="' + (i <= L.pas ? 'on' : '') + '"></i>').join('') + '</div>' +
-      '<div class="avcap">Tableau du bas, à droite (spécimen, montants inventés)</div><div class="avspec">' + avisMini() + '</div>' +
-      '<div class="avcap" style="margin-top:12px">En plus grand&nbsp;: colonne <b>«&nbsp;' + AVH[f.col].join(' ') + '&nbsp;»</b></div><div class="avspec">' + avisZoom(f.col) + '</div>' +
-      '<div class="card avin"><label for="ag-' + f.k + '">' + f.l + '</label><input id="ag-' + f.k + '" class="inp" inputmode="' + f.im + '" autocomplete="off" data-f="' + f.k + '" value="' + esc(v[f.k]) + '"></div>' +
-      '<div class="avex">' + f.t + '<span>' + f.non.replace(/ (?=[:»])/g, '&nbsp;').replace(/« /g, '«&nbsp;') + '</span></div>';
-    return '<div class="sheet dlg"><div class="box">' + sheet({title: f.l.replace(' (€)', ''), sub: 'Étape ' + (L.pas + 1) + ' sur ' + AVG.length, back: true, body: b, foot: '<button class="btn p" data-a="next">' + (fin ? 'Terminer' : 'Suivant') + '</button><button class="btn" data-a="prev">Retour</button>'}).replace('data-a="close"', 'data-a="prev"').replace('class="sheet ', 'style="display:flex;flex-direction:column;min-height:0;flex:1" class="') + '</div></div>';
-  }, input: el => { v[el.dataset.f] = el.value; },
-  act: n => {
-    if (n === 'next') return L.pas < AVG.length - 1 ? va(L.pas + 1) : closeLayer(L);
-    if (n === 'prev') return L.pas ? va(L.pas - 1) : closeLayer(L);
-  }};
-  openLayer(L);
-}
+// contenu de la bulle (ouverte par aide.js, comme celles des autres champs)
+const avisBulle = k => '<div class="avspec">' + avisZoom(AVQ[k][0]) + '</div><div class="avl">Sur ton avis, tableau du bas, à droite.' + AVQ[k][1] + '</div>';

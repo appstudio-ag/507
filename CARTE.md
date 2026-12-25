@@ -212,9 +212,9 @@ Noms : loadDemo
 Interface : boot(), suggestions de saisie, écran PC/paysage, sélecteur de mois, glissés, fichiers, installer l'appli, Congés Spectacles et avis FT (formulaires). V24.5 : MAJ, majInit, majOuvre = nouvelle version prête (sw.js) : affichée seule si rien n'a été touché, sinon un message.
 Noms : sugNorm, sugClose, sugShow, PCL, PCR, pcArrows, rotSide, fitZoom, boot, fxSlide, mpYGo, monthGo, runAnim, pickCur, swipeOk, swipeMin, bindSwipe, SWIPED, setCar, flipRender, bkName, saveFile, pickFile, INSTP, instState, instBanner, SHARE_I, DOTS_I, ADD_I, INST_STEPS (V24.7 : étapes selon la version d'iOS, et Chrome, Edge, Safari sur ordinateur), safariBtn, instStepsH, installH, openInstall, openCs, openFtAvis, reFit, PC_MQ, RACC, raccLit, raccourci (V24.8 : raccourcis de l'icône, ?go=contrat, horaires ou virement ; manifest.webmanifest, dossier raccourcis/)
 
-### js/ui/avis-ft.js · 50 lignes, 6 Ko
-Interface (V24.13) : guide en 3 étapes de l'avis de paiement France Travail, ouvert par le « ? » de openFtAvis (demarrage.js), qui lui prête ses valeurs `v`. Spécimen dessiné en SVG, montants inventés (jamais ceux d'un vrai avis). L.pas = étape, suivie par bkList (retour.js). Styles : fin de app.css (.av…).
-Noms : AVG, AVX1, AVX2, AVY, AVH, AVV, AVD, avisDoc, avisMini, avisZoom, openAvisGuide
+### js/ui/avis-ft.js · 32 lignes, 5 Ko
+Interface (V24.14) : un « ? » dans chaque champ de l'avis de paiement France Travail (openFtAvis, demarrage.js) ; la bulle (aide.js, data-av) montre l'image de la case à lire. Spécimen dessiné en SVG, montants inventés (jamais ceux d'un vrai avis). Styles : fin de app.css (.av…).
+Noms : AVQ, avisQ, AVX1, AVX2, AVY, AVH, AVV, AVD, avisDoc, avisZoom, avisBulle
 
 ### js/ui/visites.js · 138 lignes, 17 Ko
 Interface : visites guidées (#172), visite de bienvenue.
