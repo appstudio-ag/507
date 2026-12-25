@@ -307,7 +307,7 @@ function openCs(id, doc, bid) { // doc : attestation Audiens lue dans un PDF (V2
       b += '<div class="fld"><label for="cs-r' + i + '">Virement reçu (€)</label><input id="cs-r' + i + '" class="inp" inputmode="decimal" data-f="b.' + i + '.recv" value="' + esc(recvTxt(x)) + '"></div></div>';
     });
     b += '<a class="lnk" style="font-size:14px" data-a="csAdd">+ Ajouter un bulletin</a>';
-    b += '<div class="sub" style="margin-top:10px">Chaque bulletin compte dans tes revenus au mois de sa date. Il crée une tuile dans Virements reçus : le virement reçu noté ici ou dans la tuile est le même.</div>';
+    b += '<div class="sub" style="margin-top:10px">Chaque bulletin compte dans tes revenus au mois de sa date. Il crée une tuile dans Virements : le virement reçu noté ici ou dans la tuile est le même.</div>';
     if (cur) b += '<button class="btn d w s" style="margin-top:10px" data-a="del">' + (arm ? 'Toucher encore pour supprimer' : 'Supprimer la session') + '</button>';
     return '<div class="sheet dlg"><div class="box">' + sheet({title: 'Congés Spectacles', sub: 'Bulletins Audiens', body: b, foot: '<button class="btn p" data-a="ok">Enregistrer</button><button class="btn" data-a="close">Annuler</button>'}).replace('class="sheet ', 'style="display:flex;flex-direction:column;min-height:0;flex:1" class="') + '</div></div>';
   }, input: el => {

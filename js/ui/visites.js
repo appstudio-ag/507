@@ -12,7 +12,7 @@ const TOURS = {
   home: [
     {sel: '#mc', t: 'Ton mois', x: 'Ce que tu as gagné ce mois-ci, après impôt (salaires et allocation), tes jours payés par France Travail et tes heures. Glisse à gauche ou à droite pour changer de mois.'},
     {sel: '#car', top: 24, t: 'Tes rendez-vous', x: 'Des cartes qui défilent : ton contrat du jour quand tu travailles, ta déclaration mensuelle à France Travail, tes 507 heures et tes impôts. Glisse pour passer de l\'une à l\'autre.', more: 'decl', moreL: 'La déclaration mensuelle'},
-    {sel: '#payc', t: 'Virements reçus', x: 'Une tuile par employeur. Quand ton salaire arrive, touche la tuile et note le montant reçu. Gris : à saisir. Orange : bulletin à compléter. Rouge : montant différent. Vert : tout est bon.'},
+    {sel: '#payc', t: 'Virements', x: 'Une tuile par employeur. Quand ton salaire arrive, touche la tuile et note le montant reçu. Gris : à saisir. Orange : bulletin à compléter. Rouge : montant différent. Vert : tout est bon.'},
     {card: 'Heures', t: 'Tes heures', x: 'Tes heures mois par mois depuis le début de ton droit. En noir celles déjà faites, en bleu clair celles prévues.'},
     // V22.18 (#27) la barre du bas, icône par icône
     {sel: '#nav [data-p="home"]', t: 'Accueil', x: 'Cette page : ton mois en cours, tes rendez-vous (déclaration, 507 heures, impôts) et tes virements reçus.'},

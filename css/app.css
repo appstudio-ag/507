@@ -8,7 +8,7 @@
   --ok:#1E7A4C;--ok-l:#E7F5EE;--ok-b:#B9E0C8;--red:#B42318;--red-l:#FDEDEE;--red-b:#F5C2C0;--today:#C2410C;
   --gray-l:#F7F8FA;--gray-c:#EEF0F4;--gray-t:#B7BEC9;--in:#D5DAE2;
   /* couleurs des colonnes des tableaux de revenus (une par famille, reprises des graphiques) ; après impôt : ton plus foncé sur fond gris-bleu */
-  --c-act:#5B6675;--c-brut:#5A6A9C;--c-sal:#2346D9;--c-sal2:#1A33A3;--c-are:#5B4BC4;--c-are2:#4A3AA8;--c-fac:#C8487A;--c-fac2:#A0335F;--c-fac-l:#FBE9F0;--c-ij:#0891B2;--c-ij2:#0E7490;--c-rev:#15202B;--c-imp:#4B5A7A;--ap-bg:#F4F6FB;
+  --c-act:#5B6675;--c-brut:#5A6A9C;--c-sal:#2346D9;--c-sal2:#1A33A3;--c-are:#5B4BC4;--c-are2:#4A3AA8;--c-fac:#C8487A;--c-fac2:#A0335F;--c-fac-l:#FBE9F0;--c-ij:#26815A;--c-ij2:#1B6646;--cs:#0E7490;--cs-n:#4FB3CB;--ij-n:#3BA776;--c-rev:#15202B;--c-imp:#4B5A7A;--ap-bg:#F4F6FB;
   /* surfaces toujours foncées ; remplissages sous un texte blanc ; rails et hachures (même valeur que l'accent, l'encre… en clair, autre en sombre) */
   --nuit:#15202B;--sel:#fff;--accf:#2346D9;--accf-h:#1A33A3;--okf:#1E7A4C;--redf:#B42318;--swo:#CBD2DC;--creux:#E6E9EF;--pilp:#EEF1FC;--hat1:#B8C0CC;--hat2:#E9ECF1;
   --num:'Sora',system-ui,sans-serif;--txt:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
@@ -709,7 +709,7 @@ body{background:none}html{background:var(--bg)}body::before{content:"";position:
   --vio:#8478E8;--vio-t:#B9AEFF;--tq:#5DCAA5;
   --ok:#69CF9A;--ok-l:#183628;--ok-b:#2F6049;--red:#FF958B;--red-l:#432422;--red-b:#74403B;--today:#F2935A;
   --gray-l:#1F2B38;--gray-c:#293746;--gray-t:#718093;--in:#415164;
-  --c-act:#AEB9C6;--c-brut:#AEBBE0;--c-sal:#93A9FF;--c-sal2:#BCC9FF;--c-are:#B9AEFF;--c-are2:#CFC8FF;--c-fac:#EA86AF;--c-fac2:#F5ADCA;--c-fac-l:#452538;--c-ij:#3FB6D4;--c-ij2:#86D4E6;--c-rev:#E9EEF4;--c-imp:#B7C4DE;--ap-bg:#1E2A38;
+  --c-act:#AEB9C6;--c-brut:#AEBBE0;--c-sal:#93A9FF;--c-sal2:#BCC9FF;--c-are:#B9AEFF;--c-are2:#CFC8FF;--c-fac:#EA86AF;--c-fac2:#F5ADCA;--c-fac-l:#452538;--c-ij:#5CC795;--c-ij2:#8ADDB4;--cs:#86D4E6;--c-rev:#E9EEF4;--c-imp:#B7C4DE;--ap-bg:#1E2A38;
   --nuit:#26364A;--sel:#3B4D63;--accf:#4161E8;--accf-h:#5676F2;--okf:#24855A;--redf:#C2382C;--swo:#4A5A6D;--creux:#22303F;--pilp:#263459;--hat1:#66758A;--hat2:#2E3B4A;--inf:#1F2F5B;--inf-b:#6E89F5}
 [data-theme=dark] .card,[data-theme=dark] .sheet .imp-b{box-shadow:none}
 [data-theme=dark] .sheet.dlg{background:rgba(0,0,0,.6)}[data-theme=dark] .tspot{box-shadow:0 0 0 9999px rgba(0,0,0,.65)}
@@ -726,3 +726,7 @@ body{background:none}html{background:var(--bg)}body::before{content:"";position:
 [data-theme=dark] .bdh.imp{--k:#AFC0EA}[data-theme=dark] #pdfv{background:#0A1017}[data-theme=dark] .dots button:not(.on):not(.pcarw){background:#56667A}[data-theme=dark] .belt:not(.dk) i{background:#56667A}
 [data-theme=dark] table.t th:first-child,[data-theme=dark] table.t td:first-child{box-shadow:6px 0 6px -6px rgba(0,0,0,.6)}
 [data-theme=dark] .notice section,[data-theme=dark] .notice nav{background:var(--card);border-color:var(--line)}[data-theme=dark] .notice nav a{color:var(--acc);border-color:var(--line)}[data-theme=dark] .notice th,[data-theme=dark] .notice td{border-color:var(--line)}[data-theme=dark] .notice figcaption{color:var(--t2)}[data-theme=dark] .notice img{filter:brightness(.88);border-color:var(--line)}
+
+/* V24.11 titres avec icône ; capsule du mois des Virements : largeur fixe (le mois le plus long), texte centré */
+.bdh.tit{margin:0;min-width:0}.bdh.vir{--k:var(--acc)}.bdh.hrs{--k:var(--ink)}.bdh.cs{--k:var(--cs)}
+.paym{min-width:152px;justify-content:center}.paym .mpt{flex:1;text-align:center}@media (max-width:345px){.paym{min-width:132px}.paym svg{display:none}}

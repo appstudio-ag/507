@@ -2,8 +2,8 @@
 // ---------- jours fériés ----------
 function easter(y) { const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1; return D(y+'-'+String(mo).padStart(2,'0')+'-'+String(da).padStart(2,'0')); }
 const HOL = {};
-const CS_COL = '#3BA776'; // congés spectacles dans les graphiques
-const IJ_COL = '#0891B2'; // indemnités (arrêts et congés) dans les graphiques, comme --c-ij
+const CS_COL = 'var(--cs)'; // congés spectacles dans les graphiques (V24.11 : couleur de la charte, comme leur logo)
+const IJ_COL = 'var(--ij-n)'; // indemnités (arrêts et congés) dans les graphiques
 function holidays(y) {
   if (HOL[y]) return HOL[y];
   const e = easter(y), h = {};

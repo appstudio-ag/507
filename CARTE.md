@@ -126,7 +126,7 @@ Noms : pageInfo, AVERT, avertH, COL_HELP, EMP_HELP, colHelpH, HELP, openHelp
 
 ### js/ecrans/accueil.js · 286 lignes, 35 Ko
 Écran Accueil : carrousel, bandeau des mois, tuiles virements, heures.
-Noms : moisActifs (V24.6 mois de la moyenne d'heures), taxInfo, carOrder, carouselDefault, taxDef, taxCur (V24.3 : mois de la page Impôts, il change le 15), BD_GO (V24.1 : l'intitulé d'une page du carrousel ouvre sa page), BD_ICO, bandH (icône et nom en haut d'une page du carrousel), jourH, curCar, carouselH, fitCarousel, paysH, tileDirty, CAL_I, monthHdr, BELT_SW_W, BELT_N, BELT_S, BELT_SW, beltH, beltSet, beltTo, beltRecenter, pillOf, pillCap, pillAnim, beltOf, beltsInit, payHdr, tileOpenH, pickerH, tileH, hoursPeriod, hours12H, carOrder0, jourActs, rappelHor, veilleManque, jourH
+Noms : moisActifs (V24.6 mois de la moyenne d'heures), taxInfo, carOrder, carouselDefault, taxDef, taxCur (V24.3 : mois de la page Impôts, il change le 15), BD_GO (V24.1 : l'intitulé d'une page du carrousel ouvre sa page), BD_ICO, titI (V24.11 : titre d'une carte avec son icône), bandH (icône et nom en haut d'une page du carrousel), jourH, curCar, carouselH, fitCarousel, paysH, tileDirty, CAL_I, monthHdr, BELT_SW_W, BELT_N, BELT_S, BELT_SW, beltH, beltSet, beltTo, beltRecenter, pillOf, pillCap, pillAnim, beltOf, beltsInit, payHdr, tileOpenH, pickerH, tileH, hoursPeriod, hours12H, carOrder0, jourActs, rappelHor, veilleManque, jourH
 
 ### js/ecrans/agenda.js · 142 lignes, 15 Ko
 Écran Agenda : liste et calendrier, cartes France Travail.
@@ -261,5 +261,5 @@ En dernier : retire le message de secours « 507 n'a pas pu démarrer » (sauf s
 - 481 : V21 visionneuse du PDF importé
 - 505 : V21 quoi de neuf, mode test
 - 525 : #209 page de connexion Google, bandeau hors ligne
-- 580 : V22.45 arrêts et congés : versements de la fiche, ligne de rappel de l'Agenda (couleur --c-ij)
+- 580 : V22.45 arrêts et congés : versements de la fiche, ligne de rappel de l'Agenda (couleur --c-ij ; V24.11 : vert, --cs = congés spectacles, --cs-n et --ij-n sur la carte foncée du mois)
 - 704 : V24.9 mode sombre : variables de :root[data-theme=dark], puis les couleurs écrites en dur
