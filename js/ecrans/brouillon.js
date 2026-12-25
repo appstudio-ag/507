@@ -23,7 +23,6 @@ function brAll() {
   return Object.entries(BR).map(([id, b]) => ({id, ...b})).sort((x, y) => y.at - x.at);
 }
 function brDrop(id) { brAll(); if (BR[id]) { delete BR[id]; brWrite(); } }
-function brClear() { BR = {}; brWrite(); } // « Tout effacer »
 function brSave(L) {
   const F = L.F; clearTimeout(L.brT); L.brT = 0;
   if (!F || F.s0 == null) return;

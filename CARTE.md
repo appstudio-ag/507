@@ -148,7 +148,7 @@ Noms : akv, alH, nJ, motDe, arretMiss, ficheArret, arretDatesH, arretDroitsH, ar
 
 ### js/ecrans/brouillon.js · 79 lignes, 6 Ko
 Brouillon d'une fiche contrat, facture ou arrêt fermée sans enregistrer (V22.46) : gardé sur l'appareil seulement ('507-brouillons'), jamais envoyé vers Drive ni dans la sauvegarde. brNote (à chaque saisie), brClose (fermeture), brOpen (reprise), brHomeH (bandeau de l'accueil).
-Noms : BR_KEY, BR_MAX, BR_DUREE, BR, brSig, brBase, brPack, brDirty, brWrite, brAll, brDrop, brClear, brSave, brNote, brFlush, brClose, brGet, brOpen, brPut, brTxt, brFicheH, brHomeH, brAct
+Noms : BR_KEY, BR_MAX, BR_DUREE, BR, brSig, brBase, brPack, brDirty, brWrite, brAll, brDrop, brSave, brNote, brFlush, brClose, brGet, brOpen, brPut, brTxt, brFicheH, brHomeH, brAct
 
 ### js/ecrans/revenus.js · 396 lignes, 54 Ko
 Écran Revenus : colonnes, tableaux, carrousel, récapitulatif imprimable.
@@ -168,7 +168,7 @@ Noms : vsLe, vsLong, vsE, vsNb, vsMontant, VS_FUTUR, vsDans, vsHomeH, vsChange, 
 
 ### js/ecrans/reglages.js · 372 lignes, 48 Ko
 Fenêtre Réglages : onglets, historique des paramètres, formulaires, notification FT, employeurs, conventions.
-Noms : openSettings, regGo, RTABS, regSeg, settingsH, settingsInput, settingsAct, shareApp, copyText, openTextDlg, FORM_NOTIF, openHist, histForm, moisH (V24.1 : champ « mois » d'openForm, t: 'mois', min, max ; calendrier des mois, l'année en haut), openForm, notifLire, editIn, RIGHT_FIELDS, tropV, tropDu, TROP_FIELDS, tropMiss, openTrop, empMods, empFen, openEmp (fenêtre salaire de base et convention), openEmpRegles (V23.19 : fenêtre des règles de la convention), CONV_LBL, CONV_GRP, isNo, convFieldsH, openConv, csgMiss, dateOk, rightMiss, tauxMiss, convOff, bkSave, openAsk, wipeAsk, nbOk, baremesH (V24.8 : carte « Barèmes officiels », Réglages › Calculs)
+Noms : openSettings, regGo, RTABS, regSeg, settingsH, settingsInput, settingsAct, shareApp, copyText, openTextDlg, FORM_NOTIF, openHist, histForm, moisH (V24.1 : champ « mois » d'openForm, t: 'mois', min, max ; calendrier des mois, l'année en haut), openForm, notifLire, editIn, RIGHT_FIELDS, tropV, tropDu, TROP_FIELDS, tropMiss, openTrop, empMods, empFen, openEmp (fenêtre salaire de base et convention), openEmpRegles (V23.19 : fenêtre des règles de la convention), CONV_LBL, CONV_GRP, isNo, convFieldsH, openConv, csgMiss, dateOk, rightMiss, tauxMiss, convOff, bkSave, openAsk, nbOk, baremesH (V24.8 : carte « Barèmes officiels », Réglages › Calculs)
 
 ### js/ecrans/declarer.js · 137 lignes, 13 Ko
 Fenêtres « Préparer ma déclaration d'impôt » et Déclarer (actualisation).

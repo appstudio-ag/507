@@ -40,7 +40,6 @@ function settingsH() {
   const lf = p.lastFile, lfd = lf ? Math.round(TODAY - D(lf)) : null, dv = driveAJour(), quand = lf ? (lfd < 1 ? 'aujourd\'hui' : 'il y a ' + plural(lfd, 'jour', 'jours')) : '';
   b += '<div class="card"><div class="ct"><span>Sauvegarde</span>' + (dv ? '<span class="pill ok">Google Drive : à jour</span>' : lf ? '<span class="pill ' + (lfd > 30 ? 'amb' : 'ok') + '">' + (lfd < 1 ? 'faite ' : '') + quand + '</span>' : '<span class="pill amb">jamais faite</span>') + '</div><div class="sub" style="margin:-6px 0 10px">Un fichier avec toutes tes données : contrats, virements, droits et réglages.' + (dv ? ' En plus de Google Drive, si tu veux.' + (lf ? ' Dernier fichier : ' + quand + '.' : '') : '') + '</div><button class="btn p w" data-a="bkFile">Télécharger la sauvegarde</button><div class="sub" style="text-align:center;margin:6px 0 8px;font-size:12px">' + bkName() + '</div><button class="btn o w" data-a="bkOpen">Restaurer depuis un fichier</button>' + secLigneH() + '</div>';
   b += lexCardH(); // #171
-  b += '<button class="btn s d w" style="margin:4px 0 16px" data-a="wipe">Tout effacer…</button>'; // V22.46 (#5) en bas de page, à l'écart
   }
   if (rt === 'calc') {
   // #212 chaque paramètre affiche la valeur en vigueur aujourd'hui ; la modifier crée une nouvelle valeur datée du jour (Historique)
@@ -103,7 +102,6 @@ function settingsAct(L, n, el) {
   if (n === 'bkCopy') { copyText(JSON.stringify(serialize())).then(ok => toast(ok ? 'Sauvegarde copiée (' + S.acts.length + ' activités)' : 'Copie impossible')); return; }
   if (n === 'bkRestore') { openTextDlg('Importer une sauvegarde', 'Colle ici le texte copié avec « Exporter ». Tes données actuelles seront remplacées.', 'Importer', txt => { try { const o = JSON.parse(txt); if (!o || !Array.isArray(o.acts)) throw 0; gcGarde(() => adopt(o)); changed(); toast('Sauvegarde importée : ' + S.acts.length + ' activités'); return true; } catch (e) { toast('Texte non reconnu'); return false; } }); return; }
   if (n === 'orlaim') { openTextDlg('Importer CSV', 'Choisis un fichier CSV ou colle le tableau (colonnes séparées par des points-virgules, virgules ou tabulations ; première ligne = en-têtes « du, au, type, employeur, heures, brut, cachets, net… »). Les contrats déjà présents sont ignorés.', 'Importer', txt => { const l = parseOrlaim(txt); const rej = l.rej ? plural(l.rej, 'ligne refusée', 'lignes refusées') + ' (date impossible, ou fin avant le début)' : ''; if (!l.length) { toast(rej ? capF(rej) + ' : corrige-les puis recommence' : 'Aucune ligne reconnue : la 1re ligne doit contenir les en-têtes (du, au, employeur…) et les dates être au format jj/mm/aaaa', 4500); return false; } const keys = new Set(S.acts.map(dupKey)); let n2 = 0; for (const a of l) { if (keys.has(dupKey(a))) continue; keys.add(dupKey(a)); S.acts.push(a); n2++; } changed(); toast(n2 + ' activité(s) importée(s), ' + (l.length - n2) + ' doublon(s) ignoré(s)' + (rej ? ', ' + rej : ''), rej ? 6000 : 3500); return true; }, true); return; }
-  if (n === 'wipe') return wipeAsk();
   if (n === 'demo') { loadDemo(); changed(); toast('Données d\'exemple chargées'); return; }
   if (n === 'rtab') return regGo(L, 0, el.dataset.v);
   if (n === 'histOpen') return openHist();
@@ -124,13 +122,6 @@ function openAsk({title, body, ok, onOk, act}) {
   const L = {html: () => '<div class="sheet dlg"><div class="box">' + sheet({title, body: body(), foot: '<button class="btn p" style="background:var(--redf);border-color:var(--redf)" data-a="ok">' + ok + '</button><button class="btn" data-a="close">Annuler</button>'}).replace('class="sheet ', 'style="display:flex;flex-direction:column;min-height:0;flex:1" class="') + '</div></div>',
     act: n => { if (n !== 'ok') return act && act(n, L); if (!armOk()) return; closeLayer(L); onOk(); }};
   armNow(); openLayer(L);
-}
-// « Tout effacer » : une sauvegarde est proposée d'abord, et une copie reste 7 jours sur cet appareil (« Revenir à avant… », dans Compte)
-function wipeAsk() {
-  const on = syncOn(), copie = !TEST && S.acts.length;
-  openAsk({title: 'Tout effacer ?', ok: 'Tout effacer', body: () => '<div class="fwarn" style="margin:0 0 12px">Tes contrats, virements, droits et réglages seront effacés' + (on ? ', ici, dans ton Google Drive et sur tes autres appareils' : '') + '.' + (S.p.gcalId && gcPret() ? ' Le calendrier « 507 » de ton Google Agenda aussi.' : '') + ' Les copies de secours aussi.</div><div class="sub" style="margin-bottom:8px">Garde d\'abord un fichier avec toutes tes données : il permet de tout remettre.</div><button class="btn o w" data-a="bkFile">Télécharger la sauvegarde</button><div class="sub" style="text-align:center;margin:6px 0 12px">' + (S.p.lastFile === DS(TODAY) ? 'déjà faite aujourd\'hui ✓' : bkName()) + '</div>' + (copie ? '<div class="sub">Pendant 7 jours, tu pourras aussi revenir en arrière sur cet appareil : Réglages › Compte › « Revenir à avant « Tout effacer » ».</div>' : ''),
-    act: (n, L) => { if (n === 'bkFile') bkSave(L); },
-    onOk: () => { prevKeep('efface'); gcRetire(S.p.gcalId, true); const pr = S.p.prenom; adopt({}); /* V22.43 adopt : comme à l'installation, les anciennes migrations sont notées faites */ S.p.prenom = pr; brClear(); syncResetAll(); secEfface(); changed(); toast('Toutes les données ont été effacées' + (on ? ', ici et sur tes autres appareils' : ''), 3500); }});
 }
 // partager l'appli : feuille de partage du téléphone, sinon lien copié
 function shareApp() {
