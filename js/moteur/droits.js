@@ -280,11 +280,11 @@ function areRecu(ym) {
   if (has(p.avisN)) return {net: r2(num(p.avisN)), pas, avis: true};
   return p.recv && (p.amts || []).some(has) ? {net: r2(p.amts.reduce((s, v) => s + num(v), 0)), pas} : null;
 }
-// V24.8 montant par jour d'un avis de paiement, comparé à celui du droit (avant impôt) : {par, du, d : écart}. null sans jours ou net saisis, mois de deux droits, ou trop-perçu retenu ce mois-là
+// V24.8 montant par jour d'un avis de paiement, comparé à celui du droit (avant impôt) : {par, du, d : écart, sansP : impôt prélevé pas saisi}. null sans jours ou net saisis, mois de deux droits, ou trop-perçu retenu ce mois-là
 function avisJour(ym, v = S.pay[ym + '|' + FT] || {}) {
   const j = num(v.avisJ), n = num(v.avisN) + num(v.avisP), x = calc().sim[ym] || {}, L = rightsRun().filter(q => q.aj && q.lo <= ymLast(ym) && q.hi >= ymFirst(ym));
   if (!(j > 0) || !(n > 0) || L.length !== 1 || x.tp || x.tpEst) return null;
-  const par = r2(n / j), du = r2(ajMois(L[0].aj, ym).net); return {ym, par, du, d: r2(par - du), R: L[0].R};
+  const par = r2(n / j), du = r2(ajMois(L[0].aj, ym).net); return {ym, par, du, d: r2(par - du), sansP: !has(v.avisP), R: L[0].R};
 }
 // #118 rapport ARE nette imposable / ARE nette (non déductibles : CSG 2,4 % et CRDS 0,5 % au taux plein, CRDS 0,5 % au taux réduit)
 // V22.41 q : part de la CSG vraiment retenue (0 sous le seuil d'exonération, moins de 1 juste au-dessus)

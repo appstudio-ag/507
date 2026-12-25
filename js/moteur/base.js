@@ -6,11 +6,11 @@ const LSKEY = 'intermittence2';
 // V21 mode test : appli vide, rien n'est lu ni écrit dans les données de l'appareil, ni sur le Drive ; tout s'efface en quittant
 const TEST = (() => { try { return sessionStorage.getItem('507-test') === '1'; } catch (e) { return false; } })();
 // V21 « Quoi de neuf ? » (page de connexion, Réglages) : seulement ce qui change pour l'utilisateur, sans les corrections
-const NEWS = {v: '24.9', items: [
+const NEWS = {v: '24.10', items: [
   ['Mode sombre', 'Plus agréable la nuit et sur un plateau. Dans Réglages › Compte, « Apparence » : clair, sombre, ou automatique, comme ton téléphone.'],
   ['Et si je n\'ai pas 507 h ?', 'Dans Admin › France Travail, sous « Prochain droit », 507 explique la clause de rattrapage (jusqu\'à 6 mois d\'allocation en plus) et vérifie si tu as les heures demandées. Les heures de plus de 12 mois sont comptées aussi, quand elles peuvent servir.'],
   ['Les cours que tu donnes', 'Dans un contrat au régime général, « J\'y donne des cours » fait compter ces heures pour tes 507 h : 70 h au plus, 120 h à partir de 50 ans.'],
-  ['Avis de paiement et droit comparés', 'Si France Travail te verse un autre montant par jour que celui de ta notification, 507 te le dit dans Droit en cours. La hausse du 1er juillet est appliquée quand il y en a une.'],
+  ['Avis de paiement et droit comparés', 'Si France Travail te verse au moins 0,50 € par jour de plus ou de moins que ta notification, 507 te le dit dans Droit en cours. Quelques centimes d\'écart ne déclenchent plus d\'alerte. La hausse du 1er juillet est appliquée quand il y en a une.'],
   ['Congés Spectacles : combien et quand', 'Dans Admin › Congés Spectacles, l\'estimation de tes congés de l\'année (avril à mars) et les dates pour les demander.'],
   ['Factures à l\'actualisation', 'Tes factures payées dans le mois sont prêtes à recopier pour France Travail : les dates, les heures et le montant, sur une ligne.'],
   ['Congé de naissance : la bonne date', 'L\'Accueil te rappelle de prévenir France Travail un mois avant le congé supplémentaire de naissance (15 jours s\'il suit un congé de paternité).'],
@@ -210,7 +210,7 @@ const copyNum = n => { n = r2(n); return Number.isInteger(n) ? String(n) : Strin
 const copyMoney = n => r2(n).toFixed(2).replace('.', ',');
 
 // ---------- état ----------
-const APP_V = '24.9'; // version affichée dans Réglages : même numéro que VERSION dans sw.js et que les ?v= de index.html (outils/version.py)
+const APP_V = '24.10'; // version affichée dans Réglages : même numéro que VERSION dans sw.js et que les ?v= de index.html (outils/version.py)
 const DEF_P = {ajmin:'31,96', smic:'', smicD:'', aeTv:'12,3', aeTb:'21,2', aeTn:'25,6', pmss:'4005', seuil:'62', csg:'plein', midiDeb:'12:00', midiFin:'14:00', midiDur:'1', soirDeb:'19:00', soirFin:'21:00', soirDur:'1', revView:'m', revYears:'toutes', revImp:'apres', revYear:'', prenom:'', pas:'neutre', impCat:'technicien', paidTo:'', gcal:'', gcalId:''};
 const blankS = () => ({acts:[], emps:{}, convs:{}, convV:{}, pay:{}, actu:{}, actuChk:{}, rights:[], cs:[], taux:[], csgs:[], aeNats:[], vers:[], versM:[], hist:{}, p:{...DEF_P}, updatedAt:0});
 let S = blankS();

@@ -155,7 +155,7 @@ Noms : REV_COLS, REV_GRP, REV_DEF, REV_ORDER, revColsSel, autreOn, FAC_K, colOn,
 
 ### js/ecrans/admin.js · 245 lignes, 33 Ko
 Écran Admin (page interne « droits ») : onglets France Travail, Congés Spectacles, simulation.
-Noms : DTABS, DTAB_OLD, impBtnH, notifCardH, droitsFisc, droitsCs, slideSeg, droitsGo, hoursBodyH, tauxDue, frRowH, plafondMonth, tropDet, tropPer, tropTxt, tropRows, tropBtnH, tropCardH, droitsStatut, droitsSimu, selPill, histH, projH, friseH, sansDroitH (V24.8 : « Et si je n'ai pas 507 h ? », U.ratOpen), ratOuvert, avisDernier, avisLigneH, avisEcartTxt, csEstH (V24.8 : estimation des congés)
+Noms : DTABS, DTAB_OLD, impBtnH, notifCardH, droitsFisc, droitsCs, slideSeg, droitsGo, hoursBodyH, tauxDue, frRowH, plafondMonth, tropDet, tropPer, tropTxt, tropRows, tropBtnH, tropCardH, droitsStatut, droitsSimu, selPill, histH, projH, friseH, sansDroitH (V24.8 : « Et si je n'ai pas 507 h ? », U.ratOpen), ratOuvert, avisDernier, avisLigneH, avisEcartTxt, csEstH (V24.8 : estimation des congés), avisGros (V24.10 : alerte de l'avis de paiement à partir de 0,50 € par jour)
 
 ### js/ecrans/impots.js · 210 lignes, 26 Ko
 Écran Revenus › Impôts : détail par bulletin, solde, éléments manquants.

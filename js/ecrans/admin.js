@@ -163,8 +163,10 @@ function sansDroitH(info) {
 }
 // V24.8 dernier avis de paiement du droit en cours : montant par jour vraiment versé, quand il diffère de celui du droit
 const avisDernier = R => { for (let k = 1; k <= 12; k++) { const x = avisJour(ymAdd(CURYM, -k)); if (x) return x.R === R ? x : null; } return null; };
-const avisLigneH = R => { const x = avisDernier(R); return x && Math.abs(x.d) > .02 ? '<div class="kv"><span>Avis de paiement d' + (/^[ao]/.test(monthName(x.ym)) ? '\'' : 'e ') + monthName(x.ym) + '</span><b>' + fE(x.par, 2) + ' par jour</b></div><div class="impal" style="margin:4px 0 8px">' + avisEcartTxt(x) + '</div>' : ''; };
-const avisEcartTxt = x => 'France Travail te verse ' + fE(Math.abs(x.d), 2) + (x.d < 0 ? ' de moins' : ' de plus') + ' par jour que le montant noté. Vérifie le montant net de ta notification. S\'il est bien recopié, demande à France Travail.';
+const avisLigneH = R => { const x = avisDernier(R); return x && avisGros(x) ? '<div class="kv"><span>Avis de paiement d' + (/^[ao]/.test(monthName(x.ym)) ? '\'' : 'e ') + monthName(x.ym) + '</span><b>' + fE(x.par, 2) + ' par jour</b></div><div class="impal" style="margin:4px 0 8px">' + avisEcartTxt(x) + '</div>' : ''; };
+// V24.10 l'alerte ne s'affiche qu'à partir de 0,50 € d'écart par jour ; en dessous, ce sont des centimes
+const avisGros = x => Math.abs(x.d) >= .5;
+const avisEcartTxt = x => x.sansP && x.d < 0 ? 'L\'avis donne ' + fE(-x.d, 2) + ' de moins par jour que le montant noté, mais l\'impôt prélevé n\'est pas saisi. S\'il y en a un sur ton avis, ajoute-le : l\'écart vient sûrement de là.' : 'France Travail te verse ' + fE(Math.abs(x.d), 2) + (x.d < 0 ? ' de moins' : ' de plus') + ' par jour que le montant noté. Vérifie le montant net de ta notification. S\'il est bien recopié, demande à France Travail.';
 function droitsStatut(info, sim) {
   const N = info.next;
   let o = '';
