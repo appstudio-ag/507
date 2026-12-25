@@ -92,6 +92,20 @@ const pret = w => new Promise((res, rej) => {
   w.addEventListener('message', on); w.addEventListener('error', () => rej(Object.assign(new Error('worker'), {code: 'illisible'})), {once: true});
 });
 
+// V24.24 montant écrit en deux morceaux (« 1 » puis « 412.50 ») : certains logiciels de paie écrivent le blanc des milliers à part (autre police,
+// blanc très fin). Morceaux réunis, à la place du premier : la visionneuse retrouve le montant, et un tableau n'en lit plus seulement la fin
+// (412,50 pour 1 412,50). Même règle pour les captures : milliers, ocr.js. its : [{s, x, y, w, h}] ; W, H : taille de la page si les places sont en fractions.
+function milliers(its, W = 1, H = 1) {
+  const bouts = its.filter(b => /^\d{3}(?:\s\d{3})*(?:[.,]\d+)?-?(?:\s?€)?$/.test(b.s.trim())), suite = new Map(), pris = new Set();
+  if (bouts.length) for (const a of its) {
+    if (!/^-?\s?\d{1,3}(?:\s\d{3})*$/.test(a.s.trim())) continue;
+    const h = a.h * H, n = a.s.length * h, l = a.w * W, fin = a.x * W + (l > n * .3 && l < n * .8 ? l : n * .5); // largeur fausse dans la police : celle d'un chiffre courant
+    const b = bouts.find(b => !pris.has(b) && b.x > a.x && Math.abs(b.y - a.y) * H < h * .3 && b.x * W - fin > -h * .2 && b.x * W - fin < h * .6); // 0,6 : l'écart que PDF.js accepte entre deux mots
+    if (b) { suite.set(a, b); pris.add(b); }
+  }
+  return !pris.size ? its : its.filter(a => !pris.has(a)).map(a => { let m = a; for (let b = suite.get(a); b; b = suite.get(b)) m = {...m, s: m.s.trimEnd() + ' ' + b.s.trimStart(), w: b.x + b.w - m.x}; return m; });
+}
+
 // texte du PDF, ligne par ligne, dans l'ordre de lecture (haut → bas, gauche → droite)
 async function lignesDe(doc) {
   const out = [], pos = [];
@@ -99,7 +113,7 @@ async function lignesDe(doc) {
     const page = await doc.getPage(p);
     const W = page.getViewport({scale: 1}).width;
     const tc = await page.getTextContent();
-    const its = tc.items.filter(it => typeof it.str === 'string' && it.str.trim()).map(it => ({s: it.str, x: it.transform[4], y: it.transform[5], w: it.width || 0, h: Math.abs(it.transform[3]) || it.height || 10}));
+    const its = milliers(tc.items.filter(it => typeof it.str === 'string' && it.str.trim()).map(it => ({s: it.str, x: it.transform[4], y: it.transform[5], w: it.width || 0, h: Math.abs(it.transform[3]) || it.height || 10})));
     its.sort((a, b) => b.y - a.y || a.x - b.x);
     const L = [];
     for (const it of its) {
@@ -212,9 +226,11 @@ export async function rendre(file, largeur = 1100, ocr = true) {
   const b = URL.createObjectURL(new Blob([src], {type: 'text/javascript'}));
   let w; try { w = new Worker(b, {type: 'module', name: 'rendu-pdf'}); } catch (e) { return {ok: false, err: 'module'}; } finally { setTimeout(() => URL.revokeObjectURL(b), 30000); }
   try {
-    return await Promise.race([new Promise(res => {
+    const r = await Promise.race([new Promise(res => {
       w.onmessage = e => { if (e.data && e.data.pret) { w.postMessage({data, pages: LIMITES.pages, largeur}, [data.buffer]); return; } res(e.data); };
       w.onerror = () => res({ok: false, err: 'illisible'});
     }), delai(LIMITES.ms).catch(e => ({ok: false, err: e.code || 'delai'}))]);
+    if (r && r.ok) for (const pg of r.pages) pg.items = milliers(pg.items, pg.w, pg.h);
+    return r;
   } finally { w.terminate(); }
 }
