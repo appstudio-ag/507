@@ -508,7 +508,7 @@ html.pdfs .sheet{left:50%;transition:left .32s cubic-bezier(.2,.8,.2,1)}
 #pdfv.haut .pvw{display:none}#pdfv.haut .pvp{padding:8px 8px 40px}#pdfv.haut .pvc{margin:0;top:auto;bottom:28px}
 .pvb{display:none;height:22px;flex:none;background:var(--card);border-bottom:1px solid var(--line);align-items:center;justify-content:center;cursor:row-resize;touch-action:none}#pdfv.haut .pvb{display:flex}
 .pvb:before{content:'';width:44px;height:5px;border-radius:3px;background:var(--gray-t)}.pvb:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
-.pvbas .inp[data-f]:focus{border-color:var(--amb)!important;box-shadow:0 0 0 3px rgba(232,163,61,.35)!important}
+.inp.pvsel,.pvbas .inp[data-f]:focus{border-color:var(--amb)!important;box-shadow:0 0 0 3px rgba(232,163,61,.35)!important}
 #pdfb{position:fixed;right:16px;z-index:40;width:60px;height:60px;border-radius:50%;border:0;background:var(--nuit);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:700 12px var(--txt);box-shadow:0 6px 18px rgba(21,32,43,.3);cursor:pointer}#pdfb svg{width:20px;height:20px}
 /* V21 quoi de neuf, mode test */
 .pimp{position:relative}.pimp.drop{border:1.5px dashed var(--acc);background:var(--acc-l)}.pimp.drop>*{visibility:hidden}.pimp.drop::after{content:'Dépose ton PDF ici';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;color:var(--acc)}

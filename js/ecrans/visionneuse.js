@@ -192,7 +192,7 @@ function pvMark(first) {
   pvChips();
 }
 // V22.12 pastille du montant choisi allumée dans la fiche
-function pvChips() { const P = PV; if (!P || !P.L.el) return; P.L.el.querySelectorAll('.sumc').forEach(c => { const i = c.closest('.fld') && c.closest('.fld').querySelector('input[data-f]'); c.classList.toggle('on', !!i && i.dataset.f === P.field && +c.dataset.pvn === P.fieldN); }); }
+function pvChips() { const P = PV; if (!P || !P.L.el) return; P.L.el.querySelectorAll('input[data-f]').forEach(i => i.classList.toggle('pvsel', !!P.sel && i.dataset.f === P.sel)); P.L.el.querySelectorAll('.sumc').forEach(c => { const i = c.closest('.fld') && c.closest('.fld').querySelector('input[data-f]'); c.classList.toggle('on', !!i && i.dataset.f === P.field && +c.dataset.pvn === P.fieldN); }); }
 // V22.2 phrase sous un champ rempli en additionnant des montants du PDF (tant que la valeur n'a pas été changée)
 function sumH(l, v) {
   if (!l || l.length < 2 || Math.abs(num(v) - l.reduce((a, b) => a + b, 0)) > .005) return '';
@@ -280,9 +280,23 @@ document.addEventListener('click', e => {
   if (P.hidden) { P.hidden = false; pvLayout(); }
   if (P.split) { pvMark(); pvGoTo(P.field, true, P.fieldN); } else pvOpen();
 }, true);
-function pvHide() { const P = PV; if (!P) return; if (!pvWide()) return pvLayout(); document.documentElement.classList.remove('pdfs'); P.el.classList.remove('side'); P.split = false; P.btn.style.display = ''; P.full = false; }
+function pvHide() { const P = PV; if (!P) return; P.sel = null; pvChips(); if (!pvWide()) return pvLayout(); document.documentElement.classList.remove('pdfs'); P.el.classList.remove('side'); P.split = false; P.btn.style.display = ''; P.full = false; }
 // champ choisi dans la fiche : le PDF va à sa valeur
-document.addEventListener('focusin', () => { if (PV && PV.bas) { pvPose(); pvChamp(); } });
+// V24.28 téléphone : premier appui sur un champ dont la valeur est repérée dans le PDF = le PDF va à cette valeur, sans clavier (P.sel) ;
+// second appui = saisie. Champ vide ou valeur pas trouvée : saisie tout de suite
+let PV_TAP = null;
+document.addEventListener('touchstart', e => { const t = e.touches; PV_TAP = t.length === 1 ? {x: t[0].clientX, y: t[0].clientY, t: Date.now()} : null; }, {passive: true, capture: true});
+document.addEventListener('touchend', e => {
+  const P = PV, T = PV_TAP, c = e.changedTouches[0]; PV_TAP = null;
+  if (!P || !T || !P.split || !P.boxes || !P.L.el || !P.L.el.contains(e.target) || Math.min(innerWidth, innerHeight) >= 600 || Math.hypot(c.clientX - T.x, c.clientY - T.y) > 10 || Date.now() - T.t > 500) return;
+  const i = e.target.matches('label[for]') ? document.getElementById(e.target.htmlFor) : e.target, f = i && i.matches('input[data-f]') && i.dataset.f;
+  if (!f || !pvLab(f) || i === document.activeElement || P.sel === f || !P.boxes.some(x => x.keys.includes(f)) || !e.cancelable) return;
+  e.preventDefault(); // ni curseur, ni clavier
+  const a = pvChampOn(); if (a) a.blur(); // saisie en cours dans un autre champ : gardée, le clavier se ferme
+  P.sel = P.field = f; P.fieldN = i.closest('.fld') && i.closest('.fld').querySelector('.sumc') ? 1 : 0; pvMark(); pvGoTo(f, true, P.fieldN);
+  let vu = 1; try { vu = localStorage.getItem('507-pv-appui'); localStorage.setItem('507-pv-appui', '1'); } catch (x) {} if (!vu) toast('Touche encore ce champ pour le modifier', 2500);
+}, {passive: false, capture: true});
+document.addEventListener('focusin', () => { const P = PV; if (!P) return; if (P.sel) { P.sel = null; pvChips(); } if (P.bas) { pvPose(); pvChamp(); } });
 document.addEventListener('focusout', () => { if (PV && PV.bas) setTimeout(pvPose, 60); });
 document.addEventListener('focusin', e => {
   const P = PV, f = e.target && e.target.dataset && e.target.dataset.f; if (!P || !f || !P.L.el || !P.L.el.contains(e.target) || !pvLab(f)) return;
@@ -293,7 +307,7 @@ document.addEventListener('focusout', e => {
   const P = PV, f = e.target && e.target.dataset && e.target.dataset.f; if (!P || !f || !pvLab(f)) return;
   setTimeout(() => { // un redessin de la fiche rend le focus au même champ juste après : on attend
     const Q = PV, a = document.activeElement, g = a && a.dataset && a.dataset.f;
-    if (!Q || Q !== P || !Q.split || (g && pvLab(g) && Q.L.el && Q.L.el.contains(a))) return;
+    if (!Q || Q !== P || !Q.split || Q.sel || (g && pvLab(g) && Q.L.el && Q.L.el.contains(a))) return;
     Q.field = null; Q.fieldN = 0; pvMark(); pvZoomOut();
   }, 150);
 });
