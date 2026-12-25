@@ -729,7 +729,7 @@ body{background:none}html{background:var(--bg)}body::before{content:"";position:
 
 /* V24.11 titres avec icône ; capsule du mois des Virements : largeur fixe (le mois le plus long), texte centré */
 .bdh.tit{margin:0;min-width:0}.bdh.vir{--k:var(--acc)}.bdh.hrs{--k:var(--ink)}.bdh.cs{--k:var(--cs)}
-.paym{min-width:152px;justify-content:center}.paym .mpt{flex:1;text-align:center}@media (max-width:345px){.paym{min-width:132px}.paym svg{display:none}}
+.paym{min-width:180px;justify-content:center}.paym .mpt{flex:1;text-align:center;white-space:nowrap}.paym small{font:500 11.5px var(--txt);color:var(--t2)}/* V24.20 année */@media (max-width:345px){.paym{min-width:160px}.paym svg{display:none}}
 
 /* V24.14 « ? » dans les champs de l'avis France Travail (js/ui/avis-ft.js) ; le spécimen reste blanc en mode sombre, comme une feuille */
 .avc{position:relative}.avc .inp{width:100%;padding-right:40px}.qbtn.avq{position:absolute;right:11px;top:50%;margin:-11px 0 0}.qbtn.avq.on{background:var(--ink);color:var(--card)}

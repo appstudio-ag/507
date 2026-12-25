@@ -226,7 +226,7 @@ function pillAnim(w, d) {
 const beltOf = w => document.querySelector('[data-belt="' + w + '"]');
 function beltsInit() { document.querySelectorAll('[data-belt]').forEach(b => { if (b.dataset.o == null) beltSet(b, 0, 0); }); }
 function payHdr(ym) {
-  return '<div class="ct">' + titI('vir', 'Virements') + '<span class="paym" data-a="mpick" data-w="pay" role="button" aria-label="Choisir le mois" style="white-space:nowrap;flex:none;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:999px;background:var(--acc-l);color:var(--acc-h);font:600 13px var(--txt);cursor:pointer">' + CAL_I + '<span class="mpt">contrats de ' + mShort(ym) + '</span></span></div>';
+  return '<div class="ct">' + titI('vir', 'Virements') + '<span class="paym" data-a="mpick" data-w="pay" role="button" aria-label="Choisir le mois" style="white-space:nowrap;flex:none;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 10px;border-radius:999px;background:var(--acc-l);color:var(--acc-h);font:600 13px var(--txt);cursor:pointer">' + CAL_I + '<span class="mpt">contrats de ' + mShort(ym) + ' <small>' + ym.slice(0, 4) + '</small></span></span></div>';
 }
 // tuile agrandie : détail des contrats + saisie / modification des virements, sur place
 // V22.47 montant tapé dans la tuile ouverte et pas encore validé : un glissé ne doit pas le faire perdre

@@ -1,9 +1,9 @@
 // Service worker 507 : VERSION = version affichée (APP_V), outils/version.py met le même numéro partout
 // V24.5 l'appli s'ouvre toujours avec la version complète gardée sur l'appareil, sans attendre le réseau ; la nouvelle version se prépare derrière.
-const VERSION = '24.24';
+const VERSION = '24.25';
 const CACHE = 'intermittence-v' + VERSION;
 // captures de la notice (notice/) : jamais chargées d'avance, gardées d'une version à l'autre une fois vues ; +1 quand une capture change
-const CAPTURES = '507-notice-16';
+const CAPTURES = '507-notice-17';
 const POLICES = '507-polices'; // polices de Google : gardées d'une version à l'autre
 // fichiers de l'appli, dans l'ordre de index.html (liste recopiée par outils/version.py)
 const FICHIERS = [
