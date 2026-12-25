@@ -182,9 +182,9 @@ Noms : PDF_ERR, estImg, empKey, empSame, empKnown, lastCatOf, impH, impSpan, imp
 Bulletins de salaire lus dans un PDF ; contenu de la fenêtre Déclarer (declareH). V24.5 : declPart = la part d'un contrat dans un mois (heures et cachets faits, brut au calendrier).
 Noms : bulSpan, bulFlou, bulMatch, bulParts, BUL_F, bulLire, bulOpen, bulFill, bulDates, bulNeuf (V23.49 : bulletin lu dans un contrat pas encore enregistré), bulNote, bulGroupe, bulPorteur, bulRepartir, bulCls, aeActsOf, declPart, declIn, declActs, toggleChk, declareH
 
-### js/ui/evenements.js · 202 lignes, 19 Ko
-Interface : TOUS les clics (globalAct : data-a → action), saisies, tuile virement.
-Noms : findTile, layerOf, pageInput, simSet, simLive, softT, softRender, globalAct, dateCommit, dateLike
+### js/ui/evenements.js · 210 lignes, 20 Ko
+Interface : TOUS les clics (globalAct : data-a → action), saisies, tuile virement. Dates : tapée au clavier ou proposée au clic (date de règlement vide, data-reg : dernier jour de l'activité, V24.21), une date affichée est prise à la sortie du champ, avec Entrée ou Enregistrer (dataset.dwait, dateCommit).
+Noms : findTile, layerOf, pageInput, simSet, simLive, softT, softRender, globalAct, dateCommit, dateLike, dateOuverte
 
 ### js/donnees/compte.js · 68 lignes, 6 Ko
 Données (V23.20) : à quel compte Google appartiennent les données de l'appareil ('507-compte'). compteVu() avant toute synchro ; autre compte → compteChange (données mises de côté sous '507-compte-cote:<compte>', puis rechargement) ; données sans compte connu → compteAsk. gfetch et gcPret refusent un jeton non vérifié (CLOUD.vu). comptePerime() : page ouverte avant un changement, n'écrit plus rien. Toute nouvelle clé localStorage propre à une personne s'ajoute dans compteCles().
@@ -200,9 +200,9 @@ Données (V22.48) : contrats envoyés dans le Google Agenda de l'utilisateur, sa
 S.p.gcal = 'oui' et S.p.gcalId (synchronisés). gcEvts : événements voulus (emploi, facture, formation ; jamais arrêts, congés, suspensions ni montants). gcSync : après chaque synchro Drive réussie (cloudSync), compare avec le calendrier et n'écrit que les écarts ; identifiant fixe par contrat et par jour (gcIdEv), empreinte dans extendedProperties.private.h (changer le « 1| » de gcEvts si le format change, pour tout réécrire). V22.49 : envoi par paquets de 50 (gcPaquet, secours un par un gcUn), jours à venir d'abord, reprise automatique (gcReprend), GC.n = ce qui reste. gcFetch n'utilise pas gfetch : une erreur de l'agenda ne coupe jamais la sauvegarde Drive. Activation : gcActive → cloudLogin(true) → retour gcRetour → gcLance. CLOUD.sc = autorisations données.
 Noms : GCSCOPE, GCAPI, GCID, GCSIG, GCASK, GC_JOURS, GC, gcOn, gcScope, gcPret, gcDraw, GC_COUL, gcCoul, gcTitre, gcHeure, gcNote (mission qui passe minuit : arrêtée à 23 h 59, vraies heures dans la note, V23.1), gcJours, gcHash, gcEmpr, gcIdEv, GC_MIEN, gcEvts, gcFuseau, gcCorps, gcMuet (V23.4 : délai maximal dépassé ou réseau), gcFetch, gcCal, gcListe, gcOp, gcPaquet, gcUn, gcEnvoi, gcErreur, gcCle, gcFini, gcReprend, gcSync, gcReste, gcVite, gcViteGo (envoi immédiat, sans attendre Drive : couleur choisie dans la fiche V23.3, contrat enregistré V23.5), gcActive, gcRetour, gcLance, gcArret, gcRetire, gcGarde, gcH, gcAct, GC_ETAPES, openGcAide, gcTeinte, gcRond, gcPt (rond de couleur dans la liste de l'Agenda, V23.2), gcDotH, gcDot, GCP, gcPal, gcPalClose, gcPalOpen, gcFicheAct
 
-### js/ecrans/visionneuse.js · 295 lignes, 26 Ko
-Visionneuse du PDF importé (pdf/lecteur.js rendre), glisser-déposer.
-Noms : PV, pvWide, PV_KEYS, pvLab, pvSync, pvStart, pvEnd, pvLayout, pvNorm, pvCands, pvMark, pvGoTo, pvZoomOut, pvOpen, pvClose, pvBind, pvHide, DROP_A, dropZone, hasFiles, DROP_ON, dropOff, pvScore, pvTaken, pvFind, pvChips, sumH, pvRow, pvZoomFor, PV_LBL, pvTxt, PV_ZMAX
+### js/ecrans/visionneuse.js · 309 lignes, 28 Ko
+Visionneuse du PDF importé (pdf/lecteur.js rendre), glisser-déposer. V24.21 : date de règlement repérée au milieu d'une phrase (pvDans), seulement à côté d'un intitulé de paiement si elle est saisie à la main (F.bul.paye = date lue dans le PDF).
+Noms : PV, pvWide, PV_KEYS, pvLab, pvSync, pvStart, pvEnd, pvLayout, pvNorm, pvCands, pvMark, pvGoTo, pvZoomOut, pvOpen, pvClose, pvBind, pvHide, DROP_A, dropZone, hasFiles, DROP_ON, dropOff, pvScore, pvTaken, pvDans, pvFind, pvChips, sumH, pvRow, pvZoomFor, PV_LBL, pvTxt, PV_ZMAX
 
 ### js/donnees/demo.js · 35 lignes, 3 Ko
 Données d'exemple (démo).

@@ -291,7 +291,7 @@ function ficheEmploi(F) {
       { const ii = !avP && impInfo(a); if (ii) c += '<div class="sub" style="margin:-2px 0 4px">ⓘ ' + (ii.prel ? prelTxt(a, ii) : ii.inc ? 'Aucun impôt prélevé sur ce bulletin' : transmisAt(ymOf(a.end || a.start)) ? 'Impôt non prélevé : <b style="color:var(--red)">' + fE(ii.amt, 2) + '</b> auraient dû être prélevés (taux ' + fN(ii.rate * 100, 1) + ' %)' : 'Impôt non prélevé : <b style="color:var(--red)">' + fE(ii.amt, 2) + '</b>') + '</div>'; }
       // #212 heures sup. défiscalisées (montant net exonéré) et heures de dépassement (montant brut) : totaux par employeur dans « Préparer ta déclaration »
       c += '<div class="g2" style="margin-top:8px"><div class="fld"><label for="f-hx">HS défiscalisées</label><span class="hint">montant net exonéré</span><input id="f-hx" class="inp' + bulCls(F, 'hsex') + '" inputmode="decimal" data-f="hsex" value="' + esc(a.hsex || '') + '">' + douteH(a.hsex) + '</div><div class="fld"><label for="f-dp">Dépassement</label><span class="hint">heures de dépassement, brut</span><input id="f-dp" class="inp' + bulCls(F, 'depass') + '" inputmode="decimal" data-f="depass" value="' + esc(a.depass || '') + '">' + douteH(a.depass) + '</div></div>';
-      if (num(a.hsex) > 0 && (num(a.depass) > 0 || num(a.depassBul) > 0)) c += '<div class="fwarn" style="color:var(--amb-t)">⚠ Dépassement non compté' + (num(a.depass) > 0 ? '' : ' (' + fE(num(a.depassBul), 2) + ' sur le bulletin)') + ' : ce bulletin a des heures sup. défiscalisées, ce sont les mêmes heures. Seules les HS défiscalisées sont gardées.</div>'; // V22.19 (#2) ; V22.31 en orange, dépassement du bulletin laissé vide
+      if (num(a.hsex) > 0 && (num(a.depass) > 0 || num(a.depassBul) > 0)) c += '<div class="fwarn" style="color:var(--amb-t)">⚠ Le bulletin mentionne ces heures comme des heures de dépassement' + (num(a.depass) > 0 ? '' : ' (' + fE(num(a.depassBul), 2) + ')') + ', mais elles sont défiscalisées.</div>'; // V22.19 (#2) ; V22.31 en orange, dépassement du bulletin laissé vide ; V24.21 texte plus simple
     }
     // #206 heures retenues pour les 507 h, quand un plafond s'applique
     // bulletin de plusieurs contrats : la part enregistrée de ce contrat, pas le total affiché (rien avant l'enregistrement)
@@ -481,7 +481,7 @@ function ficheInput(L, F, el, ev) {
   else if (['netpaye', 'netai', 'netimp', 'reglement', 'brutb', 'heuresb', 'hsex', 'depass'].includes(k)) {
     a[k] = v;
     if (k === 'netai' && bulAvantPas(a)) a.netpaye = v; // V22.22 (#11) avant 2019 : net payé = net à payer
-    if (k === 'reglement') { a.regAuto = false; if (el.dataset.tmp && v === el.dataset.tmp && ev.type !== 'change') return; }
+    if (k === 'reglement') a.regAuto = false;
     if (has(v) && k !== 'reglement') a.docs.bulletin = true;
   }
   else if (k === 'start' || k === 'end') { a[k] = v; if (k === 'start' && !isArret(a) && (!a.end || a.end < v)) a.end = v; if (F.isNew || a.per === ymOf(F.origStart || '')) a.per = v ? ymOf(a.start) : ''; a.jours = ''; a.days = []; }

@@ -67,9 +67,9 @@ const PV_LBL = {netai: /avant(l'?)?(imp|ir)/, net: /avant(l'?)?(imp|ir)/, netpay
   debut: /indemnisable|debut|apartir/, fct: /contrat/, fcp: /conges/, fsal: /salaire/};
 // V22.3 sans accents ni espaces : certains bulletins coupent les mots du texte (« Mont ant net im posable »)
 const pvTxt = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '');
-function pvScore(pg, it, re) {
+function pvScore(pg, it, re, z) {
   if (!re) return 0;
-  const cy = it.y + it.h / 2, own = pvTxt(String(it.s || '').replace(/[\d\s.,€%-]+$/, ''));
+  const cy = it.y + it.h / 2, own = pvTxt(z ? z.av : String(it.s || '').replace(/[\d\s.,€%-]+$/, ''));
   // V22.3 un intitulé peut être un texte très large (espaces de fin) : on regarde où il commence, pas où il finit
   const row = pg.items.filter(x => x !== it && Math.abs(x.y + x.h / 2 - cy) < Math.max(x.h, it.h) * .6 && (x.x + x.w <= it.x + it.w * .2 || (x.x < it.x - it.w * .3 && /[a-z]{3}/.test(pvTxt(x.s))))).map(x => pvTxt(x.s)).join(''); // V22.27 sans séparateur : l'OCR rend un mot par texte (« avant » « impôt »)
   if (re.test(own) || re.test(row)) return 3;
@@ -89,18 +89,31 @@ function pvTaken(pg, it, avoid) {
   for (const x of avoid) if (pg.items.includes(x) && Math.abs(x.y + x.h / 2 - cy) < Math.max(x.h, it.h) * .6) return true;
   return false;
 }
+// V24.21 date de règlement au milieu d'une phrase (« Paiement le 30/09/2026 par virement ») : sa place dans le texte (parts de la largeur) et les mots juste avant elle
+function pvDans(s, v, re) {
+  const [y, m, d] = v.split('-'), g = new RegExp('(^|\\D)(' + d + '\\s?[/.-]\\s?' + m + '\\s?[/.-]\\s?(?:' + y.slice(0, 2) + ')?' + y.slice(2) + ')(?!\\d)', 'g');
+  let z = null, r;
+  while ((r = g.exec(s))) {
+    const a = s.slice(0, r.index + r[1].length), av = a.replace(/.*\d/, ''), lab = re.test(pvTxt(av)); if (z && !lab) continue;
+    const c = document.createElement('canvas').getContext('2d'); c.font = '20px Arial, sans-serif';
+    const l = c.measureText(s).width || 1; z = {x: c.measureText(a).width / l, w: c.measureText(r[2]).width / l, av}; if (lab) break;
+  }
+  return z;
+}
 function pvFind(k, v, skip, avoid) {
   const C = pvCands(k, v); if (!C.length) return null;
   const re = PV_LBL[String(k).replace(/^b\.\d+\./, '')];
+  // V24.21 date de règlement saisie à la main : repérée seulement à côté d'un intitulé de paiement (« Sortie : 12/09/2026 » n'en est pas un)
+  const reg = k === 'reglement', B = PV.L.F && PV.L.F.bul, main = reg && !(B && B.paye === v);
   let best = null; const zero = num(v) === 0;
   PV.pages.forEach((pg, pi) => {
     for (const it of pg.items) {
       if (skip && skip.includes(it)) continue;
-      const n = pvNorm(it.s);
-      if (!(C.includes(n) || C.includes(n.replace(/(jours?|j|heures?|h)$/, '')) || C.includes(n.replace(/[^\d,]+$/, '')) || C.some(c => c.length >= 4 && n.endsWith(c) && !/\d$/.test(n.slice(0, -c.length))))) continue; // V22.32 « 48,00 » n'est pas « 8,00 » ; « 8,00] » (trait de case lu par l'OCR) l'est
-      const s0 = pvScore(pg, it, re); if (zero && !s0) continue; // un zéro sans son intitulé : pas sûr
+      const n = pvNorm(it.s); let z = null;
+      if (!(C.includes(n) || C.includes(n.replace(/(jours?|j|heures?|h)$/, '')) || C.includes(n.replace(/[^\d,]+$/, '')) || C.some(c => c.length >= 4 && n.endsWith(c) && !/\d$/.test(n.slice(0, -c.length)))) && !(z = reg && pvDans(it.s, v, re))) continue; // V22.32 « 48,00 » n'est pas « 8,00 » ; « 8,00] » (trait de case lu par l'OCR) l'est
+      const s0 = pvScore(pg, it, re, z); if ((zero || main || z) && !s0) continue; // un zéro sans son intitulé : pas sûr
       const sc = s0 * 2 + (avoid && pvTaken(pg, it, avoid) ? 0 : 1);
-      if (!best || sc > best.sc) best = {pi, it, sc}; // à égalité, le premier trouvé (page, puis ordre du texte)
+      if (!best || sc > best.sc) best = {pi, it, sc, z, seul: reg && re.test(pvTxt(z ? z.av : it.s))}; // à égalité, le premier trouvé (page, puis ordre du texte)
     }
   });
   return best;
@@ -122,13 +135,13 @@ function pvMark(first) {
       used.push(b.it); hit[k] = (hit[k] || 0) + 1;
       const d = !n && boxes.find(x => x.it === b.it && !x.n); // aucune autre place pour ce montant : cadre partagé plutôt que deux cadres l'un sur l'autre
       if (d) { d.keys.push(k); continue; }
-      taken.add(b.it); const o = {pi: b.pi, it: b.it, n, keys: [k]}; boxes.push(o); if (sig) same[sig] = o;
+      taken.add(b.it); const o = {pi: b.pi, it: b.it, n, keys: [k], seul: b.seul, ...(b.z && {x: b.it.x + b.z.x * b.it.w, w: b.z.w * b.it.w})}; boxes.push(o); if (sig) same[sig] = o;
     }
   }
   const html = P.pages.map(() => '');
   // V22.4 repère sans cadre : surbrillance derrière la valeur (comme un surligneur), qui ne déborde pas sur les lignes voisines ;
   // le numéro d'une somme est posé à gauche de la valeur, sur la même ligne
-  for (const {pi, it, n, keys} of boxes) html[pi] += '<i class="' + (keys.includes(P.field) && (!P.fieldN || n === P.fieldN) ? 'cur' : '') + '" data-k="' + keys.join(' ') + '" style="left:' + (it.x * 100 - .3) + '%;top:' + (it.y * 100) + '%;width:' + (it.w * 100 + .6) + '%;height:' + (it.h * 100) + '%">' + (n ? '<b>' + n + '</b>' : '') + '</i>';
+  for (const {pi, it, n, keys, x = it.x, w = it.w} of boxes) html[pi] += '<i class="' + (keys.includes(P.field) && (!P.fieldN || n === P.fieldN) ? 'cur' : '') + '" data-k="' + keys.join(' ') + '" style="left:' + (x * 100 - .3) + '%;top:' + (it.y * 100) + '%;width:' + (w * 100 + .6) + '%;height:' + (it.h * 100) + '%">' + (n ? '<b>' + n + '</b>' : '') + '</i>';
   P.boxes = boxes;
   P.el.querySelectorAll('.pvg').forEach((g, pi) => { g.querySelector('.pvo').innerHTML = html[pi] || ''; });
   const lab = P.el.querySelector('.pvc'); if (lab) lab.remove();
@@ -150,7 +163,8 @@ function sumH(l, v) {
 const PV_ZMAX = 2;
 // V22.11 l'intitulé est le texte à lettres le PLUS PROCHE à gauche (pas le plus à gauche de la ligne : dans les cases du bas
 // d'une attestation, la ligne traverse plusieurs cases et le zoom retombait à 100 %), étendu aux mots collés à sa gauche
-function pvRow(pg, it) {
+function pvRow(pg, it, seul) { // seul : l'intitulé est dans le texte même (V24.21, date de règlement)
+  if (seul) return {x0: it.x, x1: it.x + it.w};
   const cy = it.y + it.h / 2, row = pg.items.filter(x => x !== it && Math.abs(x.y + x.h / 2 - cy) < Math.max(x.h, it.h) * .6 && x.x < it.x);
   let lab = null; for (const x of row) if (/[a-z]{3}/.test(pvTxt(x.s)) && (!lab || x.x + x.w > lab.x + lab.w)) lab = x;
   if (!lab) return {x0: it.x, x1: it.x + it.w};
@@ -161,7 +175,7 @@ function pvRow(pg, it) {
 function pvZoomFor(k, bx) {
   const P = PV; bx = bx || P.boxes && P.boxes.find(x => x.keys.includes(k)); if (!bx) return P.z;
   const sc = P.el.querySelector('.pvs'), g = P.el.querySelector('.pvg'); if (!g) return P.z;
-  const {x0, x1} = pvRow(P.pages[bx.pi], bx.it), w1 = g.getBoundingClientRect().width / P.z; // largeur de la page à 100 %
+  const {x0, x1} = pvRow(P.pages[bx.pi], bx.it, bx.seul), w1 = g.getBoundingClientRect().width / P.z; // largeur de la page à 100 %
   const z = Math.min(PV_ZMAX, sc.clientWidth * .92 / Math.max(.05, x1 - x0 + .02) / w1);
   return z < 1.1 ? 1 : z;
 }
@@ -169,7 +183,7 @@ function pvGoTo(k, pulse, n) {
   const P = PV; if (!P) return;
   const b = k && (n && [...P.el.querySelectorAll('.pvo i[data-k~="' + k + '"]')].find(x => x.querySelector('b') && +x.querySelector('b').textContent === n) || P.el.querySelector('.pvo i[data-k~="' + k + '"]')), sc = P.el.querySelector('.pvs'), pp = P.el.querySelector('.pvp');
   if (!b) return;
-  const bx = P.boxes && (n && P.boxes.find(x => x.keys.includes(k) && x.n === n) || P.boxes.find(x => x.keys.includes(k))), row = bx ? pvRow(P.pages[bx.pi], bx.it) : null, g = b.closest('.pvg');
+  const bx = P.boxes && (n && P.boxes.find(x => x.keys.includes(k) && x.n === n) || P.boxes.find(x => x.keys.includes(k))), row = bx ? pvRow(P.pages[bx.pi], bx.it, bx.seul) : null, g = b.closest('.pvg');
   // place : milieu de la ligne (de l'intitulé au montant) au centre, à la hauteur du montant
   const aim = () => { const r = b.getBoundingClientRect(), s = sc.getBoundingClientRect(), gr = g.getBoundingClientRect(), cx = row ? gr.left + gr.width * (row.x0 + row.x1) / 2 : r.left + r.width / 2;
     return {top: Math.max(0, sc.scrollTop + r.top - s.top - (s.height - r.height) / 2), left: Math.max(0, sc.scrollLeft + cx - s.left - s.width / 2)}; };

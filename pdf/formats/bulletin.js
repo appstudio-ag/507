@@ -53,6 +53,15 @@ function recolleur() {
 
 export const reconnait = texte => /bulletin\W{0,2}de\W{0,2}(paie|sal\W?aire)/i.test(texte) || (/net\s+[àa]\s+payer/i.test(texte) && /brut/i.test(texte));
 
+// V24.21 bulletin de deux pages sous le même en-tête : la première a le détail et le net avant impôt, l'autre seulement le bas du bulletin
+// (net payé, cumuls, net imposable, date de paiement). C'est la suite, pas un autre bulletin : même employeur, dates communes, ni brut ni
+// heures, et le net payé attendu (net avant impôt moins l'impôt prélevé). Employeur mal lu sur une capture : mêmes dates et même net.
+const estSuite = (a, b) => {
+  if (!a || !b || a.brut == null || a.netai == null || b.brut != null || b.heures != null || b.netpaye == null) return false;
+  if (a.du && b.du && (a.du > b.au || b.du > a.au)) return false;
+  const net = [a.netai, a.netai - (a.pas || 0)].some(v => Math.abs(v - b.netpaye) < .02), emp = !a.emp || !b.emp || cle(a.emp) === cle(b.emp);
+  return emp ? net || (a.pas == null && b.netpaye < a.netai && b.netpaye > a.netai * .5) : net && !!a.du && a.du === b.du && a.au === b.au;
+};
 // Plusieurs bulletins dans un même PDF (un par contrat, souvent de plusieurs pages) : on coupe le PDF en bulletins.
 // Un bulletin finit à la page où le net à payer a un montant : une case « Net à payer » vide (première page d'un bulletin
 // de deux pages) ne finit rien. Après une fin, une page qui porte le titre « Bulletin de paie » en commence un autre ;
@@ -80,7 +89,11 @@ export function extraitTous(lignes, pos) {
     const autres = dat0 && dat0.size >= 2 && x.dates.size >= 2 && ![...x.dates].some(d => dat0.has(d)); // V22.27 aucune date en commun : un autre bulletin
     const fort = x.num === '1' || (x.per && per0 && x.per !== per0) || (x.obj && obj0 && x.obj !== obj0) || autres; // début sûr
     const meme = !fort && ((x.obj && x.obj === obj0) || (x.per && x.per === per0 && x.num && x.num !== '1')); // V22.27 même n° d'objet, ou même période et « page 2 » : même bulletin
-    if (!cur || (fort && cur.p.length) || (!meme && cur.fin && (x.titre || !titres))) { cur = {p: [], fin: false, fort: !cur || fort, autre: !!cur && (autres || (x.obj && obj0 && x.obj !== obj0))}; G.push(cur); per0 = ''; obj0 = ''; dat0 = null; }
+    const diff = autres || (x.obj && obj0 && x.obj !== obj0); // sûrement un autre bulletin
+    const suite = !!cur && cur.fin && x.titre && x.fin && !diff && x.num !== '1' && estSuite(lit(cur.p), lit([x.p]));
+    if (cur && cur.deux && !x.titre && !x.fin && !diff) continue; // page sans titre ni net après un bulletin de deux pages (certificat d'emploi…) : rien à y lire
+    if (!cur || (!suite && ((fort && cur.p.length) || (!meme && cur.fin && (x.titre || !titres))))) { cur = {p: [], fin: false, fort: !cur || fort, autre: !!cur && diff}; G.push(cur); per0 = ''; obj0 = ''; dat0 = null; }
+    if (suite) cur.deux = true;
     cur.p.push(x.p); per0 = per0 || x.per; obj0 = obj0 || x.obj; dat0 = dat0 || (x.dates.size ? x.dates : null);
     if (x.fin) cur.fin = true;
   }

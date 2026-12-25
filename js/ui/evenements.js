@@ -39,7 +39,13 @@ function dateCommit(el) {
   const w = el.dataset.dwait; delete el.dataset.kb; delete el.dataset.dwait;
   if (w) el.dispatchEvent(new Event('change', {bubbles: true}));
 }
-document.addEventListener('focusout', e => { if (dateLike(e.target)) dateCommit(e.target); }, true);
+document.addEventListener('focusout', e => {
+  const el = e.target, r = e.relatedTarget; if (!dateLike(el)) return;
+  // V24.21 sortie avec Tab : la fiche redessinée perdait le curseur (retour tout en haut), il va à l'élément suivant
+  const L = el.dataset.dwait && el.id && r && layerOf(r), T = () => [...L.el.querySelectorAll('a[href],button,input,select,textarea')], d = L ? T().indexOf(r) - T().indexOf(el) : 0;
+  dateCommit(el);
+  if (L && !r.isConnected) { const l = T(), n = l[l.findIndex(x => x.id === el.id) + d]; if (n) n.focus(); }
+}, true);
 document.addEventListener('change', e => {
   const el = e.target, L = layerOf(el);
   if (dateLike(el) && el.dataset.kb) { el.dataset.dwait = '1'; return; }
@@ -63,16 +69,18 @@ document.addEventListener('input', e => {
   if (el.dataset.a2 && el.type === 'range') return pageInput(el, e);
   if (L && (el.dataset.f || el.dataset.p || el.dataset.q) && L.input) L.input(el, e);
 });
-// date de règlement vide : le calendrier natif s'ouvre sur le mois de l'activité
-document.addEventListener('pointerdown', e => {
-  const el = e.target.closest && e.target.closest('input[data-reg]'); if (!el || el.value) return;
-  const L = layerOf(el); if (!L || !L.F) return;
-  const tmp = L.F.a.end || L.F.a.start; if (!tmp) return;
-  el.value = tmp; el.dataset.tmp = tmp;
-  const clear = () => { setTimeout(() => { if (el.dataset.tmp && el.value === el.dataset.tmp && !L.F.a.reglement) el.value = ''; delete el.dataset.tmp; }, 0); el.removeEventListener('blur', clear); };
-  el.addEventListener('blur', clear);
-  el.addEventListener('change', () => { delete el.dataset.tmp; }, {once:true});
+// date de règlement vide : au clic, le dernier jour de l'activité est proposé (calendrier ouvert sur le bon mois, plus que le jour à taper)
+// V24.21 ce qui est affiché est enregistré : la date proposée est prise en quittant le champ, avec Entrée ou Enregistrer (dwait, plus haut).
+// Calendrier ouvert : le champ est vidé derrière lui, sinon valider le jour proposé n'envoie rien (même valeur) ; annuler le laisse vide.
+// mousedown et pas pointerdown : le doigt qui fait défiler la fiche ne remplit rien. iPhone : la date doit être là avant le focus, et y rester.
+document.addEventListener('mousedown', e => {
+  const el = e.target.closest && e.target.closest('input[data-reg]'); if (!el || el.value || el.validity.badInput) return; // badInput : date en partie tapée
+  const L = layerOf(el), d = L && L.F && (L.F.a.end || L.F.a.start); if (!d) return;
+  const {ios, android} = instState();
+  el.value = d; if (!android) el.dataset.dwait = '1';
+  if (!ios) el.addEventListener('click', () => requestAnimationFrame(() => { if (el.value === d && (android || dateOuverte(el))) { el.value = ''; delete el.dataset.dwait; } }), {once: true});
 }, true);
+const dateOuverte = el => { try { return el.matches(':open'); } catch (e) { return false; } }; // navigateur plus ancien : la date reste affichée, prise à la sortie du champ
 function pageInput(el, e) {
   const n = el.dataset.a2;
   if (n === 'agSel') { U.agYm = el.value; U.agHi = null; return renderPage(); }
