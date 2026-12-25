@@ -16,6 +16,7 @@ function bkList() {
   for (const L of LAYERS) {
     P.push({x: () => closeLayer(L)});
     if (L.F && L.F.tp) P.push({x: () => { L.F.tp = null; drawLayer(L, true); }}); // liste des heures
+    for (let i = 0; i < (L.pas || 0); i++) P.push({x: () => { L.pas--; drawLayer(L, true); }}); // guide par étapes (avis-ft.js)
   }
   if (aideM()) P.push({x: aideClose}); // menu du bouton d'aide (Accueil)
   if (gcPal()) P.push({x: gcPalClose}); // couleurs de l'employeur

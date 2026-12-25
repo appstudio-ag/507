@@ -349,13 +349,14 @@ function openFtAvis(ym) {
     const x = calc().sim[ym] || {}, on = (x.areEst0 || 0) > 0;
     const f = (k, l, im) => '<div class="fld" style="margin:0"><label for="fa-' + k + '">' + l + '</label><input id="fa-' + k + '" class="inp" inputmode="' + im + '" data-f="' + k + '" value="' + esc(v[k]) + '"></div>';
     let b = '<div class="card" style="margin-bottom:10px"><b>Estimation de l\'appli</b>' + (on ? '<div class="row" style="font-size:14px;margin-top:6px"><span class="sp" style="color:var(--t2)">Jours indemnisés</span><b class="n">' + Math.round(x.joursEst || 0) + ' j</b></div><div class="row" style="font-size:14px;margin-top:6px"><span class="sp" style="color:var(--t2)">ARE nette payée (estimée)</span><b class="n">~' + fE(x.areEstNet || 0, 2) + '</b></div>' + (x.tp || x.tpEst ? '<div class="small" style="color:var(--t2);margin-top:4px">Trop-perçu de ton droit précédent déjà retiré : ' + fE(x.tp || x.tpEst, 2) + '.</div>' : '') : '<div class="small" style="color:var(--t2);margin-top:4px">Aucune indemnité estimée ce mois-ci.</div>') + '</div>';
-    b += '<div class="card"><b>Mon avis de paiement</b><div class="small" style="margin:2px 0 10px;color:var(--t2)">Recopie ces 3 lignes de ta feuille France Travail. Ce que tu saisis remplace l\'estimation.</div>';
+    b += '<div class="card"><b>Mon avis de paiement</b><button type="button" class="qbtn" data-a="guide" aria-label="Où trouver ces 3 valeurs">?</button><div class="small" style="margin:2px 0 10px;color:var(--t2)">Remplis ces 3 cases avec ton avis France Travail. Ce que tu saisis remplace l\'estimation.</div>';
     b += '<div class="g2">' + f('j', 'Jours indemnisés', 'numeric') + f('n', 'ARE nette versée (€)', 'decimal') + '</div><div class="g2" style="margin-top:8px">' + f('p', 'Impôt prélevé (€)', 'decimal') + '<div></div></div>';
     b += '<div id="ftr">' + resH() + '</div></div>';
     b += '<div class="small" style="margin:8px 4px 0;color:var(--t2)">Le virement reçu se note toujours dans sa tuile, sur l\'accueil.</div>';
     return '<div class="sheet dlg"><div class="box">' + sheet({title: 'France Travail', sub: 'ARE de ' + monthName(ym) + ' ' + ym.slice(0, 4), body: b, foot: '<button class="btn p" data-a="ok">Enregistrer</button><button class="btn" data-a="close">Annuler</button>'}).replace('class="sheet ', 'style="display:flex;flex-direction:column;min-height:0;flex:1" class="') + '</div></div>';
   }, input: el => { v[el.dataset.f] = el.value; const r = document.getElementById('ftr'); if (r) r.innerHTML = resH(); },
   act: n => {
+    if (n === 'guide') return openAvisGuide(v); // V24.13
     if (n !== 'ok') return;
     const P = {...(S.pay[key] || {})};
     for (const [k, kk] of [['j', 'avisJ'], ['n', 'avisN'], ['p', 'avisP']]) { if (has(v[k])) P[kk] = String(v[k]).trim(); else delete P[kk]; }
