@@ -12,8 +12,9 @@ const pvLab = f => PV_KEYS[String(f || '').replace(/^b\.\d+\./, '')];
 function pvSync() {
   const L = [...LAYERS].reverse().find(x => x.pdf);
   if (PV && (!L || PV.L !== L)) pvEnd();
-  if (L && !PV) pvStart(L);
+  const neuf = L && !PV; if (neuf) pvStart(L);
   if (PV) pvLayout();
+  if (neuf) pvDebut();
 }
 function pvStart(L) {
   PV = {L, name: L.pdf.name, pages: null, full: false, field: null, z: 1, urls: []};
@@ -31,6 +32,12 @@ function pvStart(L) {
     el.querySelector('.pvp').innerHTML = PV.pages.map((pg, i) => '<div class="pvg" data-i="' + i + '" style="aspect-ratio:' + pg.w + '/' + pg.h + '"><img src="' + pg.url + '" alt="Page ' + (i + 1) + '" draggable="false"><div class="pvo"></div></div>').join('');
     pvMark(true);
   }).catch(() => { if (PV && PV.L === L) el.querySelector('.pvp').innerHTML = '<div class="pvl">Impossible d\'afficher ce PDF.</div>'; });
+}
+// V24.29 écran partagé : la fiche s'ouvre sur les champs à vérifier (le mot « Rempli avec le bulletin » reste juste au-dessus)
+function pvDebut() {
+  const P = PV, l = P && P.bas && P.L.el ? [...P.L.el.querySelectorAll('input[data-f]')] : [], f = P && P.L.pdfDeb;
+  const i = l.find(x => x.dataset.f === (f || 'heuresb')) || l.find(x => pvLab(x.dataset.f)), b = i && i.closest('.bd'); if (!b) return;
+  b.scrollTop += ((i.closest('.fld') || i).getBoundingClientRect().top - b.getBoundingClientRect().top - 8) / (parseFloat(document.body.style.zoom) || 1);
 }
 function pvEnd() {
   const P = PV; PV = null; if (!P) return;

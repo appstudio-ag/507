@@ -139,7 +139,7 @@ function bulFill(L, F, c, autres, k) {
   drawLayer(L);
   toast(!(c.sur > 1) ? 'Bulletin lu : vérifie la fiche de paie, puis enregistre' : c.seul ? 'Ce PDF contient ' + c.sur + ' bulletins : celui de ce contrat est lu. Vérifie, puis enregistre' :
     'Bulletin ' + c.n + ' sur ' + c.sur + ' : vérifie la fiche de paie, puis enregistre' + (c.suite ? '. Le suivant s\'ouvre ensuite' : ''), 4000);
-  const t = L.el && L.el.querySelector('.bulnote'); if (t) t.scrollIntoView({block: 'start', behavior: RM() ? 'auto' : 'smooth'});
+  const t = L.el && L.el.querySelector('.bulnote'); if (t && (pvWide() || !L.pdf)) t.scrollIntoView({block: 'start', behavior: RM() ? 'auto' : 'smooth'});
 }
 // encadré en tête de la fiche de paie, après lecture d'un bulletin
 function bulNote(F) {
