@@ -2,10 +2,10 @@
 // ===================================================================
 // V21 VISIONNEUSE DU PDF IMPORTÉ : pages dessinées en images dans un processus isolé et sans réseau (pdf/rendu.js),
 // gardées en mémoire tant que la fiche remplie est ouverte, effacées à sa fermeture (enregistrée ou non). Rien n'est enregistré.
-// Grand écran (900 px et plus) : PDF à gauche, appli à droite. Téléphone : rond « PDF » en bas, le toucher ouvre le PDF en plein écran.
+// Grand écran (900 px et plus) ou téléphone à l'horizontale : PDF à gauche, appli à droite. Téléphone (V24.27) : PDF en haut, fiche en bas, barre à glisser entre les deux.
 // ===================================================================
 let PV = null;
-const pvWide = () => (window.innerWidth || 0) >= 900;
+const pvWide = () => { const w = window.innerWidth || 0, h = window.innerHeight || 0; return w >= 900 || (w >= 560 && h < 500 && w > h); };
 const PV_KEYS = {heuresb: 'Heures', brutb: 'Brut', netai: 'Net avant impôt', netimp: 'Net imposable', netpaye: 'Net payé', reglement: 'Date de paiement', hsex: 'HS défiscalisées', depass: 'Dépassement',
   ajn: 'Allocation nette', sr: 'Salaire de référence', nh: 'Nombre d\'heures', debut: 'Début d\'indemnisation', fct: 'Fin de contrat', fcp: 'Franchise congés', fsal: 'Franchise salaires', brut: 'Brut', net: 'Net à payer', netap: 'Net après impôt', nimp: 'Net imposable', d: 'Date'};
 const pvLab = f => PV_KEYS[String(f || '').replace(/^b\.\d+\./, '')];
@@ -18,11 +18,11 @@ function pvSync() {
 function pvStart(L) {
   PV = {L, name: L.pdf.name, pages: null, full: false, field: null, z: 1, urls: []};
   const el = PV.el = document.createElement('div'); el.id = 'pdfv'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'PDF importé');
-  el.innerHTML = '<div class="pvh">' + I.doc + '<b class="sp">' + esc(PV.name) + '</b><span class="pvn"></span><button class="ib" data-pv="x" aria-label="Fermer le PDF">' + I.x + '</button></div><div class="pvw">Ce document n\'est pas sauvegardé : il disparaîtra après l\'enregistrement de la fiche.</div><div class="pvs"><div class="pvp"><div class="pvl">Affichage du PDF…</div></div></div><button class="pvr" data-pv="back">' + I.left + 'Retour à la fiche</button>';
+  el.innerHTML = '<div class="pvh">' + I.doc + '<b class="sp">' + esc(PV.name) + '</b><span class="pvn"></span><button class="ib pvx" data-pv="plein" aria-label="PDF en plein écran"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg></button><button class="ib" data-pv="x" aria-label="Fermer le PDF">' + I.x + '</button></div><div class="pvw">Ce document n\'est pas sauvegardé : il disparaîtra après l\'enregistrement de la fiche.</div><div class="pvs"><div class="pvp"><div class="pvl">Affichage du PDF…</div></div></div><button class="pvr" data-pv="back">' + I.left + 'Retour à la fiche</button><div class="pvb" role="separator" tabindex="0" aria-orientation="horizontal" aria-valuemin="22" aria-valuemax="72" aria-label="Agrandir ou réduire le PDF"></div>';
   document.documentElement.appendChild(el); // hors du body : pas touché par le zoom de la page
   const b = PV.btn = document.createElement('button'); b.id = 'pdfb'; b.setAttribute('aria-label', 'Voir le PDF'); b.innerHTML = I.doc + '<span>PDF</span>'; b.dataset.pv = 'open';
   document.documentElement.appendChild(b);
-  pvBind(el); PV.split = pvWide();
+  pvBind(el); pvBarre(el.querySelector('.pvb')); PV.split = pvWide();
   import(new URL('./pdf/lecteur.js?v=' + APP_V, document.baseURI).href).then(m => m.rendre(L.pdf.file, Math.min(1400, Math.round(Math.max(900, (window.innerWidth || 390) * (window.devicePixelRatio || 2)))))).then(r => {
     if (!PV || PV.L !== L) return;
     if (!r || !r.ok) { el.querySelector('.pvp').innerHTML = '<div class="pvl">Impossible d\'afficher ce PDF' + (r && r.err === 'module' ? ' (hors ligne ?)' : '') + '. Les valeurs lues restent dans la fiche.</div>'; return; }
@@ -36,17 +36,57 @@ function pvEnd() {
   const P = PV; PV = null; if (!P) return;
   document.documentElement.classList.remove('pdfs');
   const done = () => { P.el.remove(); P.btn.remove(); for (const u of P.urls) URL.revokeObjectURL(u); };
-  if (P.L) P.L.pdf = null;
-  if (P.split && !RM() && P.el.isConnected) { P.el.animate([{transform: 'none'}, {transform: 'translateX(-100%)'}], {duration: 260, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards'}).onfinish = done; }
+  clearTimeout(P.tc); if (P.L) { P.L.pdf = null; if (P.L.el && LAYERS.includes(P.L)) P.L.el.classList.remove('pvbas', 'pvclav'); } // fiche en train de se fermer : elle garde sa place
+  if (P.split && !RM() && P.el.isConnected) { P.el.animate([{transform: 'none'}, {transform: P.bas ? 'translateY(-100%)' : 'translateX(-100%)'}], {duration: 260, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards'}).onfinish = done; }
   else done();
 }
-// place : panneau de gauche (grand écran) ou rond + plein écran (téléphone)
+// place : panneau de gauche (grand écran, téléphone à l'horizontale), écran partagé (V24.27, téléphone : PDF en haut, fiche en bas) ou plein écran ;
+// P.bas = écran partagé ; croix = rangé dans le rond « PDF »
 function pvLayout() {
-  const P = PV, wide = pvWide(), html = document.documentElement, was = html.classList.contains('pdfs');
-  P.split = wide; html.classList.toggle('pdfs', wide); P.el.classList.toggle('full', !wide && P.full); P.el.classList.toggle('side', wide);
-  P.btn.style.display = wide || P.full ? 'none' : '';
+  const P = PV, wide = pvWide(), bas = !wide && !P.full && !P.hidden, html = document.documentElement, was = html.classList.contains('pdfs');
+  P.bas = bas; P.split = wide || bas; html.classList.toggle('pdfs', wide); P.el.classList.toggle('full', !wide && P.full); P.el.classList.toggle('side', wide); P.el.classList.toggle('haut', bas);
+  if (P.L.el) { P.L.el.classList.toggle('pvbas', bas); if (!bas) P.L.el.classList.remove('pvclav'); }
+  P.btn.style.display = wide || !P.hidden ? 'none' : '';
   const ft = P.L.el && P.L.el.querySelector('.ft'); P.btn.style.bottom = ((ft ? ft.getBoundingClientRect().height : 0) + 16) + 'px';
+  pvPose();
   if (wide && !was && !RM()) { P.el.animate([{transform: 'translateX(-100%)'}, {transform: 'none'}], {duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)'}); } // le PDF arrive par la gauche, l'appli glisse vers la droite (transition CSS)
+}
+// V24.27 hauteurs de l'écran partagé. Le clavier du téléphone couvre la page sans la redimensionner : visualViewport donne la partie encore visible,
+// les deux moitiés s'y resserrent (titre et boutons de la fiche cachés, .pvclav) et le champ choisi reste sous les yeux
+let PV_PART = .46; // part de l'écran pour le PDF, réglée avec la barre
+const pvChampOn = () => { const a = document.activeElement; return PV && PV.L.el && a && PV.L.el.contains(a) && a.matches('input:not([type=checkbox]):not([type=radio]),textarea') ? a : null; };
+function pvPose() {
+  const P = PV; if (!P || !P.bas) return;
+  const vv = window.visualViewport, H = innerHeight, S = document.documentElement.style; if (vv && vv.scale > 1.05) return; // page agrandie à deux doigts : rien ne bouge
+  if (P.w !== innerWidth) { P.w = innerWidth; P.hm = 0; } P.hm = Math.max(P.hm, H);
+  const vu = vv ? Math.min(H, vv.height) : H, clav = !!pvChampOn() && P.hm - vu > 140, top = clav && vv ? Math.max(0, vv.offsetTop) : 0;
+  const h = Math.round(clav ? Math.max(130, vu * Math.min(.55, PV_PART)) : H * PV_PART), k = clav ? Math.max(0, Math.round(H - top - vu)) : 0;
+  S.setProperty('--pvz', document.body.style.zoom || 1); S.setProperty('--pvt', top + 'px'); S.setProperty('--pvh', h + 'px'); S.setProperty('--pvk', k + 'px');
+  P.L.el.classList.toggle('pvclav', clav);
+  const m = P.el.querySelector('.pvb'); m.setAttribute('aria-valuenow', Math.round(PV_PART * 100));
+  if (clav !== !!P.clav || (clav && h !== P.h)) { clearTimeout(P.tc); P.tc = setTimeout(() => { if (PV !== P || !P.bas) return; pvChamp(); if (P.field) pvGoTo(P.field, false, P.fieldN); }, 90); } // le clavier s'ouvre en plusieurs étapes
+  P.clav = clav; P.h = h;
+}
+// clavier ouvert : le champ choisi est amené en haut de la partie visible de la fiche
+function pvChamp() {
+  const i = pvChampOn(), b = i && PV.clav && i.closest('.bd'); if (!b) return;
+  const r = (i.closest('.fld') || i).getBoundingClientRect(), s = b.getBoundingClientRect(); b.scrollTop += (r.top - s.top - 8) / (parseFloat(document.body.style.zoom) || 1);
+}
+if (window.visualViewport) for (const t of ['resize', 'scroll']) visualViewport.addEventListener(t, pvPose);
+// barre entre le PDF et la fiche : à glisser ; double appui = taille de départ ; flèches au clavier
+function pvBarre(b) {
+  let y0 = null, h0 = 0; const pose = h => { PV_PART = Math.max(.22, Math.min(.72, h / innerHeight)); pvPose(); };
+  b.addEventListener('pointerdown', e => { if (PV && PV.clav) document.activeElement.blur(); b.setPointerCapture(e.pointerId); y0 = e.clientY; h0 = PV_PART * innerHeight; });
+  b.addEventListener('pointermove', e => { if (y0 !== null) pose(h0 + e.clientY - y0); });
+  for (const t of ['pointerup', 'pointercancel']) b.addEventListener(t, () => { if (y0 === null) return; y0 = null; if (PV && PV.field) pvGoTo(PV.field, false, PV.fieldN); });
+  b.addEventListener('dblclick', () => pose(.46 * innerHeight));
+  b.addEventListener('keydown', e => { const d = {ArrowUp: -.05, ArrowDown: .05}[e.key]; if (d) { e.preventDefault(); pose((PV_PART + d) * innerHeight); } });
+}
+// plein écran depuis l'écran partagé, et retour
+function pvPlein() {
+  const P = PV; if (!P || !P.bas) return; if (document.activeElement) document.activeElement.blur();
+  const h = P.el.offsetHeight; P.full = true; P.scrollTo = true; pvLayout(); pvMark(); bkSync();
+  if (!RM()) P.el.animate([{clipPath: 'inset(0 0 ' + (innerHeight - h) + 'px 0)'}, {clipPath: 'inset(0)'}], {duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)'});
 }
 // valeurs de la fiche retrouvées dans le PDF : surlignées en bleu, celle du champ choisi en orange (V22.4, plus de cadres)
 function pvNorm(t) { return String(t || '').replace(/[\s\u00a0\u202f€]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(/^(-?\d+)\.(\d{1,2}-?)$/, '$1,$2').toLowerCase(); } // V22.27 « 1500.00 » (point décimal) = « 1500,00 »
@@ -145,8 +185,9 @@ function pvMark(first) {
   P.boxes = boxes;
   P.el.querySelectorAll('.pvg').forEach((g, pi) => { g.querySelector('.pvo').innerHTML = html[pi] || ''; });
   const lab = P.el.querySelector('.pvc'); if (lab) lab.remove();
+  // écran partagé : pas de bulle par-dessus le PDF, sauf valeur pas trouvée
   const lb = P.field && pvLab(P.field), nb = P.field ? P.el.querySelectorAll('.pvo i[data-k~="' + P.field + '"] b').length : 0;
-  if (lb) P.el.querySelector('.pvs').insertAdjacentHTML('beforebegin', '<div class="pvc">' + (!hit[P.field] ? lb + ' : valeur pas trouvée dans le PDF' : nb > 1 && P.fieldN ? lb + ' : montant ' + P.fieldN + ' sur ' + nb : nb > 1 ? lb + ' : somme des cadres ' + Array.from({length: nb}, (_, j) => j + 1).join(' + ') : 'Centré sur ' + lb) + ' · pincer, glisser</div>');
+  if (lb && !(P.bas && hit[P.field])) P.el.querySelector('.pvs').insertAdjacentHTML('beforebegin', '<div class="pvc">' + (!hit[P.field] ? lb + ' : valeur pas trouvée dans le PDF' : nb > 1 && P.fieldN ? lb + ' : montant ' + P.fieldN + ' sur ' + nb : nb > 1 ? lb + ' : somme des cadres ' + Array.from({length: nb}, (_, j) => j + 1).join(' + ') : 'Centré sur ' + lb) + (P.bas ? '' : ' · pincer, glisser') + '</div>');
   if (first || P.scrollTo) { P.scrollTo = false; pvGoTo(P.field, !first, P.fieldN); }
   pvChips();
 }
@@ -203,28 +244,12 @@ function pvGoTo(k, pulse, n) {
   };
   P.zAnim = requestAnimationFrame(step);
 }
-function pvOpen() {
-  const P = PV; if (!P || P.full) return;
-  const b = P.btn.getBoundingClientRect(); // avant pvLayout, qui cache le rond
-  P.full = true; P.out = false; pvLayout(); P.scrollTo = true; pvMark(); bkSync();
-  if (RM() || !b.width) return;
-  const W = innerWidth, H = innerHeight, ox = b.left + b.width / 2, oy = b.top + b.height / 2;
-  P.el.style.transformOrigin = ox + 'px ' + oy + 'px';
-  P.el.animate([{transform: 'scale(' + (b.width / W) + ',' + (b.height / H) + ')', borderRadius: '50%', opacity: .9}, {transform: 'scale(1.015)', borderRadius: '6px', opacity: 1, offset: .72}, {transform: 'none', borderRadius: '0', opacity: 1}], {duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)'});
-  const t = document.createElement('div'); t.className = 'pvt'; P.el.appendChild(t); t.animate([{opacity: 1}, {opacity: 0}], {duration: 180, easing: 'ease-out', fill: 'forwards'}).onfinish = () => t.remove(); // la teinte du rond se fond tout de suite
+function pvOpen() { // rond « PDF » : le PDF revient (à gauche, ou en haut sur téléphone)
+  const P = PV; if (!P) return;
+  P.hidden = P.full = false; P.scrollTo = true; pvLayout(); pvMark(); bkSync();
+  if (P.bas && !RM()) P.el.animate([{transform: 'translateY(-100%)'}, {transform: 'none'}], {duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)'});
 }
-function pvClose() {
-  const P = PV; if (!P || !P.full || P.out) return;
-  P.out = true; bkSync(); // déjà en train de se fermer
-  const fin = () => { P.full = P.out = false; P.el.style.transformOrigin = ''; pvLayout(); if (!RM()) P.btn.animate([{transform: 'scale(1)'}, {transform: 'scale(1.18)'}, {transform: 'scale(.94)'}, {transform: 'scale(1)'}], {duration: 360, easing: 'ease-out'}); };
-  if (RM()) return fin();
-  P.btn.style.display = ''; const b = P.btn.getBoundingClientRect(); P.btn.style.display = 'none';
-  const W = innerWidth, H = innerHeight;
-  P.el.style.transformOrigin = (b.left + b.width / 2) + 'px ' + (b.top + b.height / 2) + 'px';
-  const t = document.createElement('div'); t.className = 'pvt'; t.style.opacity = 0; P.el.appendChild(t);
-  t.animate([{opacity: 0}, {opacity: 0, offset: .7}, {opacity: 1}], {duration: 300, fill: 'forwards'}); // la teinte ne revient qu'à la toute fin
-  P.el.animate([{transform: 'none', borderRadius: '0'}, {transform: 'scale(' + (b.width / W) + ',' + (b.height / H) + ')', borderRadius: '50%'}], {duration: 300, easing: 'cubic-bezier(.5,0,.75,.2)', fill: 'forwards'}).onfinish = a => { t.remove(); P.el.getAnimations().forEach(x => x.cancel()); fin(); };
-}
+function pvClose() { const P = PV; if (!P || !P.full) return; P.full = false; P.scrollTo = true; pvLayout(); pvMark(); bkSync(); } // fin du plein écran : retour à l'écran partagé
 function pvBind(el) {
   // zoom à deux doigts et double appui ; le défilement reste celui du navigateur
   const sc = el.querySelector('.pvs'), pp = el.querySelector('.pvp');
@@ -242,6 +267,7 @@ document.addEventListener('click', e => {
   const k = b.dataset.pv;
   if (k === 'open') return pvOpen();
   if (k === 'back') return pvClose();
+  if (k === 'plein') return pvPlein();
   if (k === 'x') { if (PV.full) return pvClose(); PV.hidden = true; return pvHide(); }
 }, true);
 // V22.12 pastille d'un montant additionné : le champ garde le focus (pas de retour à la page entière), le PDF va à ce montant
@@ -252,10 +278,12 @@ document.addEventListener('click', e => {
   e.preventDefault(); e.stopPropagation();
   P.field = i.dataset.f; P.fieldN = +c.dataset.pvn;
   if (P.hidden) { P.hidden = false; pvLayout(); }
-  if (P.split) { pvMark(); pvGoTo(P.field, true, P.fieldN); } else if (P.full) { pvMark(); pvGoTo(P.field, true, P.fieldN); } else pvOpen();
+  if (P.split) { pvMark(); pvGoTo(P.field, true, P.fieldN); } else pvOpen();
 }, true);
-function pvHide() { const P = PV; if (!P) return; document.documentElement.classList.remove('pdfs'); P.el.classList.remove('side'); P.split = false; P.btn.style.display = ''; P.full = false; }
+function pvHide() { const P = PV; if (!P) return; if (!pvWide()) return pvLayout(); document.documentElement.classList.remove('pdfs'); P.el.classList.remove('side'); P.split = false; P.btn.style.display = ''; P.full = false; }
 // champ choisi dans la fiche : le PDF va à sa valeur
+document.addEventListener('focusin', () => { if (PV && PV.bas) { pvPose(); pvChamp(); } });
+document.addEventListener('focusout', () => { if (PV && PV.bas) setTimeout(pvPose, 60); });
 document.addEventListener('focusin', e => {
   const P = PV, f = e.target && e.target.dataset && e.target.dataset.f; if (!P || !f || !P.L.el || !P.L.el.contains(e.target) || !pvLab(f)) return;
   if (P.field === f) return; P.field = f; P.fieldN = e.target.closest('.fld') && e.target.closest('.fld').querySelector('.sumc') ? 1 : 0; pvMark(); if (P.split || P.full) pvGoTo(f, true, P.fieldN); // V22.13 champ d'une somme : 1er montant choisi, pastille allumée

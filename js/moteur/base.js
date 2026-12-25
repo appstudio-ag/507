@@ -6,7 +6,8 @@ const LSKEY = 'intermittence2';
 // V21 mode test : appli vide, rien n'est lu ni écrit dans les données de l'appareil, ni sur le Drive ; tout s'efface en quittant
 const TEST = (() => { try { return sessionStorage.getItem('507-test') === '1'; } catch (e) { return false; } })();
 // V21 « Quoi de neuf ? » (page de connexion, Réglages) : seulement ce qui change pour l'utilisateur, sans les corrections
-const NEWS = {v: '24.26', items: [
+const NEWS = {v: '24.27', items: [
+  ['Le bulletin et la fiche en même temps', 'Sur téléphone, le PDF lu s\'affiche en haut et la fiche en bas. Touche un montant : le PDF va à sa valeur, en orange, même avec le clavier ouvert. Glisse la barre pour agrandir l\'un ou l\'autre ; la croix range le PDF, qui n\'est toujours pas enregistré. À l\'importation, « Fichier PDF » passe avant « Capture d\'écran ».'],
   ['Bulletins aux dates courtes : heures et dates lues', 'Sur les bulletins qui écrivent l\'année en deux chiffres (18/04/26), les jours du contrat, la date de règlement et les heures se remplissent maintenant tout seuls et sont repérés dans le PDF. Pour un contrat déjà enregistré, importe de nouveau son bulletin.'],
   ['Virements : l\'année des contrats', 'Sur l\'Accueil, le bloc Virements indique aussi l\'année à côté du mois, par exemple « contrats de déc. 2026 ».'],
   ['Montants de plus de 1 000 € surlignés dans le PDF', 'Sur certains bulletins, un brut ou un net imposable de plus de 1 000 € était lu, mais pas surligné dans le PDF affiché avec la fiche. C\'est corrigé. Si ton net imposable est proche de 2 000 €, vérifie dans tes contrats déjà enregistrés qu\'il est entier (1 964 €, et pas 964 €).'],
@@ -223,7 +224,7 @@ const copyNum = n => { n = r2(n); return Number.isInteger(n) ? String(n) : Strin
 const copyMoney = n => r2(n).toFixed(2).replace('.', ',');
 
 // ---------- état ----------
-const APP_V = '24.26'; // version affichée dans Réglages : même numéro que VERSION dans sw.js et que les ?v= de index.html (outils/version.py)
+const APP_V = '24.27'; // version affichée dans Réglages : même numéro que VERSION dans sw.js et que les ?v= de index.html (outils/version.py)
 const DEF_P = {ajmin:'31,96', smic:'', smicD:'', aeTv:'12,3', aeTb:'21,2', aeTn:'25,6', pmss:'4005', seuil:'62', csg:'plein', midiDeb:'12:00', midiFin:'14:00', midiDur:'1', soirDeb:'19:00', soirFin:'21:00', soirDur:'1', revView:'m', revYears:'toutes', revImp:'apres', revYear:'', prenom:'', pas:'neutre', impCat:'technicien', paidTo:'', gcal:'', gcalId:''};
 const blankS = () => ({acts:[], emps:{}, convs:{}, convV:{}, pay:{}, actu:{}, actuChk:{}, rights:[], cs:[], taux:[], csgs:[], aeNats:[], vers:[], versM:[], hist:{}, p:{...DEF_P}, updatedAt:0});
 let S = blankS();

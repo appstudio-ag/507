@@ -80,7 +80,7 @@ const pdfTactile = () => !!(window.matchMedia && matchMedia('(pointer: coarse)')
 const PDF_PHOTO = 'Seules les captures d\'écran et les scans se lisent bien : une photo prise avec l\'appareil ne fonctionne pas.';
 function pdfSource(ctx) {
   const bt = (a, ic, t, sub) => '<button class="pimp" style="margin-top:8px" data-a="' + a + '">' + ic + '<span class="sp"><b>' + t + '</b><span>' + sub + '</span></span>' + I.right + '</button>';
-  const L = {html: () => '<div class="sheet dlg"><div class="box">' + sheet({title: 'Importer', body: bt('srcImg', I.doc, 'Capture d\'écran ou scan', 'Depuis la galerie. Plusieurs captures : les pages d\'un même bulletin') + bt('srcPdf', I.doc, 'Fichier PDF', 'Depuis tes fichiers. Plus sûr et plus rapide qu\'une capture') + '<div class="sub" style="margin:12px 2px 0">' + PDF_PHOTO + '</div>'}).replace('class="sheet ', 'style="display:flex;flex-direction:column;min-height:0;flex:1" class="') + '</div></div>',
+  const L = {html: () => '<div class="sheet dlg"><div class="box">' + sheet({title: 'Importer', body: bt('srcPdf', I.doc, 'Fichier PDF', 'Depuis tes fichiers. Plus sûr et plus rapide qu\'une capture') + bt('srcImg', I.doc, 'Capture d\'écran ou scan', 'Depuis la galerie. Plusieurs captures : les pages d\'un même bulletin') + '<div class="sub" style="margin:12px 2px 0">' + PDF_PHOTO + '</div>'}).replace('class="sheet ', 'style="display:flex;flex-direction:column;min-height:0;flex:1" class="') + '</div></div>',
     act: n => { if (n !== 'srcImg' && n !== 'srcPdf') return; closeLayer(L); pdfChoisir(n === 'srcImg' ? 'image/*' : 'application/pdf,.pdf', fs => pdfFichiers(fs, ctx)); }};
   openLayer(L);
 }

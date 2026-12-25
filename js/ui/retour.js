@@ -19,7 +19,7 @@ function bkList() {
   }
   if (aideM()) P.push({x: aideClose}); // menu du bouton d'aide (Accueil)
   if (gcPal()) P.push({x: gcPalClose}); // couleurs de l'employeur
-  if (PV && PV.full && !PV.split && !PV.out) P.push({x: pvClose}); // PDF en plein écran
+  if (PV && PV.full && !PV.split) P.push({x: pvClose}); // PDF en plein écran
   if (TOUR) P.push({x: endTour});
   return P;
 }
