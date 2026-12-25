@@ -35,6 +35,7 @@ function settingsH() {
   b += '</div>';
   b += gcH(); // V22.48 Google Agenda
   { const on = rappelHor(); b += '<div class="card"><h3>Rappel</h3><button class="swl" data-a="pset" data-k="rappelVeille" data-v="' + (on ? 'non' : 'oui') + '" role="switch" aria-checked="' + on + '"><span class="sw' + (on ? ' on' : '') + '"><i></i></span>Me rappeler de saisir mes horaires</button><div class="sub" style="margin-top:6px">Une carte dans le carrousel de l\'accueil, les jours où tu travailles, et le lendemain s\'il manque les horaires de la veille.</div></div>'; } // V22.18 (#21) rappel facultatif
+  { const v = themeLit(); b += '<div class="card"><h3>Apparence</h3><div class="seg" role="group" aria-label="Apparence">' + [['auto', 'Automatique'], ['clair', 'Clair'], ['sombre', 'Sombre']].map(([k, l]) => '<button data-a="theme" data-v="' + k + '" aria-pressed="' + (k === v) + '" class="' + (k === v ? 'on' : '') + '">' + l + '</button>').join('') + '</div><div class="sub" style="margin-top:8px">Automatique suit le réglage de ton appareil. Ce choix ne vaut que pour cet appareil.</div></div>'; } // V24.9 js/theme.js
   // #145 sauvegarde en fichier
   const lf = p.lastFile, lfd = lf ? Math.round(TODAY - D(lf)) : null, dv = driveAJour(), quand = lf ? (lfd < 1 ? 'aujourd\'hui' : 'il y a ' + plural(lfd, 'jour', 'jours')) : '';
   b += '<div class="card"><div class="ct"><span>Sauvegarde</span>' + (dv ? '<span class="pill ok">Google Drive : à jour</span>' : lf ? '<span class="pill ' + (lfd > 30 ? 'amb' : 'ok') + '">' + (lfd < 1 ? 'faite ' : '') + quand + '</span>' : '<span class="pill amb">jamais faite</span>') + '</div><div class="sub" style="margin:-6px 0 10px">Un fichier avec toutes tes données : contrats, virements, droits et réglages.' + (dv ? ' En plus de Google Drive, si tu veux.' + (lf ? ' Dernier fichier : ' + quand + '.' : '') : '') + '</div><button class="btn p w" data-a="bkFile">Télécharger la sauvegarde</button><div class="sub" style="text-align:center;margin:6px 0 8px;font-size:12px">' + bkName() + '</div><button class="btn o w" data-a="bkOpen">Restaurer depuis un fichier</button>' + secLigneH() + '</div>';
@@ -97,6 +98,7 @@ function settingsAct(L, n, el) {
   if (n === 'bkFile') return bkSave(L);
   if (n === 'bkOpen') { pickFile('.json,application/json', txt => { let o; try { o = JSON.parse(txt); if (!o || !Array.isArray(o.acts)) throw 0; } catch (e) { return toast('Fichier non reconnu'); } restoreAsk(o); }); return; } // #214 restauration : remplace tout, partout, après confirmation
   if (n === 'instHow') return openInstall();
+  if (n === 'theme') { themeChoisit(el.dataset.v); return drawLayer(L); }
   if (n === 'secours') return openSecours();
   if (n === 'bkCopy') { copyText(JSON.stringify(serialize())).then(ok => toast(ok ? 'Sauvegarde copiée (' + S.acts.length + ' activités)' : 'Copie impossible')); return; }
   if (n === 'bkRestore') { openTextDlg('Importer une sauvegarde', 'Colle ici le texte copié avec « Exporter ». Tes données actuelles seront remplacées.', 'Importer', txt => { try { const o = JSON.parse(txt); if (!o || !Array.isArray(o.acts)) throw 0; gcGarde(() => adopt(o)); changed(); toast('Sauvegarde importée : ' + S.acts.length + ' activités'); return true; } catch (e) { toast('Texte non reconnu'); return false; } }); return; }
@@ -119,7 +121,7 @@ function settingsAct(L, n, el) {
 function bkSave(L) { saveFile(bkName(), JSON.stringify(serialize()), 'application/json').then(ok => { if (!ok) return; S.p.lastFile = DS(TODAY); changed(true); for (const x of LAYERS) drawLayer(x); toast('Sauvegarde enregistrée (' + plural(S.acts.length, 'activité', 'activités') + ')'); }); }
 // V22.46 (#5) demande de confirmation avant un effacement ; body : fonction (redessinée), act : autres boutons de la fenêtre
 function openAsk({title, body, ok, onOk, act}) {
-  const L = {html: () => '<div class="sheet dlg"><div class="box">' + sheet({title, body: body(), foot: '<button class="btn p" style="background:var(--red);border-color:var(--red)" data-a="ok">' + ok + '</button><button class="btn" data-a="close">Annuler</button>'}).replace('class="sheet ', 'style="display:flex;flex-direction:column;min-height:0;flex:1" class="') + '</div></div>',
+  const L = {html: () => '<div class="sheet dlg"><div class="box">' + sheet({title, body: body(), foot: '<button class="btn p" style="background:var(--redf);border-color:var(--redf)" data-a="ok">' + ok + '</button><button class="btn" data-a="close">Annuler</button>'}).replace('class="sheet ', 'style="display:flex;flex-direction:column;min-height:0;flex:1" class="') + '</div></div>',
     act: n => { if (n !== 'ok') return act && act(n, L); if (!armOk()) return; closeLayer(L); onOk(); }};
   armNow(); openLayer(L);
 }

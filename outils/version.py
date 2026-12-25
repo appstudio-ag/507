@@ -15,7 +15,7 @@ if len(sys.argv) > 1:
     base = re.sub(r"const APP_V = '[^']*'", "const APP_V = '" + v + "'", base, count=1)
     base = re.sub(r"const NEWS = \{v: '[^']*'", "const NEWS = {v: '" + v + "'", base, count=1)  # règle : « Quoi de neuf » affiche la version en ligne
     sw = re.sub(r"const VERSION = '[^']*'", "const VERSION = '" + v + "'", sw, count=1)
-fichiers = re.findall(r'<(?:script defer src|link rel="stylesheet" href)="\./([^"?]+)\?v=', html)
+fichiers = re.findall(r'<(?:script(?: defer)? src|link rel="stylesheet" href)="\./([^"?]+)\?v=', html)
 liste = 'const FICHIERS = [\n' + ''.join("  '" + f + "',\n" for f in fichiers) + '];'
 if len(sys.argv) > 1:
     sw = re.sub(r'const FICHIERS = \[[^\]]*\];', lambda m: liste, sw, count=1)

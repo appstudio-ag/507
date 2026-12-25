@@ -14,7 +14,7 @@ async function noticeLoad(L) {
 function openNotice() {
   if (LAYERS.some(x => x.kind === 'notice')) return;
   const L = {kind: 'notice', err: false,
-    html: () => sheet({title: 'Notice d\'utilisation', back: true, cls: 'ntc', body: NOTICE || (L.err ? '<div class="card"><p style="margin:0 0 12px">La notice n\'a pas pu s\'afficher. Vérifie ta connexion à Internet, puis réessaie.</p><button class="btn p w" data-a="noticeRe">Réessayer</button></div>' : '<div class="card sub">Chargement de la notice…</div>')}),
+    html: () => sheet({title: 'Notice d\'utilisation', back: true, cls: 'ntc', body: NOTICE && noirTxt(NOTICE) || (L.err ? '<div class="card"><p style="margin:0 0 12px">La notice n\'a pas pu s\'afficher. Vérifie ta connexion à Internet, puis réessaie.</p><button class="btn p w" data-a="noticeRe">Réessayer</button></div>' : '<div class="card sub">Chargement de la notice…</div>')}),
     act: n => { if (n === 'noticeRe') { L.err = false; drawLayer(L); noticeLoad(L); } }};
   openLayer(L);
   if (!NOTICE) noticeLoad(L);

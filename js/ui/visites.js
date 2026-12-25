@@ -116,7 +116,7 @@ function tourDraw() {
     if (R > L && B > T) hole = ';clip-path:polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,' + L + 'px ' + T + 'px,' + R + 'px ' + T + 'px,' + R + 'px ' + B + 'px,' + L + 'px ' + B + 'px,' + L + 'px ' + T + 'px)';
   }
   ov.innerHTML = '<div class="tbg" style="' + hole.slice(1) + '"></div><div class="tspot" style="left:' + (r.left - pad) + 'px;top:' + top + 'px;width:' + (r.width + 2 * pad) + 'px;height:' + Math.max(0, bot - top) + 'px"></div>'
-    + '<div class="tbub"><button class="tx" data-t="x" aria-label="Quitter la visite">×</button><b class="tt">' + s.t + '</b><div class="tb">' + s.x + '</div>'
+    + '<div class="tbub"><button class="tx" data-t="x" aria-label="Quitter la visite">×</button><b class="tt">' + s.t + '</b><div class="tb">' + noirTxt(s.x) + '</div>'
     + (plus ? '<a class="lnk tm" data-t="m">' + plus[1] + ' ›</a>' : '')
     + '<div class="tf"><span class="tn">' + n + ' / ' + N + '</span>' + (n > 1 ? '<button class="tq" data-t="p">Retour</button>' : '<button class="tq" data-t="x">Quitter</button>') + '<button class="tnx" data-t="n">' + (n === N ? 'Terminer' : 'Suivant') + '</button></div><span class="tar"></span></div>';
   const b = ov.querySelector('.tbub'), ar = ov.querySelector('.tar');

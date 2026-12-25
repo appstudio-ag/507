@@ -19,7 +19,7 @@ function fxSheetIn(L) {
   Object.assign(el.style, {position: 'fixed', inset: '0', zIndex: '19', backgroundColor: 'rgba(35,70,217,.16)'});
   el.animate([{backgroundColor: 'rgba(35,70,217,0)'}, {backgroundColor: 'rgba(35,70,217,.16)'}], {duration: 70, easing: 'linear'});
   { const r = sh.getBoundingClientRect(), k = ZK(sh); sh.style.transformOrigin = (x - r.left) * k + 'px ' + (y - r.top) * k + 'px'; }
-  sh.animate([{transform: 'scale(.06)', borderRadius: '60px', backgroundColor: 'var(--acc)'}, {backgroundColor: 'var(--bg)', offset: .45}, {transform: 'scale(1.025)', borderRadius: '18px', offset: .72}, {transform: 'scale(.995)', borderRadius: '0', offset: .88}, {transform: 'scale(1)', borderRadius: '0', backgroundColor: 'var(--bg)'}], {duration: 320, easing: 'cubic-bezier(.3,.7,.4,1)'});
+  sh.animate([{transform: 'scale(.06)', borderRadius: '60px', backgroundColor: 'var(--accf)'}, {backgroundColor: 'var(--bg)', offset: .45}, {transform: 'scale(1.025)', borderRadius: '18px', offset: .72}, {transform: 'scale(.995)', borderRadius: '0', offset: .88}, {transform: 'scale(1)', borderRadius: '0', backgroundColor: 'var(--bg)'}], {duration: 320, easing: 'cubic-bezier(.3,.7,.4,1)'});
   const parts = [sh.querySelector('.hd'), ...sh.querySelectorAll('.bd .in > *'), sh.querySelector('.ft')].filter(Boolean).slice(0, 10);
   parts.forEach((p, i) => p.animate([{opacity: 0, transform: 'translateY(14px)'}, {opacity: 1, transform: 'none'}], {duration: 200, delay: 130 + i * 30, easing: EASE_OUT, fill: 'backwards'}));
 }
@@ -29,7 +29,7 @@ function fxSheetOut(L) {
   const {x, y} = plusPt();
   { const r = sh.getBoundingClientRect(), k = ZK(sh); sh.style.transformOrigin = (x - r.left) * k + 'px ' + (y - r.top) * k + 'px'; }
   [...sh.querySelectorAll('.hd, .bd .in > *, .ft')].slice(0, 10).forEach(p => p.animate([{opacity: 1}, {opacity: 0}], {duration: 120, fill: 'forwards'}));
-  const a = sh.animate([{transform: 'scale(1)', borderRadius: '0', backgroundColor: 'var(--bg)'}, {backgroundColor: 'var(--bg)', offset: .55}, {transform: 'scale(.06)', borderRadius: '60px', backgroundColor: 'var(--acc)'}], {duration: 250, delay: 30, easing: 'cubic-bezier(.5,0,.75,.2)', fill: 'forwards'});
+  const a = sh.animate([{transform: 'scale(1)', borderRadius: '0', backgroundColor: 'var(--bg)'}, {backgroundColor: 'var(--bg)', offset: .55}, {transform: 'scale(.06)', borderRadius: '60px', backgroundColor: 'var(--accf)'}], {duration: 250, delay: 30, easing: 'cubic-bezier(.5,0,.75,.2)', fill: 'forwards'});
   a.onfinish = () => { sh.style.visibility = 'hidden'; const b = el.animate([{backgroundColor: 'rgba(35,70,217,.16)'}, {backgroundColor: 'rgba(35,70,217,0)'}], {duration: 120, fill: 'forwards'}); b.onfinish = () => el.remove(); };
   const pb = document.querySelector('#nav [data-a="new"]'); if (pb) setTimeout(() => pb.animate([{transform: 'scale(1)'}, {transform: 'scale(1.12)'}, {transform: 'scale(1)'}], {duration: 220, easing: 'ease-out'}), 270);
 }
@@ -131,7 +131,7 @@ document.addEventListener('click', e => {
   if (sw) { // #11 : le fond garde sa forme, seul le rond glisse
     const s0 = sw.querySelector('.sw'); if (!s0) return;
     const was = s0.classList.contains('on'), find = fxFinder(sw);
-    return fxLater(() => { const m = find(), s = m && m.querySelector('.sw'); if (!s) return; const on = s.classList.contains('on'); if (on === was) return; const i = s.querySelector('i'); if (i) i.animate([{transform: 'translateX(' + (was ? 16 : 0) + 'px)'}, {transform: 'translateX(' + (on ? 16 : 0) + 'px)'}], {duration: 220, easing: EASE_OUT}); s.animate([{backgroundColor: was ? 'var(--acc)' : '#CBD2DC'}, {backgroundColor: on ? 'var(--acc)' : '#CBD2DC'}], {duration: 220, easing: 'ease-out'}); });
+    return fxLater(() => { const m = find(), s = m && m.querySelector('.sw'); if (!s) return; const on = s.classList.contains('on'); if (on === was) return; const i = s.querySelector('i'); if (i) i.animate([{transform: 'translateX(' + (was ? 16 : 0) + 'px)'}, {transform: 'translateX(' + (on ? 16 : 0) + 'px)'}], {duration: 220, easing: EASE_OUT}); s.animate([{backgroundColor: was ? 'var(--accf)' : 'var(--swo)'}, {backgroundColor: on ? 'var(--accf)' : 'var(--swo)'}], {duration: 220, easing: 'ease-out'}); });
   }
   const sb = e.target.closest('.seg:not(.sego) button');
   if (sb) { // #12 : on note la position de l'ancien choix ; le glissement part juste après le re-rendu, avant l'affichage

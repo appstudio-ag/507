@@ -18,6 +18,7 @@
 5. Aucun script dans `index.html` : la CSP n'autorise que les fichiers du site et la connexion Google.
 6. Ne pas créer de nom global qui existe déjà dans le navigateur (`open`, `name`, `top`, `close`, `print`, `status`…).
 7. Le dépôt est public : aucune donnée personnelle dans le code ni dans les commentaires.
+- Couleurs (V24.9) : toujours une variable de :root, jamais une couleur en dur, sinon le mode sombre casse. Fond d'une carte --card (jamais #fff), onglet choisi --sel, surface toujours foncée --nuit, bouton ou rond sous un texte blanc --accf, --okf, --redf ; --acc, --ok, --red pour les textes et les traits. Contrôle : intermittence/v24.9/ecr.js (compare = clair inchangé, sombre = contrastes et images).
 
 ## Trouver vite
 - Un bouton : son `data-a="xxx"` → `grep -n "case 'xxx'" js/ui/evenements.js` (fonction `globalAct`).
@@ -27,10 +28,14 @@
 
 ## Fichiers de code (ordre de chargement)
 
-### js/garde.js
-En premier : note si un fichier de code n'a pas pu être chargé ou contient une erreur (le message de secours reste alors affiché).
+### js/theme.js
+V24.9 mode sombre : chargé avant les styles, sans « defer », pour éviter un éclair blanc. Choix gardé sur l'appareil ('507-theme' : clair, sombre ; absent = automatique, comme l'appareil), posé en data-theme sur <html>. noirTxt : les aides disent « en blanc » au lieu de « en noir ».
+Noms : THEME_K, THEME_NUIT, themeLit, sombre, themePose, themeChoisit, noirTxt
 
-### js/moteur/base.js · 277 lignes, 53 Ko
+### js/garde.js
+En premier après theme.js : note si un fichier de code n'a pas pu être chargé ou contient une erreur (le message de secours reste alors affiché).
+
+### js/moteur/base.js · 278 lignes, 53 Ko
 Moteur : constantes, « Quoi de neuf », dates (jours UTC), nombres et formats, version (APP_V), données S, minima.json, paramètres datés, conventions.
 Noms : LSKEY, TEST, NEWS, newsH, DAY, MOIS, MOISC, JOURS, TYPES, D, DS (V24.7 : résultats gardés dans DM et DSM), wd, ymOf, ymAdd, ymFirst, ymLast, ymDays, ymCmp, addYear, monthName, monthCap, monthYear, TODAY, CURYM, refreshToday, setToday, num, has, r2, NF, nf, thin, fN, fE, fH, fD, fDn, fDM, copyNum, copyMoney, APP_V, DEF_P, blankS, S, MINIMA_DEF, MINIMA, minimaOk, minimaApply, neutreFrom, minimaFetch, PARAMS, PLC, paramList, pAt, offAt, CONV_DEF, CONV_KEYS, convPose (V24.6 : « Jour férié » changé à la main vaut aussi pour ferN = 1er janvier et Noël, et pent = Pentecôte), convRules, convLabel, NEUTRE, sansMilliers
 
@@ -160,7 +165,7 @@ Noms : impData, impSolde (gardé par année, V24.7), impSolde0, impAlert, impMis
 Versements libres (V24) : bloc de l'Accueil, page Impôts (vsHomeH(tm) : versement du mois affiché, taxCur dans accueil.js), carte d'Admin › Taux d'impôt (vsCardH), lignes de la carte Impôt (vsDetH), fenêtres. Toutes les actions `data-a="vs…"` passent par vsAct ; les champs du bloc (`data-vs`) par vsInput, sans redessin.
 Noms : vsLe, vsLong, vsE, vsNb, vsMontant, VS_FUTUR, vsDans, vsHomeH, vsChange, vsInput, vsCardH, vsDetH, vsTete, vsLibreH, vsChamp, vsGris, VS_MIN, openVsMod, openVsLigne, openVs, vsMiss, vsAjoute, vsDit, VS_T, vsAct
 
-### js/ecrans/reglages.js · 370 lignes, 47 Ko
+### js/ecrans/reglages.js · 372 lignes, 48 Ko
 Fenêtre Réglages : onglets, historique des paramètres, formulaires, notification FT, employeurs, conventions.
 Noms : openSettings, regGo, RTABS, regSeg, settingsH, settingsInput, settingsAct, shareApp, copyText, openTextDlg, FORM_NOTIF, openHist, histForm, moisH (V24.1 : champ « mois » d'openForm, t: 'mois', min, max ; calendrier des mois, l'année en haut), openForm, notifLire, editIn, RIGHT_FIELDS, tropV, tropDu, TROP_FIELDS, tropMiss, openTrop, empMods, empFen, openEmp (fenêtre salaire de base et convention), openEmpRegles (V23.19 : fenêtre des règles de la convention), CONV_LBL, CONV_GRP, isNo, convFieldsH, openConv, csgMiss, dateOk, rightMiss, tauxMiss, convOff, bkSave, openAsk, wipeAsk, nbOk, baremesH (V24.8 : carte « Barèmes officiels », Réglages › Calculs)
 
@@ -206,7 +211,7 @@ Noms : loadDemo
 Interface : boot(), suggestions de saisie, écran PC/paysage, sélecteur de mois, glissés, fichiers, installer l'appli, Congés Spectacles et avis FT (formulaires). V24.5 : MAJ, majInit, majOuvre = nouvelle version prête (sw.js) : affichée seule si rien n'a été touché, sinon un message.
 Noms : sugNorm, sugClose, sugShow, PCL, PCR, pcArrows, rotSide, fitZoom, boot, fxSlide, mpYGo, monthGo, runAnim, pickCur, swipeOk, swipeMin, bindSwipe, SWIPED, setCar, flipRender, bkName, saveFile, pickFile, INSTP, instState, instBanner, SHARE_I, DOTS_I, ADD_I, INST_STEPS (V24.7 : étapes selon la version d'iOS, et Chrome, Edge, Safari sur ordinateur), safariBtn, instStepsH, installH, openInstall, openCs, openFtAvis, reFit, PC_MQ, RACC, raccLit, raccourci (V24.8 : raccourcis de l'icône, ?go=contrat, horaires ou virement ; manifest.webmanifest, dossier raccourcis/)
 
-### js/ui/visites.js · 138 lignes, 16 Ko
+### js/ui/visites.js · 138 lignes, 17 Ko
 Interface : visites guidées (#172), visite de bienvenue.
 Noms : TOURS, TOUR, tourPlus (V24.7 : la première bulle ouvre l'aide écrite de la page, HELP), tourTarget, startTour, endTour, tourBlock, tourDraw, maybeWelcome
 
@@ -226,34 +231,35 @@ Noms : VIDEOS, vidN, vidSub, YT_I, aideBtn, AIM, aideM, aideClose, aideOpen, aid
 En dernier : retire le message de secours « 507 n'a pas pu démarrer » (sauf si js/garde.js a vu une erreur) puis lance `boot()`.
 
 ## Styles : sections de css/app.css (n° de ligne)
-- 64 : nav
-- 71 : sheets
-- 81 : accueil
-- 128 : agenda
-- 148 : fiche
-- 168 : revenus
-- 187 : #A tableaux de revenus : titre de la couleur de ses chiffres, après impôt sur fond …
-- 192 : carrousel de la page Revenus : onglets, puis les trois pages côte à côte (défilement …
-- 201 : droits
-- 211 : déclarer
-- 225 : téléphone tourné (paysage) : navigation sur le côté ; page Revenus sur toute la largeur, …
-- 258 : 507 · V18
-- 265 : V18b
-- 326 : #83 tuiles virement, option A « liseré »
-- 342 : #80 barre 507 h commune
-- 348 : #81 pastilles jamais coupées : elles passent à la ligne
-- 351 : #132 pastille de type sur une ligne : si la place manque, toute la pastille passe dessous
-- 353 : #82
-- 362 : #110
-- 369 : #136 bannière d'installation + étapes
-- 378 : #135 l'Agenda capte le swipe sur toute la hauteur, même sous les cartes
-- 380 : #103 version PC : menu à gauche + 2 colonnes (seuil : 1000 px, ou 840 px si la fenêtre fait au moins 521 px de haut ; même seuil dans PC_MQ, js/ui/demarrage.js)
-- 415 : V22.15 ordinateur : page Impôts sur une colonne, Revenus limité à 1000 px ; 840–1199 px : menu réduit en icônes
-- 431 : #172 « ? » d'aide + visites guidées
-- 452 : #171 aide par champ, premier passage, lexique
-- 458 : #203 blocs repliables de la fiche, #202 cases pré-remplies, #198 alerte, #205 commentaire
-- 466 : V21 agenda : bascule liste / calendrier, vue calendrier à traits
-- 479 : V21 visionneuse du PDF importé
-- 503 : V21 quoi de neuf, mode test
-- 523 : #209 page de connexion Google, bandeau hors ligne
-- 578 : V22.45 arrêts et congés : versements de la fiche, ligne de rappel de l'Agenda (couleur --c-ij)
+- 66 : nav
+- 73 : sheets
+- 83 : accueil
+- 130 : agenda
+- 150 : fiche
+- 170 : revenus
+- 189 : #A tableaux de revenus : titre de la couleur de ses chiffres, après impôt sur fond …
+- 194 : carrousel de la page Revenus : onglets, puis les trois pages côte à côte (défilement …
+- 203 : droits
+- 213 : déclarer
+- 227 : téléphone tourné (paysage) : navigation sur le côté ; page Revenus sur toute la largeur, …
+- 260 : 507 · V18
+- 267 : V18b
+- 328 : #83 tuiles virement, option A « liseré »
+- 344 : #80 barre 507 h commune
+- 350 : #81 pastilles jamais coupées : elles passent à la ligne
+- 353 : #132 pastille de type sur une ligne : si la place manque, toute la pastille passe dessous
+- 355 : #82
+- 364 : #110
+- 371 : #136 bannière d'installation + étapes
+- 380 : #135 l'Agenda capte le swipe sur toute la hauteur, même sous les cartes
+- 382 : #103 version PC : menu à gauche + 2 colonnes (seuil : 1000 px, ou 840 px si la fenêtre fait au moins 521 px de haut ; même seuil dans PC_MQ, js/ui/demarrage.js)
+- 417 : V22.15 ordinateur : page Impôts sur une colonne, Revenus limité à 1000 px ; 840–1199 px : menu réduit en icônes
+- 433 : #172 « ? » d'aide + visites guidées
+- 454 : #171 aide par champ, premier passage, lexique
+- 460 : #203 blocs repliables de la fiche, #202 cases pré-remplies, #198 alerte, #205 commentaire
+- 468 : V21 agenda : bascule liste / calendrier, vue calendrier à traits
+- 481 : V21 visionneuse du PDF importé
+- 505 : V21 quoi de neuf, mode test
+- 525 : #209 page de connexion Google, bandeau hors ligne
+- 580 : V22.45 arrêts et congés : versements de la fiche, ligne de rappel de l'Agenda (couleur --c-ij)
+- 704 : V24.9 mode sombre : variables de :root[data-theme=dark], puis les couleurs écrites en dur
