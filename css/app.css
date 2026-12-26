@@ -768,3 +768,6 @@ body{background:none}html{background:var(--bg)}body::before{content:"";position:
 .cgb{height:8px;border-radius:8px;background:color-mix(in srgb,var(--acc) 18%,transparent);overflow:hidden}.cgb i{display:block;height:100%;border-radius:8px;background:var(--accf);transform-origin:0 50%;transition:transform .35s linear}
 .cgx{height:44px;padding:0 20px;margin-top:14px;font-weight:500;color:var(--t2)}#charge.saut *{transition:none}
 @media(prefers-reduced-motion:reduce){#charge,#charge *{transition:none}}
+
+/* V24.42 page « ARE à saisir » du carrousel : une ligne et deux petits boutons */
+.arel{display:flex;align-items:center;justify-content:space-between;gap:12px}.arel div{min-width:0}.arel b{display:block;font-size:15px}.arel span{font-size:12px;color:var(--t2)}.arel b.n{flex:none;font:700 18px/1.2 var(--num);white-space:nowrap}

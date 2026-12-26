@@ -60,9 +60,8 @@ function areDebut() { let d = ymFirst(CURYM); while ([0, 6].includes(new Date(d 
 function areRappel() { if (TODAY < areDebut() || +DS(TODAY).slice(8) >= BASCULE) return null; const t = ftTile(ymAdd(CURYM, -1)); return t && t.exp > 0 && (t.status === 'saisir' || t.status === 'montant') ? t : null; }
 function areCarH(t) {
   const avis = has(t.pay.avisN), j = Math.round((avis && has(t.pay.avisJ) ? num(t.pay.avisJ) : t.jours) || 0);
-  return bandH('ft', 'France Travail', '<span class="pill amb">à saisir</span>') + '<div class="bdc"><div class="bdt">ARE de ' + monthName(t.ym) + '</div><div class="kf"><b class="n">' + (avis ? '' : '~') + fE(t.exp, 2) + '</b><span>' + (avis ? 'net, d\'après ton avis' : 'estimés après impôt') + (j ? ' · ' + plural(j, 'jour indemnisé', 'jours indemnisés') : '') + '</span></div>'
-    + '<div class="sub" style="margin:10px 2px 12px">Le virement est arrivé ? Note le montant reçu.</div><button class="btn p w" data-a="areGo" data-k="' + esc(t.key) + '">Saisir mon ARE</button>'
-    + (avis ? '' : '<button class="btn o w" style="margin-top:8px" data-a="ftAvis" data-ym="' + t.ym + '">Remplir mon avis de paiement</button>') + '</div>';
+  return bandH('ft', 'France Travail', '<span class="pill amb">à saisir</span>') + '<div class="bdc"><div class="arel"><div><b>ARE de ' + monthName(t.ym) + '</b><span>' + (j ? plural(j, 'jour', 'jours') + ' · ' : '') + (avis ? 'd\'après ton avis' : 'estimée après impôt') + '</span></div><b class="n">' + (avis ? '' : '~') + fE(t.exp, 2) + '</b></div>'
+    + '<div class="vsl"><button class="btn p" data-a="areGo" data-k="' + esc(t.key) + '">Saisir mon ARE</button>' + (avis ? '' : '<button class="btn o" data-a="ftAvis" data-ym="' + t.ym + '">Mon avis</button>') + '</div></div>';
 }
 // diapo ouverte : contrat du jour ou rappel d'arrêt s'il y en a, sinon l'actualisation tant qu'elle est ouverte et pas faite, sinon la suivante
 function carouselDefault() {
