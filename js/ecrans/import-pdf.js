@@ -115,8 +115,8 @@ const dupV = v => has(v) ? fN(num(v), 2) : ''; // montant comparé tel qu'affich
 // un document à la fois : justificatif France Travail → écran de vérification ; bulletin de salaire → fiche du contrat
 // lecture sur l'appareil (pdf/lecteur.js) ; f : un fichier, ou plusieurs captures (pages d'un bulletin)
 // V24.31 capture ou PDF scanné : écran de chargement (chargement.js) avec l'avancement ; un PDF ordinaire, lu tout de suite, garde la bulle
-async function pdfLire(f, fmt, nom) {
-  const imgs = [].concat(f), ctl = new AbortController(); let C = null, m, r;
+async function pdfLire(f, fmt, nom, neufs) { // neufs (V24.35) : les images pas encore lues, seules montrées par l'écran de chargement
+  const imgs = [].concat(neufs || f), ctl = new AbortController(); let C = null, m, r;
   if (imgs.every(estImg)) C = chargeOuvre(imgs, ctl); else toast('Lecture de « ' + nom + ' » sur ton appareil…', 60000);
   const rate = (msg, ms) => { if (C) chargeFin(C, false); toast(msg, ms); return null; };
   try { m = await Promise.race([import(new URL('./pdf/lecteur.js?v=' + APP_V, document.baseURI).href), new Promise((ok, ko) => setTimeout(ko, 2e4))]); } // V24.5 au plus 20 s : sur un réseau très faible, la première lecture attendait sans fin
@@ -156,13 +156,30 @@ async function pdfRead(f, ctx) {
 async function bulPage(ctx, fs) {
   const {L, F} = ctx, B = F && F.bul; if (!B || !B.files) return;
   fs = fs.filter(estImg); if (!fs.length) return toast('Choisis une capture d\'écran ou un scan', 4000);
-  const lot = B.partiel && B.partiel.page === 1 ? fs.concat(B.files) : B.files.concat(fs); /* V24.33 la première page passe devant */ if (lot.length > 6) return toast('6 pages au plus pour un bulletin', 4000);
-  const nom = lotNom(lot), r = await pdfLire(lot, 'bulletin', nom); if (!r) return;
-  if (r.doc.type !== 'bulletin' || r.docs.length !== 1) return toast('Cette capture n\'est pas une page de ce bulletin (autres dates ou autre n° d\'objet) : importe-la depuis « + »', 6000);
+  if (fs.some(f => B.files.some(g => g.size === f.size && g.type === f.type))) return toast('Cette capture est déjà dans ce bulletin : choisis l\'autre page', 5000); // V24.35
+  const avant = !!(B.partiel && B.partiel.page === 1), lot = avant ? fs.concat(B.files) : B.files.concat(fs); /* V24.33 la première page passe devant */ if (lot.length > 6) return toast('6 pages au plus pour un bulletin', 4000);
+  const nom = lotNom(lot), r = await pdfLire(lot, 'bulletin', nom, fs); if (!r) return;
+  const met = () => {
+    $('#toast').classList.remove('on');
+    PDF_LAST = {file: lot, name: nom};
+    if (PV && PV.L === L) pvEnd(); // la visionneuse repart avec toutes les pages
+    bulFill(L, F, Object.assign(r.doc, {fichier: nom, n: 1, sur: 1, suite: null, ocr: true, lien: null}), B.autres, B.k);
+  };
+  const un = r.doc.type === 'bulletin' && r.docs.length === 1, v = un ? r.doc.lien : {k: 'non', dates: true}; // V24.35 la page va-t-elle avec ce bulletin ?
+  if (v) setTimeout(() => pageAutre(L, F, avant ? {...v, net: null} : v, met), 450); else met(); // l'écran de chargement s'efface d'abord
+}
+// V24.35 page ajoutée qui n'est pas de ce bulletin (refusée), ou qu'on n'a pas pu vérifier (à confirmer) ; la fiche n'a pas changé
+function pageAutre(L, F, v, met) {
+  if (!LAYERS.includes(L)) return;
+  const non = v.k === 'non', net = v.net != null ? ' (net de ' + fN(v.net, 2) + ' €)' : '';
+  const txt = v.doc ? 'Cette capture ne ressemble pas à une page de bulletin de salaire.' : v.dates ? 'L\'employeur ou les dates ne sont pas les mêmes que sur la page déjà importée.' :
+    non ? 'Ses montants' + net + ' ne correspondent pas à ceux de la page déjà importée.' : 'Je n\'ai pas trouvé de quoi vérifier que cette page' + net + ' va avec celle déjà importée. Compare l\'employeur, les dates et les montants.';
   $('#toast').classList.remove('on');
-  PDF_LAST = {file: lot, name: nom};
-  if (PV && PV.L === L) pvEnd(); // la visionneuse repart avec toutes les pages
-  bulFill(L, F, Object.assign(r.doc, {fichier: nom, n: 1, sur: 1, suite: null, ocr: true}), B.autres, B.k);
+  const D = {html: () => '<div class="sheet dlg"><div class="box">' + sheet({title: non ? 'Ce n\'est pas la bonne page' : 'Est-ce le même bulletin ?', sub: non ? 'Rien n\'a changé dans la fiche' : '',
+    body: '<div style="margin:0 0 14px">' + txt + '</div>' + (non ? '' : '<button class="btn p w" data-a="paOui">Oui, ajouter cette page</button>') +
+      '<button class="btn w' + (non ? ' p' : ' s" style="margin-top:8px') + '" data-a="paAutre">Choisir une autre capture</button><button class="btn w s" style="margin-top:8px" data-a="paNon">' + (non ? 'Continuer sans' : 'Ne pas l\'ajouter') + '</button>'}).replace('class="sheet ', 'style="display:flex;flex-direction:column;min-height:0;flex:1" class="') + '</div></div>',
+    act: n => { if (!['paOui', 'paAutre', 'paNon'].includes(n)) return; closeLayer(D); if (n === 'paOui') met(); if (n === 'paAutre') pdfPick({L, F, page: true}); }};
+  openLayer(D);
 }
 function openImport(doc) {
   const R = {doc, cat: 'mix', /* V22.20 (#15) plus de choix technicien / artiste : un cachet sur le document = artiste, sinon la catégorie déjà utilisée pour l'employeur */ actu: !!(doc.valideLe && doc.mois && S.actu[doc.mois] !== doc.valideLe),

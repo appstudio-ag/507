@@ -307,6 +307,10 @@ function atelier() {
 // ligne de base du texte (bas des lettres sans jambage) sous un mot : mieux que le bas de la ligne pour ranger les mots d'une même rangée
 export const ligneDeBase = (li, wo) => { const b = li.baseline, x = (wo.bbox.x0 + wo.bbox.x1) / 2; if (!b || !b.has_baseline || b.x1 === b.x0) return wo.bbox.y1; const y = b.y0 + (b.y1 - b.y0) * (x - b.x0) / (b.x1 - b.x0); return Math.abs(y - wo.bbox.y1) > (wo.bbox.y1 - wo.bbox.y0) ? wo.bbox.y1 : y; }; // ligne de base loin du mot : bas du mot
 
+// V24.35 pages déjà lues, gardées tant que l'image est en mémoire : image → {réglages → page}. Ajouter une page à un bulletin ne relit pas les autres.
+// La relecture d'une ligne est gardée avec sa page (page.relu).
+const LUES = new WeakMap();
+const lue = (b, cle) => (LUES.get(b) || {})[cle];
 // moteur(images) → {lire(images Blob[], suivi(fraction), essai) → pages [{W, H, mots, gris}], relire(pages, zones) → mots, fin()} ; à fermer avec fin()
 // images (facultatif) : la première est préparée pendant que le moteur démarre
 // erreurs {code: 'module'} si le moteur ne se charge pas, {code: 'ocr'} si la lecture échoue
@@ -314,7 +318,7 @@ export async function moteur(images) {
   let T, w, w2 = null, clos = false; // w2 : second moteur pour la relecture (V24.32), seulement si l'appareil a de quoi (4 cœurs et 4 Go au moins)
   const erreur = e => Object.assign(new Error('ocr'), {code: e && e.code || (String(e && e.message || e).includes('réseau') ? 'module' : 'ocr')});
   const at = atelier(), pret = new Map(), prep = (b, large, clair) => { const k = large + ':' + clair, m = pret.get(b) || {}; pret.set(b, m); if (!m[k]) { m[k] = at.faire(b, large, clair); m[k].catch(() => {}); } return m[k]; };
-  if (images && images.length) prep(images[0]);
+  { const b = (images || []).find(b => !LUES.has(b)); if (b) prep(b); }
   const fin = async () => { clos = true; at.fin(); const x = w, y = w2; w = w2 = null; try { if (x) await x.terminate(); } catch (e) {} try { const z = await y; if (z) await z.terminate(); } catch (e) {} };
   let suit = () => {};
   const ouvre = async suivi => { const wp = workerIsole(); try { return await T.createWorker('fra', 1, {workerPath: wp, workerBlobURL: false, corePath: BASE, langPath: BASE, gzip: true, cacheMethod: 'none', logger: m => { if (suivi && m && m.status === 'recognizing text') suit(m.progress || 0); }, errorHandler: () => {}}); } finally { setTimeout(() => URL.revokeObjectURL(wp), 1000); } };
@@ -322,40 +326,41 @@ export async function moteur(images) {
   try { w = await ouvre(true); } catch (e) { at.fin(); throw erreur(e); }
   const mots = (r, f) => { const out = []; for (const bl of r.data.blocks || []) for (const pa of bl.paragraphs || []) for (const li of pa.lines || []) for (const wo of li.words || []) f(out, li, wo); return out; };
   const lire = async (images, suivi = () => {}, essai = {}) => {
-    const n = images.length, out = []; let fait = 0; suit = p => suivi((fait + p) / n);
+    const {large, clair, ...par} = essai, cle = JSON.stringify(essai), aLire = images.filter(b => !lue(b, cle)), n = aLire.length, out = []; let fait = 0; suit = p => suivi((fait + p) / n);
     try {
-      const {large, clair, ...par} = essai;
       await w.setParameters({tessedit_pageseg_mode: '6', preserve_interword_spaces: '1', user_defined_dpi: '300', ...par});
-      for (const [i, b] of images.entries()) {
+      for (const b of images) {
+        if (lue(b, cle)) { out.push(lue(b, cle)); continue; }
         const {img, W, H, gris} = await prep(b, large, clair); pret.delete(b);
         const lu = w.recognize(img, {}, {blocks: true, text: false});
-        if (images[i + 1]) prep(images[i + 1], large, clair); // la page suivante se prépare pendant la lecture de celle-ci
+        const ap = aLire[aLire.indexOf(b) + 1]; if (ap && ap !== b) prep(ap, large, clair); // la page suivante se prépare pendant la lecture de celle-ci
         if (!w2 && !clos && navigator.hardwareConcurrency >= 4 && navigator.deviceMemory >= 4) { w2 = ouvre(false); w2.catch(() => {}); }
         const r = await lu;
-        out.push({W, H, gris, img, mots: mots(r, (o, li, wo) => o.push({s: wo.text, x0: wo.bbox.x0, y0: wo.bbox.y0, x1: wo.bbox.x1, y1: wo.bbox.y1, ly0: li.bbox.y0, ly1: li.bbox.y1, by: ligneDeBase(li, wo), c: wo.confidence}))});
-        fait++; suivi(fait / n);
+        const pg = {W, H, gris, relu: new Map(), mots: mots(r, (o, li, wo) => o.push({s: wo.text, x0: wo.bbox.x0, y0: wo.bbox.y0, x1: wo.bbox.x1, y1: wo.bbox.y1, ly0: li.bbox.y0, ly1: li.bbox.y1, by: ligneDeBase(li, wo), c: wo.confidence}))};
+        out.push(pg); LUES.set(b, {...LUES.get(b), [cle]: pg}); fait++; suivi(fait / n);
       }
       return out;
     } catch (e) { throw erreur(e); } finally { suit = () => {}; }
   };
   // V24.30 zones (bandes) → pour chacune, les mots lus de près, à leur place dans la page
   const relire = async (pages, zones, suivi = () => {}) => {
-    const out = zones.map(() => []); let i = 0, fait = 0;
+    const cleZ = z => JSON.stringify({...z, p: 0}), out = zones.map(z => pages[z.p].relu.get(cleZ(z)) || null), reste = zones.map((z, k) => k).filter(k => !out[k]); let i = 0, fait = 0; // lignes déjà relues : reprises
     const suite = async v => { // un moteur : prend la prochaine zone libre ; la suivante est découpée pendant qu'il lit
       await v.setParameters({tessedit_pageseg_mode: '7', preserve_interword_spaces: '1', user_defined_dpi: '300'});
-      const prend = () => { const k = i++; return k < zones.length ? {k, z: zones[k], l: ligneDePres(pages[zones[k].p].gris, pages[zones[k].p].W, zones[k])} : null; };
+      const prend = () => { const k = reste[i++]; return k != null ? {k, z: zones[k], l: ligneDePres(pages[zones[k].p].gris, pages[zones[k].p].W, zones[k])} : null; };
       for (let a = prend(); a;) {
         const {k, z, l} = a, lu = l && v.recognize(l.img, {}, {blocks: true, text: false}); a = prend();
+        out[k] = [];
         if (l) {
           const M = mots(await lu, (o, li, wo) => { const b = wo.bbox, e = l.mot(b.x0, b.x1); if (e) o.push({s: wo.text, x0: l.px(b.x0), x1: l.px(b.x1), y0: e.y0, y1: e.y1, ly0: z.haut, ly1: z.bas, c: wo.confidence * (e.coupe ? .6 : 1)}); });
           const mid = f => M.map(f).sort((a, b) => a - b)[M.length >> 1], y = mid(m => m.y1), t = mid(m => m.y1 - m.y0);
           for (const m of M) { m.by = Math.abs(m.y1 - y) < z.h * .3 ? y : m.y1; if (m.y1 - m.y0 > t * 1.5) m.y0 = m.y1 - t * 1.2; } // bas commun des mots (un mot décalé garde le sien), sans le trait resté au-dessus
           out[k] = M;
         }
-        suivi(++fait / zones.length);
+        pages[z.p].relu.set(cleZ(z), out[k]); suivi(++fait / reste.length);
       }
     };
-    try { let parti = false; const deux = Promise.resolve(w2).then(v => { if (v && !clos && i < zones.length) { parti = true; return suite(v); } }); deux.catch(() => {}); await suite(w); if (parti) await deux; return out; } catch (e) { throw erreur(e); }
+    try { let parti = false; const deux = Promise.resolve(w2).then(v => { if (v && !clos && i < reste.length) { parti = true; return suite(v); } }); deux.catch(() => {}); await suite(w); if (parti) await deux; return out; } catch (e) { throw erreur(e); }
   };
   return {lire, relire, fin};
 }

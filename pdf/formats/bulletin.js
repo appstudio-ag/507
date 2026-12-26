@@ -6,7 +6,7 @@
 // et heures de dépassement. Nom, adresse, numéros (sécurité sociale, matricule, IBAN) ne sont jamais lus.
 //
 // Champs rendus : {type: 'bulletin', emp, du, au, jours, days: ['AAAA-MM-JJ'…] | null, hJour: {date: heures} | null,
-//   heures, brut, netai, netimp, netpaye, pas, paiement, hsex, depass, depMot (V24.22 : part de depass écrite « dépassement » sur le bulletin), sansDate (V24.30 : case « Date de paiement » vide), manque: [champs non trouvés], doute: [champs à vérifier] (V22.41), np (pages lues), autrePage (V24.33, pageManque)}
+//   heures, brut, netai, netimp, netpaye, pas, paiement, hsex, depass, depMot (V24.22 : part de depass écrite « dépassement » sur le bulletin), sansDate (V24.30 : case « Date de paiement » vide), manque: [champs non trouvés], doute: [champs à vérifier] (V22.41), np (pages lues), autrePage (V24.33, pageManque), lien (V24.35, pages qui ne vont pas ensemble)}
 
 const MOIS = ['janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', 'septembre', 'octobre', 'novembre', 'decembre'];
 const sansAcc = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -89,6 +89,29 @@ const estSuite = (a, b) => {
   const net = [a.netai, a.netai - (a.pas || 0)].some(v => Math.abs(v - b.netpaye) < .02), emp = !a.emp || !b.emp || cle(a.emp) === cle(b.emp);
   return emp ? net || (a.pas == null && b.netpaye < a.netai && b.netpaye > a.netai * .5) : net && !!a.du && a.du === b.du && a.au === b.au;
 };
+// V24.35 captures réunies en un bulletin : chaque page va-t-elle vraiment avec les précédentes ? null : oui ; {k: 'non'} : montants incompatibles, ou
+// document qui n'est pas un bulletin ; {k: 'doute'} : rien ne permet de le vérifier. Preuve cherchée : un montant commun (brut, net), ou un
+// total de retenues sur la première page qui mène du brut au net de l'autre.
+const PAIE = /bulletin|net (?:a )?pay|imposable|cotisation|\bcsg\b|urssaf|salari|conges spectacles|retraite|securite sociale|cumul/;
+function lien(g, lit, lignesDe) {
+  let pire = null;
+  if (!PAIE.test(sansAcc(lignesDe(g[0]).join('\n')))) return {k: 'non', doc: true};
+  for (let i = 1; i < g.length; i++) {
+    let a = lit(g.slice(0, i)) || {}, x = lit([g[i]]) || {}, A = g.slice(0, i).flatMap(lignesDe), X = lignesDe(g[i]);
+    if (!PAIE.test(sansAcc(X.join('\n')))) return {k: 'non', doc: true};
+    if (x.netai == null && x.netpaye == null && x.brut != null && a.brut == null) [a, x, A, X] = [x, a, X, A]; // pages données à l'envers : le brut est sur la seconde
+    const nA = new Set(A.flatMap(montants)), nX = new Set(X.flatMap(montants));
+    const dans = (E, v) => v != null && v > 0 && [...E].some(n => Math.abs(n - v) < .006), net = x.netai != null ? x.netai : x.netpaye;
+    if (net == null) continue; // pas de net sur cette page : annexe
+    const commun = dans(nX, a.brut) || dans(nX, a.netai) || dans(nX, a.netpaye) || (a.brut != null && [...nA].some(t => t > a.brut * .03 && t < a.brut * .5 && Math.abs(a.brut - t - net) < .015));
+    if (commun) continue;
+    // refus seulement si le net avant impôt contredit la première page ; un net payé peut être réduit par un acompte, un net gonflé par des frais : doute
+    const loin = a.brut != null && net < a.brut * .55, autre = a.netai != null;
+    if (x.netai != null && (loin || autre)) return {k: 'non', net};
+    pire = {k: 'doute', net};
+  }
+  return pire;
+}
 // Plusieurs bulletins dans un même PDF (un par contrat, souvent de plusieurs pages) : on coupe le PDF en bulletins.
 // Un bulletin finit à la page où le net à payer a un montant : une case « Net à payer » vide (première page d'un bulletin
 // de deux pages) ne finit rien. Après une fin, une page qui porte le titre « Bulletin de paie » en commence un autre ;
@@ -133,7 +156,7 @@ export function extraitTous(lignes, pos, ocr = false) { // ocr : texte lu sur un
     const d = lit(g.p), der = out[out.length - 1];
     if (der && !g.autre && (!ok(d) || !ok(der[1]))) { der[0] = der[0].concat(g.p); der[1] = lit(der[0]); } else out.push([g.p, d]);
   }
-  return out.map(([g, d]) => d && Object.assign(d, {pages: g})).filter(Boolean);
+  return out.map(([g, d]) => d && Object.assign(d, {pages: g, lien: ocr && g.length > 1 ? lien(g, lit, p => lignes.filter((l, i) => pos[i].p === p)) : null})).filter(Boolean);
 }
 // période annoncée en tête de page (« Du 14.09.2026 Au 14.09.2026 », « Période : Septembre 2026 »), pour comparer deux pages
 function perTete(t) {
