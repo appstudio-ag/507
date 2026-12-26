@@ -2,7 +2,7 @@
 // Protections demandées par Migantho : loin des autres boutons, sauvegarde proposée d'abord, bouton bloqué tant que EFFACER n'est pas écrit en entier,
 // copie gardée 7 jours sur l'appareil (prevKeep) : si elle ne peut pas être faite et que la sauvegarde n'a pas été téléchargée aujourd'hui, rien n'est effacé.
 const EFF_MOT = 'effacer', effOk = m => sugNorm(m).trim() === EFF_MOT;
-const effLigneH = () => TEST ? '' : '<div style="text-align:center;margin:28px 0 20px"><button class="lnk" data-a="effacer" style="color:var(--t2);padding:12px">Effacer mes données…</button></div>';
+const effLigneH = () => TEST ? '' : '<div class="card"><h3>Effacer mes données</h3><div class="sub" style="margin-bottom:10px">Pour repartir de zéro. Rien n\'est effacé tout de suite : 507 te demande d\'abord de confirmer.</div><button class="btn d w" data-a="effacer">Effacer mes données</button></div>'; // V24.40 : vrai bouton
 function openEffacer() {
   if (LAYERS.some(x => x.kind === 'effacer')) return;
   const L = {kind: 'effacer', mot: '', err: '', html: () => {
