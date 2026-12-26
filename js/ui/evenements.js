@@ -145,6 +145,10 @@ function globalAct(n, el, e) {
     case 'videos': aideClose(); return openVideos();
     case 'faq': aideClose(); return openFaq(); // V24.39
     case 'demoHome': loadDemo(); changed(); return toast('Données d\'exemple chargées');
+    case 'taxOk': { // V24.42 déclaration annuelle faite : le rappel de la page Impôts s'arrête
+      const y = d.y, met = v => { S.p.taxOk = {...(S.p.taxOk || {})}; if (v) S.p.taxOk[y] = true; else delete S.p.taxOk[y]; changed(); };
+      met(!!d.v); return d.v ? undoToast('Revenus ' + y + ' déclarés', () => met(false)) : undefined;
+    }
     case 'taxPrep': return openTax(String(d.y));
     case 'car': return setCar(+d.i);
     case 'pcArw': return monthGo(d.w, +d.d);

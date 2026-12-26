@@ -39,35 +39,38 @@ PAGES.home = function () {
   return o;
 };
 
-// ordre des diapos : actualisation, statut, impôts ; pendant la période des impôts, la diapo impôts passe 1re (2e si l'actualisation est ouverte)
 function taxInfo() {
   const y = +CURYM.slice(0,4), m = +CURYM.slice(5,7);
   const yr = m <= 6 ? y - 1 : y, ny = yr + 1;
   const lo = D(ny + '-04-10'), hi = D(ny + '-06-05');
   return {yr, ny, lo, hi, on: TODAY >= lo && TODAY <= hi};
 }
-function carOrder0() { const tx = taxInfo(); if (!tx.on) return ['decl', 'statut', 'tax']; return declOpen() ? ['decl', 'tax', 'statut'] : ['tax', 'decl', 'statut']; }
 // V22.18 (#10, #21) diapo « contrat du jour » et horaires d'hier manquants : en premier quand elle existe ; V23.40 rappel activé de base, pour aujourd'hui et la veille ; désactivé dans Réglages ('non') : ni l'un ni l'autre
 const rappelHor = () => S.p.rappelVeille !== 'non';
 function jourActs(d) { return S.acts.filter(a => a.type === 'emploi' && a.start && !isAE(a) && dayList(a).includes(d)); }
 function veilleManque() { if (!rappelHor()) return []; const d = TODAY - 1; return jourActs(d).filter(a => !dayInfo(a, dayList(a).indexOf(d), 0)); }
-// V22.45 rappels d'un arrêt ou d'un congé (déclaration, réinscription) : une page chacun, après le contrat du jour
-function carOrder() { const o = carOrder0(); o.unshift(...arretRappels().map((r, i) => 'arret' + i)); if (rappelHor() && (jourActs(TODAY).length || veilleManque().length)) o.unshift('jour'); if (areRappel()) o.splice(declOpen() && !S.actu[declMonth()] ? o.indexOf('decl') + 1 : o.findIndex(carFixe), 0, 'are'); return o; }
+// V24.42 ordre des pages du carrousel. D'abord les rappels, tant qu'ils sont à faire et dans les délais : horaires (aujourd'hui, hier), actualisation, arrêt ou congé (une page chacun), avis ARE, impôts.
+// Ensuite les pages sans rappel : 507 heures, contrat du jour rempli, impôts, actualisation. L'Accueil s'ouvre sur la première ; dès que l'ordre change (rappel fait), on y revient
+const impFait = yr => !!(S.p.taxOk || {})[yr];
+function impRappel() { const tx = taxInfo(); return (tx.on && !impFait(tx.yr)) || vsDus().length > 0 || ((S.taux || []).length > 0 && tauxDue()); } // sans aucun taux saisi : pas de rappel, l'appli débute
+function carRappels() {
+  const R = [];
+  if (veilleManque().length || (rappelHor() && jourActs(TODAY).some(a => !dayInfo(a, dayList(a).indexOf(TODAY), 0)))) R.push('jour');
+  if (declOpen() && !S.actu[declMonth()]) R.push('decl');
+  arretRappels().forEach((r, i) => R.push('arret' + i));
+  if (areRappel()) R.push('are');
+  if (impRappel()) R.push('tax');
+  return R;
+}
+function carOrder() { const R = carRappels(); return R.concat(['statut', ...(rappelHor() && jourActs(TODAY).length ? ['jour'] : []), 'tax', 'decl'].filter(k => !R.includes(k))); }
 // V24.42 rappel « avis de paiement à remplir » : pendant que France Travail envoie ses avis, du premier jour ouvré du mois (calendrier officiel des paiements)
-// à la veille de la bascule des virements (le 24), si une ARE est attendue pour le mois d'avant et que son avis n'est pas rempli ; juste après l'actualisation si elle reste à faire, sinon devant elle
-const carFixe = k => k !== 'jour' && !k.startsWith('arret');
+// à la veille de la bascule des virements (le 24), si une ARE est attendue pour le mois d'avant et que son avis n'est pas rempli
 function areDebut() { let d = ymFirst(CURYM); while ([0, 6].includes(new Date(d * 864e5).getUTCDay()) || /-(01-01|05-01|11-01)$/.test(DS(d))) d++; return d; }
 function areRappel() { if (TODAY < areDebut() || +DS(TODAY).slice(8) >= BASCULE) return null; const t = ftTile(ymAdd(CURYM, -1)); return t && t.exp > 0 && !has(t.pay.avisN) ? t : null; }
 function areCarH(t) {
   const j = Math.round(t.jours || 0);
   return bandH('ft', 'France Travail', '<span class="pill amb">avis à remplir</span>') + '<div class="bdc"><div class="arel"><div><b>ARE de ' + monthName(t.ym) + '</b><span>' + (j ? plural(j, 'jour', 'jours') + ' · ' : '') + 'estimée après impôt</span></div><b class="n">~' + fE(t.exp, 2) + '</b></div>'
     + '<div class="vsl"><button class="btn p" data-a="ftAvis" data-ym="' + t.ym + '">Remplir mon avis de paiement</button></div></div>';
-}
-// diapo ouverte : contrat du jour ou rappel d'arrêt s'il y en a, sinon l'actualisation tant qu'elle est ouverte et pas faite, sinon la suivante
-function carouselDefault() {
-  const o = carOrder(), j = o.findIndex(carFixe), due = declOpen() && !S.actu[declMonth()];
-  if (j && !(o[j] === 'decl' && due)) return 0;
-  return o[j] !== 'decl' || due ? j : j + 1;
 }
 // V23.16 en-tête de chaque page du carrousel : icône et nom du sujet (V23.17 : sans fond de couleur), icônes au trait comme la barre du bas (mêmes traits, même grille de 24) ; dessinées pour 507 : pas de logo officiel sans accord écrit
 const BD_ICO = {
@@ -97,8 +100,9 @@ function jourH() {
 }
 // V24.3 mois de la page Impôts : il change le 15, jour du prélèvement (le 15 décembre : décembre ; avant : novembre), ou celui choisi
 const taxDef = () => +DS(TODAY).slice(8) >= 15 ? CURYM : ymAdd(CURYM, -1), taxCur = () => U.taxYm || taxDef();
-const curCar = () => U.car == null ? carouselDefault() : U.car;
+const curCar = () => U.car || 0;
 function carouselH(info) {
+  const order = carOrder(); if (U.carK !== order.join()) { U.carK = order.join(); U.car = null; }
   const idx = curCar();
   // diapo déclaration
   const open = declOpen(); const dm = open ? declMonth() : CURYM;
@@ -124,7 +128,7 @@ function carouselH(info) {
   { const tm = taxCur(), M = impData(+tm.slice(0, 4), calc().sim)[tm] || {};
     let P = 0, N = 0, miss = 0; for (const L of Object.values(M)) for (const r of L) { if (r.miss) miss += r.att ? 0 : 1; else { P += r.pr; N += r.np; } }
     const yy = tm.slice(0, 4), MY = impData(+yy, calc().sim); let YP = 0, YN = 0; for (const [k, m] of Object.entries(MY)) if (k <= tm) for (const L of Object.values(m)) for (const r of L) if (!r.miss) { YP += r.pr; YN += r.np; }
-    d3 = bandH('imp', 'Impôts', (tx.on ? '<span style="' + pillS + 'background:var(--amb-l);color:var(--amb-t)">à déclarer</span>' : '') + '<span class="tz" data-a="mpick" data-w="tax" role="button" aria-label="Choisir le mois" style="' + pS + 'background:var(--acc-l);color:var(--acc-h);cursor:pointer">' + mShort(tm) + ' ' + yy + ' ▾</span>') + '<div class="bdc">';
+    d3 = bandH('imp', 'Impôts', (tx.on && !impFait(yr) ? '<span style="' + pillS + 'background:var(--amb-l);color:var(--amb-t)">à déclarer</span>' : '') + '<span class="tz" data-a="mpick" data-w="tax" role="button" aria-label="Choisir le mois" style="' + pS + 'background:var(--acc-l);color:var(--acc-h);cursor:pointer">' + mShort(tm) + ' ' + yy + ' ▾</span>') + '<div class="bdc">';
     if (U.mpick === 'tax') d3 += pickerH(tm).replace('class="mp"', 'class="mp" style="top:4px"'); // #196·3 bulle au-dessus, sans rien décaler
     // V24 versements libres : « versé par toi » à côté du prélevé ; le non prélevé passe dessous quand il y en a
     const vs = vsDans(yy), VF = vs ? vsFaits(yy).filter(x => ymOf(x.d) <= tm) : [], tu = (v, l, c) => '<div class="kf" style="padding:10px;min-width:0"><b class="n" style="font-size:20px;white-space:nowrap;color:' + c + '">' + fE(v, 2) + '</b><span>' + l + '</span></div>', np = tu(N, 'non prélevé', N ? 'var(--red)' : 'var(--ink)');
@@ -133,10 +137,10 @@ function carouselH(info) {
     d3 += '<div class="small" style="margin:10px 2px 12px;color:var(--t2)">Depuis janvier : <b style="color:var(--ok)">' + fE(YP, 2) + '</b> prélevés' + (vs ? ' · <b style="color:var(--acc)">' + fE(vsSomme(VF), 2) + '</b> versés par toi' : '') + (vs && !YN ? '' : ' · <b style="color:' + (YN ? 'var(--red)' : 'var(--ink)') + '">' + fE(YN, 2) + '</b> non prélevés') + '</div>';
     if (tauxDue()) d3 += '<div class="txdue"><b>Nouveau taux à saisir</b><a class="lnk" data-a="taxSet" data-add="1">Saisir ›</a></div>';
     d3 += vsHomeH(tm);
-    if (tx.on) d3 += '<a class="lnk" style="display:block;text-align:center;margin-top:10px;font-size:14px" data-a="taxPrep" data-y="' + yr + '">Préparer ma déclaration ' + yr + ' ›</a>';
+    if (tx.on) d3 += '<div class="vsb">' + vsTete('Déclaration des revenus ' + yr) + '<div class="vsl' + (impFait(yr) ? ' vsd"><span class="on">déclarée ✓</span><a class="lnk" data-a="taxOk" data-y="' + yr + '" data-v="">Pas encore ›</a>' : '"><button class="btn o" data-a="taxPrep" data-y="' + yr + '">Préparer</button><button class="btn p" data-a="taxOk" data-y="' + yr + '" data-v="1">C\'est déclaré</button>') + '</div></div>';
   }
   d3 += '</div>';
-  const order = carOrder(), SL = {decl: d1, statut: d2, tax: d3, jour: order.includes('jour') ? jourH() : '', are: order.includes('are') ? areCarH(areRappel()) : ''}; arretRappels().forEach((r, i) => { SL['arret' + i] = arretCarH(r); });
+  const SL = {decl: d1, statut: d2, tax: d3, jour: order.includes('jour') ? jourH() : '', are: order.includes('are') ? areCarH(areRappel()) : ''}; arretRappels().forEach((r, i) => { SL['arret' + i] = arretCarH(r); });
   const dot = i => '<button data-a="car" data-i="' + i + '" class="' + (idx === i ? 'on' : '') + (i ? '' : ' d1') + (i === order.length - 1 ? ' dn' : '') + '" aria-label="Page ' + (i + 1) + '"></button>';
   return '<div class="card carw"><div class="car" id="car"><div class="tr" style="transform:translateX(' + (-idx * 100) + '%)">' + order.map((k, i) => '<div class="sl"' + (i === idx ? '' : ' inert') + '>' + SL[k] + '</div>').join('') + '</div></div><div class="dots">' + order.map((k, i) => dot(i)).join('') + '</div></div>';
 }

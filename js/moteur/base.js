@@ -7,6 +7,7 @@ const LSKEY = 'intermittence2';
 const TEST = (() => { try { return sessionStorage.getItem('507-test') === '1'; } catch (e) { return false; } })();
 // V21 « Quoi de neuf ? » (page de connexion, Réglages) : seulement ce qui change pour l'utilisateur, sans les corrections
 const NEWS = {v: '24.42', items: [
+  ['L\'Accueil montre d\'abord ce qu\'il te reste à faire', 'Dans le carrousel, les rappels passent devant : horaires, actualisation, arrêt, avis France Travail, impôts. Une fois faits ou hors délai, ils laissent la place au graphique de tes 507 heures. Pendant la déclaration des revenus, touche « C\'est déclaré » pour arrêter le rappel.'],
   ['Avis France Travail : un rappel', 'En début de mois, quand France Travail envoie les avis de paiement, une page du carrousel te rappelle de remplir le tien si 507 attend une ARE. Elle disparaît une fois l\'avis rempli.'],
   ['« Franchises restantes » au pluriel', 'Dans Admin › France Travail, le titre s\'accorde avec le nombre de jours : au singulier seulement s\'il n\'en reste qu\'un.'],
   ['Questions fréquentes plus légères', 'Les chemins à toucher restent en bleu, mais ne sont plus soulignés.'],
