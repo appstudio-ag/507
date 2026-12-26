@@ -52,10 +52,21 @@ const rappelHor = () => S.p.rappelVeille !== 'non';
 function jourActs(d) { return S.acts.filter(a => a.type === 'emploi' && a.start && !isAE(a) && dayList(a).includes(d)); }
 function veilleManque() { if (!rappelHor()) return []; const d = TODAY - 1; return jourActs(d).filter(a => !dayInfo(a, dayList(a).indexOf(d), 0)); }
 // V22.45 rappels d'un arrêt ou d'un congé (déclaration, réinscription) : une page chacun, après le contrat du jour
-function carOrder() { const o = carOrder0(); o.unshift(...arretRappels().map((r, i) => 'arret' + i)); if (rappelHor() && (jourActs(TODAY).length || veilleManque().length)) o.unshift('jour'); return o; }
+function carOrder() { const o = carOrder0(); o.unshift(...arretRappels().map((r, i) => 'arret' + i)); if (rappelHor() && (jourActs(TODAY).length || veilleManque().length)) o.unshift('jour'); if (areRappel()) o.splice(declOpen() && !S.actu[declMonth()] ? o.indexOf('decl') + 1 : o.findIndex(carFixe), 0, 'are'); return o; }
+// V24.42 rappel « ARE à saisir » : pendant que France Travail envoie ses avis et ses virements, du premier jour ouvré du mois (calendrier officiel des paiements)
+// à la veille de la bascule des virements (le 24), si une ARE est attendue pour le mois d'avant et que le virement n'est pas noté ; juste après l'actualisation si elle reste à faire, sinon devant elle
+const carFixe = k => k !== 'jour' && !k.startsWith('arret');
+function areDebut() { let d = ymFirst(CURYM); while ([0, 6].includes(new Date(d * 864e5).getUTCDay()) || /-(01-01|05-01|11-01)$/.test(DS(d))) d++; return d; }
+function areRappel() { if (TODAY < areDebut() || +DS(TODAY).slice(8) >= BASCULE) return null; const t = ftTile(ymAdd(CURYM, -1)); return t && t.exp > 0 && (t.status === 'saisir' || t.status === 'montant') ? t : null; }
+function areCarH(t) {
+  const avis = has(t.pay.avisN), j = Math.round((avis && has(t.pay.avisJ) ? num(t.pay.avisJ) : t.jours) || 0);
+  return bandH('ft', 'France Travail', '<span class="pill amb">à saisir</span>') + '<div class="bdc"><div class="bdt">ARE de ' + monthName(t.ym) + '</div><div class="kf"><b class="n">' + (avis ? '' : '~') + fE(t.exp, 2) + '</b><span>' + (avis ? 'net, d\'après ton avis' : 'estimés après impôt') + (j ? ' · ' + plural(j, 'jour indemnisé', 'jours indemnisés') : '') + '</span></div>'
+    + '<div class="sub" style="margin:10px 2px 12px">Le virement est arrivé ? Note le montant reçu.</div><button class="btn p w" data-a="areGo" data-k="' + esc(t.key) + '">Saisir mon ARE</button>'
+    + (avis ? '' : '<button class="btn o w" style="margin-top:8px" data-a="ftAvis" data-ym="' + t.ym + '">Remplir mon avis de paiement</button>') + '</div>';
+}
 // diapo ouverte : contrat du jour ou rappel d'arrêt s'il y en a, sinon l'actualisation tant qu'elle est ouverte et pas faite, sinon la suivante
 function carouselDefault() {
-  const o = carOrder(), j = o.findIndex(k => k !== 'jour' && !k.startsWith('arret')), due = declOpen() && !S.actu[declMonth()];
+  const o = carOrder(), j = o.findIndex(carFixe), due = declOpen() && !S.actu[declMonth()];
   if (j && !(o[j] === 'decl' && due)) return 0;
   return o[j] !== 'decl' || due ? j : j + 1;
 }
@@ -126,7 +137,7 @@ function carouselH(info) {
     if (tx.on) d3 += '<a class="lnk" style="display:block;text-align:center;margin-top:10px;font-size:14px" data-a="taxPrep" data-y="' + yr + '">Préparer ma déclaration ' + yr + ' ›</a>';
   }
   d3 += '</div>';
-  const order = carOrder(), SL = {decl: d1, statut: d2, tax: d3, jour: order.includes('jour') ? jourH() : ''}; arretRappels().forEach((r, i) => { SL['arret' + i] = arretCarH(r); });
+  const order = carOrder(), SL = {decl: d1, statut: d2, tax: d3, jour: order.includes('jour') ? jourH() : '', are: order.includes('are') ? areCarH(areRappel()) : ''}; arretRappels().forEach((r, i) => { SL['arret' + i] = arretCarH(r); });
   const dot = i => '<button data-a="car" data-i="' + i + '" class="' + (idx === i ? 'on' : '') + (i ? '' : ' d1') + (i === order.length - 1 ? ' dn' : '') + '" aria-label="Page ' + (i + 1) + '"></button>';
   return '<div class="card carw"><div class="car" id="car"><div class="tr" style="transform:translateX(' + (-idx * 100) + '%)">' + order.map((k, i) => '<div class="sl"' + (i === idx ? '' : ' inert') + '>' + SL[k] + '</div>').join('') + '</div></div><div class="dots">' + order.map((k, i) => dot(i)).join('') + '</div></div>';
 }

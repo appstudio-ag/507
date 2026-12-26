@@ -6,7 +6,8 @@ const LSKEY = 'intermittence2';
 // V21 mode test : appli vide, rien n'est lu ni écrit dans les données de l'appareil, ni sur le Drive ; tout s'efface en quittant
 const TEST = (() => { try { return sessionStorage.getItem('507-test') === '1'; } catch (e) { return false; } })();
 // V21 « Quoi de neuf ? » (page de connexion, Réglages) : seulement ce qui change pour l'utilisateur, sans les corrections
-const NEWS = {v: '24.41', items: [
+const NEWS = {v: '24.42', items: [
+  ['Ton ARE à saisir', 'En début de mois, quand France Travail envoie les avis et les virements, une page du carrousel te rappelle de noter ton ARE si 507 en attend une. Elle disparaît une fois le virement saisi.'],
   ['« Franchises restantes » au pluriel', 'Dans Admin › France Travail, le titre s\'accorde avec le nombre de jours : au singulier seulement s\'il n\'en reste qu\'un.'],
   ['Questions fréquentes plus légères', 'Les chemins à toucher restent en bleu, mais ne sont plus soulignés.'],
   ['Effacer tes données, sans risque d\'erreur', 'Dans Réglages › Compte, juste au-dessus de « Quoi de neuf ? », « Effacer mes données » est maintenant un vrai bouton rouge. 507 propose d\'abord une sauvegarde, puis il faut écrire le mot EFFACER. Pendant 7 jours, tu peux revenir en arrière sur le même appareil.'],
@@ -238,7 +239,7 @@ const copyNum = n => { n = r2(n); return Number.isInteger(n) ? String(n) : Strin
 const copyMoney = n => r2(n).toFixed(2).replace('.', ',');
 
 // ---------- état ----------
-const APP_V = '24.41'; // version affichée dans Réglages : même numéro que VERSION dans sw.js et que les ?v= de index.html (outils/version.py)
+const APP_V = '24.42'; // version affichée dans Réglages : même numéro que VERSION dans sw.js et que les ?v= de index.html (outils/version.py)
 const DEF_P = {ajmin:'31,96', smic:'', smicD:'', aeTv:'12,3', aeTb:'21,2', aeTn:'25,6', pmss:'4005', seuil:'62', csg:'plein', midiDeb:'12:00', midiFin:'14:00', midiDur:'1', soirDeb:'19:00', soirFin:'21:00', soirDur:'1', revView:'m', revYears:'toutes', revImp:'apres', revYear:'', prenom:'', pas:'neutre', impCat:'technicien', paidTo:'', gcal:'', gcalId:''};
 const blankS = () => ({acts:[], emps:{}, convs:{}, convV:{}, pay:{}, actu:{}, actuChk:{}, rights:[], cs:[], taux:[], csgs:[], aeNats:[], vers:[], versM:[], hist:{}, p:{...DEF_P}, updatedAt:0});
 let S = blankS();
