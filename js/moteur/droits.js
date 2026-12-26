@@ -228,9 +228,10 @@ function simulateRight({aj, cat, fr, lo, hi}, acc) {
     const m = a0 > ymFirst(ym) || b0 < ymLast(ym) ? moisPart(a0, b0) : MS[ym] || {}, pl = plafond(ymFirst(ym)); // #212 plafond Sécu du mois ; V22.29 : mois coupé par le début ou la fin du droit → seulement les heures et le brut de ses jours
     const hM = m.heures || 0, bM = m.bcum != null ? m.bcum : (m.brut || 0);
     const nonInd = cat === 'artiste' ? Math.floor(hM * 1.3 / 10) : Math.floor(hM * 1.4 / 8);
-    let j = Math.max(0, days - blocked.size - nonInd), cap = false;
+    let j = Math.max(0, days - blocked.size - nonInd), cap = false; const j0 = j;
     if (bM >= pl) { j = 0; cap = true; }
     else { const lim = Math.ceil((pl - bM) / dj.brute); if (j > lim) { j = lim; cap = true; } }
+    const cj = j0 - j; // V24.44 jours perdus à cause du plafond de cumul (détail de l'Accueil)
     const sp = Math.min(j, spe); spe -= sp; j -= sp; // #111 franchise spécifique en premier
     const w = Math.min(j, wait); wait -= w; j -= w;
     // V22.35 ordre du guide : franchise CP du mois, franchise salaires du mois, puis reliquats CP et salaires des mois d'avant (#115 jours non pris reportés)
@@ -242,7 +243,7 @@ function simulateRight({aj, cat, fr, lo, hi}, acc) {
     const c = c1 + c2, s = s1 + s2;
     const prev = acc.out[ym] || {jours:0, are:0, cap:false, aj:0, fw:0, fc:0, fs:0};
     paid += j;
-    acc.out[ym] = {jours: prev.jours + j, are: prev.are + j * dj.net, areEst0: (prev.areEst0 || 0) + j * dj.net, cap: prev.cap || cap, aj: dj.net, fw: prev.fw + w, fc: prev.fc + c, fs: prev.fs + s, ajb: dj.brute, fsp: (prev.fsp || 0) + sp};
+    acc.out[ym] = {jours: prev.jours + j, are: prev.are + j * dj.net, areEst0: (prev.areEst0 || 0) + j * dj.net, cap: prev.cap || cap, aj: dj.net, fw: prev.fw + w, fc: prev.fc + c, fs: prev.fs + s, ajb: dj.brute, fsp: (prev.fsp || 0) + sp, cj: (prev.cj || 0) + cj};
   }
   return {wait, cp, sal, spe, left: wait + cp + sal + spe, paid};
 }

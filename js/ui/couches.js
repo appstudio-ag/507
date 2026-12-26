@@ -80,6 +80,20 @@ const paySet = v => { U.payOpen = v; try { localStorage.setItem('507-tuiles', v 
 // V23.48 : la page est d'abord redessinée dans son état final, puis tout glisse de l'ancienne place à la nouvelle. Seuls transform et opacity
 // bougent (aucune mise en page pendant l'animation) : les tuiles sont une copie dans un tiroir qui sort de sous le bouton ou y rentre.
 let PAYFX = null; // termine tout de suite l'animation en cours
+// V24.44 carte du mois : « Détail » / « Réduire ». Rien n'est redessiné : une classe change, et seuls transform, opacity et clip-path bougent
+function mcToggle() {
+  const c = document.getElementById('mc'); if (!c || c._anim) return;
+  const open = U.mcOpen = !U.mcOpen, b = c.querySelector('.mcb'); b.innerHTML = mcBtnH(); b.setAttribute('aria-expanded', open);
+  const els = [...c.querySelectorAll('.mcf,.pbelt'), ...[...c.parentNode.children].filter(e => e !== c && c.compareDocumentPosition(e) & 4)], pos = () => els.map(e => e.getBoundingClientRect().top), h = () => c.offsetHeight;
+  c.classList.remove('op'); const F = pos(), hf = h(); c.classList.add('op'); const O = pos(), d = h() - hf;
+  const fin = () => { c._anim = false; c.classList.toggle('op', !!U.mcOpen); };
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !c.animate) return fin();
+  c._anim = true; const op = {duration: 240, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'both', direction: open ? 'normal' : 'reverse'}, A = [];
+  els.forEach((e, i) => { const y = F[i] - O[i]; if (y) A.push(e.animate([{transform: 'translateY(' + y + 'px)'}, {transform: 'none'}], op)); });
+  c.querySelectorAll('.mcd').forEach(e => A.push(e.animate([{opacity: 0}, {opacity: 1}], op)));
+  const g = c.animate([{clipPath: 'inset(0 0 ' + d + 'px 0 round 16px)'}, {clipPath: 'inset(0 0 0 0 round 16px)'}], op); A.push(g);
+  g.onfinish = g.oncancel = () => { g.onfinish = g.oncancel = null; fin(); A.forEach(a => a.cancel()); };
+}
 function payToggle() {
   if (PAYFX) PAYFX();
   const pg = $('#page'), pos = () => {

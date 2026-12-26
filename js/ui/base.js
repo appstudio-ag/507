@@ -24,7 +24,7 @@ const I = {
   check: svg('<path d="m5 12 5 5 9-10"/>'),
   bank: svg('<path d="M3 10h18L12 4zM5 10v8M9 10v8M15 10v8M19 10v8M3 20h18"/>'),
 };
-const U = {page:'home', homeYm:null, payYm:null, payOpen:false, agYm:null, agHi:null, revSel:null, droitsTab:'ft', car:null, delArm:null, simAnn:null, simH:null, simSR:null, simKeep:false, revColsOpen:false};
+const U = {page:'home', homeYm:null, payYm:null, payOpen:false, mcOpen:false, agYm:null, agHi:null, revSel:null, droitsTab:'ft', car:null, delArm:null, simAnn:null, simH:null, simSR:null, simKeep:false, revColsOpen:false};
 try { U.payOpen = localStorage.getItem('507-tuiles') === '1'; } catch (e) {} // V22.46 (#17) tuiles des virements : ouvertes ou non, retenu sur cet appareil
 window.__U = U;
 let CACHE = null;

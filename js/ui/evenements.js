@@ -119,6 +119,7 @@ function globalAct(n, el, e) {
     case 'homeYm': return monthGo('home', +d.d);
     case 'payYm': return monthGo('pay', +d.d);
     case 'payOpen': return payToggle();
+    case 'mcTog': return mcToggle();
     case 'paidTo': return openPaidTo(); // V22.46 (#18)
     case 'rech': return openRech(); // V22.46 (#19)
     case 'empActs': return openRech(d.n, d.y);

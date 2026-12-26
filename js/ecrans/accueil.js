@@ -12,11 +12,11 @@ PAGES.home = function () {
   const ym = U.homeYm || CURYM;
   const m = ms[ym] || {}, sm = sim[ym] || {};
   // V22.41 vraiment « net payé » : salaires après impôt prélevé, ARE reçue, Congés Spectacles après impôt
-  const sal = (m.paye || 0) + (m.autre || 0) - (m.autreVL || 0), are = ((sm.areReal ? sm.areRecv : (sm.areEstNet ?? sm.are)) || 0) - (sm.tpMoi || 0), cs = csMonth(ym).ap || 0, ij = ijMois(ym).ap, tot = sal + are + cs + ij, salB = Math.max(0, sal + Math.min(0, are)), areB = Math.max(0, are); // V22.43 trop-perçu remboursé ce mois-là : retiré (salB, areB : parts de la barre)
+  const sal = (m.paye || 0) + (m.autre || 0) - (m.autreVL || 0), are = ((sm.areReal ? sm.areRecv : (sm.areEstNet ?? sm.are)) || 0) - (sm.tpMoi || 0), cs = csMonth(ym).ap || 0, ij = ijMois(ym).ap, tot = sal + are + cs + ij, areB = Math.max(0, are); // V22.43 trop-perçu remboursé ce mois-là : retiré (areB : part de la barre)
   const nd = ymDays(ym), ind = sm.jours || 0;
   const h = m.heures || 0;
   let avg = 0; for (let k = 1; k <= 12; k++) avg += (ms[ymAdd(ym, -k)] || {}).heures || 0; avg /= moisActifs(ym);
-  const dv = avg ? h / avg - 1 : 0, scale = Math.max(h, avg) * 1.12 || 1;
+  const scale = Math.max(h, avg) * 1.12 || 1;
   const pren = (S.p.prenom || '').trim();
   let o = '<div class="hello"><div class="logo" aria-label="507"><b>507</b><i></i></div><div class="sp"><div class="sub" style="font-size:13px">' + longDate(TODAY) + '</div><div style="font:700 19px var(--txt)">Bonjour' + (pren ? ' ' + esc(pren) : '') + '</div></div>' + aideBtn() + '<button class="ib" data-a="settings" aria-label="Réglages">' + I.sliders + '</button></div>';
   // V22.46 (#24) un seul bandeau à la fois : mode test, saisie pas terminée, mode hors ligne, puis « Installer 507 » (#136) après le premier contrat
@@ -27,17 +27,27 @@ PAGES.home = function () {
   else if (offMode()) o += '<div class="offb"><span class="ic-w">⚠</span><div class="sp"><b>Mode hors ligne</b><span>Tes données ne sont enregistrées que sur cet appareil. Si tu le perds, changes de téléphone ou vides le navigateur, elles seront perdues.</span></div><button class="go" data-a="login">Se connecter</button></div>'; // #209
   else if (instBanner() && S.acts.length) o += '<div class="instb"><div class="sp"><b>Installe 507</b><span>sur ton écran d\'accueil</span></div><button class="go" data-a="instHow">Comment ?</button><button class="x" data-a="instHide" aria-label="Masquer">×</button></div>';
   // carte du mois
-  o += '<div class="card dark mc" id="mc" style="position:relative">' + monthHdr('home', ym, true);
-  o += '<div class="cols" data-anim><div><div class="k">Revenu net payé</div><div class="v n">' + fE(tot) + '</div><div class="mb">' + (tot > 0 ? '<b style="width:' + (salB / tot * 100) + '%;background:#A9B8EE"></b><b style="left:' + (salB / tot * 100) + '%;width:' + (areB / tot * 100) + '%;background:var(--vio)"></b>' + (cs > 0 ? '<b style="left:' + ((salB + areB) / tot * 100) + '%;width:' + (cs / tot * 100) + '%;background:var(--cs-n)"></b>' : '') + (ij > 0 ? '<b style="left:' + ((salB + areB + cs) / tot * 100) + '%;width:' + (ij / tot * 100) + '%;background:var(--ij-n)"></b>' : '') : '') + '</div><div class="d">après impôt<br>' + (m.autre ? m.paye ? 'salaires et factures ' : 'factures ' : 'salaire ') + fE(sal) + '<br>allocation ' + fE(are + (sm.tpMoi || 0)) + (cs ? '<br>congés ' + fE(cs) : '') + (ij ? '<br>indemnités ' + (ijMois(ym).est ? '~' : '') + fE(ij) : '') + (sm.tpMoi ? '<br>trop-perçu −' + fE(sm.tpMoi) : '') + '</div></div>';
-  o += '<div><div class="k">Jours</div><div class="v n">' + nd + ' j</div><div class="mb hatch"><b style="width:' + (ind / nd * 100) + '%;background:var(--vio)"></b></div><div class="d">' + ind + ' indemnisé' + (ind > 1 ? 's' : '') + '<br>' + (nd - ind) + ' sans ARE</div></div>';
-  o += '<div><div class="k">Heures</div><div class="v n">' + fN(h) + ' h</div><div class="mb" style="overflow:visible"><b style="width:' + (h / scale * 100) + '%;background:var(--tq)"></b>' + (avg ? '<i class="mk" style="left:' + (avg / scale * 100) + '%"></i>' : '') + '</div><div class="d">' + (avg ? '<b style="color:#fff">' + (dv >= 0 ? '+' : '−') + fN(Math.abs(dv) * 100) + ' %</b> vs<br>moy. ' + fN(avg) + ' h' : 'pas de<br>moyenne') + '</div></div></div>';
-  o += '<a class="lnk" style="color:#A9B8EE;margin-top:10px" data-a="go" data-p="revenus">Voir les revenus ›</a><div class="pbelt">' + beltH('home', true) + '</div>' + (U.mpick === 'home' ? pickerH(ym) : '') + '</div>';
+  o += '<div class="card dark mc' + (U.mcOpen ? ' op' : '') + '" id="mc" style="position:relative">' + monthHdr('home', ym, true);
+  // V24.44 réduit de base ; « Détail » montre sous chaque colonne d'où viennent les montants (couleurs de la barre) et les jours non indemnisés
+  const fac = (m.autre || 0) - (m.autreVL || 0), q0 = (m.paye || 0) + Math.min(0, are), I0 = ijMois(ym), P = [['Salaire', m.paye || 0, '#A9B8EE', Math.max(0, q0)], ['Factures', fac, 'var(--c-fac)', Math.max(0, fac + Math.min(0, q0))], ['Allocation', are + (sm.tpMoi || 0), 'var(--vio)', areB], ['Congés', cs, 'var(--cs-n)', cs], ['Arrêt', ij, 'var(--ij-n)', ij, I0.est ? '~' : '']];
+  let x0 = 0; const barre = tot > 0 ? P.map(([, , c, v]) => { if (!(v > 0)) return ''; const l = x0; x0 += v / tot * 100; return '<b style="left:' + l + '%;width:' + (v / tot * 100) + '%;background:' + c + '"></b>'; }).join('') : '';
+  const li = (k, v, c) => '<div><span>' + (c ? '<i style="background:' + c + '"></i>' : '') + k + '</span><b class="n">' + v + '</b></div>';
+  let L = P.filter(x => Math.abs(x[1]) > .005).map(([k, v, c, , t]) => li(k, (t || '') + fE(v), c)).join('') || li('Salaire', fE(0), P[0][2]); if (sm.tpMoi) L += li('Trop-perçu', '−' + fE(sm.tpMoi));
+  // jours : franchises et plafond viennent de l'estimation ; « ~ » si l'avis de paiement donne un autre nombre de jours
+  const non = Math.max(0, nd - ind), jt = sm.joursEst != null && sm.joursEst !== ind ? '~' : '', jf = Math.min(non, (sm.fw || 0) + (sm.fc || 0) + (sm.fs || 0) + (sm.fsp || 0)), jp = Math.min(non - jf, sm.cj || 0);
+  const J = li('Non indemnisés', non + ' j') + (jf ? li('dont franchise', jt + jf + ' j') : '') + (jp ? li('dont plafond', jt + jp + ' j') : '');
+  o += '<div class="cols" data-anim><div><div class="k">Revenu net</div><div class="v n">' + fE(tot) + '</div><div class="mb">' + barre + '</div><div class="d">après impôt</div><div class="mcd">' + L + '</div></div>';
+  o += '<div><div class="k">Jours indemnisés</div><div class="v n">' + ind + ' j</div><div class="mb"><b style="width:' + (ind / nd * 100) + '%;background:var(--vio)"></b></div><div class="d">sur ' + nd + '</div><div class="mcd">' + J + '</div></div>';
+  o += '<div><div class="k">Heures</div><div class="v n">' + fN(h) + ' h</div><div class="mb" style="overflow:visible"><b style="width:' + (h / scale * 100) + '%;background:var(--tq)"></b>' + (avg ? '<i class="mk" style="left:' + (avg / scale * 100) + '%"></i>' : '') + '</div><div class="d">' + (avg ? 'moy. ' + fN(avg) + ' h' : 'pas de moyenne') + '</div></div></div>';
+  o += '<div class="mcf"><a class="lnk" style="color:#A9B8EE" data-a="go" data-p="revenus">Voir les revenus ›</a><button class="mcb" data-a="mcTog" aria-expanded="' + !!U.mcOpen + '">' + mcBtnH() + '</button></div><div class="pbelt">' + beltH('home', true) + '</div>' + (U.mpick === 'home' ? pickerH(ym) : '') + '</div>';
   if (!S.acts.length) o += '<div class="card"><h3>Bienvenue dans 507</h3><div class="sub" style="margin-bottom:12px">Ajoute ton premier contrat avec le bouton +, ou découvre l\'appli avec des données d\'exemple' + (TEST ? '' : ' (pour un simple essai, choisis plutôt le mode test, sur la page de connexion)') + '.</div><div class="g2"><button class="btn s p" data-a="new">+ Un contrat</button><button class="btn s" data-a="demoHome">Données d\'exemple</button></div></div>';
   o += carouselH(info);
   o += paysH();
   o += hours12H(info); // V22.46 (#22) la suite des droits (dates, allocation, franchises) est dans Admin › France Travail
   return o;
 };
+
+const mcBtnH = () => (U.mcOpen ? 'Réduire' : 'Détail') + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + (U.mcOpen ? 'M6 14.5l6-6 6 6' : 'M6 9.5l6 6 6-6') + '"/></svg>';
 
 function taxInfo() {
   const y = +CURYM.slice(0,4), m = +CURYM.slice(5,7);

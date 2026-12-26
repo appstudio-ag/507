@@ -88,13 +88,12 @@ nav.bar button.plus svg{width:26px;height:26px}
 .logo b{font:700 15px/1 var(--num);color:#fff;letter-spacing:-.02em}.logo i{width:26px;height:3px;border-radius:2px;background:linear-gradient(90deg,var(--amb) 70%,#3A4654 70%)}
 .dark{background:var(--nuit);color:#fff;border-color:var(--nuit)}
 .dark .ib{background:transparent;border-color:#2B3846;color:#fff}
-.mc .cols{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:16px}
+.mc .cols{display:grid;grid-template-columns:auto auto auto;gap:8px;margin-top:16px}
 .mc .k{font-size:12px;color:#C5CCD6;white-space:nowrap}.mc .v{font:700 24px/1.15 var(--num);margin:2px 0 8px;white-space:nowrap}
 .mc .mb{height:6px;border-radius:3px;background:#2B3846;position:relative;overflow:hidden;margin-bottom:8px}
 .mc .mb b{position:absolute;top:0;bottom:0;left:0;border-radius:3px}
 .mc .mk{position:absolute;top:-3px;width:2px;height:12px;background:#fff;border-radius:1px}
 .mc .d{font-size:12px;color:#C5CCD6;line-height:1.45}
-.hatch{background:repeating-linear-gradient(135deg,#55606E 0 4px,#2B3846 4px 8px)!important}
 .dots{display:flex;justify-content:center;gap:6px;margin-top:14px}
 .dots button{width:7px;height:7px;border-radius:4px;background:#C5CCD6;transition:width .2s}.dots button.on{width:18px;background:var(--accf)}
 .car{overflow:hidden;transition:height .25s}.car .tr{display:flex;transition:transform .3s;align-items:flex-start}.car .sl{min-width:100%;padding:0 1px}
@@ -771,3 +770,10 @@ body{background:none}html{background:var(--bg)}body::before{content:"";position:
 
 /* V24.42 rappel de l'avis de paiement dans le carrousel : une ligne et un bouton */
 .arel{display:flex;align-items:center;justify-content:space-between;gap:12px}.arel div{min-width:0}.arel b{display:block;font-size:15px}.arel span{font-size:12px;color:var(--t2)}.arel b.n{flex:none;font:700 18px/1.2 var(--num);white-space:nowrap}
+
+/* V24.44 carte du mois : détail replié (gardé dans la largeur des colonnes, pour qu'elles ne bougent pas) */
+.mcd{height:0;overflow:hidden;visibility:hidden;font-size:12px;line-height:1.45;color:#C5CCD6}.mc.op .mcd{height:auto;visibility:visible;border-top:1px solid rgba(255,255,255,.13);margin-top:7px;padding-top:4px}
+.mcd>div{display:flex;flex-wrap:wrap;justify-content:space-between;column-gap:4px;margin-top:3px;white-space:nowrap}.mcd b{color:#fff;font-weight:600;margin-left:auto}.mcd i{display:inline-block;width:3px;height:11px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.mcf{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px}
+.mcb{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px 0 16px;border-radius:999px;background:rgba(255,255,255,.08);color:#fff;font:500 14px var(--txt)}.mcb svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+@media (min-width:480px){.mc .cols{grid-template-columns:repeat(3,1fr);gap:20px}}
