@@ -84,10 +84,11 @@ Noms : payPer, subsetSum, tileKey, payOf, tileBase, tilesForMonth, tilesForMonth
 Moteur (V24) : versements libres d'impôt. S.versM = versement mensuel daté (comme les taux), S.vers = versements notés ou confirmés. V24.1 : le versement mensuel ne court que les mois où le taux n'est pas transmis (transmisAt) ; vsFin, vsLibreDes (premier mois programmable, '' = aucun), vsCompte. Un mois est 'ok' (compté), 'du' (15 passé, à confirmer sur l'Accueil) ou 'futur' (jamais confirmable). impSolde (impots.js) déduit vs (faits) et vf (à confirmer ou à venir dans l'année). Règle : l'appli ne dit jamais quoi verser ni quand.
 Noms : vsJour, vsPasse, vsLignes, vsPrevu, vsNote, vsAuto, vsMois, vsDus, vsProchain, VS_ANNEE, vsFaits, vsReste, vsSomme, vsEffet, vsProgramme, vsConfirme, vsRemet
 
-### js/donnees/stockage.js · 100 lignes, 7 Ko
+### js/donnees/stockage.js · 113 lignes, 8 Ko
 Données : sauvegarde (serialize), migration des anciennes données, adopt.
 V24.5 : ecrit() = seule façon d'écrire les données et leurs marques de synchro, toujours ensemble ; mémoire pleine : PLEIN, rien n'est à moitié écrit.
-Noms : serialize, migrate, adopt, ecrit, PLEIN
+V24.47 : propre() nettoie dans adopt les identifiants, dates et codes (CODES) d'une sauvegarde piégée ; textes libres inchangés. RÈGLE : tout ce qui vient des données passe par esc() à l'affichage, identifiants compris (data-id). Un nouveau champ « identifiant, date ou code » s'ajoute dans CODES.
+Noms : serialize, migrate, adopt, ecrit, PLEIN, CODES, codeNet, propre
 
 ### js/donnees/secours.js · 194 lignes, 18 Ko
 Données (V24.5) : copies de secours. Avant la première écriture du jour, d'une nouvelle version, ou d'une grosse perte (secPerte), `ecrit()` appelle secAvant() : l'état d'avant est gardé sur l'appareil (IndexedDB « 507 », stores infos et copies) et, une fois par jour, dans Google Drive (secDrive, fichiers 507-secours-….json). secTrop choisit celles à retirer (7 derniers jours, puis une par mois, 3 mois). Marques légères dans localStorage SECK. secOuvre() : au démarrage, données illisibles ou disparues → copie illisible gardée dans SECIL, rien n'est écrit dans Drive (secPd), reprise depuis Drive ou la dernière copie (secRetrouve). Fenêtres : openSecours (Réglages › Compte), secVoir (ce qui manque, à cocher).
@@ -194,9 +195,10 @@ Noms : bulSpan, bulFlou, bulMatch, bulParts, BUL_F, bulLire, bulOpen, bulFill, b
 Interface : TOUS les clics (globalAct : data-a → action), saisies, tuile virement. Dates : tapée au clavier ou proposée au clic (date de règlement vide, data-reg : dernier jour de l'activité, V24.21), une date affichée est prise à la sortie du champ, avec Entrée ou Enregistrer (dataset.dwait, dateCommit).
 Noms : findTile, layerOf, pageInput, simSet, simLive, softT, softRender, globalAct, dateCommit, dateLike, dateOuverte
 
-### js/donnees/compte.js · 68 lignes, 6 Ko
+### js/donnees/compte.js · 101 lignes, 9 Ko
 Données (V23.20) : à quel compte Google appartiennent les données de l'appareil ('507-compte'). compteVu() avant toute synchro ; autre compte → compteChange (données mises de côté sous '507-compte-cote:<compte>', puis rechargement) ; données sans compte connu → compteAsk. gfetch et gcPret refusent un jeton non vérifié (CLOUD.vu). comptePerime() : page ouverte avant un changement, n'écrit plus rien. Toute nouvelle clé localStorage propre à une personne s'ajoute dans compteCles().
-Noms : CPT, CPT_GEN, CPT_COTE, compteCles, GEN0, comptePerime, compteVide, compteVu, compteVoir, compteOk, compteChange, compteAsk
+V24.47 : « Déconnecter et retirer mes données de cet appareil » (openRetirer, retirerIci) : ne touche jamais au Drive ; rien n'est retiré tant que driveComplet() n'a pas relu la sauvegarde du Drive et vérifié que chaque champ y est.
+Noms : CPT, CPT_GEN, CPT_COTE, compteCles, GEN0, comptePerime, compteVide, compteVu, compteVoir, compteOk, compteChange, compteAsk, openRetirer, retirerIci, driveComplet
 
 ### js/donnees/drive.js · 240 lignes, 26 Ko
 Données : Google Drive (connexion, jeton, envoi et réception), page de connexion.

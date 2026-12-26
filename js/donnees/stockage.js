@@ -23,11 +23,24 @@ function migrate(o) {
   }
   return o;
 }
+// V24.47 une sauvegarde peut avoir été piégée : identifiants, dates et codes ne gardent aucun signe qui sert à écrire une balise, et une liste à la place d'un texte est vidée.
+// Les textes libres (employeur, note, tournage…) ne changent pas : comme tout ce qui vient des données, ils passent par esc() à l'affichage.
+const CODES = new Set('id d date start end per debut fct reglement paidTo smicD lastFile aeCrea cat type nat aeNat csg tr f'.split(' '));
+const codeNet = v => typeof v === 'string' ? v.replace(/[<>"'`&]/g, '') : v && typeof v === 'object' ? '' : v;
+function propre(s) {
+  const fiche = o => { if (o && typeof o === 'object') for (const k of Object.keys(o)) if (CODES.has(k)) o[k] = codeNet(o[k]); else if (Array.isArray(o[k])) o[k].forEach(fiche); };
+  for (const [K, t] of Object.entries(SCHEMA)) {
+    const v = s[K]; if (!v || typeof v !== 'object') continue;
+    if (K === 'p') fiche(v);
+    else if (K === 'actu') for (const k of Object.keys(v)) v[k] = codeNet(v[k]);
+    else for (const x of Object.values(v)) Array.isArray(x) ? x.forEach(fiche) : fiche(x);
+  }
+}
 function adopt(raw) {
   const s = blankS();
   if (raw && typeof raw === 'object') {
     for (const k of Object.keys(s)) if (raw[k] != null) s[k] = raw[k];
-    s.p = {...DEF_P, ...(raw.p || {})};
+    s.p = {...DEF_P, ...(raw.p || {})}; propre(s);
     // #128 : l'ancien SMIC unique (sans date) est remplacé par le SMIC daté
     if (!has(s.p.smicD)) s.p.smic = '';
   }

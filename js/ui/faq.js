@@ -16,6 +16,7 @@ const FAQ = [
   ['Si je vide mon navigateur, je perds tout ?', 'Si tu effaces les données du site et que tu utilises 507 hors ligne, oui. Télécharge de temps en temps un fichier avec <b>Réglages › Compte › Télécharger la sauvegarde</b>, ou connecte-toi avec Google.', 'exporter cache cookies effacé perdu backup'],
   ['Il manque un contrat, ou un montant a changé. Que faire ?', 'Ouvre <b>Réglages › Compte › Copies de secours</b> et choisis une copie d’avant le problème. 507 te montre ce qui manque et tu remets seulement ce que tu coches.', 'disparu perdu restaurer'],
   ['Mes bulletins sont-ils envoyés ou gardés ?', 'Non. Les PDF et les captures sont lus sur ton appareil. 507 en reprend seulement l’employeur, les dates, les heures et les montants, après ta validation.', 'fiche de paie confidentialité sécurité rgpd'],
+  ['Je vends ou je prête mon téléphone, comment retirer mes données ?', 'Connecté à Google : dans <b>Réglages › Compte</b>, touche <b>Déconnecter et retirer mes données de cet appareil</b>. 507 vérifie d’abord que tout est dans ton Google Drive. Rien n’y est effacé : reconnecte-toi pour tout retrouver.</p><p>Sans compte Google : garde un fichier avec <b>Réglages › Compte › Télécharger la sauvegarde</b>, puis <b>Réglages › Compte › Effacer mes données</b>. Attention, le bouton <b>Déconnecter</b> seul laisse tes données sur l’appareil.', 'se déconnecter vendre donner prêter partager ordinateur sécurité vie privée'],
   ['Comment effacer mes données ?', 'Va dans <b>Réglages › Compte › Effacer mes données</b> : le bouton rouge en bas de la page, juste au-dessus de « Quoi de neuf ? ». 507 te propose d’abord de télécharger une sauvegarde, puis te demande d’écrire le mot EFFACER : rien ne peut partir par erreur. Pendant 7 jours, <b>Revenir à avant l’effacement</b> remet tout, sur le même appareil. Pour tout enlever aussi de ton compte Google, suis la <a href="./confidentialite.html" target="_blank" rel="noopener">page de confidentialité</a>.', 'supprimer tout effacer réinitialiser remettre à zéro rgpd'],
  ]],
  ['Contrats et heures', [
@@ -66,6 +67,7 @@ const FAQ = [
 // Chemins cliquables : un texte en gras égal à une clé devient un lien. [où, onglet, bloc à montrer (sélecteur, ou « = » et son titre)]
 // où : 'r' Réglages, 'n' nouvelle fiche, sinon le nom de la page. Un bouton ou un titre renommé : corriger aussi ici.
 const FAQ_VA = {
+  'Réglages › Compte': ['r', 'compte'],
   'bouton +': ['n', 'ctt'], '+ › Arrêt ou congé': ['n', 'arr'], '+ › Facture': ['n', 'fac'],
   'Accueil': ['home'], 'Accueil › Déclarer': ['home', '', '#car'], 'Agenda': ['agenda'], 'Revenus › Récapitulatif': ['revenus', '', '=Récapitulatif'],
   'Admin › France Travail': ['droits', 'ft'], 'Admin › France Travail › Prochain droit': ['droits', 'ft', '=Prochain droit'], 'Admin › France Travail › Saisir un trop-perçu': ['droits', 'ft', '[data-a=tropEdit]'],

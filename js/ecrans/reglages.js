@@ -65,7 +65,7 @@ function settingsH() {
   }
   if (rt === 'conv') {
   b += '<div class="card"><h3>Modèles de conventions</h3>';
-  for (const k of Object.keys(CONV_DEF)) { const r = convRules(k, DS(TODAY)); b += '<button class="li" data-a="convEdit" data-k="' + k + '"><div class="sp"><b>' + CONV_DEF[k].name + '</b><span>IDCC ' + CONV_DEF[k].idcc + (has(r.baseS) ? ' · base ' + fE(num(r.baseS), 2) + ' / ' + fH(num(r.baseH) || 8) + ' h' : '') + ' · sup. dès la ' + (r.hsem ? r.w1h + 'e h de la semaine +' + r.w1p : r.t1h + 'e h +' + r.t1p) + ' % · nuit ' + r.nDeb + '–' + r.nFin + ' +' + r.nP + ' %' + ((S.convV[k] || []).length ? ' · ' + plural(S.convV[k].length, 'barème daté', 'barèmes datés') : '') + '</span></div>' + I.right + '</button>'; }
+  for (const k of Object.keys(CONV_DEF)) { const r = convRules(k, DS(TODAY)); b += '<button class="li" data-a="convEdit" data-k="' + k + '"><div class="sp"><b>' + CONV_DEF[k].name + '</b><span>IDCC ' + CONV_DEF[k].idcc + (has(r.baseS) ? ' · base ' + fE(num(r.baseS), 2) + ' / ' + fH(num(r.baseH) || 8) + ' h' : '') + ' · sup. dès la ' + esc((r.hsem ? r.w1h + 'e h de la semaine +' + r.w1p : r.t1h + 'e h +' + r.t1p) + ' % · nuit ' + r.nDeb + '–' + r.nFin + ' +' + r.nP + ' %') + ((S.convV[k] || []).length ? ' · ' + plural(S.convV[k].length, 'barème daté', 'barèmes datés') : '') + '</span></div>' + I.right + '</button>'; }
   b += '<div class="sub">Un modèle sert à tous les employeurs qui suivent cette convention. Pour un seul employeur, ouvre-le dans la liste Employeurs.</div></div>';
   const ek = Object.keys(knownEmps()).sort((x, y) => x.localeCompare(y, 'fr'));
   if (ek.length) { const q = sugNorm(U.empQ || ''); b += '<div class="card"><h3>Employeurs</h3><div class="srch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input class="inp" data-q="emp" autocomplete="off" placeholder="Rechercher un employeur" aria-label="Rechercher un employeur" value="' + esc(U.empQ || '') + '"></div>'; for (const e of ek) { const x = S.emps[e] || {}; b += '<button class="li" data-a="empEdit" data-n="' + esc(sugNorm(e)) + '" data-e="' + esc(e) + '"' + (q && !sugNorm(e).includes(q) ? ' hidden' : '') + '><div class="sp"><b>' + esc(e) + '</b><span>' + (x.conv ? CONV_DEF[x.conv].name : 'aucune convention') + (num(x.baseC) ? ' · cachet ' + fE(num(x.baseC), 2) : '') + (num(x.baseC) && !num(x.baseS) ? '' : ' · base ' + fH(num(x.baseH) || (x.conv && num(convRules(x.conv, DS(TODAY)).baseH)) || 8) + ' h' + (num(x.baseS) ? ' · ' + fE(num(x.baseS), 2) + '/j' : num(x.rate) ? ' · ' + fE(num(x.rate), 2) + '/h' : '')) + '</span></div>' + I.right + '</button>'; } b += '<div class="sub" id="empNone"' + (q && !ek.some(e => sugNorm(e).includes(q)) ? '' : ' hidden') + '>Aucun employeur ne correspond.</div></div>'; }
@@ -114,6 +114,7 @@ function settingsAct(L, n, el) {
   if (n.startsWith('gc')) return gcAct(n);
   if (n === 'login') return cloudLogin();
   if (n === 'logout') return cloudLogout();
+  if (n === 'retirer') return openRetirer();
   if (n === 'syncUndo') { closeLayer(L); return syncUndo(); }
   if (n === 'shareApp') return shareApp();
   if (n === 'newsMore') { U.newsOpen = !U.newsOpen; drawLayer(L); return; }
@@ -156,7 +157,7 @@ function openHist() {
     all.sort((a, b) => a.e.d < b.e.d ? 1 : a.e.d > b.e.d ? -1 : 0);
     const fv = (k, v) => fN(v, PARAMS[k][2]) + ' ' + PARAMS[k][1];
     let b = '<div class="sub" style="margin:0 4px 12px">Chaque valeur s\'applique à partir de sa date, jusqu\'au changement suivant. Les calculs d\'une période utilisent toujours la valeur de cette période. Touche une tuile pour la corriger.</div>';
-    for (const {k, e, prev} of all) b += '<button class="li htile" data-a="histEdit" data-k="' + k + '" data-d="' + e.d + '"><div class="sp"><b class="hn">' + PARAMS[k][0] + '</b><span>' + (e.d < '2001' ? 'valeur de départ' : 'à partir du ' + fD(e.d)) + (prev ? ' · avant : ' + fv(k, prev.v) : '') + '</span></div><div class="hv"><b class="n">' + fv(k, e.v) + '</b><span class="pill ' + (e.src === 'moi' ? 'amb' : 'ok') + '">' + (e.src === 'moi' ? 'modifié' : 'officiel') + '</span></div></button>';
+    for (const {k, e, prev} of all) b += '<button class="li htile" data-a="histEdit" data-k="' + k + '" data-d="' + esc(e.d) + '"><div class="sp"><b class="hn">' + PARAMS[k][0] + '</b><span>' + (e.d < '2001' ? 'valeur de départ' : 'à partir du ' + fD(e.d)) + (prev ? ' · avant : ' + fv(k, prev.v) : '') + '</span></div><div class="hv"><b class="n">' + fv(k, e.v) + '</b><span class="pill ' + (e.src === 'moi' ? 'amb' : 'ok') + '">' + (e.src === 'moi' ? 'modifié' : 'officiel') + '</span></div></button>';
     return sheet({title: 'Historique des paramètres', body: b, back: true});
   }, act: (n, el) => {
     if (n === 'histEdit') return histForm(el.dataset.k, el.dataset.d, L);

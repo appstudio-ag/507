@@ -66,3 +66,36 @@ function compteAsk(id, tok) {
     onClose: () => { if (!fait) cloudLogout(); }}; // fermée sans répondre : pas de synchro, on reste déconnecté
   openLayer(L);
 }
+
+// ---------- V24.47 se déconnecter et ne rien laisser ici (appareil prêté, vendu, partagé) ----------
+// Tout est retiré de cet appareil, rien du Drive : seulement après avoir relu la sauvegarde du Drive et vérifié que chaque champ d'ici y est.
+function openRetirer() {
+  const n = S.acts.length, li = t => '<div class="sub" style="margin-top:10px">' + t + '</div>';
+  openAsk({title: 'Retirer tes données de cet appareil ?', ok: 'Déconnecter et retirer', onOk: retirerIci, body: () =>
+    '<div class="sub">507 vérifie d\'abord que tout est dans ton Google Drive' + (n ? ' (' + plural(n, 'activité', 'activités') + ')' : '') + ', puis se déconnecte et ne garde plus rien de toi ici.</div>' +
+    li('Rien n\'est effacé dans ton Google Drive ni sur tes autres appareils : reconnecte-toi avec le même compte pour tout retrouver.') +
+    (brAll().length ? li('Ta fiche commencée et pas enregistrée sera perdue.') : '') +
+    (Object.keys(localStorage).some(k => k.startsWith(CPT_COTE)) ? li('Les données d\'un autre compte Google, mises de côté sur cet appareil, y restent.') : '')});
+}
+async function retirerIci() {
+  const ko = t => { document.body.inert = false; toast('Rien n\'a été retiré : ' + t, 7000); };
+  go('home'); toast('Vérification de ta sauvegarde Google Drive…', 12e4); document.body.inert = true; // plus de saisie pendant la vérification
+  await new Promise(r => setTimeout(r, 400)); // retour en arrière de bkSync, qui annulerait le rechargement
+  const vu = await driveComplet().catch(() => null);
+  if (!vu) return ko(navigator.onLine === false ? 'tu es hors ligne.' : '507 n\'a pas pu vérifier que tout est dans ton Google Drive. Réessaie dans un moment.');
+  try { await secOte(await secInfos()); } catch (e) { return ko('les copies de secours de cet appareil ne répondent pas. Réessaie.'); }
+  if (saveT || localStorage.getItem(LSKEY) !== vu) return ko('une saisie vient d\'arriver d\'un autre onglet. Réessaie.');
+  localStorage.setItem(CPT_GEN, (+GEN0 || 0) + 1 + ''); // plus aucune écriture de cette page ; les autres onglets se rechargent
+  for (const k of [...compteCles(), CPT, DKEY, DKEY + '-last', DTOK, GHINT, GAUTO, GCASK]) localStorage.removeItem(k);
+  try { localStorage.setItem(SECK, JSON.stringify({o: newId('s')})); sessionStorage.setItem('507-parti', '1'); } catch (e) {} // marque neuve : les copies d'une autre personne ne sont pas proposées ici (secRetrouve)
+  location.reload();
+}
+// les données de l'appareil (texte enregistré) si le Drive les contient toutes, sinon null
+async function driveComplet() {
+  for (let k = 0; CLOUD.busy && k < 200; k++) await new Promise(r => setTimeout(r, 300));
+  const t0 = Date.now(); await cloudSync();
+  if (!driveAJour() || CLOUD.last < t0 || SY.pend) return null;
+  const vu = localStorage.getItem(LSKEY), f = await driveFind(), raw = f && await driveLit(f); if (!raw) return null;
+  const L = recsOf(syLis(raw)); // les deux passent par adopt : même forme, champs calculés compris
+  return [...recsOf(syLis(serialize()))].every(([rk, o]) => { const x = L.get(rk); return x && Object.keys(o).every(k => x[k] === o[k]); }) ? vu : null;
+}

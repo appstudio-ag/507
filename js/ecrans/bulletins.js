@@ -230,7 +230,7 @@ function declareH(ym, flash) {
   const others = S.acts.filter(a => a.type !== 'emploi' && a.start && (isArret(a) || a.type === 'suspension' ? D(a.start) <= ymLast(ym) && D(a.end || a.start) >= ymFirst(ym) : (a.per || ymOf(a.start)) === ym)); // V22.45 un arrêt apparaît chaque mois où il a au moins un jour
   const nDone = acts.filter(a => set.has('a:' + a.id)).length;
   // valeur à copier : affichage court, copie complète
-  const cv = (id, v, txt) => '<button class="cv' + (flash === id ? ' fl' : '') + '" data-a="cp" data-id="' + id + '" data-v="' + esc(v) + '">' + esc(txt || v) + '</button>';
+  const cv = (id, v, txt) => '<button class="cv' + (flash === id ? ' fl' : '') + '" data-a="cp" data-id="' + esc(id) + '" data-v="' + esc(v) + '">' + esc(txt || v) + '</button>';
   const rnd = (on, k, lbl) => '<button class="rd' + (on ? ' on' : '') + '" data-a="chk" data-k="' + esc(k) + '" aria-label="' + lbl + '">' + (on ? '<svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>' : '') + '</button>';
   let b = '<div class="row" style="margin:0 2px 6px;flex-wrap:wrap;gap:2px 10px"><b class="sp" style="font-size:14px;white-space:nowrap">' + plural(nDone, 'contrat saisi', 'contrats saisis') + ' sur ' + acts.length + '</b><span class="sub">touche une valeur pour la copier</span></div><div class="prog" style="height:6px;margin-bottom:14px"><b style="width:' + (acts.length ? nDone / acts.length * 100 : 0) + '%;background:var(--ok)"></b></div>';
   if (!acts.length) b += '<div class="card sub">Aucun emploi rattaché à ' + monthName(ym) + '.</div>';

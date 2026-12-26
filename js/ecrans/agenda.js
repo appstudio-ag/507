@@ -128,8 +128,8 @@ function evH(a) {
     }
   }
   const arm = U.delArm === a.id;
-  return '<div class="card ev' + (plan ? ' plan' : '') + (isAE(a) ? ' fac' : ar ? ' arr' : '') + (hi ? ' hi' : '') + '" data-a="open" data-id="' + a.id + '" data-de="' + (groupRuns(list)[0] || [0, D(a.end || a.start)])[1] + '">' + (() => { const r0 = groupRuns(list)[0]; return dcolH(r0[0], r0[1]); })() + '<div class="vb"></div><div style="min-width:0"><div class="tt"><span>' + gcPt(a) + esc(title) + (a.type === 'emploi' && has(a.prod) ? '<span class="prd"> · ' + esc(a.prod) + '</span>' : '') + '</span>' + (brutOf(a) ? '<span class="n">' + (bulManquant(a) ? '~' : '') + fE(brutOf(a), 2) + ' <small style="font:500 12px var(--txt);color:var(--t2)">' + (isAE(a) ? 'facturé' : 'brut') + '</small></span>' : '') + '</div><div class="ds">' + esc(parts.join(' · ')) + '</div><div class="chips" style="gap:6px">' + chips.join('') + '</div>' +
-    '<div class="acts"><button data-a="dup" data-id="' + a.id + '" aria-label="Dupliquer">' + I.copy + 'Dupliquer</button><button data-a="del" data-id="' + a.id + '" class="del' + (arm ? ' conf' : '') + '" aria-label="Supprimer">' + I.trash + (arm ? 'Confirmer' : '') + '</button></div></div></div>';
+  return '<div class="card ev' + (plan ? ' plan' : '') + (isAE(a) ? ' fac' : ar ? ' arr' : '') + (hi ? ' hi' : '') + '" data-a="open" data-id="' + esc(a.id) + '" data-de="' + (groupRuns(list)[0] || [0, D(a.end || a.start)])[1] + '">' + (() => { const r0 = groupRuns(list)[0]; return dcolH(r0[0], r0[1]); })() + '<div class="vb"></div><div style="min-width:0"><div class="tt"><span>' + gcPt(a) + esc(title) + (a.type === 'emploi' && has(a.prod) ? '<span class="prd"> · ' + esc(a.prod) + '</span>' : '') + '</span>' + (brutOf(a) ? '<span class="n">' + (bulManquant(a) ? '~' : '') + fE(brutOf(a), 2) + ' <small style="font:500 12px var(--txt);color:var(--t2)">' + (isAE(a) ? 'facturé' : 'brut') + '</small></span>' : '') + '</div><div class="ds">' + esc(parts.join(' · ')) + '</div><div class="chips" style="gap:6px">' + chips.join('') + '</div>' +
+    '<div class="acts"><button data-a="dup" data-id="' + esc(a.id) + '" aria-label="Dupliquer">' + I.copy + 'Dupliquer</button><button data-a="del" data-id="' + esc(a.id) + '" class="del' + (arm ? ' conf' : '') + '" aria-label="Supprimer">' + I.trash + (arm ? 'Confirmer' : '') + '</button></div></div></div>';
 }
 const rangeList = (s, e) => { const o = []; for (let d = s; d <= e; d++) o.push(d); return o; };
 function dcolH(s, e) {
@@ -138,5 +138,5 @@ function dcolH(s, e) {
 }
 function remH(it) {
   const a = it.a, r = it.run, ar = isArret(a);
-  return '<div class="card ev rm' + (ar ? ' arr' : '') + (r[ar ? 1 : 0] >= TODAY ? ' plan' : '') + '" data-a="open" data-id="' + a.id + '" data-de="' + r[1] + '">' + dcolH(r[0], r[1]) + '<div class="vb"></div><div class="tt"><span>' + (ar ? typeNom(a) : gcPt(a) + esc(a.emp) + (has(a.prod) ? ' · ' + esc(a.prod) : '')) + '</span><span>' + (ar ? 'depuis le ' : 'contrat du ') + (+a.start.slice(8,10)) + ' ' + mShort(ymOf(a.start)) + ' ›</span></div></div>';
+  return '<div class="card ev rm' + (ar ? ' arr' : '') + (r[ar ? 1 : 0] >= TODAY ? ' plan' : '') + '" data-a="open" data-id="' + esc(a.id) + '" data-de="' + r[1] + '">' + dcolH(r[0], r[1]) + '<div class="vb"></div><div class="tt"><span>' + (ar ? typeNom(a) : gcPt(a) + esc(a.emp) + (has(a.prod) ? ' · ' + esc(a.prod) : '')) + '</span><span>' + (ar ? 'depuis le ' : 'contrat du ') + (+a.start.slice(8,10)) + ' ' + mShort(ymOf(a.start)) + ' ›</span></div></div>';
 }

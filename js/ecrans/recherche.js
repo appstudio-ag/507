@@ -13,7 +13,7 @@ const rcDates = a => a.type === 'emploi' ? datesPhrase(rcJours(a), ymOf(a.start)
 const rcTitre = a => (a.type === 'emploi' ? rcNom(a) : typeNom(a) + (a.emp ? ' · ' + a.emp : '')) + (has(a.prod) ? ' · ' + a.prod : '');
 function rcLigne(a, emp) {
   const e = a.type === 'emploi', fac = isAE(a), l = rcJours(a), dates = rcDates(a), prod = has(a.prod) ? a.prod : '', d = [plural(l.length, 'jour'), e && !fac ? fH(heuresCumul(a)) + '\u00a0h' : ''].filter(Boolean).join(' · '), b = e ? brutOf(a) : 0;
-  return '<button class="li" data-a="rcGo" data-id="' + a.id + '"><span class="sp" style="min-width:0"><b>' + esc(emp ? dates : rcTitre(a)) + '</b><span>' + esc(emp ? d + (prod ? ' · ' + prod : '') : dates + ' · ' + d) + '</span></span>' + (b ? '<span class="n" style="white-space:nowrap;text-align:right"><b>' + fE(b) + '</b><small style="display:block;font:500 12px var(--txt);color:var(--t2)">' + (fac ? 'facturé' : bulManquant(a) ? 'brut estimé' : 'brut') + '</small></span>' : '') + '</button>';
+  return '<button class="li" data-a="rcGo" data-id="' + esc(a.id) + '"><span class="sp" style="min-width:0"><b>' + esc(emp ? dates : rcTitre(a)) + '</b><span>' + esc(emp ? d + (prod ? ' · ' + prod : '') : dates + ' · ' + d) + '</span></span>' + (b ? '<span class="n" style="white-space:nowrap;text-align:right"><b>' + fE(b) + '</b><small style="display:block;font:500 12px var(--txt);color:var(--t2)">' + (fac ? 'facturé' : bulManquant(a) ? 'brut estimé' : 'brut') + '</small></span>' : '') + '</button>';
 }
 function openRech(emp, an) {
   const st = {q: '', n: RC_PAS};

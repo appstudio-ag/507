@@ -164,7 +164,7 @@ function ficheH(F) {
     // #144 contrat en double ou qui chevauche un autre contrat (jours en commun)
     const ov = overlaps(a, F.sel);
     if (ov.length) {
-      const o0 = ov[0], w = '<div class="tx-w"><span class="ic-w">⚠</span><div class="sp"><b>' + (o0.same ? 'Contrat en double' : 'Contrat qui chevauche') + '</b> « ' + esc(o0.a.emp || '—') + ' · ' + datesPhrase(dayList(o0.a), ymOf(o0.a.start), false, true) + ' » : ' + plural(o0.n, 'jour', 'jours') + ' en commun. S\'il s\'agit du même contrat, ses heures seraient comptées deux fois.' + (ov.length > 1 ? ' (et ' + plural(ov.length - 1, 'autre contrat', 'autres contrats') + ')' : '') + ' <a class="lnk" data-a="ovOpen" data-id="' + o0.a.id + '" style="margin:0;display:inline;white-space:nowrap">Voir ›</a></div></div>';
+      const o0 = ov[0], w = '<div class="tx-w"><span class="ic-w">⚠</span><div class="sp"><b>' + (o0.same ? 'Contrat en double' : 'Contrat qui chevauche') + '</b> « ' + esc(o0.a.emp || '—') + ' · ' + datesPhrase(dayList(o0.a), ymOf(o0.a.start), false, true) + ' » : ' + plural(o0.n, 'jour', 'jours') + ' en commun. S\'il s\'agit du même contrat, ses heures seraient comptées deux fois.' + (ov.length > 1 ? ' (et ' + plural(ov.length - 1, 'autre contrat', 'autres contrats') + ')' : '') + ' <a class="lnk" data-a="ovOpen" data-id="' + esc(o0.a.id) + '" style="margin:0;display:inline;white-space:nowrap">Voir ›</a></div></div>';
       const i = b.indexOf('<div class="card', 5); b = i > 0 ? b.slice(0, i) + w + b.slice(i) : w + b;
     }
   }

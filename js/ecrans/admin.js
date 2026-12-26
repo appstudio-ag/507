@@ -24,13 +24,13 @@ function histH(k, rows) {
 }
 function notifCardH(info) {
   let o = '<div class="card"><h3>' + titI('ft', 'France Travail') + '</h3>' + impBtnH('pdfNotif', 'Notification d\'admission ARE');
-  o += histH('notif', rightsSorted().reverse().map(R => { const aj = rightAJ(R); return '<button class="li" data-a="rightEdit" data-id="' + R.id + '"><div class="sp"><b>Indemnisation du ' + fD(R.debut) + '</b><span>' + (R.cat || 'annexe non précisée') + (R.fct ? ' · anniversaire ' + fD(addYear(R.fct)) : '') + '</span></div><span class="v">' + (aj ? fE(aj.net, 2) + '<small>par jour<br>avant impôt</small>' : '—') + '</span></button>'; }));
+  o += histH('notif', rightsSorted().reverse().map(R => { const aj = rightAJ(R); return '<button class="li" data-a="rightEdit" data-id="' + esc(R.id) + '"><div class="sp"><b>Indemnisation du ' + fD(R.debut) + '</b><span>' + esc(R.cat || 'annexe non précisée') + (R.fct ? ' · anniversaire ' + fD(addYear(R.fct)) : '') + '</span></div><span class="v">' + (aj ? fE(aj.net, 2) + '<small>par jour<br>avant impôt</small>' : '—') + '</span></button>'; }));
   return o + '<button class="btn o w addb" data-a="rightEdit">+ Saisir une notification à la main</button>' + tropBtnH(info) + '</div>';
 }
 function droitsFisc() {
   let o = '<div class="card"><h3>' + titI('imp', 'Taux d\'imposition') + '</h3>';
   // #176 un interrupteur « transmis » par ligne de taux
-  o += histH('taux', [...S.taux].sort((a, b) => a.d < b.d ? 1 : -1).map(t => { const on = t.tr !== 'non'; return '<div class="li tli"><button class="sp tlb" data-a="tauxEdit" data-id="' + t.id + '"><b>' + fN(num(t.t), 1) + ' %</b><span>depuis le ' + fD(t.d) + '</span></button><button class="swl tsw" data-a="tauxTr" data-id="' + t.id + '" role="switch" aria-checked="' + on + '" aria-label="Taux transmis"><span class="sw' + (on ? ' on' : '') + '"><i></i></span>' + (on ? 'transmis' : 'neutre') + '</button></div>'; }));
+  o += histH('taux', [...S.taux].sort((a, b) => a.d < b.d ? 1 : -1).map(t => { const on = t.tr !== 'non'; return '<div class="li tli"><button class="sp tlb" data-a="tauxEdit" data-id="' + esc(t.id) + '"><b>' + fN(num(t.t), 1) + ' %</b><span>depuis le ' + fD(t.d) + '</span></button><button class="swl tsw" data-a="tauxTr" data-id="' + esc(t.id) + '" role="switch" aria-checked="' + on + '" aria-label="Taux transmis"><span class="sw' + (on ? ' on' : '') + '"><i></i></span>' + (on ? 'transmis' : 'neutre') + '</button></div>'; }));
   o += tauxDouteH();
   if (tauxDue()) o += '<div class="txdue" style="margin-top:8px"><span><b>Nouveau taux à saisir</b> · il s\'applique à partir du 1er septembre</span></div>';
   o += '<button class="btn o w addb" data-a="tauxEdit">+ Ajouter un taux d\'imposition</button>';
@@ -38,13 +38,13 @@ function droitsFisc() {
   o += vsCardH(); // V24 versements libres
   o += '<div class="card"><h3>Taux de CSG</h3>';
   if (!S.csgs.length) o += '<div class="row sub"><span class="sp">Par défaut (Réglages)</span><span>taux ' + ({plein:'plein', reduit:'réduit', exo:'exonéré'}[S.p.csg] || 'plein') + '</span></div>';
-  o += histH('csg', [...S.csgs].sort((a, b) => a.d < b.d ? 1 : -1).map(t => '<button class="li" data-a="csgEdit" data-id="' + t.id + '"><div class="sp">depuis le ' + fD(t.d) + '</div><span class="v" style="font-size:14px">' + ({plein:'taux plein', reduit:'taux réduit', exo:'exonéré'}[t.t] || t.t) + '</span></button>'));
+  o += histH('csg', [...S.csgs].sort((a, b) => a.d < b.d ? 1 : -1).map(t => '<button class="li" data-a="csgEdit" data-id="' + esc(t.id) + '"><div class="sp">depuis le ' + fD(t.d) + '</div><span class="v" style="font-size:14px">' + ({plein:'taux plein', reduit:'taux réduit', exo:'exonéré'}[t.t] || t.t) + '</span></button>'));
   o += '<button class="btn o w addb" data-a="csgEdit">+ Ajouter un taux de CSG</button></div>';
   return o + aeAdminH();
 }
 function droitsCs() {
   let o = '<div class="card"><h3>' + titI('cs', 'Audiens · Congés Spectacles') + '</h3>' + impBtnH('pdfCs', 'Attestation de paiement Audiens');
-  o += histH('cs', csSorted().map(c => { const bs = c.bul || [], net = bs.reduce((x, y) => x + num(y.net), 0), nr = bs.filter(y => y.recv).length, pd = csPay(c); return '<button class="li" data-a="csEdit" data-id="' + c.id + '"><div class="sp"><b>' + (pd ? 'Session payée le ' + fD(pd) : 'Session sans date') + '</b><span>' + plural(bs.length, 'bulletin', 'bulletins') + ' · ' + (nr === bs.length ? 'virements reçus ✓' : plural(bs.length - nr, 'virement à saisir', 'virements à saisir')) + '</span></div><span class="v">' + fE(net) + '<small>avant impôt</small></span></button>'; })); /* #151 */
+  o += histH('cs', csSorted().map(c => { const bs = c.bul || [], net = bs.reduce((x, y) => x + num(y.net), 0), nr = bs.filter(y => y.recv).length, pd = csPay(c); return '<button class="li" data-a="csEdit" data-id="' + esc(c.id) + '"><div class="sp"><b>' + (pd ? 'Session payée le ' + fD(pd) : 'Session sans date') + '</b><span>' + plural(bs.length, 'bulletin', 'bulletins') + ' · ' + (nr === bs.length ? 'virements reçus ✓' : plural(bs.length - nr, 'virement à saisir', 'virements à saisir')) + '</span></div><span class="v">' + fE(net) + '<small>avant impôt</small></span></button>'; })); /* #151 */
   return o + '<button class="btn o w addb" data-a="csEdit">+ Ajouter un relevé Audiens</button></div>' + csEstH();
 }
 // V24.8 estimation des congés : 10 % des bruts, d'avril à mars (csPeriode, mois.js)

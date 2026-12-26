@@ -103,9 +103,9 @@ function jourH() {
   for (const a of T) {
     const i = dayList(a).indexOf(TODAY), di = dayInfo(a, i, base(a).bh), x = a.days[i] || {}, hd = x.hdeb || a.hdeb, hf = x.hfin || a.hfin;
     o += '<div class="jct"><div class="vb"></div><div style="min-width:0;flex:1"><b>' + esc(a.emp || 'Employeur ?') + (has(a.prod) ? '<span class="sub" style="font-weight:400"> · ' + esc(a.prod) + '</span>' : '') + '</b><div class="sub">' + (di ? 'Horaires : ' + esc(hd) + ' → ' + esc(hf) + ' · ' + fH(r2(di.h)) + ' h' : 'Horaires du jour pas encore saisis') + '</div></div></div>';
-    o += '<button class="btn ' + (di ? 'o' : 'p') + ' w" data-a="jourHor" data-id="' + a.id + '" data-d="' + TODAY + '">' + CLOCK_I + (di ? 'Modifier mes horaires du jour' : 'Saisir mes horaires du jour') + '</button>';
+    o += '<button class="btn ' + (di ? 'o' : 'p') + ' w" data-a="jourHor" data-id="' + esc(a.id) + '" data-d="' + TODAY + '">' + CLOCK_I + (di ? 'Modifier mes horaires du jour' : 'Saisir mes horaires du jour') + '</button>';
   }
-  if (V.length) o += '<div class="txdue" style="margin-top:' + (T.length ? 12 : 0) + 'px;display:block"><b>Horaires d\'hier à saisir</b>' + V.map(a => '<div class="row" style="margin-top:6px"><span class="sp">' + esc(a.emp || 'Employeur ?') + '</span><a class="lnk" data-a="jourHor" data-id="' + a.id + '" data-d="' + (TODAY - 1) + '">Saisir ›</a></div>').join('') + '</div>';
+  if (V.length) o += '<div class="txdue" style="margin-top:' + (T.length ? 12 : 0) + 'px;display:block"><b>Horaires d\'hier à saisir</b>' + V.map(a => '<div class="row" style="margin-top:6px"><span class="sp">' + esc(a.emp || 'Employeur ?') + '</span><a class="lnk" data-a="jourHor" data-id="' + esc(a.id) + '" data-d="' + (TODAY - 1) + '">Saisir ›</a></div>').join('') + '</div>';
   return o + '</div>';
 }
 // V24.3 mois de la page Impôts : il change le 15, jour du prélèvement (le 15 décembre : décembre ; avant : novembre), ou celui choisi
@@ -263,7 +263,7 @@ function tileOpenH(t) {
   else if (t.cs) { const b = t.bul; o += '<div class="sub2">Bulletin du ' + fD(b.d) + '</div>' + (has(b.brut) ? '<div class="dl2"><span>Brut</span><b>' + fE(num(b.brut), 2) + '</b></div>' : '') + (csAvantPas(b) ? '<div class="dl2 t"><span>Net à payer</span><b>' + fE(num(b.net), 2) + '</b></div>' : '<div class="dl2"><span>Net à payer avant impôt</span><b>' + fE(num(b.net), 2) + '</b></div><div class="dl2 t"><span>Net à payer après impôt</span><b>' + (has(b.netap) ? fE(num(b.netap), 2) : '—') + '</b></div>') + (has(b.netap) || csAvantPas(b) ? '' : '<div class="sub2" style="margin-top:0">Sans net après impôt, le montant attendu est le net avant impôt.</div>'); } /* #151 */
   else {
   o += '<div class="sub2">' + (t.reste ? 'Reste des contrats de ' + monthName(t.resteFrom) : 'Contrats de ' + monthName(t.ym)) + '</div>';
-  for (const a of t.acts) { const N = nets(a); o += '<a class="dl2" data-a="tileAct" data-id="' + a.id + '"><span>' + datesPhrase(dayList(a), ymOf(a.start), true, true) + '</span><b>' + (N.zero ? 'inclus' : (has(a.netpaye) ? '' : '~') + fE(N.netpaye, 2)) + '</b></a>'; }
+  for (const a of t.acts) { const N = nets(a); o += '<a class="dl2" data-a="tileAct" data-id="' + esc(a.id) + '"><span>' + datesPhrase(dayList(a), ymOf(a.start), true, true) + '</span><b>' + (N.zero ? 'inclus' : (has(a.netpaye) ? '' : '~') + fE(N.netpaye, 2)) + '</b></a>'; }
   o += '<div class="dl2 t"><span>Net attendu</span><b>' + (t.missing ? '~' : '') + fE(t.exp, 2) + '</b></div>';
   if (t.missing) o += '<div class="sub2" style="margin-top:0">Un net payé manque : le montant attendu est estimé.</div>';
   if (t.status === 'reste' || t.status === 'solde') { const rk = tileKey(ymAdd(t.ym, 1), t.emp, t.ym), rp = payOf(rk), rr = (rp.amts || []).reduce((s, x) => s + num(x), 0); o += '<div class="dl2 t"><span>Reste reçu en ' + monthName(ymAdd(t.ym, 1)) + '</span><b>' + (rp.recv ? fE(rr, 2) : '—') + '</b></div>'; }

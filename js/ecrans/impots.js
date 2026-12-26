@@ -183,7 +183,7 @@ function impMonthH(M, ym, chk) {
   const open = U.impOpen || (U.impOpen = new Set());
   const fin = g => g[0] === FT || g[0] === CSN || g[1].some(r => r.ij), groups = Object.entries(m).sort((a, b) => fin(a) - fin(b) || a[0].localeCompare(b[0], 'fr')); // organismes après les employeurs
   const CK = '<svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>';
-  const lkOf = r => r.rid ? 'data-a="tropEdit" data-id="' + esc(r.rid) + '"' : r.ft ? 'data-a="ftAvis" data-ym="' + r.d.slice(0, 7) + '"' : r.sid ? 'data-a="csEdit" data-id="' + r.sid + '"' : r.id ? 'data-a="tileAct" data-id="' + r.id + '"' : '';
+  const lkOf = r => r.rid ? 'data-a="tropEdit" data-id="' + esc(r.rid) + '"' : r.ft ? 'data-a="ftAvis" data-ym="' + r.d.slice(0, 7) + '"' : r.sid ? 'data-a="csEdit" data-id="' + esc(r.sid) + '"' : r.id ? 'data-a="tileAct" data-id="' + esc(r.id) + '"' : '';
   const labOf = (r, court) => { const lk = lkOf(r); return lk ? '<a class="lnk" ' + lk + '>' + r.lab + (r.dec && !court ? '/' + r.dec + ', ' + r.paye : '') + (r.ij ? '' : ' ›') + '</a>' : r.lab; };
   for (const [emp, L] of groups) {
     L.sort((x, z) => x.d < z.d ? -1 : 1);

@@ -60,13 +60,13 @@ function openTax(yr) {
 function taxH(yr, flash, showMiss) {
   const rows = taxRows(yr), chk = (S.p.taxChk || {})[yr] || {}, miss = rows.flatMap(r => r.miss.map(a => ({a, emp: r.emp})));
   const tot = r2(rows.reduce((s, r) => s + r.v, 0)), ij = rows.some(r => r.est), approx = miss.length > 0;
-  const amt = v => String(Math.round(v)), cv = (id, v, txt) => '<button class="cv' + (flash === id ? ' fl' : '') + '" data-a="cp" data-id="' + id + '" data-v="' + v + '">' + txt + '</button>';
+  const amt = v => String(Math.round(v)), cv = (id, v, txt) => '<button class="cv' + (flash === id ? ' fl' : '') + '" data-a="cp" data-id="' + esc(id) + '" data-v="' + v + '">' + txt + '</button>';
   const rnd = (on, k) => '<button class="rd sm' + (on ? ' on' : '') + '" data-a="chk" data-k="' + esc(k) + '" aria-label="Vérifié">' + (on ? '<svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>' : '') + '</button>';
   let b = '';
   if (approx) {
     const emps = [...new Set(miss.map(m => m.emp))];
     b += '<div class="tx-w"><span class="ic-w">⚠</span><div class="sp"><b>Total incomplet</b> : ' + plural(miss.length, 'bulletin') + ' à remplir (' + esc(emps.join(', ')) + '). <a data-a="miss" class="lnk" style="margin:0;display:inline;white-space:nowrap">' + (showMiss ? 'Masquer ‹' : 'Voir ›') + '</a>';
-    if (showMiss) b += '<div style="margin-top:6px">' + miss.map(m => '<a class="tx-m" data-a="openAct" data-id="' + m.a.id + '"><span>' + esc(m.emp) + ' · ' + datesPhrase(dayList(m.a), ymOf(m.a.start), true, true) + '</span><b>Remplir ›</b></a>').join('') + '</div>';
+    if (showMiss) b += '<div style="margin-top:6px">' + miss.map(m => '<a class="tx-m" data-a="openAct" data-id="' + esc(m.a.id) + '"><span>' + esc(m.emp) + ' · ' + datesPhrase(dayList(m.a), ymOf(m.a.start), true, true) + '</span><b>Remplir ›</b></a>').join('') + '</div>';
     b += '</div></div>';
   }
   const AE = taxAE(yr);
