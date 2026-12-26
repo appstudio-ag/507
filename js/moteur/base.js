@@ -6,7 +6,8 @@ const LSKEY = 'intermittence2';
 // V21 mode test : appli vide, rien n'est lu ni écrit dans les données de l'appareil, ni sur le Drive ; tout s'efface en quittant
 const TEST = (() => { try { return sessionStorage.getItem('507-test') === '1'; } catch (e) { return false; } })();
 // V21 « Quoi de neuf ? » (page de connexion, Réglages) : seulement ce qui change pour l'utilisateur, sans les corrections
-const NEWS = {v: '24.45', items: [
+const NEWS = {v: '24.46', items: [
+  ['Carte du mois : barres de la même longueur', 'En haut de l\'Accueil, les trois barres ont la même taille. « Allocation » remplace « Jours indemnisés » : ce sont les jours payés par France Travail dans le mois.'],
   ['Carte du mois : tout tient sur une ligne', 'En haut de l\'Accueil, dans « Détail », le nombre de jours non indemnisés ne passe plus à la ligne sur téléphone. La partie vide des barres se voit mieux.'],
   ['La carte du mois plus claire', 'En haut de l\'Accueil, le bloc sombre va à l\'essentiel : revenu net, jours indemnisés, heures. « Détail » montre d\'où vient l\'argent (salaire, factures, allocation, congés, arrêt), avec les couleurs de la barre, et tes jours non indemnisés, dont la franchise et le plafond.'],
   ['L\'Accueil montre d\'abord ce qu\'il te reste à faire', 'Dans le carrousel, les rappels passent devant : horaires, actualisation, arrêt, avis France Travail, impôts. Une fois faits ou hors délai, ils laissent la place au graphique de tes 507 heures, suivi de l\'actualisation puis des impôts. Pendant la déclaration des revenus, touche « C\'est déclaré » pour arrêter le rappel.'],
@@ -242,7 +243,7 @@ const copyNum = n => { n = r2(n); return Number.isInteger(n) ? String(n) : Strin
 const copyMoney = n => r2(n).toFixed(2).replace('.', ',');
 
 // ---------- état ----------
-const APP_V = '24.45'; // version affichée dans Réglages : même numéro que VERSION dans sw.js et que les ?v= de index.html (outils/version.py)
+const APP_V = '24.46'; // version affichée dans Réglages : même numéro que VERSION dans sw.js et que les ?v= de index.html (outils/version.py)
 const DEF_P = {ajmin:'31,96', smic:'', smicD:'', aeTv:'12,3', aeTb:'21,2', aeTn:'25,6', pmss:'4005', seuil:'62', csg:'plein', midiDeb:'12:00', midiFin:'14:00', midiDur:'1', soirDeb:'19:00', soirFin:'21:00', soirDur:'1', revView:'m', revYears:'toutes', revImp:'apres', revYear:'', prenom:'', pas:'neutre', impCat:'technicien', paidTo:'', gcal:'', gcalId:''};
 const blankS = () => ({acts:[], emps:{}, convs:{}, convV:{}, pay:{}, actu:{}, actuChk:{}, rights:[], cs:[], taux:[], csgs:[], aeNats:[], vers:[], versM:[], hist:{}, p:{...DEF_P}, updatedAt:0});
 let S = blankS();
