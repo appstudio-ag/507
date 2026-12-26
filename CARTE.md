@@ -37,7 +37,7 @@ En premier après theme.js : note si un fichier de code n'a pas pu être chargé
 
 ### js/moteur/base.js · 278 lignes, 53 Ko
 Moteur : constantes, « Quoi de neuf », dates (jours UTC), nombres et formats, version (APP_V), données S, minima.json, paramètres datés, conventions.
-Noms : LSKEY, TEST, NEWS, newsH, DAY, MOIS, MOISC, JOURS, TYPES, D, DS (V24.7 : résultats gardés dans DM et DSM), wd, ymOf, ymAdd, ymFirst, ymLast, ymDays, ymCmp, addYear, monthName, monthCap, monthYear, TODAY, CURYM, refreshToday, setToday, num, has, r2, NF, nf, thin, fN, fE, fH, fD, fDn, fDM, copyNum, copyMoney, APP_V, DEF_P, blankS, S, MINIMA_DEF, MINIMA, minimaOk, minimaApply, neutreFrom, minimaFetch, PARAMS, PLC, paramList, pAt, offAt, CONV_DEF, CONV_KEYS, convPose (V24.6 : « Jour férié » changé à la main vaut aussi pour ferN = 1er janvier et Noël, et pent = Pentecôte), convRules, convLabel, NEUTRE, sansMilliers
+Noms : LSKEY, TEST, NEWS, newsH, DAY, MOIS, MOISC, JOURS, TYPES, D, DS (V24.7 : résultats gardés dans DM et DSM), wd, ymOf, ymAdd, ymFirst, ymLast, ymDays, ymCmp, addYear, monthName, monthCap, monthYear, TODAY, CURYM, refreshToday, setToday, num, has, r2, NF, nf, thin, fN, fE, fC (V24.48 : grands montants, centimes plus petits, rend du HTML), fH, fD, fDn, fDM, copyNum, copyMoney, APP_V, DEF_P, blankS, S, MINIMA_DEF, MINIMA, minimaOk, minimaApply, neutreFrom, minimaFetch, PARAMS, PLC, paramList, pAt, offAt, CONV_DEF, CONV_KEYS, convPose (V24.6 : « Jour férié » changé à la main vaut aussi pour ferN = 1er janvier et Noël, et pent = Pentecôte), convRules, convLabel, NEUTRE, sansMilliers
 
 ### js/moteur/activites.js · 92 lignes, 6 Ko
 Moteur : activités (contrats) : identifiants, valeurs par défaut, durée, chevauchements, phrase des dates.

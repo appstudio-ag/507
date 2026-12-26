@@ -25,8 +25,8 @@ function vsHomeH(tm) { // V24.3 tm : mois affiché par la page, le versement mon
       + '<div class="vsl"><label class="vse"><input class="inp' + (chg ? ' chg' : '') + '" inputmode="decimal" data-vs="v" data-p="' + p.v + '" aria-label="Montant prélevé le ' + jr + ', en euros" value="' + esc(v) + '"><span>€</span></label><button class="btn p" data-a="vsOk" data-m="' + p.ym + '">C\'est prélevé</button></div>'
       + '<div class="seg" id="vsC"' + (chg ? '' : ' hidden') + '><button data-a="vsT" data-v="" class="' + (U.vsT ? '' : 'on') + '">Cette fois</button><button data-a="vsT" data-v="1" class="' + (U.vsT ? 'on' : '') + '">Tous les mois</button></div></div>' + fin;
   }
-  if (p.st === 'ok') return '<div class="vsb">' + vsTete('Versement du ' + jr) + '<div class="vsl vsd"><b class="n">' + fE(p.v, 2) + '</b><span class="' + (p.v > 0 ? 'on' : 'sub') + '">' + (p.v > 0 ? 'prélevé ✓' : 'rien de prélevé') + '</span><a class="lnk" data-a="vsEdit" data-m="' + p.ym + '">Corriger ›</a></div></div>' + fin;
-  return '<div class="vsb">' + vsTete('Versement du ' + jr, '<a class="lnk" data-a="vsMod">Modifier ›</a>') + '<div class="sub">Tu pourras confirmer à partir du ' + jr + '.</div><div class="vsl"><b class="n vsv">' + fE(p.v, 2) + '</b><button class="btn" disabled>C\'est prélevé</button></div></div>' + fin;
+  if (p.st === 'ok') return '<div class="vsb">' + vsTete('Versement du ' + jr) + '<div class="vsl vsd"><b class="n">' + fC(p.v) + '</b><span class="' + (p.v > 0 ? 'on' : 'sub') + '">' + (p.v > 0 ? 'prélevé ✓' : 'rien de prélevé') + '</span><a class="lnk" data-a="vsEdit" data-m="' + p.ym + '">Corriger ›</a></div></div>' + fin;
+  return '<div class="vsb">' + vsTete('Versement du ' + jr, '<a class="lnk" data-a="vsMod">Modifier ›</a>') + '<div class="sub">Tu pourras confirmer à partir du ' + jr + '.</div><div class="vsl"><b class="n vsv">' + fC(p.v) + '</b><button class="btn" disabled>C\'est prélevé</button></div></div>' + fin;
 }
 const vsTete = (t, r) => '<div class="vst"><b>' + t + '</b>' + (r || '') + '</div>';
 // bouton neutre, puis saisie d'un versement libre

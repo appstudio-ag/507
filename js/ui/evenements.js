@@ -103,7 +103,7 @@ function simSet(h, sr, bound) {
 }
 function simLive() {
   const N = calc().info.next, cat = U.simAnn || (N ? N.cat : 'technicien'), c = ajCalc(U.simSR, U.simH, cat), set = (id, v) => { const x = document.getElementById(id); if (x) x.textContent = v; };
-  set('simHl', fN(U.simH)); set('simSRl', fE(U.simSR)); set('simNet', fE(c.net, 2)); set('simMo', '~' + fE(c.net * 30));
+  set('simHl', fN(U.simH)); set('simSRl', fE(U.simSR)); { const e = document.getElementById('simNet'); if (e) e.innerHTML = fC(c.net); } set('simMo', '~' + fE(c.net * 30));
   const h = document.querySelector('[data-a2="simH"]'), r = document.querySelector('[data-a2="simSR"]'), hn = document.getElementById('simHn'), rn = document.getElementById('simSRn');
   if (h && document.activeElement !== h) h.value = U.simH; if (r && document.activeElement !== r) r.value = U.simSR; if (hn) hn.value = U.simH; if (rn) rn.value = U.simSR;
 }

@@ -779,3 +779,5 @@ body{background:none}html{background:var(--bg)}body::before{content:"";position:
 @media (min-width:480px){.mc .cols{gap:20px}.mcd{--g:20px}}
 /* V24.45 carte du mois : chiffres à largeur naturelle, pour que tout tienne à 360 px */
 .mc .cols .n,.mcd .n{font-variant-numeric:normal;font-feature-settings:normal}@media (max-width:379px){.mc .cols{gap:7px}.mcd{--g:7px;letter-spacing:-.015em}.mcd>div>div{column-gap:3px}.mcd i{margin-right:4px}}
+/* V24.48 grands montants : centimes et « € » plus petits (fC, moteur/base.js) */
+.ctm{font-style:normal;font-size:.6em;white-space:nowrap}

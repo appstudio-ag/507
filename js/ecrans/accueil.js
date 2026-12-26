@@ -79,7 +79,7 @@ function areDebut() { let d = ymFirst(CURYM); while ([0, 6].includes(new Date(d 
 function areRappel() { if (TODAY < areDebut() || +DS(TODAY).slice(8) >= BASCULE) return null; const t = ftTile(ymAdd(CURYM, -1)); return t && t.exp > 0 && !has(t.pay.avisN) ? t : null; }
 function areCarH(t) {
   const j = Math.round(t.jours || 0);
-  return bandH('ft', 'France Travail', '<span class="pill amb">avis à remplir</span>') + '<div class="bdc"><div class="arel"><div><b>ARE de ' + monthName(t.ym) + '</b><span>' + (j ? plural(j, 'jour', 'jours') + ' · ' : '') + 'estimée après impôt</span></div><b class="n">~' + fE(t.exp, 2) + '</b></div>'
+  return bandH('ft', 'France Travail', '<span class="pill amb">avis à remplir</span>') + '<div class="bdc"><div class="arel"><div><b>ARE de ' + monthName(t.ym) + '</b><span>' + (j ? plural(j, 'jour', 'jours') + ' · ' : '') + 'estimée après impôt</span></div><b class="n">~' + fC(t.exp) + '</b></div>'
     + '<div class="vsl"><button class="btn p" data-a="ftAvis" data-ym="' + t.ym + '">Remplir mon avis de paiement</button></div></div>';
 }
 // V23.16 en-tête de chaque page du carrousel : icône et nom du sujet (V23.17 : sans fond de couleur), icônes au trait comme la barre du bas (mêmes traits, même grille de 24) ; dessinées pour 507 : pas de logo officiel sans accord écrit
@@ -141,7 +141,7 @@ function carouselH(info) {
     d3 = bandH('imp', 'Impôts', (tx.on && !impFait(yr) ? '<span style="' + pillS + 'background:var(--amb-l);color:var(--amb-t)">à déclarer</span>' : '') + '<span class="tz" data-a="mpick" data-w="tax" role="button" aria-label="Choisir le mois" style="' + pS + 'background:var(--acc-l);color:var(--acc-h);cursor:pointer">' + mShort(tm) + ' ' + yy + ' ▾</span>') + '<div class="bdc">';
     if (U.mpick === 'tax') d3 += pickerH(tm).replace('class="mp"', 'class="mp" style="top:4px"'); // #196·3 bulle au-dessus, sans rien décaler
     // V24 versements libres : « versé par toi » à côté du prélevé ; le non prélevé passe dessous quand il y en a
-    const vs = vsDans(yy), VF = vs ? vsFaits(yy).filter(x => ymOf(x.d) <= tm) : [], tu = (v, l, c) => '<div class="kf" style="padding:10px;min-width:0"><b class="n" style="font-size:20px;white-space:nowrap;color:' + c + '">' + fE(v, 2) + '</b><span>' + l + '</span></div>', np = tu(N, 'non prélevé', N ? 'var(--red)' : 'var(--ink)');
+    const vs = vsDans(yy), VF = vs ? vsFaits(yy).filter(x => ymOf(x.d) <= tm) : [], tu = (v, l, c) => '<div class="kf" style="padding:10px;min-width:0"><b class="n" style="font-size:20px;white-space:nowrap;color:' + c + '">' + fC(v) + '</b><span>' + l + '</span></div>', np = tu(N, 'non prélevé', N ? 'var(--red)' : 'var(--ink)');
     d3 += '<div class="ig2">' + tu(P, 'prélevé', 'var(--ok)') + (vs ? tu(vsSomme(VF.filter(x => ymOf(x.d) === tm)), 'versé par toi', 'var(--acc)') + (N ? np.replace('"kf"', '"kf vsw"') : '') : np) + '</div>';
     if (miss) d3 += '<div class="impal">' + '<b>' + plural(miss, 'bulletin pas encore saisi', 'bulletins pas encore saisis') + '</b> : ' + (miss > 1 ? 'saisis-les' : 'saisis-le') + ' pour connaître l\'impôt exact.</div>';
     d3 += '<div class="small" style="margin:10px 2px 12px;color:var(--t2)">Depuis janvier : <b style="color:var(--ok)">' + fE(YP, 2) + '</b> prélevés' + (vs ? ' · <b style="color:var(--acc)">' + fE(vsSomme(VF), 2) + '</b> versés par toi' : '') + (vs && !YN ? '' : ' · <b style="color:' + (YN ? 'var(--red)' : 'var(--ink)') + '">' + fE(YN, 2) + '</b> non prélevés') + '</div>';
@@ -284,10 +284,10 @@ function pickerH(ym) {
 function tileH(t) {
   const n = t.acts.length;
   let l2;
-  if (t.recv && t.ft) l2 = fE(t.recv, 2);
-  else if (t.recv && t.cs) l2 = fE(t.recv, 2) + ' <span>/ ' + (t.missing ? '~' : '') + fE(t.exp, 2) + '</span>';
-  else if (t.recv) l2 = fE(t.recv, 2) + ' <span>/ ' + (t.missing ? '~' : '') + fE(t.exp, 2) + '</span>';
-  else l2 = (t.missing ? '~' : '') + fE(t.exp, 2) + ' <span>attendus</span>';
+  if (t.recv && t.ft) l2 = fC(t.recv);
+  else if (t.recv && t.cs) l2 = fC(t.recv) + ' <span>/ ' + (t.missing ? '~' : '') + fE(t.exp, 2) + '</span>';
+  else if (t.recv) l2 = fC(t.recv) + ' <span>/ ' + (t.missing ? '~' : '') + fE(t.exp, 2) + '</span>';
+  else l2 = (t.missing ? '~' : '') + fC(t.exp) + ' <span>attendus</span>';
   let s = '';
   if (['saisir', 'montant', 'bulletin', 'reste', 'ecart', 'solde', 'ok'].includes(t.status)) s = t.label;
   if (t.status === 'reste' && t.recv) s = fE(t.recv, 2) + ' reçus en ' + mShort(t.ym) + ' · ' + t.label;
