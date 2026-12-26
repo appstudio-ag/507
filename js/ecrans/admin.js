@@ -83,9 +83,9 @@ function frRowH(R, F0, sim, lo, hi, left) {
   const used = k => past.reduce((s, x) => s + (x[k] || 0), 0);
   const FR = [['Congés payés', F0.fcp, used('fc')], ['Salaires', F0.fsal, used('fs')], ['Délai d\'attente', F0.wait, used('fw')], ['Spécifique', F0.fspe, used('fsp')]].filter(x => x[1] > 0);
   const T = FR.reduce((s, x) => s + x[1], 0), open = !!U.frOpen;
-  let o = '<div class="frr"><button class="frh" data-a="frTog" aria-expanded="' + open + '"><span class="sp">Franchise restante</span><b>' + plural(left, 'jour') + '</b>' + (T ? (open ? I.up : I.down) : '') + '</button>';
+  let o = '<div class="frr"><button class="frh" data-a="frTog" aria-expanded="' + open + '"><span class="sp">' + (left > 1 ? 'Franchises restantes' : 'Franchise restante') + '</span><b>' + plural(left, 'jour') + '</b>' + (T ? (open ? I.up : I.down) : '') + '</button>';
   o += '<div class="frb"><b style="width:' + (T ? Math.min(100, left / T * 100) : 0) + '%"></b></div>';
-  if (T) o += '<div class="sub" style="font-size:12px;margin-top:6px">' + plural(left, 'jour restant', 'jours restants') + ' sur ' + T + ' · la barre se vide à mesure que la franchise s\'écoule</div>';
+  if (T) o += '<div class="sub" style="font-size:12px;margin-top:6px">' + plural(left, 'jour restant', 'jours restants') + ' sur ' + T + ' · la barre se vide à mesure que ' + (left > 1 ? 'les franchises s\'écoulent' : 'la franchise s\'écoule') + '</div>';
   if (T && open) o += '<div class="frd bl">' + FR.map(([l, tot, u]) => { const r = tot - Math.min(tot, u); return '<div class="kv"><span>' + l + '</span><span>' + r + ' j restant' + (r > 1 ? 's' : '') + ' sur ' + tot + '</span></div>'; }).join('') + '</div>';
   return o + '</div>';
 }
