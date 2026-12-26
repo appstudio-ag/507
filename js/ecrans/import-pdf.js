@@ -166,19 +166,18 @@ async function bulPage(ctx, fs) {
     bulFill(L, F, Object.assign(r.doc, {fichier: nom, n: 1, sur: 1, suite: null, ocr: true, lien: null}), B.autres, B.k);
   };
   const un = r.doc.type === 'bulletin' && r.docs.length === 1, v = un ? r.doc.lien : {k: 'non', dates: true}; // V24.35 la page va-t-elle avec ce bulletin ?
-  if (v) setTimeout(() => pageAutre(L, F, avant ? {...v, net: null} : v, met), 450); else met(); // l'écran de chargement s'efface d'abord
+  if (v) setTimeout(() => pageAutre(L, F, avant ? {...v, net: null} : v), 450); else met(); // l'écran de chargement s'efface d'abord
 }
-// V24.35 page ajoutée qui n'est pas de ce bulletin (refusée), ou qu'on n'a pas pu vérifier (à confirmer) ; la fiche n'a pas changé
-function pageAutre(L, F, v, met) {
+// V24.35 page ajoutée qui n'est clairement pas de ce bulletin : refusée, la fiche n'a pas changé (V24.36 : jamais de question sur une page possible)
+function pageAutre(L, F, v) {
   if (!LAYERS.includes(L)) return;
-  const non = v.k === 'non', net = v.net != null ? ' (net de ' + fN(v.net, 2) + ' €)' : '';
+  const net = v.net != null ? ' (net de ' + fN(v.net, 2) + ' €)' : '';
   const txt = v.doc ? 'Cette capture ne ressemble pas à une page de bulletin de salaire.' : v.dates ? 'L\'employeur ou les dates ne sont pas les mêmes que sur la page déjà importée.' :
-    non ? 'Ses montants' + net + ' ne correspondent pas à ceux de la page déjà importée.' : 'Je n\'ai pas trouvé de quoi vérifier que cette page' + net + ' va avec celle déjà importée. Compare l\'employeur, les dates et les montants.';
+    'Ses montants' + net + ' ne correspondent pas à ceux de la page déjà importée.';
   $('#toast').classList.remove('on');
-  const D = {html: () => '<div class="sheet dlg"><div class="box">' + sheet({title: non ? 'Ce n\'est pas la bonne page' : 'Est-ce le même bulletin ?', sub: non ? 'Rien n\'a changé dans la fiche' : '',
-    body: '<div style="margin:0 0 14px">' + txt + '</div>' + (non ? '' : '<button class="btn p w" data-a="paOui">Oui, ajouter cette page</button>') +
-      '<button class="btn w' + (non ? ' p' : ' s" style="margin-top:8px') + '" data-a="paAutre">Choisir une autre capture</button><button class="btn w s" style="margin-top:8px" data-a="paNon">' + (non ? 'Continuer sans' : 'Ne pas l\'ajouter') + '</button>'}).replace('class="sheet ', 'style="display:flex;flex-direction:column;min-height:0;flex:1" class="') + '</div></div>',
-    act: n => { if (!['paOui', 'paAutre', 'paNon'].includes(n)) return; closeLayer(D); if (n === 'paOui') met(); if (n === 'paAutre') pdfPick({L, F, page: true}); }};
+  const D = {html: () => '<div class="sheet dlg"><div class="box">' + sheet({title: 'Ce n\'est pas la bonne page', sub: 'Rien n\'a changé dans la fiche',
+    body: '<div style="margin:0 0 14px">' + txt + '</div><button class="btn p w" data-a="paAutre">Choisir une autre capture</button><button class="btn w s" style="margin-top:8px" data-a="paNon">Continuer sans</button>'}).replace('class="sheet ', 'style="display:flex;flex-direction:column;min-height:0;flex:1" class="') + '</div></div>',
+    act: n => { if (n !== 'paAutre' && n !== 'paNon') return; closeLayer(D); if (n === 'paAutre') pdfPick({L, F, page: true}); }};
   openLayer(D);
 }
 function openImport(doc) {

@@ -170,7 +170,7 @@ function bulNote(F) {
   else if (B.emp && F.a.emp && empKey(B.emp) !== empKey(F.a.emp)) l.push('« ' + esc(B.emp) + ' » sur le bulletin.');
   if (B.autres.length) l.push('Ce bulletin paie aussi ' + (B.autres.length > 1 ? 'les contrats ' : 'le contrat ') + B.autres.map(per).join(', ') + ' : les montants sont les totaux du bulletin. À l\'enregistrement, ' + (B.autres.length > 1 ? 'ils passeront' : 'il passera') + ' en « payé avec un autre contrat ».');
   if (B.repl) l.push('Les montants déjà saisis sont remplacés : touche Annuler pour les garder.');
-  if (B.lien) l.push('<span class="am">' + (B.lien.k === 'non' ? 'Ces captures ne vont pas ensemble : importe les pages d\'un seul bulletin.' : 'Vérifie que ces captures sont bien les pages du même bulletin.') + '</span>'); // V24.35
+  if (B.lien) l.push('<span class="am">Ces captures ne vont pas ensemble : importe les pages d\'un seul bulletin.</span>'); // V24.35
   if (B.nodate) l.push('<span class="am">Dates non trouvées sur le bulletin : choisis les jours dans le calendrier.</span>');
   const mq = bulVide(F); // ce qui reste vide
   if (mq.length) l.push('<span class="am">Pas trouvé sur le bulletin : ' + mq.join(', ') + '. À saisir ' + (mq[0] === 'employeur' ? 'dans la fiche' : 'ci-dessous') + ', ou plus tard.</span>');

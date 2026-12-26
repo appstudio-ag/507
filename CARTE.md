@@ -180,7 +180,7 @@ Noms : CHARGE, chargeBarre, chargeOuvre, chargeVa, chargeFin, chargeStop
 
 ### js/ecrans/import-pdf.js · 281 lignes, 28 Ko
 Import de documents PDF (appelle pdf/lecteur.js) et import de jours.
-Noms : PDF_ERR, estImg, empKey, empSame, empKnown, lastCatOf, impH, impSpan, impFlou, impMatch, impQty, impJours, impQtyTxt, PDF_IN, PDF_LAST, PDF_DROP, pdfChoisir, pdfFichiers, pdfTactile, PDF_PHOTO, pdfSource (téléphone : galerie ou PDF), pdfPick, pdfNom, ficH, pdfLire, lotNom, pdfRead, bulPage (V22.27 ajouter une page à un bulletin lu sur des captures), pageAutre (V24.35 : page refusée ou à confirmer, d'après doc.lien = lien() de pdf/formats/bulletin.js), openImport, openImpDays, impApply, importH, EMP_ALIAS, EMP_COURANT, empDans, empMots, impCorr, pdfDup, csDup, notifDup, PDF_ACC, pdfOk, dupV
+Noms : PDF_ERR, estImg, empKey, empSame, empKnown, lastCatOf, impH, impSpan, impFlou, impMatch, impQty, impJours, impQtyTxt, PDF_IN, PDF_LAST, PDF_DROP, pdfChoisir, pdfFichiers, pdfTactile, PDF_PHOTO, pdfSource (téléphone : galerie ou PDF), pdfPick, pdfNom, ficH, pdfLire, lotNom, pdfRead, bulPage (V22.27 ajouter une page à un bulletin lu sur des captures), pageAutre (V24.35 : page clairement mauvaise refusée, d'après doc.lien = lien() de pdf/formats/bulletin.js), openImport, openImpDays, impApply, importH, EMP_ALIAS, EMP_COURANT, empDans, empMots, impCorr, pdfDup, csDup, notifDup, PDF_ACC, pdfOk, dupV
 
 ### js/ecrans/bulletins.js · 253 lignes, 26 Ko
 Bulletins de salaire lus dans un PDF ; contenu de la fenêtre Déclarer (declareH). V24.5 : declPart = la part d'un contrat dans un mois (heures et cachets faits, brut au calendrier).

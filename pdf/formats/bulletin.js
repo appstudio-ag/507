@@ -89,12 +89,11 @@ const estSuite = (a, b) => {
   const net = [a.netai, a.netai - (a.pas || 0)].some(v => Math.abs(v - b.netpaye) < .02), emp = !a.emp || !b.emp || cle(a.emp) === cle(b.emp);
   return emp ? net || (a.pas == null && b.netpaye < a.netai && b.netpaye > a.netai * .5) : net && !!a.du && a.du === b.du && a.au === b.au;
 };
-// V24.35 captures réunies en un bulletin : chaque page va-t-elle vraiment avec les précédentes ? null : oui ; {k: 'non'} : montants incompatibles, ou
-// document qui n'est pas un bulletin ; {k: 'doute'} : rien ne permet de le vérifier. Preuve cherchée : un montant commun (brut, net), ou un
+// V24.35 captures réunies en un bulletin : une page est-elle clairement d'un autre document ? null : non, ou rien ne permet de le dire ;
+// {k: 'non'} : montants incompatibles, ou document qui n'est pas un bulletin. Montants compatibles : un montant commun (brut, net), ou un
 // total de retenues sur la première page qui mène du brut au net de l'autre.
 const PAIE = /bulletin|net (?:a )?pay|imposable|cotisation|\bcsg\b|urssaf|salari|conges spectacles|retraite|securite sociale|cumul/;
 function lien(g, lit, lignesDe) {
-  let pire = null;
   if (!PAIE.test(sansAcc(lignesDe(g[0]).join('\n')))) return {k: 'non', doc: true};
   for (let i = 1; i < g.length; i++) {
     let a = lit(g.slice(0, i)) || {}, x = lit([g[i]]) || {}, A = g.slice(0, i).flatMap(lignesDe), X = lignesDe(g[i]);
@@ -105,12 +104,11 @@ function lien(g, lit, lignesDe) {
     if (net == null) continue; // pas de net sur cette page : annexe
     const commun = dans(nX, a.brut) || dans(nX, a.netai) || dans(nX, a.netpaye) || (a.brut != null && [...nA].some(t => t > a.brut * .03 && t < a.brut * .5 && Math.abs(a.brut - t - net) < .015));
     if (commun) continue;
-    // refus seulement si le net avant impôt contredit la première page ; un net payé peut être réduit par un acompte, un net gonflé par des frais : doute
+    // refus seulement si le net avant impôt contredit la première page ; un net payé peut être réduit par un acompte, un net gonflé par des frais
     const loin = a.brut != null && net < a.brut * .55, autre = a.netai != null;
-    if (x.netai != null && (loin || autre)) return {k: 'non', net};
-    pire = {k: 'doute', net};
+    if (x.netai != null && (loin || autre)) return {k: 'non', net}; // sinon rien ne permet de le dire : acceptée sans question (V24.36)
   }
-  return pire;
+  return null;
 }
 // Plusieurs bulletins dans un même PDF (un par contrat, souvent de plusieurs pages) : on coupe le PDF en bulletins.
 // Un bulletin finit à la page où le net à payer a un montant : une case « Net à payer » vide (première page d'un bulletin
