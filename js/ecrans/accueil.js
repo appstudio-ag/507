@@ -35,7 +35,7 @@ PAGES.home = function () {
   let L = P.filter(x => Math.abs(x[1]) > .005).map(([k, v, c, , t]) => li(k, (t || '') + fE(v), c)).join('') || li('Salaire', fE(0), P[0][2]); if (sm.tpMoi) L += li('Trop-perçu', '−' + fE(sm.tpMoi));
   // jours : franchises et plafond viennent de l'estimation ; « ~ » si l'avis de paiement donne un autre nombre de jours
   const non = Math.max(0, nd - ind), jt = sm.joursEst != null && sm.joursEst !== ind ? '~' : '', jf = Math.min(non, (sm.fw || 0) + (sm.fc || 0) + (sm.fs || 0) + (sm.fsp || 0)), jp = Math.min(non - jf, sm.cj || 0);
-  const J = li('Non indemnisés', non + ' j') + (jf ? li('dont franchise', jt + jf + ' j') : '') + (jp ? li('dont plafond', jt + jp + ' j') : '');
+  const J = li('Non indemn.', non + ' j') + (jf ? li('dont franchise' + (jf > 1 ? 's' : ''), jt + jf + ' j') : '') + (jp ? li('dont plafond', jt + jp + ' j') : '');
   o += '<div class="cols" data-anim><div><div class="k">Revenu net</div><div class="v n">' + fE(tot) + '</div><div class="mb">' + barre + '</div><div class="d">après impôt</div><div class="mcd">' + L + '</div></div>';
   o += '<div><div class="k">Jours indemnisés</div><div class="v n">' + ind + ' j</div><div class="mb"><b style="width:' + (ind / nd * 100) + '%;background:var(--vio)"></b></div><div class="d">sur ' + nd + '</div><div class="mcd">' + J + '</div></div>';
   o += '<div><div class="k">Heures</div><div class="v n">' + fN(h) + ' h</div><div class="mb" style="overflow:visible"><b style="width:' + (h / scale * 100) + '%;background:var(--tq)"></b>' + (avg ? '<i class="mk" style="left:' + (avg / scale * 100) + '%"></i>' : '') + '</div><div class="d">' + (avg ? 'moy. ' + fN(avg) + ' h' : 'pas de moyenne') + '</div></div></div>';
