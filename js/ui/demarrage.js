@@ -362,7 +362,7 @@ function openFtAvis(ym) {
     for (const [k, kk] of [['j', 'avisJ'], ['n', 'avisN'], ['p', 'avisP']]) { if (has(v[k])) P[kk] = String(v[k]).trim(); else delete P[kk]; }
     delete P.avisB;
     if (Object.keys(P).length) S.pay[key] = P; else delete S.pay[key];
-    closeLayer(L); CACHE = CAPC = null; changed(); toast('Avis enregistré');
+    closeLayer(L); CACHE = CAPC = null; if (U.page === 'home') U.car = null; changed(); toast('Avis enregistré');
   }};
   openLayer(L);
 }

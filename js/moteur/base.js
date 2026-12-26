@@ -7,7 +7,7 @@ const LSKEY = 'intermittence2';
 const TEST = (() => { try { return sessionStorage.getItem('507-test') === '1'; } catch (e) { return false; } })();
 // V21 « Quoi de neuf ? » (page de connexion, Réglages) : seulement ce qui change pour l'utilisateur, sans les corrections
 const NEWS = {v: '24.42', items: [
-  ['Ton ARE à saisir', 'En début de mois, quand France Travail envoie les avis et les virements, une page du carrousel te rappelle de noter ton ARE si 507 en attend une. Elle disparaît une fois le virement saisi.'],
+  ['Avis France Travail : un rappel', 'En début de mois, quand France Travail envoie les avis de paiement, une page du carrousel te rappelle de remplir le tien si 507 attend une ARE. Elle disparaît une fois l\'avis rempli.'],
   ['« Franchises restantes » au pluriel', 'Dans Admin › France Travail, le titre s\'accorde avec le nombre de jours : au singulier seulement s\'il n\'en reste qu\'un.'],
   ['Questions fréquentes plus légères', 'Les chemins à toucher restent en bleu, mais ne sont plus soulignés.'],
   ['Effacer tes données, sans risque d\'erreur', 'Dans Réglages › Compte, juste au-dessus de « Quoi de neuf ? », « Effacer mes données » est maintenant un vrai bouton rouge. 507 propose d\'abord une sauvegarde, puis il faut écrire le mot EFFACER. Pendant 7 jours, tu peux revenir en arrière sur le même appareil.'],

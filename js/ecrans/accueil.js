@@ -53,15 +53,15 @@ function jourActs(d) { return S.acts.filter(a => a.type === 'emploi' && a.start 
 function veilleManque() { if (!rappelHor()) return []; const d = TODAY - 1; return jourActs(d).filter(a => !dayInfo(a, dayList(a).indexOf(d), 0)); }
 // V22.45 rappels d'un arrêt ou d'un congé (déclaration, réinscription) : une page chacun, après le contrat du jour
 function carOrder() { const o = carOrder0(); o.unshift(...arretRappels().map((r, i) => 'arret' + i)); if (rappelHor() && (jourActs(TODAY).length || veilleManque().length)) o.unshift('jour'); if (areRappel()) o.splice(declOpen() && !S.actu[declMonth()] ? o.indexOf('decl') + 1 : o.findIndex(carFixe), 0, 'are'); return o; }
-// V24.42 rappel « ARE à saisir » : pendant que France Travail envoie ses avis et ses virements, du premier jour ouvré du mois (calendrier officiel des paiements)
-// à la veille de la bascule des virements (le 24), si une ARE est attendue pour le mois d'avant et que le virement n'est pas noté ; juste après l'actualisation si elle reste à faire, sinon devant elle
+// V24.42 rappel « avis de paiement à remplir » : pendant que France Travail envoie ses avis, du premier jour ouvré du mois (calendrier officiel des paiements)
+// à la veille de la bascule des virements (le 24), si une ARE est attendue pour le mois d'avant et que son avis n'est pas rempli ; juste après l'actualisation si elle reste à faire, sinon devant elle
 const carFixe = k => k !== 'jour' && !k.startsWith('arret');
 function areDebut() { let d = ymFirst(CURYM); while ([0, 6].includes(new Date(d * 864e5).getUTCDay()) || /-(01-01|05-01|11-01)$/.test(DS(d))) d++; return d; }
-function areRappel() { if (TODAY < areDebut() || +DS(TODAY).slice(8) >= BASCULE) return null; const t = ftTile(ymAdd(CURYM, -1)); return t && t.exp > 0 && (t.status === 'saisir' || t.status === 'montant') ? t : null; }
+function areRappel() { if (TODAY < areDebut() || +DS(TODAY).slice(8) >= BASCULE) return null; const t = ftTile(ymAdd(CURYM, -1)); return t && t.exp > 0 && !has(t.pay.avisN) ? t : null; }
 function areCarH(t) {
-  const avis = has(t.pay.avisN), j = Math.round((avis && has(t.pay.avisJ) ? num(t.pay.avisJ) : t.jours) || 0);
-  return bandH('ft', 'France Travail', '<span class="pill amb">à saisir</span>') + '<div class="bdc"><div class="arel"><div><b>ARE de ' + monthName(t.ym) + '</b><span>' + (j ? plural(j, 'jour', 'jours') + ' · ' : '') + (avis ? 'd\'après ton avis' : 'estimée après impôt') + '</span></div><b class="n">' + (avis ? '' : '~') + fE(t.exp, 2) + '</b></div>'
-    + '<div class="vsl"><button class="btn p" data-a="areGo" data-k="' + esc(t.key) + '">Saisir mon ARE</button>' + (avis ? '' : '<button class="btn o" data-a="ftAvis" data-ym="' + t.ym + '">Mon avis</button>') + '</div></div>';
+  const j = Math.round(t.jours || 0);
+  return bandH('ft', 'France Travail', '<span class="pill amb">avis à remplir</span>') + '<div class="bdc"><div class="arel"><div><b>ARE de ' + monthName(t.ym) + '</b><span>' + (j ? plural(j, 'jour', 'jours') + ' · ' : '') + 'estimée après impôt</span></div><b class="n">~' + fE(t.exp, 2) + '</b></div>'
+    + '<div class="vsl"><button class="btn p" data-a="ftAvis" data-ym="' + t.ym + '">Remplir mon avis de paiement</button></div></div>';
 }
 // diapo ouverte : contrat du jour ou rappel d'arrêt s'il y en a, sinon l'actualisation tant qu'elle est ouverte et pas faite, sinon la suivante
 function carouselDefault() {
