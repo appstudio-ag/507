@@ -141,7 +141,7 @@ function syncApply(raw, legacyMs) {
     if (info.removed >= 3 || info.conflicts.length) prevKeep('', info.removed);
     const ns = buildS(out.R); ns.updatedAt = Math.max(S.updatedAt || 0, raw.updatedAt || 0);
     adopt(ns); CACHE = CAPC = null;
-    if (out.reset !== L.reset && compteVide()) secEfface(); // V24.5 « Tout effacer » fait sur un autre appareil resté sur une version d'avant la V24.18
+    if (out.reset !== L.reset && compteVide()) secEfface(); // V24.5 « Effacer mes données » fait sur un autre appareil
     SY.t = out.t; SY.fd = out.fd; SY.rd = out.rd; SY.reset = out.reset; SY.snap = out.R;
     syncLinks();
     syncStamp(); ecrit();
@@ -156,7 +156,7 @@ window.addEventListener('storage', e => { if (TEST || !SY || comptePerime() || e
 const syncOn = () => CLOUD.mode === 'drive' && driveOn();
 function syncDone(sent) { SY.pend = !!sent && curSt() !== sent; SY.mark = sent || curSt(); SY.fresh = false; sySave(); } // sent : dernier tampon au moment de l'envoi
 
-// copie gardée 7 jours sur cet appareil avant un grand changement (undoH, drive.js) ; why (V22.46) : 'efface' (« Tout effacer », bouton retiré en V24.18 : copies déjà faites), 'restaure', 'copie' (copie de secours, V24.5), vide pour une synchro
+// copie gardée 7 jours sur cet appareil avant un grand changement (undoH, drive.js) ; why (V22.46) : 'efface' (« Effacer mes données », effacer.js), 'restaure', 'copie' (copie de secours, V24.5), vide pour une synchro
 function prevKeep(why, n = 0) { if (TEST || comptePerime() || compteVide()) return; /* V24.5 une appli vide ne prend pas la place d'une vraie copie */ try { localStorage.setItem('507-prev', JSON.stringify({at: Date.now(), n, why, raw: serialize()})); } catch (e) {} }
 // V22.46 cette copie, ou null ; passé 7 jours elle est supprimée pour de bon (à l'ouverture de l'appli)
 function prevGet() {

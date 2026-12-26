@@ -39,7 +39,8 @@ function settingsH() {
   // #145 sauvegarde en fichier
   const lf = p.lastFile, lfd = lf ? Math.round(TODAY - D(lf)) : null, dv = driveAJour(), quand = lf ? (lfd < 1 ? 'aujourd\'hui' : 'il y a ' + plural(lfd, 'jour', 'jours')) : '';
   b += '<div class="card"><div class="ct"><span>Sauvegarde</span>' + (dv ? '<span class="pill ok">Google Drive : à jour</span>' : lf ? '<span class="pill ' + (lfd > 30 ? 'amb' : 'ok') + '">' + (lfd < 1 ? 'faite ' : '') + quand + '</span>' : '<span class="pill amb">jamais faite</span>') + '</div><div class="sub" style="margin:-6px 0 10px">Un fichier avec toutes tes données : contrats, virements, droits et réglages.' + (dv ? ' En plus de Google Drive, si tu veux.' + (lf ? ' Dernier fichier : ' + quand + '.' : '') : '') + '</div><button class="btn p w" data-a="bkFile">Télécharger la sauvegarde</button><div class="sub" style="text-align:center;margin:6px 0 8px;font-size:12px">' + bkName() + '</div><button class="btn o w" data-a="bkOpen">Restaurer depuis un fichier</button>' + secLigneH() + '</div>';
-  b += lexCardH(); // #171
+  b += '<div class="card"><h3>Aide</h3><button class="li" data-a="faq"><div class="sp"><b>Questions fréquentes</b><span>' + faqN() + ' réponses rapides</span></div>' + I.right + '</button></div>'; // V24.39
+  b += lexCardH() + effLigneH(); // #171 ; V24.39 effacer.js
   }
   if (rt === 'calc') {
   // #212 chaque paramètre affiche la valeur en vigueur aujourd'hui ; la modifier crée une nouvelle valeur datée du jour (Historique)
@@ -93,6 +94,7 @@ function settingsInput(L, el, ev) {
 }
 function settingsAct(L, n, el) {
   if (n === 'notice') return openNotice();
+  if (n === 'effacer') return openEffacer();
   if (n === 'tourAgain') { closeLayer(L); go('home'); setTimeout(() => startTour('welcome'), 300); return; }
   if (n === 'bkFile') return bkSave(L);
   if (n === 'bkOpen') { pickFile('.json,application/json', txt => { let o; try { o = JSON.parse(txt); if (!o || !Array.isArray(o.acts)) throw 0; } catch (e) { return toast('Fichier non reconnu'); } restoreAsk(o); }); return; } // #214 restauration : remplace tout, partout, après confirmation

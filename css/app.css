@@ -647,6 +647,13 @@ table.t td.emn{color:var(--acc-h);font-weight:500}.agh .qbtn.pg{margin:0 6px}
 .aim button{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:8px 16px;text-align:left}.aim button+button{border-top:1px solid var(--line)}
 .aim i{width:30px;height:30px;flex:none;border-radius:50%;background:var(--line);color:var(--t2);font:700 15px/30px var(--txt);text-align:center}
 .aim b,.vid b{display:block;font:600 15px/20px var(--txt)}.aim small{display:block;font:400 12px/17px var(--txt);color:var(--t2)}
+/* V24.39 questions fréquentes (faq.js) */
+.aim i{font-size:11px}
+.faq section .card{padding:2px 14px;margin-bottom:14px}.faq details+details{border-top:1px solid var(--line)}
+.faq summary{list-style:none;display:flex;align-items:center;gap:12px;min-height:52px;padding:10px 0;font:600 15px/20px var(--txt);cursor:pointer}.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"";width:8px;height:8px;margin:0 4px 0 auto;flex:none;border:solid var(--t2);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}.faq details[open] summary::after{transform:rotate(-135deg) translate(-2px,-2px)}
+.faq details p{margin:0 0 14px;font:400 15px/22px var(--txt);color:var(--t2)}.faq details p b{color:var(--ink)}.faq details p a{color:var(--acc);font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:3px 0}
+.fqm{outline:3px solid var(--acc);outline-offset:3px;border-radius:14px;scroll-margin:90px}
 .vh{font:600 13px/18px var(--txt);color:var(--t2);margin:2px 0 6px 2px}.vds .card{padding:2px 12px;margin-bottom:14px}
 .vid{display:flex;align-items:center;gap:12px;padding:10px 0;color:var(--ink)}.vid+.vid{border-top:1px solid var(--line)}
 .vid small{display:block;margin-top:2px;font:400 13px/18px var(--txt);color:var(--t2)}

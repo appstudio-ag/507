@@ -40,7 +40,7 @@ function aideOpen() {
   const b = document.querySelector('.aib'); if (!b) return;
   const l = (a, i, t, x) => '<button data-a="' + a + '" data-k="home">' + i + '<span><b>' + t + '</b><small>' + x + '</small></span></button>';
   AIM = document.createElement('div'); AIM.className = 'aim';
-  AIM.innerHTML = l('videos', YT_I, 'Vidéos d’aide', vidSub()) + l('tour', '<i>?</i>', 'Visite guidée', 'les explications de cette page');
+  AIM.innerHTML = l('videos', YT_I, 'Vidéos d’aide', vidSub()) + l('tour', '<i>?</i>', 'Visite guidée', 'les explications de cette page') + l('faq', '<i>FAQ</i>', 'Questions fréquentes', faqN() + ' réponses rapides'); // V24.39
   b.after(AIM); b.setAttribute('aria-expanded', 'true'); bkSync();
 }
 // V23.13 : l'Accueil peut être redessiné pendant que le menu est ouvert (proposition d'installation du navigateur, synchro) : le menu reste ouvert

@@ -21,7 +21,7 @@ document.addEventListener('click', e => {
   if (n === 'close') { e.preventDefault(); U.delArm = null; if (L && el.dataset.drop) L.drop = true; return closeLayer(L); }
   if (L) {
     if (el.tagName === 'INPUT') return;
-    if (['droitsTab', 'go', 'settings'].includes(n)) return globalAct(n, el, e);
+    if (['droitsTab', 'go', 'settings', 'faq'].includes(n)) return globalAct(n, el, e);
     e.preventDefault(); return L.act && L.act(n, el, e);
   }
   globalAct(n, el, e);
@@ -143,6 +143,7 @@ function globalAct(n, el, e) {
     case 'tour': aideClose(); return startTour(d.k);
     case 'aide': return aideOpen(); // V23.12
     case 'videos': aideClose(); return openVideos();
+    case 'faq': aideClose(); return openFaq(); // V24.39
     case 'demoHome': loadDemo(); changed(); return toast('Données d\'exemple chargées');
     case 'taxPrep': return openTax(String(d.y));
     case 'car': return setCar(+d.i);

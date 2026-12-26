@@ -148,7 +148,7 @@ Noms : akv, alH, nJ, motDe, arretMiss, ficheArret, arretDatesH, arretDroitsH, ar
 
 ### js/ecrans/brouillon.js · 79 lignes, 6 Ko
 Brouillon d'une fiche contrat, facture ou arrêt fermée sans enregistrer (V22.46) : gardé sur l'appareil seulement ('507-brouillons'), jamais envoyé vers Drive ni dans la sauvegarde. brNote (à chaque saisie), brClose (fermeture), brOpen (reprise), brHomeH (bandeau de l'accueil).
-Noms : BR_KEY, BR_MAX, BR_DUREE, BR, brSig, brBase, brPack, brDirty, brWrite, brAll, brDrop, brSave, brNote, brFlush, brClose, brGet, brOpen, brPut, brTxt, brFicheH, brHomeH, brAct
+Noms : BR_KEY, BR_MAX, BR_DUREE, BR, brSig, brBase, brPack, brDirty, brWrite, brAll, brDrop, brClear, brSave, brNote, brFlush, brClose, brGet, brOpen, brPut, brTxt, brFicheH, brHomeH, brAct
 
 ### js/ecrans/revenus.js · 396 lignes, 54 Ko
 Écran Revenus : colonnes, tableaux, carrousel, récapitulatif imprimable.
@@ -169,6 +169,10 @@ Noms : vsLe, vsLong, vsE, vsNb, vsMontant, VS_FUTUR, vsDans, vsHomeH, vsChange, 
 ### js/ecrans/reglages.js · 372 lignes, 48 Ko
 Fenêtre Réglages : onglets, historique des paramètres, formulaires, notification FT, employeurs, conventions.
 Noms : openSettings, regGo, RTABS, regSeg, settingsH, settingsInput, settingsAct, shareApp, copyText, openTextDlg, FORM_NOTIF, openHist, histForm, moisH (V24.1 : champ « mois » d'openForm, t: 'mois', min, max ; calendrier des mois, l'année en haut), openForm, notifLire, editIn, RIGHT_FIELDS, tropV, tropDu, TROP_FIELDS, tropMiss, openTrop, empMods, empFen, openEmp (fenêtre salaire de base et convention), openEmpRegles (V23.19 : fenêtre des règles de la convention), CONV_LBL, CONV_GRP, isNo, convFieldsH, openConv, csgMiss, dateOk, rightMiss, tauxMiss, convOff, bkSave, openAsk, nbOk, baremesH (V24.8 : carte « Barèmes officiels », Réglages › Calculs)
+
+### js/ecrans/effacer.js · 31 lignes, 4 Ko
+Fenêtre « Effacer mes données » (V24.39 ; bouton `effacer`, tout en bas de Réglages › Compte, absent en mode test) : sauvegarde proposée, mot EFFACER à écrire, copie de 7 jours (prevKeep('efface'), « Revenir à avant l'effacement »), sinon rien n'est effacé.
+Noms : EFF_MOT, effOk, effLigneH, openEffacer, effGo
 
 ### js/ecrans/declarer.js · 137 lignes, 13 Ko
 Fenêtres « Préparer ma déclaration d'impôt » et Déclarer (actualisation).
@@ -235,6 +239,11 @@ Noms : NOTICE, noticeLoad, openNotice
 ### js/ui/videos.js · 55 lignes, 5 Ko
 Interface (V23.12) : bouton d'aide de l'Accueil (`aide` : menu Vidéos d'aide / Visite guidée) et page des vidéos (`videos`). VIDEOS : thèmes, numéro, `yt` (identifiant YouTube ; vide = vidéo cachée ; n° 0 = démarrage rapide, n° 11 = installation, affichée en premier depuis V23.46), durée, titre. Aucune vidéo : l'Accueil reprend son « ? » d'origine. Vignettes dans `videos/` (depuis V23.44 : la miniature YouTube en 16/9, 432 × 243), chargées à l'ouverture de la page.
 Noms : VIDEOS, vidN, vidSub, YT_I, aideBtn, AIM, aideM, aideClose, aideOpen, aideKeep, openVideos
+
+### js/ui/faq.js · 108 lignes, 18 Ko
+Interface (V24.39) : questions fréquentes (`faq` : menu « ? » de l'Accueil, Réglages › Compte). FAQ : thèmes et [question, réponse, autres mots pour la recherche] ; reprises de la notice, à corriger aux deux endroits.
+FAQ_VA : chemins cliquables (texte en gras → page, onglet, bloc) ; un bouton ou un titre renommé se corrige aussi là.
+Noms : FAQ, FAQ_VA, faqLiens, faqVa, faqMontre, faqN, openFaq, faqFiltre
 
 ### js/lancement.js
 En dernier : retire le message de secours « 507 n'a pas pu démarrer » (sauf si js/garde.js a vu une erreur) puis lance `boot()`.

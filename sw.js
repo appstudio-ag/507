@@ -1,6 +1,6 @@
 // Service worker 507 : VERSION = version affichée (APP_V), outils/version.py met le même numéro partout
 // V24.5 l'appli s'ouvre toujours avec la version complète gardée sur l'appareil, sans attendre le réseau ; la nouvelle version se prépare derrière.
-const VERSION = '24.38';
+const VERSION = '24.39';
 const CACHE = 'intermittence-v' + VERSION;
 // captures de la notice (notice/) : jamais chargées d'avance, gardées d'une version à l'autre une fois vues ; +1 quand une capture change
 const CAPTURES = '507-notice-18';
@@ -40,6 +40,7 @@ const FICHIERS = [
   'js/ecrans/impots.js',
   'js/ecrans/versements.js',
   'js/ecrans/reglages.js',
+  'js/ecrans/effacer.js',
   'js/ecrans/declarer.js',
   'js/ecrans/chargement.js',
   'js/ecrans/import-pdf.js',
@@ -57,6 +58,7 @@ const FICHIERS = [
   'js/ui/aide.js',
   'js/ui/notice.js',
   'js/ui/videos.js',
+  'js/ui/faq.js',
   'js/lancement.js',
 ];
 const CORE = ['./index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './minima.json', './notice.html', ...FICHIERS.map(f => './' + f + '?v=' + VERSION)];

@@ -83,7 +83,7 @@ async function secDrive(f) {
     secMSet(perte ? {dj: j, dp: DS(TODAY)} : {dj: j});
   } catch (e) { if (e.message === 'jeton') throw e; }
 }
-// « Tout effacer » (bouton retiré en V24.18) fait depuis un autre appareil resté sur une ancienne version : les copies aussi (celles du Drive au prochain envoi). Reste 7 jours la copie de prevKeep, sur cet appareil
+// « Effacer mes données » (effacer.js, V24.39), ici ou depuis un autre appareil : les copies aussi (celles du Drive au prochain envoi). Reste 7 jours la copie de prevKeep, sur cet appareil
 function secEfface() {
   secInfos().then(secOte).catch(() => {}); try { localStorage.removeItem(SECIL); } catch (e) {}
   SEC_N = null; SEC_VU = secJ(); secMSet({j: SEC_VU, pd: '', vd: driveOn() ? 1 : 0});

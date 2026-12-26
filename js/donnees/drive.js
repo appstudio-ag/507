@@ -8,7 +8,7 @@ const DKEY = '507-drive', DTOK = '507-drive-tok', GHINT = '507-drive-compte', GA
 const CLOUD = {mode: null, last: 0, status: '', pushT: null, tc: null, tok: null, exp: 0, fileId: null, busy: false, dirty: false, need: false, fail: false, sc: ''}; // sc : autorisations données par Google (V22.48)
 const driveOn = () => localStorage.getItem(DKEY) === '1';
 const tokOk = () => CLOUD.tok && Date.now() < CLOUD.exp - 60000;
-function undoH() { const b = prevGet(); if (!b) return ''; return '<button class="li" data-a="syncUndo" style="margin-top:8px"><div class="sp"><b>Revenir à avant ' + (b.why === 'efface' ? '« Tout effacer »' : b.why === 'restaure' ? 'la restauration' : b.why === 'copie' ? 'la copie de secours' : 'la dernière synchro') + '</b><span>copie du ' + fD(DS(Math.floor(b.at / 864e5))) + (b.n ? ' · ' + plural(b.n, 'fiche supprimée', 'fiches supprimées') + ' depuis un autre appareil' : '') + '</span></div>' + I.right + '</button>'; }
+function undoH() { const b = prevGet(); if (!b) return ''; return '<button class="li" data-a="syncUndo" style="margin-top:8px"><div class="sp"><b>Revenir à avant ' + (b.why === 'efface' ? 'l\'effacement' : b.why === 'restaure' ? 'la restauration' : b.why === 'copie' ? 'la copie de secours' : 'la dernière synchro') + '</b><span>copie du ' + fD(DS(Math.floor(b.at / 864e5))) + (b.n ? ' · ' + plural(b.n, 'fiche supprimée', 'fiches supprimées') + ' depuis un autre appareil' : '') + '</span></div>' + I.right + '</button>'; }
 function cloudH() { return cloudH0() + undoH(); }
 function cloudH0() {
   const err = CLOUD.status ? '<div class="small" style="color:var(--red);margin-top:6px">' + esc(CLOUD.status) + '</div>' : '';
