@@ -245,11 +245,13 @@ function pvGoTo(k, pulse, n) {
   // place : milieu de la ligne (de l'intitulé au montant) au centre, à la hauteur du montant
   const aim = () => { const r = b.getBoundingClientRect(), s = sc.getBoundingClientRect(), gr = g.getBoundingClientRect(), cx = row ? gr.left + gr.width * (row.x0 + row.x1) / 2 : r.left + r.width / 2;
     return {top: Math.max(0, sc.scrollTop + r.top - s.top - (s.height - r.height) / 2), left: Math.max(0, sc.scrollLeft + cx - s.left - s.width / 2)}; };
+  // V24.38 les deux boutons ronds passent en bas du PDF si la valeur choisie finit dessous (haut de page : le défilement ne peut pas la centrer)
+  const btns = a => { const r = b.getBoundingClientRect(), s = sc.getBoundingClientRect(), x = r.right - s.left + sc.scrollLeft - Math.min(a.left, sc.scrollWidth - sc.clientWidth), y = r.top - s.top + sc.scrollTop - a.top; P.el.classList.toggle('pvhb', P.bas && y < 58 && x > sc.clientWidth - 112); };
   const z1 = pvZoomFor(k, bx), z0 = P.z, pulseIt = () => { if (pulse && !RM()) (n ? [b] : P.el.querySelectorAll('.pvo i[data-k~="' + k + '"]')).forEach(x => x.animate([{opacity: 1}, {opacity: .25}, {opacity: 1}], {duration: 700, easing: 'ease-in-out'})); };
   if (P.zAnim) cancelAnimationFrame(P.zAnim);
   if (Math.abs(z1 - z0) < .02 || RM()) {
     if (Math.abs(z1 - z0) >= .02) { P.z = z1; pp.style.width = (z1 * 100) + '%'; }
-    const a = aim(); sc.scrollTo({...a, behavior: RM() ? 'auto' : 'smooth'}); return pulseIt();
+    const a = aim(); btns(a); sc.scrollTo({...a, behavior: RM() ? 'auto' : 'smooth'}); return pulseIt();
   }
   // zoom et déplacement ensemble, en 500 ms (V22.11 : plus lent qu'avant, départ et arrivée en douceur)
   const t0 = performance.now(), st = {top: sc.scrollTop, left: sc.scrollLeft}, ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -257,7 +259,7 @@ function pvGoTo(k, pulse, n) {
     const t = Math.min(1, (now - t0) / 500), e = ease(t), z = z0 + (z1 - z0) * e;
     P.z = z; pp.style.width = (z * 100) + '%';
     const a = aim(); sc.scrollTop = st.top + (a.top - st.top) * e; sc.scrollLeft = st.left + (a.left - st.left) * e;
-    if (t < 1) P.zAnim = requestAnimationFrame(step); else { P.zAnim = 0; const f = aim(); sc.scrollTop = f.top; sc.scrollLeft = f.left; pulseIt(); }
+    if (t < 1) P.zAnim = requestAnimationFrame(step); else { P.zAnim = 0; const f = aim(); sc.scrollTop = f.top; sc.scrollLeft = f.left; btns(f); pulseIt(); }
   };
   P.zAnim = requestAnimationFrame(step);
 }

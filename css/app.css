@@ -497,7 +497,7 @@ html.pdfs .sheet{left:50%;transition:left .32s cubic-bezier(.2,.8,.2,1)}
 .sumc{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px 0 4px;border-radius:15px;border:1px solid var(--acc);background:var(--acc-l);color:inherit;font:600 13px/1 var(--txt);cursor:pointer}.sumc b{width:20px;height:20px;border-radius:10px;background:var(--accf);color:#fff;font:700 12px/20px var(--txt);text-align:center}
 .sumc.on{border:2px solid var(--amb);background:var(--amb-l)}.sumc.on b{background:var(--amb)}
 .pvl{padding:40px 20px;text-align:center;color:var(--t2);font-size:14px}
-.pvr{display:none;position:absolute;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);align-items:center;gap:6px;background:var(--nuit);color:#fff;border:0;border-radius:999px;padding:12px 18px 12px 12px;font:600 15px var(--txt);box-shadow:0 6px 18px rgba(21,32,43,.28);cursor:pointer}.pvr svg{width:18px;height:18px}
+.pvr{display:none;position:absolute;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);align-items:center;gap:6px;background:var(--accf);color:#fff;border:0;border-radius:999px;padding:12px 18px 12px 12px;font:600 15px var(--txt);box-shadow:0 6px 18px rgba(21,32,43,.28);cursor:pointer}.pvr svg{width:18px;height:18px}
 #pdfv.full .pvr{display:flex}
 /* V24.27 écran partagé (téléphone) : PDF en haut, fiche en bas ; --pvt, --pvh, --pvk : haut, hauteur du PDF, clavier (pvPose) ; --pvz : zoom de la page */
 #pdfv.haut{display:flex;left:0;right:0;top:var(--pvt,0px);height:var(--pvh,46%);z-index:20}
@@ -505,7 +505,12 @@ html.pdfs .sheet{left:50%;transition:left .32s cubic-bezier(.2,.8,.2,1)}
 .pvbas~[data-layer] .sheet{z-index:22}.pvbas .sheet .hd{padding:2px 16px}.pvbas .sheet .fhd{min-height:48px}.pvbas .sheet .ft{padding:8px 16px calc(8px + var(--safe-b))}.pvbas .sheet .ft .btn{height:44px} /* V24.29 tout resserré : les six champs du bulletin se voient sans défiler */
 .pvbas .fld>.inp{height:44px}.pvbas .fld{margin-bottom:4px}.pvbas :is(.g2,.g3):not(:has(>:not(.fld)))>.fld>:is(input,select,.inp){margin-top:3px}.pvbas .g2:not(:has(>:not(.fld)))>.fld:nth-child(n+3){margin-top:4px}
 .pvclav .sheet .hd,.pvclav .sheet .ft{display:none}
-#pdfv.haut .pvh{padding:calc(env(safe-area-inset-top,0px) + 3px) 6px 3px 14px;gap:8px}#pdfv.haut .pvh b{font-size:13px}#pdfv.haut .pvh>svg{width:17px;height:17px}#pdfv.haut .pvh .ib{width:44px;height:38px}#pdfv .pvh .ib svg{width:20px;height:20px}
+/* V24.38 écran partagé : plus de barre, deux boutons ronds posés sur le PDF, en haut à droite ; .pvhb = en bas, quand la valeur choisie serait dessous (pvGoTo) */
+#pdfv.haut{padding-top:env(safe-area-inset-top,0px)}#pdfv.haut .pvh{position:absolute;z-index:3;top:calc(env(safe-area-inset-top,0px) + 8px);right:8px;padding:0;gap:8px;background:none}#pdfv.haut.pvhb .pvh{top:auto;bottom:30px}#pdfv.haut .pvh>:is(svg,b,.pvn){display:none}
+#pdfv.haut .pvh .ib{width:44px;height:44px;border-radius:50%;background:var(--card);border:1px solid var(--line);color:var(--acc);box-shadow:0 4px 14px rgba(21,32,43,.18)}#pdfv .pvh .ib svg{width:20px;height:20px}
+/* téléphone, plein écran et à l'horizontale : barre blanche comme la fiche */
+#pdfv.full .pvh{background:var(--card);color:var(--ink);border-bottom:1px solid var(--line)}#pdfv.full .pvh>svg{color:var(--acc)}#pdfv.full .pvh .pvn{color:var(--t2)}#pdfv.full .pvh .ib{color:var(--ink)}
+@media (max-height:499px){#pdfv.side .pvh{background:var(--card);color:var(--ink);border-bottom:1px solid var(--line)}#pdfv.side .pvh>svg{color:var(--acc)}#pdfv.side .pvh .pvn{color:var(--t2)}#pdfv.side .pvh .ib{color:var(--ink)}}
 .pvx{display:none!important}#pdfv.haut .pvx{display:inline-flex!important}
 #pdfv.haut .pvw{display:none}#pdfv.haut .pvp{padding:8px 8px 40px}#pdfv.haut .pvc{margin:0;top:auto;bottom:28px}
 .pvb{display:none;height:22px;flex:none;background:var(--card);border-bottom:1px solid var(--line);align-items:center;justify-content:center;cursor:row-resize;touch-action:none}#pdfv.haut .pvb{display:flex}
