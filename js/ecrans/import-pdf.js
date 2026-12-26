@@ -130,7 +130,7 @@ async function pdfLire(f, fmt, nom) {
   if (ctl.signal.aborted) return null;
   if (!r.ok) return rate('« ' + nom + ' » : ' + (PDF_ERR[r.err] || PDF_ERR.illisible), 6000);
   if (C) chargeFin(C, true);
-  if (r.ocr) setTimeout(() => toast('Lu sur une image : vérifie chaque montant dans l\'aperçu', 5000), C ? 900 : 400);
+  if (r.ocr) setTimeout(() => document.querySelector('#layers .sheet.dlg') || toast('Lu sur une image : vérifie chaque montant dans l\'aperçu', 5000), C ? 900 : 400);
   return r;
 }
 const lotNom = fs => fs.length > 1 ? fs.length + ' captures (' + fs.length + ' pages)' : pdfNom(fs[0]);
@@ -156,7 +156,7 @@ async function pdfRead(f, ctx) {
 async function bulPage(ctx, fs) {
   const {L, F} = ctx, B = F && F.bul; if (!B || !B.files) return;
   fs = fs.filter(estImg); if (!fs.length) return toast('Choisis une capture d\'écran ou un scan', 4000);
-  const lot = B.files.concat(fs); if (lot.length > 6) return toast('6 pages au plus pour un bulletin', 4000);
+  const lot = B.partiel && B.partiel.page === 1 ? fs.concat(B.files) : B.files.concat(fs); /* V24.33 la première page passe devant */ if (lot.length > 6) return toast('6 pages au plus pour un bulletin', 4000);
   const nom = lotNom(lot), r = await pdfLire(lot, 'bulletin', nom); if (!r) return;
   if (r.doc.type !== 'bulletin' || r.docs.length !== 1) return toast('Cette capture n\'est pas une page de ce bulletin (autres dates ou autre n° d\'objet) : importe-la depuis « + »', 6000);
   $('#toast').classList.remove('on');

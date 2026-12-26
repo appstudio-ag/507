@@ -82,6 +82,7 @@ function complete(f, d, d2, T) {
   // un montant hésitant lu pareil la deuxième fois n'est plus à vérifier
   d.doute = (d.doute || []).filter(l => { const k = Object.keys(LBL).find(x => LBL[x] === l), v = d2[k]; return !(v != null && Math.abs(v - d[k]) < .005 && !(d2.doute || []).includes(l)); });
   if (d.paiement) d.sansDate = false;
+  d.autrePage = f.pageManque(d, T, d.np); // V24.33 avec toutes les lectures
   d.manque = Object.keys(LBL).filter(k => d[k] == null || d[k] === '').map(k => LBL[k]);
 }
 // V22.27 plusieurs captures d'un même bulletin (une par page) : une liste de fichiers, lus comme les pages d'un seul document

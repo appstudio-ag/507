@@ -6,7 +6,8 @@ const LSKEY = 'intermittence2';
 // V21 mode test : appli vide, rien n'est lu ni écrit dans les données de l'appareil, ni sur le Drive ; tout s'efface en quittant
 const TEST = (() => { try { return sessionStorage.getItem('507-test') === '1'; } catch (e) { return false; } })();
 // V21 « Quoi de neuf ? » (page de connexion, Réglages) : seulement ce qui change pour l'utilisateur, sans les corrections
-const NEWS = {v: '24.32', items: [
+const NEWS = {v: '24.33', items: [
+  ['Il manque une page au bulletin ? 507 te le dit', 'Quand tu importes la capture d\'un bulletin de plusieurs pages, 507 repère qu\'il en manque une (« Page 1/2 », net payé absent…), te dit ce qu\'il n\'a pas trouvé et te propose d\'ajouter la page. Tu peux aussi continuer sans.'],
   ['Captures lues plus vite', 'La lecture d\'une capture d\'écran prend nettement moins de temps, avec les mêmes vérifications et les mêmes montants qu\'avant. L\'écran de chargement est aussi plus fluide.'],
   ['Un écran de chargement pour les captures', 'Quand tu importes une capture d\'écran, l\'appli se floute et ta capture s\'affiche au centre : elle devient nette au fil de la lecture, avec une barre et un pourcentage. « Annuler » arrête la lecture. Pareil pour un PDF scanné.'],
   ['Captures de bulletins : mieux lues', 'Quand tu importes une capture d\'écran, 507 relit de près chaque ligne utile du bulletin : la date de règlement, le net avant impôt, le net imposable et le net payé se remplissent plus souvent, et au bon endroit. Si la case « Date de paiement » est vide sur le bulletin, la fiche te le dit. La lecture prend quelques secondes de plus.'],
@@ -229,7 +230,7 @@ const copyNum = n => { n = r2(n); return Number.isInteger(n) ? String(n) : Strin
 const copyMoney = n => r2(n).toFixed(2).replace('.', ',');
 
 // ---------- état ----------
-const APP_V = '24.32'; // version affichée dans Réglages : même numéro que VERSION dans sw.js et que les ?v= de index.html (outils/version.py)
+const APP_V = '24.33'; // version affichée dans Réglages : même numéro que VERSION dans sw.js et que les ?v= de index.html (outils/version.py)
 const DEF_P = {ajmin:'31,96', smic:'', smicD:'', aeTv:'12,3', aeTb:'21,2', aeTn:'25,6', pmss:'4005', seuil:'62', csg:'plein', midiDeb:'12:00', midiFin:'14:00', midiDur:'1', soirDeb:'19:00', soirFin:'21:00', soirDur:'1', revView:'m', revYears:'toutes', revImp:'apres', revYear:'', prenom:'', pas:'neutre', impCat:'technicien', paidTo:'', gcal:'', gcalId:''};
 const blankS = () => ({acts:[], emps:{}, convs:{}, convV:{}, pay:{}, actu:{}, actuChk:{}, rights:[], cs:[], taux:[], csgs:[], aeNats:[], vers:[], versM:[], hist:{}, p:{...DEF_P}, updatedAt:0});
 let S = blankS();

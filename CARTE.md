@@ -184,7 +184,7 @@ Noms : PDF_ERR, estImg, empKey, empSame, empKnown, lastCatOf, impH, impSpan, imp
 
 ### js/ecrans/bulletins.js · 253 lignes, 26 Ko
 Bulletins de salaire lus dans un PDF ; contenu de la fenêtre Déclarer (declareH). V24.5 : declPart = la part d'un contrat dans un mois (heures et cachets faits, brut au calendrier).
-Noms : bulSpan, bulFlou, bulMatch, bulParts, BUL_F, bulLire, bulOpen, bulFill, bulDates, bulNeuf (V23.49 : bulletin lu dans un contrat pas encore enregistré), bulNote, bulGroupe, bulPorteur, bulRepartir, bulCls, aeActsOf, declPart, declIn, declActs, toggleChk, declareH
+Noms : bulSpan, bulFlou, bulMatch, bulParts, BUL_F, bulLire, bulOpen, bulFill, bulDates, bulNeuf (V23.49 : bulletin lu dans un contrat pas encore enregistré), pageTitre, bulVide, bulInvite (V24.33 : fenêtre « Il manque la deuxième page », d'après doc.autrePage = pageManque de pdf/formats/bulletin.js), bulNote, bulGroupe, bulPorteur, bulRepartir, bulCls, aeActsOf, declPart, declIn, declActs, toggleChk, declareH
 
 ### js/ui/evenements.js · 210 lignes, 20 Ko
 Interface : TOUS les clics (globalAct : data-a → action), saisies, tuile virement. Dates : tapée au clavier ou proposée au clic (date de règlement vide, data-reg : dernier jour de l'activité, V24.21), une date affichée est prise à la sortie du champ, avec Entrée ou Enregistrer (dataset.dwait, dateCommit).

@@ -6,7 +6,7 @@
 // et heures de dépassement. Nom, adresse, numéros (sécurité sociale, matricule, IBAN) ne sont jamais lus.
 //
 // Champs rendus : {type: 'bulletin', emp, du, au, jours, days: ['AAAA-MM-JJ'…] | null, hJour: {date: heures} | null,
-//   heures, brut, netai, netimp, netpaye, pas, paiement, hsex, depass, depMot (V24.22 : part de depass écrite « dépassement » sur le bulletin), sansDate (V24.30 : case « Date de paiement » vide), manque: [champs non trouvés], doute: [champs à vérifier] (V22.41)}
+//   heures, brut, netai, netimp, netpaye, pas, paiement, hsex, depass, depMot (V24.22 : part de depass écrite « dépassement » sur le bulletin), sansDate (V24.30 : case « Date de paiement » vide), manque: [champs non trouvés], doute: [champs à vérifier] (V22.41), np (pages lues), autrePage (V24.33, pageManque)}
 
 const MOIS = ['janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', 'septembre', 'octobre', 'novembre', 'decembre'];
 const sansAcc = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -58,6 +58,25 @@ export const reconnait = texte => /bulletin\W{0,2}de\W{0,2}(paie|sal\W?aire)/i.t
 
 // V24.30 ligne du détail des cotisations : inutile de la relire de près (captures)
 export const detail = l => /^\W*(?:sante|securite sociale|complementaire|retraite|famille|assurance chomage|chomage|apec|agirc|accidents? du travail)\b/.test(sansAcc(l));
+
+// V24.33 (V22.27) bulletin dont on n'a pas toutes les pages : {page: celle qui manque, sur: total ou 0, sure: c'est écrit sur le bulletin} ou null
+// lignes : tout ce qui a été lu, np : nombre de pages lues. Écrit : « Page 1/2 », « 1/2 » seul en bout de ligne, « suite page suivante ».
+// Sinon deviné, sur une seule page : pas de net payé (la suite est après) ou pas de brut, ni son intitulé (la première page manque).
+export function pageManque(doc, lignes, np) {
+  const vues = new Set(); let sur = 0;
+  for (const l of lignes) {
+    const m = l.match(/\b(?:pages?|feuillet|folio|p\.)\s*(?:n°)?\s*:?\s*([1-6])\s*(?:\/|sur|de)\s*([1-6])(?![\d\/.,])/i) || l.match(/(?:^|\s)([1-3])\s?\/\s?([23])\s*$/);
+    if (m && +m[1] <= +m[2]) { vues.add(+m[1]); sur = Math.max(sur, +m[2]); }
+  }
+  if (sur > np) { let p = 1; while (vues.has(p)) p++; return {page: Math.min(p, sur), sur, sure: true}; }
+  if (sur) return null; // toutes les pages annoncées sont là
+  const t = sansAcc(lignes.join('\n'));
+  if (np === 1 && /suite (?:en |a la |sur (?:la )?)?page suivante|suite au verso|voir (?:la )?page suivante|report (?:en |a la )?page suivante|\ba reporter\b/.test(t)) return {page: 2, sur: 0, sure: true};
+  if (np !== 1 || /sans limitation de duree/.test(t)) return null; // mention légale de fin de bulletin : c'est la dernière page
+  if (doc.netpaye == null && (doc.netai == null || (doc.netimp == null && !doc.paiement))) return {page: 2, sur: 0, sure: false};
+  if (doc.brut == null && (doc.heures == null || !/\bbrut/.test(t))) return {page: 1, sur: 0, sure: false};
+  return null;
+}
 
 // V24.21 bulletin de deux pages sous le même en-tête : la première a le détail et le net avant impôt, l'autre seulement le bas du bulletin
 // (net payé, cumuls, net imposable, date de paiement). C'est la suite, pas un autre bulletin : même employeur, dates communes, ni brut ni
@@ -300,9 +319,7 @@ export function extrait(lignes, pos, ocr = false) {
 
   for (const k of ['netai', 'netpaye']) if (doc.brut != null && doc[k] != null && doc[k] >= doc.brut) doc[k] = null; // un net ne peut pas atteindre le brut
   { const plafond = doc.netai != null ? doc.netai : doc.netpaye != null ? doc.netpaye : doc.brut; if (doc.hsex != null && plafond != null && doc.hsex > plafond) doc.hsex = null; } // heures sup. exonérées : une partie du net (sinon c'est un cumul de l'année)
-  // V22.27 bulletin sur plusieurs pages dont on n'a pas tout : « Page 1/2 » (moins de pages lues), ou aucun net à payer
-  { const pg = tout.match(/\b(?:page|feuillet)\s*:?\s*(\d)\s*(?:\/|sur)\s*(\d)\b/i), np = new Set(P.map(l => l.p)).size;
-    doc.autrePage = !!(pg && +pg[1] < +pg[2] && np < +pg[2]) || (doc.netai == null && doc.netpaye == null); }
+  doc.np = new Set(P.map(l => l.p)).size; doc.autrePage = pageManque(doc, L, doc.np);
   for (const [k, lbl] of [['emp', 'employeur'], ['du', 'dates'], ['heures', 'heures'], ['brut', 'brut'], ['netai', 'net avant impôt'], ['netimp', 'net imposable'], ['netpaye', 'net payé']]) if (doc[k] == null || doc[k] === '') doc.manque.push(lbl);
   return doc.netai != null || doc.brut != null || (doc.emp && (doc.du || doc.paiement)) ? doc : null; // V22.27 première page seule (montants sur la page suivante) : gardée, pour y ajouter la suite
 }

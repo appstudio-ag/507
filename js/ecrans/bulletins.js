@@ -131,7 +131,7 @@ function bulFill(L, F, c, autres, k) {
   if (!a.emp) mq.unshift(['emp', 'employeur']);
   const repl = !F.isNew && BUL_F.concat([['hsex'], ['depass']]).some(([f]) => has(avant[f]) && (f === 'reglement' ? avant[f] !== a[f] : Math.abs(num(avant[f]) - num(a[f])) > .005));
   const fl = c.ocr && PDF_LAST ? [].concat(PDF_LAST.file) : null; // V22.27 captures lues : on peut y ajouter une page
-  F.bul = {ok, mq, k, emp: c.emp, paye: c.paiement || '', autres: autres.slice(), repl, nodate: !c.du, fic: c.fichier || '', n: c.n || 1, sur: c.sur || 1, files: fl, partiel: !!c.autrePage, doute: c.doute || [], sansDate: !!c.sansDate};
+  F.bul = {ok, mq, k, emp: c.emp, paye: c.paiement || '', autres: autres.slice(), repl, nodate: !c.du, fic: c.fichier || '', n: c.n || 1, sur: c.sur || 1, files: fl, partiel: c.autrePage || null, doute: c.doute || [], sansDate: !!c.sansDate};
   if (c.suite) L.onClose = () => setTimeout(() => bulOpen(c.suite, {}), 450); // bulletin suivant du même PDF
   // les autres contrats du bulletin ne changent qu'à l'enregistrement de cette fiche (bulRepartir)
   if (autres.length) F.grp = {ids: autres.map(x => x.id), w: Object.fromEntries(M.map((x, i) => [x.id, {h: P[i].h || 0, b: P[i].b || 0}]))};
@@ -139,7 +139,25 @@ function bulFill(L, F, c, autres, k) {
   drawLayer(L);
   toast(!(c.sur > 1) ? 'Bulletin lu : vérifie la fiche de paie, puis enregistre' : c.seul ? 'Ce PDF contient ' + c.sur + ' bulletins : celui de ce contrat est lu. Vérifie, puis enregistre' :
     'Bulletin ' + c.n + ' sur ' + c.sur + ' : vérifie la fiche de paie, puis enregistre' + (c.suite ? '. Le suivant s\'ouvre ensuite' : ''), 4000);
+  bulInvite(L, F);
   const t = L.el && L.el.querySelector('.bulnote'); if (t && (pvWide() || !L.pdf)) t.scrollIntoView({block: 'start', behavior: RM() ? 'auto' : 'smooth'});
+}
+// V24.33 il manque une page (pageManque, pdf/formats/bulletin.js)
+const pageTitre = p => { const n = p.page === 1 ? 'la première page' : p.page === 2 ? 'la deuxième page' : 'la page ' + p.page; return 'Il manque ' + (p.sure ? '' : 'sûrement ') + n + ' de ce bulletin'; };
+const bulVide = F => F.bul.mq.filter(([f]) => !has(F.a[f]) && !(f === 'reglement' && F.bul.sansDate)).map(x => x[1]); // champs que le bulletin n'a pas remplis
+// invitation à ajouter la page qui manque : seulement pour des captures, et s'il reste quelque chose à y lire
+function bulInvite(L, F) {
+  const B = F.bul, p = B && B.partiel; if (!p || !B.files || B.sur > 1 || !bulVide(F).length) return;
+  setTimeout(() => {
+    const v = bulVide(F); if (F.bul !== B || LAYERS[LAYERS.length - 1] !== L || !v.length) return;
+    $('#toast').classList.remove('on');
+    const D = {html: () => '<div class="sheet dlg"><div class="box">' + sheet({title: pageTitre(p).replace(' de ce bulletin', ''), sub: esc(B.fic),
+      body: '<div style="margin:0 0 8px">' + (p.sur ? 'Ce bulletin a ' + p.sur + ' pages' + (B.files.length > 1 ? '' : ', et tu n\'en as importé qu\'une') + '.' : p.sure ? 'Ce bulletin indique qu\'il continue sur une autre page.' : 'Une partie du bulletin n\'est pas sur ta capture.') + '</div>' +
+        '<div class="sub" style="margin:0 0 14px">Pas encore trouvé : <b>' + v.join(', ') + '</b>.</div>' +
+        '<button class="btn p w" data-a="pgOui">' + I.plus + 'Ajouter ' + (p.page === 1 ? 'la première page' : 'la page ' + p.page) + '</button><button class="btn w s" style="margin-top:8px" data-a="pgNon">Continuer sans</button>'}).replace('class="sheet ', 'style="display:flex;flex-direction:column;min-height:0;flex:1" class="') + '</div></div>',
+      act: n => { if (n !== 'pgOui' && n !== 'pgNon') return; closeLayer(D); if (n === 'pgOui') pdfPick({L, F, page: true}); }};
+    openLayer(D);
+  }, 500); // l'écran de chargement s'efface d'abord
 }
 // encadré en tête de la fiche de paie, après lecture d'un bulletin
 function bulNote(F) {
@@ -151,13 +169,13 @@ function bulNote(F) {
   if (B.autres.length) l.push('Ce bulletin paie aussi ' + (B.autres.length > 1 ? 'les contrats ' : 'le contrat ') + B.autres.map(per).join(', ') + ' : les montants sont les totaux du bulletin. À l\'enregistrement, ' + (B.autres.length > 1 ? 'ils passeront' : 'il passera') + ' en « payé avec un autre contrat ».');
   if (B.repl) l.push('Les montants déjà saisis sont remplacés : touche Annuler pour les garder.');
   if (B.nodate) l.push('<span class="am">Dates non trouvées sur le bulletin : choisis les jours dans le calendrier.</span>');
-  const mq = B.mq.filter(([f]) => !has(F.a[f]) && !(f === 'reglement' && B.sansDate)).map(x => x[1]); // ce qui reste vide
+  const mq = bulVide(F); // ce qui reste vide
   if (mq.length) l.push('<span class="am">Pas trouvé sur le bulletin : ' + mq.join(', ') + '. À saisir ' + (mq[0] === 'employeur' ? 'dans la fiche' : 'ci-dessous') + ', ou plus tard.</span>');
   if (B.sansDate && !has(F.a.reglement)) l.push('<span class="am">La case « Date de paiement » est vide sur ce bulletin : saisis la date toi-même ci-dessous.</span>'); // V24.30
   const dt = (B.doute || []).filter(l => !mq.includes(l)); // V22.41 montants lus différemment à deux endroits du bulletin, ou retrouvés par calcul
   if (dt.length) l.push('<span class="am">Lecture incertaine : compare avec le bulletin ' + dt.join(', ') + '.</span>');
   // V22.27 bulletin sur plusieurs pages, lu sur des captures : ajouter la page suivante (même bulletin)
-  if (B.files) { if (B.partiel) l.push('<span class="am">Ce bulletin a sans doute une autre page : ajoute-la pour tout lire.</span>'); l.push('<button class="btn s" style="margin-top:4px" data-a="bulPage">' + I.plus + 'Ajouter une page à ce bulletin</button>'); }
+  if (B.files) { if (B.partiel) l.push('<span class="am">' + pageTitre(B.partiel) + (mq.length ? ' : ajoute-la pour tout lire.' : ', mais les montants sont déjà tous lus.') + '</span>'); l.push('<button class="btn s" style="margin-top:4px" data-a="bulPage">' + I.plus + 'Ajouter une page à ce bulletin</button>'); }
   return '<div class="bulnote">' + ficH(B.fic && B.fic + (B.sur > 1 ? ' · bulletin ' + B.n + ' sur ' + B.sur : '')) + l.map(x => '<div>' + x + '</div>').join('') + '</div>';
 }
 // contrats « payé avec un autre contrat » dont ce contrat porte le bulletin : même employeur, même mois, avec leur part
