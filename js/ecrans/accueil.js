@@ -50,7 +50,7 @@ const rappelHor = () => S.p.rappelVeille !== 'non';
 function jourActs(d) { return S.acts.filter(a => a.type === 'emploi' && a.start && !isAE(a) && dayList(a).includes(d)); }
 function veilleManque() { if (!rappelHor()) return []; const d = TODAY - 1; return jourActs(d).filter(a => !dayInfo(a, dayList(a).indexOf(d), 0)); }
 // V24.42 ordre des pages du carrousel. D'abord les rappels, tant qu'ils sont à faire et dans les délais : horaires (aujourd'hui, hier), actualisation, arrêt ou congé (une page chacun), avis ARE, impôts.
-// Ensuite les pages sans rappel : 507 heures, contrat du jour rempli, impôts, actualisation. L'Accueil s'ouvre sur la première ; dès que l'ordre change (rappel fait), on y revient
+// Ensuite les pages sans rappel : 507 heures, contrat du jour rempli, actualisation, impôts. L'Accueil s'ouvre sur la première ; dès que l'ordre change (rappel fait), on y revient
 const impFait = yr => !!(S.p.taxOk || {})[yr];
 function impRappel() { const tx = taxInfo(); return (tx.on && !impFait(tx.yr)) || vsDus().length > 0 || ((S.taux || []).length > 0 && tauxDue()); } // sans aucun taux saisi : pas de rappel, l'appli débute
 function carRappels() {
@@ -62,7 +62,7 @@ function carRappels() {
   if (impRappel()) R.push('tax');
   return R;
 }
-function carOrder() { const R = carRappels(); return R.concat(['statut', ...(rappelHor() && jourActs(TODAY).length ? ['jour'] : []), 'tax', 'decl'].filter(k => !R.includes(k))); }
+function carOrder() { const R = carRappels(); return R.concat(['statut', ...(rappelHor() && jourActs(TODAY).length ? ['jour'] : []), 'decl', 'tax'].filter(k => !R.includes(k))); }
 // V24.42 rappel « avis de paiement à remplir » : pendant que France Travail envoie ses avis, du premier jour ouvré du mois (calendrier officiel des paiements)
 // à la veille de la bascule des virements (le 24), si une ARE est attendue pour le mois d'avant et que son avis n'est pas rempli
 function areDebut() { let d = ymFirst(CURYM); while ([0, 6].includes(new Date(d * 864e5).getUTCDay()) || /-(01-01|05-01|11-01)$/.test(DS(d))) d++; return d; }
