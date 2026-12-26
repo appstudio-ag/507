@@ -6,7 +6,8 @@ const LSKEY = 'intermittence2';
 // V21 mode test : appli vide, rien n'est lu ni écrit dans les données de l'appareil, ni sur le Drive ; tout s'efface en quittant
 const TEST = (() => { try { return sessionStorage.getItem('507-test') === '1'; } catch (e) { return false; } })();
 // V21 « Quoi de neuf ? » (page de connexion, Réglages) : seulement ce qui change pour l'utilisateur, sans les corrections
-const NEWS = {v: '24.36', items: [
+const NEWS = {v: '24.37', items: [
+  ['Virements : capsule plus simple', 'Sur l\'Accueil, la capsule du bloc Virements affiche le mois et l\'année dans la même écriture, par exemple « contrats déc. 2026 ».'],
   ['Deuxième page : plus de question inutile', 'Quand tu ajoutes une page à un bulletin, 507 ne te prévient que si elle vient clairement d\'un autre bulletin ou d\'un autre document.'],
   ['Deuxième page : 507 vérifie que c\'est la bonne', 'Quand tu ajoutes une page à un bulletin, 507 compare l\'employeur, les dates et les montants. Une page d\'un autre bulletin est refusée et ta fiche ne change pas. Et seule la nouvelle page est lue : c\'est plus rapide.'],
   ['Il manque une page au bulletin ? 507 te le dit', 'Quand tu importes la capture d\'un bulletin de plusieurs pages, 507 repère qu\'il en manque une (« Page 1/2 », net imposable et date absents…), même si ce n\'est pas écrit sur le bulletin, te dit ce qu\'il n\'a pas trouvé et te propose d\'ajouter la page. Tu peux aussi continuer sans.'],
@@ -17,7 +18,7 @@ const NEWS = {v: '24.36', items: [
   ['Un appui pour voir, deux pour modifier', 'Sur téléphone, touche un champ rempli avec le PDF : la visionneuse se place sur sa valeur, sans ouvrir le clavier. Touche-le encore pour le modifier. Un champ vide, ou dont la valeur n\'est pas dans le PDF, ouvre le clavier dès le premier appui.'],
   ['Le bulletin et la fiche en même temps', 'Sur téléphone, le PDF lu s\'affiche en haut et la fiche en bas. Touche un montant : le PDF va à sa valeur, en orange, même avec le clavier ouvert. Glisse la barre pour agrandir l\'un ou l\'autre ; la croix range le PDF, qui n\'est toujours pas enregistré. À l\'importation, « Fichier PDF » passe avant « Capture d\'écran ».'],
   ['Bulletins aux dates courtes : heures et dates lues', 'Sur les bulletins qui écrivent l\'année en deux chiffres (18/04/26), les jours du contrat, la date de règlement et les heures se remplissent maintenant tout seuls et sont repérés dans le PDF. Pour un contrat déjà enregistré, importe de nouveau son bulletin.'],
-  ['Virements : l\'année des contrats', 'Sur l\'Accueil, le bloc Virements indique aussi l\'année à côté du mois, par exemple « contrats de déc. 2026 ».'],
+  ['Virements : l\'année des contrats', 'Sur l\'Accueil, le bloc Virements indique aussi l\'année à côté du mois, par exemple « contrats déc. 2026 ».'],
   ['Montants de plus de 1 000 € surlignés dans le PDF', 'Sur certains bulletins, un brut ou un net imposable de plus de 1 000 € était lu, mais pas surligné dans le PDF affiché avec la fiche. C\'est corrigé. Si ton net imposable est proche de 2 000 €, vérifie dans tes contrats déjà enregistrés qu\'il est entier (1 964 €, et pas 964 €).'],
   ['Heures supplémentaires : plus d\'avertissement', 'Quand un bulletin parle d\'heures supplémentaires et pas d\'heures de dépassement, la fiche n\'affiche plus d\'avertissement. Pour un contrat déjà enregistré, lis de nouveau son bulletin.'],
   ['Bulletins de deux pages et date de règlement', 'Un bulletin de deux pages est lu en entier : le net imposable et la date de règlement, écrits en page 2, se remplissent tout seuls, et la date est repérée dans le PDF. Quand tu touches le champ vide, la date qui s\'affiche est maintenant bien enregistrée avec la fiche. S\'il manque ces deux valeurs dans un contrat, importe de nouveau son bulletin.'],
@@ -232,7 +233,7 @@ const copyNum = n => { n = r2(n); return Number.isInteger(n) ? String(n) : Strin
 const copyMoney = n => r2(n).toFixed(2).replace('.', ',');
 
 // ---------- état ----------
-const APP_V = '24.36'; // version affichée dans Réglages : même numéro que VERSION dans sw.js et que les ?v= de index.html (outils/version.py)
+const APP_V = '24.37'; // version affichée dans Réglages : même numéro que VERSION dans sw.js et que les ?v= de index.html (outils/version.py)
 const DEF_P = {ajmin:'31,96', smic:'', smicD:'', aeTv:'12,3', aeTb:'21,2', aeTn:'25,6', pmss:'4005', seuil:'62', csg:'plein', midiDeb:'12:00', midiFin:'14:00', midiDur:'1', soirDeb:'19:00', soirFin:'21:00', soirDur:'1', revView:'m', revYears:'toutes', revImp:'apres', revYear:'', prenom:'', pas:'neutre', impCat:'technicien', paidTo:'', gcal:'', gcalId:''};
 const blankS = () => ({acts:[], emps:{}, convs:{}, convV:{}, pay:{}, actu:{}, actuChk:{}, rights:[], cs:[], taux:[], csgs:[], aeNats:[], vers:[], versM:[], hist:{}, p:{...DEF_P}, updatedAt:0});
 let S = blankS();
