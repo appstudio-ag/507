@@ -61,7 +61,7 @@ export const detail = l => /^\W*(?:sante|securite sociale|complementaire|retrait
 
 // V24.33 (V22.27) bulletin dont on n'a pas toutes les pages : {page: celle qui manque, sur: total ou 0, sure: c'est écrit sur le bulletin} ou null
 // lignes : tout ce qui a été lu, np : nombre de pages lues. Écrit : « Page 1/2 », « 1/2 » seul en bout de ligne, « suite page suivante ».
-// Sinon deviné, sur une seule page : pas de net payé (la suite est après) ou pas de brut, ni son intitulé (la première page manque).
+// Sinon deviné, sur une seule page : pas de net, ou ni net imposable ni date de paiement (la suite est après), ou pas de brut, ni son intitulé (la première page manque).
 export function pageManque(doc, lignes, np) {
   const vues = new Set(); let sur = 0;
   for (const l of lignes) {
@@ -72,9 +72,11 @@ export function pageManque(doc, lignes, np) {
   if (sur) return null; // toutes les pages annoncées sont là
   const t = sansAcc(lignes.join('\n'));
   if (np === 1 && /suite (?:en |a la |sur (?:la )?)?page suivante|suite au verso|voir (?:la )?page suivante|report (?:en |a la )?page suivante|\ba reporter\b/.test(t)) return {page: 2, sur: 0, sure: true};
-  if (np !== 1 || /sans limitation de duree/.test(t)) return null; // mention légale de fin de bulletin : c'est la dernière page
-  if (doc.netpaye == null && (doc.netai == null || (doc.netimp == null && !doc.paiement))) return {page: 2, sur: 0, sure: false};
-  if (doc.brut == null && (doc.heures == null || !/\bbrut/.test(t))) return {page: 1, sur: 0, sure: false};
+  if (np !== 1) return null;
+  // V24.34 le bas de page légal (« sans limitation de durée ») est sur toutes les pages de certains bulletins : il ne prouve rien. Et sans impôt
+  // prélevé, le net payé est repris du net avant impôt : c'est l'absence du net imposable ET de la date de paiement qui montre que la suite manque
+  if (doc.brut == null && (doc.heures == null || !/\bbrut/.test(t)) && (doc.netpaye != null || doc.netai != null)) return {page: 1, sur: 0, sure: false};
+  if ((doc.netpaye == null && doc.netai == null) || (doc.netimp == null && !doc.paiement && !doc.sansDate) || (doc.netpaye == null && doc.netimp == null)) return {page: 2, sur: 0, sure: false};
   return null;
 }
 

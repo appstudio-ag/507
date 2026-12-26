@@ -148,8 +148,9 @@ const bulVide = F => F.bul.mq.filter(([f]) => !has(F.a[f]) && !(f === 'reglement
 // invitation à ajouter la page qui manque : seulement pour des captures, et s'il reste quelque chose à y lire
 function bulInvite(L, F) {
   const B = F.bul, p = B && B.partiel; if (!p || !B.files || B.sur > 1 || !bulVide(F).length) return;
-  setTimeout(() => {
-    const v = bulVide(F); if (F.bul !== B || LAYERS[LAYERS.length - 1] !== L || !v.length) return;
+  const montre = n => {
+    const v = bulVide(F); if (F.bul !== B || !LAYERS.includes(L) || !v.length) return;
+    if (LAYERS[LAYERS.length - 1] !== L) { if (n) setTimeout(montre, 500, n - 1); return; } // V24.34 une autre fenêtre est ouverte : l'invitation attend qu'elle se ferme
     $('#toast').classList.remove('on');
     const D = {html: () => '<div class="sheet dlg"><div class="box">' + sheet({title: pageTitre(p).replace(' de ce bulletin', ''), sub: esc(B.fic),
       body: '<div style="margin:0 0 8px">' + (p.sur ? 'Ce bulletin a ' + p.sur + ' pages' + (B.files.length > 1 ? '' : ', et tu n\'en as importé qu\'une') + '.' : p.sure ? 'Ce bulletin indique qu\'il continue sur une autre page.' : 'Une partie du bulletin n\'est pas sur ta capture.') + '</div>' +
@@ -157,7 +158,8 @@ function bulInvite(L, F) {
         '<button class="btn p w" data-a="pgOui">' + I.plus + 'Ajouter ' + (p.page === 1 ? 'la première page' : 'la page ' + p.page) + '</button><button class="btn w s" style="margin-top:8px" data-a="pgNon">Continuer sans</button>'}).replace('class="sheet ', 'style="display:flex;flex-direction:column;min-height:0;flex:1" class="') + '</div></div>',
       act: n => { if (n !== 'pgOui' && n !== 'pgNon') return; closeLayer(D); if (n === 'pgOui') pdfPick({L, F, page: true}); }};
     openLayer(D);
-  }, 500); // l'écran de chargement s'efface d'abord
+  };
+  setTimeout(montre, 500, 240); // l'écran de chargement s'efface d'abord
 }
 // encadré en tête de la fiche de paie, après lecture d'un bulletin
 function bulNote(F) {
