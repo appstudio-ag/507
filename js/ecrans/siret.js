@@ -118,10 +118,11 @@ function openSiret(noms, s0, cb) {
         const f = fs.filter(pdfOk)[0]; if (!f) return toast('Choisis un bulletin de salaire, en PDF ou en capture', 4000);
         const r = await pdfLire(f, 'bulletin', pdfNom(f)); if (!r || !LAYERS.includes(L)) return;
         $('#toast').classList.remove('on');
+        if (PV && PV.L === L) pvEnd(); // autre document : la visionneuse repart de zéro
         const d = (r.docs || [r.doc]).find(x => x && x.siret); R.err = ''; R.lu = '';
-        if (!d) R.err = 'SIRET pas trouvé sur ce document : saisis-le.';
+        if (!d) R.txt = s0 ? siretFmt(s0) : '', R.err = 'SIRET pas trouvé : recopie-le depuis le document.';
         else { R.txt = siretFmt(d.siret); R.lu = d.emp && !noms.some(n => empSame(n, d.emp)) ? '<b style="color:var(--amb-t)">Ce bulletin est au nom de « ' + esc(d.emp) + ' » : vérifie que c\'est le bon employeur.</b>' : 'Lu sur le bulletin : vérifie, puis enregistre.'; }
-        drawLayer(L);
+        L.sirVu = !!d; L.pdf = {file: f, name: pdfNom(f)}; drawLayer(L); pvSync(); // V24.62 visionneuse, comme pour un bulletin : SIRET surligné et zoomé ; pas trouvé = page entière, pour le recopier
       }, true);
       if (n !== 'ok') return;
       const s = siretNet(R.txt); if (s || !s0) { R.err = siretErr(s); if (R.err) return drawLayer(L); }

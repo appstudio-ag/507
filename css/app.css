@@ -799,3 +799,5 @@ body{background:none}html{background:var(--bg)}body::before{content:"";position:
 .majb{display:flex;align-items:center;gap:12px;background:var(--inf);border:1.5px solid var(--inf-b);border-radius:16px;padding:12px 14px;margin:0 0 12px;color:var(--ink)}
 .majb .sp{min-width:0}.majb b{display:block;font:700 14px/1.3 var(--txt)}.majb span{font:500 13px/1.35 var(--txt)}
 .majb .go{flex:none;min-height:44px;border:0;border-radius:12px;padding:0 14px;background:var(--accf);color:#fff;font:700 14px var(--txt);cursor:pointer}.majb .go:disabled{opacity:.7}
+/* V24.62 SIRET lu depuis la déclaration : la fenêtre remplit le bas de l'écran partagé */
+.pvbas .sheet.dlg:has(.sirw) .box{height:100%;border-radius:0}.pvbas .sirw .hd{padding-top:10px}.pvbas .sirw .inp[data-f]{height:52px}

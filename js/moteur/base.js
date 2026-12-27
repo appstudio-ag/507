@@ -6,9 +6,9 @@ const LSKEY = 'intermittence2';
 // V21 mode test : appli vide, rien n'est lu ni écrit dans les données de l'appareil, ni sur le Drive ; tout s'efface en quittant
 const TEST = (() => { try { return sessionStorage.getItem('507-test') === '1'; } catch (e) { return false; } })();
 // V21 « Quoi de neuf ? » (page de connexion, Réglages) : seulement ce qui change pour l'utilisateur, sans les corrections
-const NEWS = {v: '24.61', items: [
+const NEWS = {v: '24.62', items: [
   ['Ta déclaration d\'impôt en PDF', 'Dans « Préparer ma déclaration », « Télécharger le PDF » range tes revenus comme sur impots.gouv : une rubrique par case (1AJ, 1GH, 1AP, 8HV), avec le SIRET, l\'employeur, le revenu imposable et la retenue à la source.'],
-  ['Lire un SIRET : la galerie ou tes fichiers', 'Dans « Préparer ma déclaration », « Le lire sur un bulletin » propose un PDF ou une capture de la galerie, plus l\'appareil photo.'],
+  ['Lire un SIRET : le document s\'affiche', 'Dans « Préparer ma déclaration », « Le lire sur un bulletin » propose un PDF ou une capture de la galerie, puis ouvre le document avec le SIRET surligné et agrandi.'],
   ['Un bandeau quand 507 a une nouvelle version', 'Si une nouvelle version arrive pendant que tu utilises 507, un bandeau reste en haut de l\'Accueil. Touche « Mettre à jour » : tes données sont gardées.'],
   ['Un autre SIRET chez un employeur : un autre nom', 'Si un bulletin porte le SIRET d\'une autre entreprise, souvent une filiale, 507 te propose de donner un autre nom à cet employeur. Tes anciens contrats gardent leur nom et leur SIRET. Les bulletins suivants de la filiale sont reconnus à leur numéro.'],
   ['Le nom du bulletin proposé pour ton employeur', 'Tu as noté « Morgan Prod » et le bulletin dit « Morgan Production » ? 507 te propose une seule fois de renommer l\'employeur dans tous tes contrats, ou de garder ton nom.'],
@@ -256,7 +256,7 @@ const copyNum = n => { n = r2(n); return Number.isInteger(n) ? String(n) : Strin
 const copyMoney = n => r2(n).toFixed(2).replace('.', ',');
 
 // ---------- état ----------
-const APP_V = '24.61'; // version affichée dans Réglages : même numéro que VERSION dans sw.js et que les ?v= de index.html (outils/version.py)
+const APP_V = '24.62'; // version affichée dans Réglages : même numéro que VERSION dans sw.js et que les ?v= de index.html (outils/version.py)
 const DEF_P = {ajmin:'31,96', smic:'', smicD:'', aeTv:'12,3', aeTb:'21,2', aeTn:'25,6', pmss:'4005', seuil:'62', csg:'plein', midiDeb:'12:00', midiFin:'14:00', midiDur:'1', soirDeb:'19:00', soirFin:'21:00', soirDur:'1', revView:'m', revYears:'toutes', revImp:'apres', revYear:'', prenom:'', pas:'neutre', impCat:'technicien', paidTo:'', gcal:'', gcalId:''};
 const blankS = () => ({acts:[], emps:{}, convs:{}, convV:{}, pay:{}, actu:{}, actuChk:{}, rights:[], cs:[], taux:[], csgs:[], aeNats:[], vers:[], versM:[], hist:{}, p:{...DEF_P}, updatedAt:0});
 let S = blankS();
