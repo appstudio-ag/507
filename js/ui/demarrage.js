@@ -122,7 +122,7 @@ function raccourci() {
   }
 }
 // V24.5 NOUVELLE VERSION : l'appli s'ouvre avec celle de l'appareil, la nouvelle se prépare derrière (sw.js). Une fois prête, elle s'affiche si rien n'a été
-// touché depuis l'ouverture ou le retour dans l'appli (sur l'Accueil : c'est là que l'appli se rouvre) ; sinon un message propose de l'ouvrir. Une seule fois par version, pour ne jamais recharger en boucle.
+// touché depuis l'ouverture ou le retour dans l'appli (sur l'Accueil : c'est là que l'appli se rouvre) ; sinon le bandeau « Mettre à jour » reste en haut de l'Accueil (V24.60), et un message le propose sur les autres pages. Une seule fois par version, pour ne jamais recharger en boucle.
 const MAJ = {v: '', touche: false, vu: Date.now()};
 function majOuvre(seul) {
   if (seul) {
@@ -131,18 +131,29 @@ function majOuvre(seul) {
   }
   saveNow(); location.reload(); return true;
 }
+const majH = () => '<div class="majb" role="status"><div class="sp"><b>Une nouvelle version de 507 est prête</b><span>Tes données sont gardées.</span></div><button class="go" data-a="majGo">Mettre à jour</button></div>';
+// posé sans redessiner l'Accueil : une saisie en cours (virement, horaires) n'est pas perdue
+function majBande() {
+  const h = $('#page .hello'); if (U.page !== 'home' || !h || TEST || secAlerteH() || $('#page .majb')) return;
+  const n = h.nextElementSibling; if (n && n.matches('.offb,.instb,.brf')) n.remove();
+  h.insertAdjacentHTML('afterend', majH());
+}
 function majInit() {
   const sw = navigator.serviceWorker; let reg = null;
   sw.register('./sw.js', {scope: './'}).then(r => { reg = r; }).catch(() => {});
   sw.addEventListener('message', e => {
     const v = e.data && e.data.version; if (!v || v === APP_V) return;
-    MAJ.v = v; if (!majOuvre(true)) toast('Nouvelle version de 507 prête', 8000, {l: 'Ouvrir', f: () => majOuvre()});
+    MAJ.v = v; if (majOuvre(true)) return;
+    majBande(); if (U.page !== 'home' || LAYERS.length) toast('Nouvelle version de 507 prête', 8000, {l: 'Mettre à jour', f: () => majOuvre()});
   });
+  // appli restée ouverte : le navigateur ne cherche pas de lui-même
+  const cherche = min => { if (reg && !document.hidden && navigator.onLine !== false && Date.now() - MAJ.vu > min * 6e4) { MAJ.vu = Date.now(); reg.update().catch(() => {}); } };
+  setInterval(cherche, 6e4, 15); addEventListener('online', () => cherche(1));
   for (const t of ['pointerdown', 'keydown']) document.addEventListener(t, () => { MAJ.touche = true; }, true);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) return;
     MAJ.touche = false; setTimeout(majOuvre, 1500, true); // 1,5 s : un fichier choisi hors de l'appli a le temps d'arriver
-    if (reg && Date.now() - MAJ.vu > 18e5) { MAJ.vu = Date.now(); reg.update().catch(() => {}); } // appli restée ouverte : le navigateur ne cherche pas de lui-même
+    cherche(5);
   });
 }
 // V21 sélecteur de mois : changer d'année le garde ouvert, l'année et les mois glissent dans le sens du changement (flèches ou glissé)

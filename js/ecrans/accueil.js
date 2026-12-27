@@ -19,10 +19,11 @@ PAGES.home = function () {
   const scale = Math.max(h, avg) * 1.12 || 1;
   const pren = (S.p.prenom || '').trim();
   let o = '<div class="hello"><div class="logo" aria-label="507"><b>507</b><i></i></div><div class="sp"><div class="sub" style="font-size:13px">' + longDate(TODAY) + '</div><div style="font:700 19px var(--txt)">Bonjour' + (pren ? ' ' + esc(pren) : '') + '</div></div>' + aideBtn() + '<button class="ib" data-a="settings" aria-label="Réglages">' + I.sliders + '</button></div>';
-  // V22.46 (#24) un seul bandeau à la fois : mode test, saisie pas terminée, mode hors ligne, puis « Installer 507 » (#136) après le premier contrat
+  // V22.46 (#24) un seul bandeau à la fois : mode test, données en danger, nouvelle version (V24.60), saisie pas terminée, mode hors ligne, puis « Installer 507 » (#136) après le premier contrat
   const br = brHomeH(), al = secAlerteH();
   if (TEST) o += '<div class="testb"><span class="tg">TEST</span><span class="sp"><b>Mode test</b> · tes saisies s\'effacent en quittant.</span><button data-a="testQuit">Quitter</button></div>';
   else if (al) o += al; // V24.5 données perdues ou appareil plein (secours.js)
+  else if (MAJ.v) o += majH(); // V24.60 (demarrage.js)
   else if (br) o += br; // V22.46 (#3)
   else if (offMode()) o += '<div class="offb"><span class="ic-w">⚠</span><div class="sp"><b>Mode hors ligne</b><span>Tes données ne sont enregistrées que sur cet appareil. Si tu le perds, changes de téléphone ou vides le navigateur, elles seront perdues.</span></div><button class="go" data-a="login">Se connecter</button></div>'; // #209
   else if (instBanner() && S.acts.length) o += '<div class="instb"><div class="sp"><b>Installe 507</b><span>sur ton écran d\'accueil</span></div><button class="go" data-a="instHow">Comment ?</button><button class="x" data-a="instHide" aria-label="Masquer">×</button></div>';
