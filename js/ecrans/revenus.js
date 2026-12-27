@@ -167,7 +167,7 @@ function recapContrats(y) {
       ici ? h == null ? '—' : fN(h) : '', ici ? z ? '—' : (eB ? '~' : '') + fE(N.brut, 2) : '', m2(ni), m2(pr), m2(so), ici ? z ? '—' : (eN ? '~' : '') + fE(N.netpaye, 2) : ''];
     return ici ? c : {sous: 1, c};
   });
-  return {titre: 'Détail des contrats · année fiscale ' + y, cols: [{t: 'Dates', g: 1, max: 160}, {t: 'Employeur', g: 1, libre: 1}, ...['Heures', 'Brut', 'Net imposable', 'Impôt prélevé', 'Impôt non prélevé', 'Net payé'].map(t => ({t}))], rows,
+  return {titre: 'Détail des contrats · année fiscale ' + y, po: 1, cols: [{t: 'Dates', g: 1, max: 95}, {t: 'Employeur', g: 1, libre: 1}, ...['Heures', 'Brut', 'Net imposable', 'Impôt prélevé', 'Impôt non prélevé', 'Net payé'].map(t => ({t}))], rows,
     total: ['Total', '', fN(T.h), (eb ? '~' : '') + fE(T.b, 2), m2(T.ni), m2(T.pr), m2(T.so), (en ? '~' : '') + fE(T.n, 2)],
     note: 'Net imposable et impôt : bulletins saisis, année fiscale ' + y + ' (date du paiement) ; « — » : bulletin pas encore saisi, commun à plusieurs contrats, ou taux inconnu.' + (eb || en ? ' « ~ » : montant estimé.' : '') + (L.some(d => !d.ici) ? ' En gris : travaillé une autre année, payé en ' + y + ', donc compté dans l\'année fiscale ' + y + '.' : '') + (tard ? ' Un contrat payé en ' + (+y + 1) + ' compte dans l\'année fiscale ' + (+y + 1) + '.' : '')};
 }
