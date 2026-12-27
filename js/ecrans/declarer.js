@@ -69,12 +69,13 @@ function taxPdfR(yr) {
   const rows = taxRows(yr), HS = taxHS(yr), are = taxAre(yr), areP = taxArePas(yr), AE = taxAE(yr, true), cours = taxCours(yr), som = (l, k) => r2(l.reduce((s, r) => s + (r[k] || 0), 0));
   const ap = r => !!(r.miss.length || r.est || r.att), e = (v, t) => (t ? '~' : '') + fE(v), sir = r => r.siret ? siretFmt(r.siret) : r.fixe ? '—' : 'à saisir', col = (...n) => [{t: 'SIRET', g: 1, min: 88}, {t: 'Collecteur (employeur ou organisme)', g: 1, libre: 1}, ...n.map(t => ({t, min: 92}))];
   const RI = 'Revenu imposable', RS = 'Retenue à la source', tb = [], tot = som(rows, 'v'), pr = som(rows, 'pr'), a1 = rows.some(ap), p1 = rows.some(r => r.prI || r.est), tu = [];
+  const oh = HS.hs.length > 0, hs = r => { const h = HS.hs.find(x => x.k === String(r.k).slice(2)); return h ? fE(h.hs) : ''; }; // V24.66 heures sup. exonérées (1GH) en colonne du premier tableau
   if (rows.length) {
-    tb.push({titre: '1AJ · Traitements et salaires', po: 1, cols: col(RI, RS), rows: rows.map(r => [sir(r), r.emp, e(r.v, ap(r)), r.prI && !r.pr ? '—' : e(r.pr, r.prI || r.est)]), total: ['Total 1AJ', '', e(tot, a1), e(pr, p1)],
-      note: 'Classé par SIRET, du plus petit au plus grand.' + (a1 || p1 ? ' « ~ » : bulletin pas encore saisi ou montant estimé, à vérifier. « — » : pas encore connu.' : '')});
+    tb.push({titre: '1AJ · Traitements et salaires', po: 1, cols: oh ? col(RI, 'Heures sup. exonérées (1GH)', RS) : col(RI, RS), rows: rows.map(r => [sir(r), r.emp, e(r.v, ap(r)), ...(oh ? [hs(r)] : []), r.prI && !r.pr ? '—' : e(r.pr, r.prI || r.est)]), total: ['Total', '', e(tot, a1), ...(oh ? [fE(HS.tHs)] : []), e(pr, p1)],
+      note: 'Classé par SIRET, du plus petit au plus grand.' + (a1 || p1 ? ' « ~ » : bulletin pas encore saisi ou montant estimé, à vérifier. « — » : pas encore connu.' : '') + (oh ? ' Heures sup. à déclarer en case 1GH : exonérées jusqu\'à ' + fE(HS_PLAF) + ' par an' + (HS.tHs > HS_PLAF ? ', la part au-dessus (' + fE(r2(HS.tHs - HS_PLAF)) + ') est imposable.' : '.') : '')});
     tu.push(['Salaires · 1AJ', e(tot, a1)]);
   }
-  if (HS.hs.length) { tb.push({titre: '1GH · Heures supplémentaires exonérées', po: 1, cols: col('Montant exonéré'), rows: HS.hs.map(r => [sir(r), r.emp, fE(r.hs)]), total: ['Total 1GH', '', fE(HS.tHs)], note: 'Exonérées jusqu\'à ' + fE(HS_PLAF) + ' par an' + (HS.tHs > HS_PLAF ? ' : la part au-dessus (' + fE(r2(HS.tHs - HS_PLAF)) + ') est imposable.' : '.')}); tu.push(['Heures sup. · 1GH', fE(HS.tHs)]); }
+  if (oh) tu.push(['Heures sup. · 1GH', fE(HS.tHs)]);
   if (are > 0) { tb.push({titre: '1AP · Autres revenus imposables (chômage)', po: 1, cols: col(RI, RS), rows: [['—', 'France Travail', e(are, 1), e(areP, 1)]], total: ['Total 1AP', '', e(are, 1), e(areP, 1)], note: 'Allocations estimées par 507 : vérifie avec l\'attestation fiscale de France Travail.'}); tu.push(['Chômage · 1AP', e(are, 1)]); }
   if (AE.rows.length) tb.push({titre: 'Auto-entrepreneur · déclaration complémentaire', po: 1, cols: [{t: 'Case', g: 1, min: 88}, {t: 'Activité', g: 1, libre: 1}, {t: 'Chiffre d\'affaires', min: 92}], rows: AE.rows.map(r => [r.box, r.lbl, fE(r.ca)]), note: 'Montant encaissé, avant abattement : les impôts l\'appliquent eux-mêmes.'});
   if (rows.length || are > 0) {

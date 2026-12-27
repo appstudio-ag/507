@@ -185,7 +185,7 @@ Noms : CS_SIREN, siretNet, siretFmt, siretCle, siretOk, empSirets, siretDuContra
 
 ### js/ecrans/declarer.js · 137 lignes, 13 Ko
 Fenêtres « Préparer ma déclaration d'impôt » et Déclarer (actualisation).
-Noms : payYear, taxRows, HS_PLAF, taxHS, AE_CASE, AE_CASE_VL, taxAE, taxAre, taxTrop, taxCours (V24.53 : année en cours, arrêtée à aujourd'hui ; V24.55 : ronds grisés, un message explique pourquoi), taxArePas, taxPdfR, taxPdf (V24.61 : PDF de la page par recapPdf, rubriques 1AJ, 1GH, 1AP, 8HV), openTax, taxH, openDeclare
+Noms : payYear, taxRows, HS_PLAF, taxHS, AE_CASE, AE_CASE_VL, taxAE, taxAre, taxTrop, taxCours (V24.53 : année en cours, arrêtée à aujourd'hui ; V24.55 : ronds grisés, un message explique pourquoi), taxArePas, taxPdfR, taxPdf (V24.61 : PDF de la page par recapPdf, V24.66 : 1GH en colonne du tableau 1AJ ; rubriques 1AJ, 1GH, 1AP, 8HV), openTax, taxH, openDeclare
 
 ### js/ecrans/chargement.js
 V24.31 : écran de chargement (appli floutée, image qui devient nette, barre, Annuler) pendant la lecture d'une capture ou d'un PDF scanné. Ouvert et suivi par pdfLire (import-pdf.js) ; Annuler, Retour et Échap arrêtent le moteur (AbortSignal passé à lire(), pdf/lecteur.js).
