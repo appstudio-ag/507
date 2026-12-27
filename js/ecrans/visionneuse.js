@@ -62,16 +62,22 @@ function pvLayout() {
 // les deux moitiés s'y resserrent (titre et boutons de la fiche cachés, .pvclav) et le champ choisi reste sous les yeux
 let PV_PART = .46; // part de l'écran pour le PDF, réglée avec la barre
 const pvChampOn = () => { const a = document.activeElement; return PV && PV.L.el && a && PV.L.el.contains(a) && a.matches('input:not([type=checkbox]):not([type=radio]),textarea') ? a : null; };
+// V24.65 fenêtre du SIRET (.sirv, .sirw) : le document laisse la place de la lire en entier, avertissement compris ; la barre tirée à la main reste où on l'a mise (P.tire)
+function pvPart(P, H) {
+  const w = !P.tire && P.L.el && P.L.el.querySelector('.sirv,.sirw'); if (!w) return PV_PART;
+  const h = q => { const e = w.querySelector(q); return e ? e.getBoundingClientRect().height : 0; };
+  return Math.max(.18, Math.min(PV_PART, 1 - (h('.hd') + h('.bd>.in') + h('.ft') + 1) / H));
+}
 function pvPose() {
   const P = PV; if (!P || !P.bas) return;
   const vv = window.visualViewport, H = innerHeight, S = document.documentElement.style; if (vv && vv.scale > 1.05) return; // page agrandie à deux doigts : rien ne bouge
   if (P.w !== innerWidth) { P.w = innerWidth; P.hm = 0; } P.hm = Math.max(P.hm, H);
   const vu = vv ? Math.min(H, vv.height) : H, clav = !!pvChampOn() && P.hm - vu > 140, top = clav && vv ? Math.max(0, vv.offsetTop) : 0;
-  const h = Math.round(clav ? Math.max(130, vu * Math.min(.55, PV_PART)) : H * PV_PART), k = clav ? Math.max(0, Math.round(H - top - vu)) : 0;
+  const part = clav ? PV_PART : pvPart(P, H), h = Math.round(clav ? Math.max(130, vu * Math.min(.55, part)) : H * part), k = clav ? Math.max(0, Math.round(H - top - vu)) : 0;
   S.setProperty('--pvz', document.body.style.zoom || 1); S.setProperty('--pvt', top + 'px'); S.setProperty('--pvh', h + 'px'); S.setProperty('--pvk', k + 'px');
   P.L.el.classList.toggle('pvclav', clav);
-  const m = P.el.querySelector('.pvb'); m.setAttribute('aria-valuenow', Math.round(PV_PART * 100));
-  if (clav !== !!P.clav || (clav && h !== P.h)) { clearTimeout(P.tc); P.tc = setTimeout(() => { if (PV !== P || !P.bas) return; pvChamp(); if (P.field) pvGoTo(P.field, false, P.fieldN); }, 90); } // le clavier s'ouvre en plusieurs étapes
+  const m = P.el.querySelector('.pvb'); m.setAttribute('aria-valuenow', Math.round(part * 100));
+  if (clav !== !!P.clav || ((clav || part !== PV_PART) && h !== P.h)) { clearTimeout(P.tc); P.tc = setTimeout(() => { if (PV !== P || !P.bas) return; pvChamp(); if (P.field) pvGoTo(P.field, false, P.fieldN); }, 90); } // le clavier s'ouvre en plusieurs étapes
   P.clav = clav; P.h = h;
 }
 // clavier ouvert : le champ choisi est amené en haut de la partie visible de la fiche
@@ -82,11 +88,11 @@ function pvChamp() {
 if (window.visualViewport) for (const t of ['resize', 'scroll']) visualViewport.addEventListener(t, pvPose);
 // barre entre le PDF et la fiche : à glisser ; double appui = taille de départ ; flèches au clavier
 function pvBarre(b) {
-  let y0 = null, h0 = 0; const pose = h => { PV_PART = Math.max(.22, Math.min(.72, h / innerHeight)); pvPose(); };
-  b.addEventListener('pointerdown', e => { if (PV && PV.clav) document.activeElement.blur(); b.setPointerCapture(e.pointerId); y0 = e.clientY; h0 = PV_PART * innerHeight; });
+  let y0 = null, h0 = 0; const pose = h => { if (PV) PV.tire = true; PV_PART = Math.max(.22, Math.min(.72, h / innerHeight)); pvPose(); };
+  b.addEventListener('pointerdown', e => { if (PV && PV.clav) document.activeElement.blur(); b.setPointerCapture(e.pointerId); y0 = e.clientY; h0 = (PV && PV.h) || PV_PART * innerHeight; });
   b.addEventListener('pointermove', e => { if (y0 !== null) pose(h0 + e.clientY - y0); });
   for (const t of ['pointerup', 'pointercancel']) b.addEventListener(t, () => { if (y0 === null) return; y0 = null; if (PV && PV.field) pvGoTo(PV.field, false, PV.fieldN); });
-  b.addEventListener('dblclick', () => pose(.46 * innerHeight));
+  b.addEventListener('dblclick', () => { pose(.46 * innerHeight); if (PV) { PV.tire = false; pvPose(); } });
   b.addEventListener('keydown', e => { const d = {ArrowUp: -.05, ArrowDown: .05}[e.key]; if (d) { e.preventDefault(); pose((PV_PART + d) * innerHeight); } });
 }
 // plein écran depuis l'écran partagé, et retour

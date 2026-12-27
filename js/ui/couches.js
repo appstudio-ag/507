@@ -31,7 +31,7 @@ function drawLayer0(L) {
   const bd2 = L.el.querySelector('.bd'); if (bd2) bd2.scrollTop = st;
   if (fk) { const n = L.el.querySelector('[data-f="' + CSS.escape(fk) + '"]'); if (n) { n.focus({preventScroll:true}); if (ss) try { n.setSelectionRange(ss[0], ss[1]); } catch (e) {} } }
   if (L.after) L.after();
-  if (PV && PV.L === L) pvMark();
+  if (PV && PV.L === L) { pvPose(); pvMark(); }
   bkSync(); // liste des heures ouverte ou fermée
   if (L.kind === 'fiche') brNote(L);
 }

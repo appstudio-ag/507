@@ -800,4 +800,5 @@ body{background:none}html{background:var(--bg)}body::before{content:"";position:
 .sird{margin:0 0 8px}.sirv .fld+.sirsw{margin-top:10px}
 .pvbas .sirv .card,.pvbas .sirw .card{padding:10px 14px;margin-bottom:10px}.pvbas .sird{margin-top:8px;padding:8px 11px}.pvbas .sirv .eb{padding-top:9px;padding-bottom:9px;font-size:13px;line-height:1.35}.pvbas .sirv .fld,.pvbas .sirw .fld{gap:4px}.pvbas .sirv .fld+.fld{margin-top:8px}
 .pvbas .sheet.dlg:has(.sirw) .box{height:100%;border-radius:0;background:var(--fond)}.pvbas .sirv .hd,.pvbas .sirw .hd{padding:8px 16px 6px}.pvbas .sirw .bd>.in,.pvbas .sirv .bd>.in{padding:4px 16px 12px}
+.pvbas .sirw .pimp{margin-bottom:0;padding-top:9px;padding-bottom:9px}.pvbas .sirw .pimp .sp span{display:none}
 .pvclav .sirw .hd,.pvclav .sirw .ft{display:none}

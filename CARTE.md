@@ -220,7 +220,7 @@ Noms : GCSCOPE, GCAPI, GCID, GCSIG, GCASK, GC_JOURS, GC, gcOn, gcScope, gcPret, 
 
 ### js/ecrans/visionneuse.js · 309 lignes, 28 Ko
 Visionneuse du PDF importé (pdf/lecteur.js rendre), glisser-déposer. V24.27 téléphone : écran partagé (P.bas ; pvPose = hauteurs et vrai clavier par visualViewport, pvChamp, pvBarre, pvPlein, pvDebut (V24.29 : fiche ouverte sur les champs), V24.38 deux boutons ronds sans barre, .pvhb = en bas si la valeur est dessous ; V24.28 premier appui sur un champ repéré = P.sel, sans clavier, second = saisie ; classes .haut, .pvbas, .pvclav) ; à l'horizontale, côte à côte. V24.21 : date de règlement repérée au milieu d'une phrase (pvDans), seulement à côté d'un intitulé de paiement si elle est saisie à la main (F.bul.paye = date lue dans le PDF). V24.30 : même montant pour le mois et l'année = celui du mois (pvAn, pvTete) ; capture : montant sans sa virgule, date à l'année mal lue.
-Noms : PV, pvWide, PV_KEYS, pvLab, pvSync, pvStart, pvEnd, pvLayout, pvNorm, pvCands, pvMark, pvGoTo, pvZoomOut, pvOpen, pvClose, pvBind, pvHide, DROP_A, dropZone, hasFiles, DROP_ON, dropOff, pvScore, pvAn, pvTete, pvTaken, pvDans, pvFind, pvChips, sumH, pvRow, pvZoomFor, PV_LBL, pvTxt, PV_ZMAX
+Noms : PV, pvPart (V24.65 : partage à la taille de la fenêtre du SIRET), pvWide, PV_KEYS, pvLab, pvSync, pvStart, pvEnd, pvLayout, pvNorm, pvCands, pvMark, pvGoTo, pvZoomOut, pvOpen, pvClose, pvBind, pvHide, DROP_A, dropZone, hasFiles, DROP_ON, dropOff, pvScore, pvAn, pvTete, pvTaken, pvDans, pvFind, pvChips, sumH, pvRow, pvZoomFor, PV_LBL, pvTxt, PV_ZMAX
 
 ### js/donnees/demo.js · 35 lignes, 3 Ko
 Données d'exemple (démo).
