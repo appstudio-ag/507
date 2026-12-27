@@ -180,8 +180,8 @@ Fenêtre « Effacer mes données » (V24.39, bouton rouge dans son bloc V24.40 ;
 Noms : EFF_MOT, effOk, effLigneH, openEffacer, effGo
 
 ### js/ecrans/siret.js
-SIRET des employeurs (V24.58) : validé une seule fois à la lecture d'un bulletin (F.sir, .sirv par-dessus la fiche, visionneuse zoomée dessus par pvSiret), saisi ou corrigé depuis « Préparer ma déclaration ». Gardé dans S.emps[nom].siret (liste) et a.siret (contrat). Lu par siretDe (pdf/formats/bulletin.js). Classement : taxCle, taxNom, taxTri (declarer.js).
-Noms : CS_SIREN, siretNet, siretFmt, siretCle, siretOk, empSirets, siretDuContrat, siretErr, siretAjoute, siretLu, siretFicheH, siretApres, siretAct, siretGarde, openSiret
+SIRET des employeurs (V24.58) : validé une seule fois à la lecture d'un bulletin (F.sir, .sirv par-dessus la fiche, visionneuse zoomée dessus par pvSiret), saisi ou corrigé depuis « Préparer ma déclaration ». Gardé dans S.emps[nom].siret (liste) et a.siret (contrat). Lu par siretDe (pdf/formats/bulletin.js). Classement : taxCle, taxNom, taxTri (declarer.js). V24.59 : SIRET d'une autre entreprise (SIREN différent) sous un nom connu = invitation à donner un autre nom (sirNom : siretRenomme, ce contrat et ceux du même bulletin seulement) ; siretEmp retrouve ensuite l'employeur par son SIRET (bulNew, bulNeuf, bulMatch). Nom saisi différent de celui du bulletin (nomDiff) : renommer proposé une fois (S.emps[nom].nomVu), siretRenTout, tous les contrats à l'enregistrement (siretGarde).
+Noms : CS_SIREN, siretNet, siretFmt, siretCle, siretOk, empSirets, siretDuContrat, siretErr, siretAjoute, siretLu, siretFicheH, siretApres, siretAct, siretGarde, siretEmp, siretNomErr, siretRenomme, siretRenTout, nomDiff, nomPris, memeBoite, openSiret
 
 ### js/ecrans/declarer.js · 137 lignes, 13 Ko
 Fenêtres « Préparer ma déclaration d'impôt » et Déclarer (actualisation).

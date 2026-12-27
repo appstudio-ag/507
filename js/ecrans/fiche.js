@@ -447,7 +447,7 @@ function empNouveau(L, F) {
 const empRegler = (L, F, nom) => openEmp(nom, () => { if (F.isNew && F.a.cat === 'artiste' && (F.a.cAuto || F.a.hAuto) && cachDef(empOf(F.a)) !== F.a.cach) { F.cachMain = false; cachMode(F.a, cachDef(empOf(F.a))); } syncAuto(F.a); drawLayer(L); }, F.a.cat === 'artiste', F.a.cach);
 
 function ficheInput(L, F, el, ev) {
-  if (el.dataset.f === '__siret') { F.sir.txt = el.value; return; } // V24.58
+  if (el.dataset.f === '__siret' || el.dataset.f === '__sirnom') { if (F.sir) F.sir[el.dataset.f === '__siret' ? 'txt' : 'nom'] = el.value; return; } // V24.58
   const a = F.a, k = el.dataset.f;
   const v = el.type === 'checkbox' ? el.checked : el.value;
   if (k === '__type') { if (v.startsWith('emploi|') && v !== 'emploi|ae') F.catMain = true; return ficheType(L, F, v); }
@@ -579,7 +579,7 @@ function saveFiche(L, F, quiet) {
   if (a.type === 'emploi' && a.emp && !S.emps[a.emp]) S.emps[a.emp] = {conv:'', baseH:'', baseS:'', rate:'', custom:{}};
   if (F.isNew && a.type === 'emploi' && a.cat === 'artiste' && a.cach && a.emp) S.emps[a.emp].cach = a.cach; // V24.15
   if ((F.isNew || F.catMain) && a.type === 'emploi' && (a.cat === 'artiste' || a.cat === 'technicien')) S.p.catLast = a.cat; // V23.45
-  siretGarde(a); // V24.58
+  siretGarde(a, F); // V24.58
   F.isNew = false; F.catMain = false; F.s0 = null; brDrop(a.id); // V22.46 enregistré : plus de brouillon
   changed(true);
   if (!quiet) toast('Enregistré');

@@ -13,7 +13,9 @@ function bulMatch(c) {
   const ds = c.days ? new Set(c.days) : null;
   const near = S.acts.filter(a => a.type === 'emploi' && !isAE(a) && a.start && a.start <= c.au && (a.end || a.start) >= c.du);
   const touche = a => !ds || dayList(a).some(d => ds.has(DS(d)));
-  let M = near.filter(a => empSame(a.emp, c.emp) && touche(a)), k = 'ok';
+  const sir = a => c.siret && empSirets(a.emp).includes(c.siret);
+  let M = near.filter(a => (empSame(a.emp, c.emp) || sir(a)) && touche(a)), k = 'ok';
+  if (M.some(sir)) M = M.filter(a => sir(a) || !empSirets(a.emp).length); // V24.59 deux filiales aux mêmes jours : celle qui a ce SIRET
   if (!M.length) {
     M = near.filter(a => touche(a) && c.brut != null && Math.abs(brutOf(a) - c.brut) <= 1 && a.start >= c.du && (a.end || a.start) <= c.au);
     if (M.length === 1) k = 'maybe';
@@ -74,7 +76,7 @@ function bulOpen(c, ctx) {
   }
   if (m.car) { const L = openFiche(m.car); return bulFill(L, L.F, c, m.M.filter(x => x !== m.car), m.k); }
   // pas de contrat à ces dates : nouvelle fiche
-  const a = blankAct('emploi'); a.emp = c.emp ? empKnown(c.emp) || c.emp : '';
+  const a = blankAct('emploi'); a.emp = siretEmp(c.siret, c.emp && empKnown(c.emp)) || (c.emp ? empKnown(c.emp) || c.emp : ''); // V24.59 le SIRET d'abord : deux filiales ont souvent presque le même nom
   a.cat = lastCatOf(a.emp) || (S.p.impCat === 'artiste' ? 'artiste' : 'technicien');
   const flou = bulDates(a, c);
   // V22.4 le brut estimé reste celui du simulateur (ou saisi) : le bulletin ne remplit que le brut du bulletin (brutb, dans bulFill)
@@ -93,7 +95,7 @@ function bulDates(a, c) {
 }
 // V23.49 « Lire le bulletin PDF » dans un contrat pas encore enregistré : le bulletin remplit cette fiche, la saisie déjà faite est gardée
 function bulNeuf(c, L, F) {
-  const a = F.a, ds = c.days ? new Set(c.days) : null, emp = a.emp || (c.emp ? empKnown(c.emp) || c.emp : '');
+  const a = F.a, ds = c.days ? new Set(c.days) : null, emp = a.emp || siretEmp(c.siret, c.emp && empKnown(c.emp)) || (c.emp ? empKnown(c.emp) || c.emp : '');
   if (c.du && a.start && !(a.start <= c.au && (a.end || a.start) >= c.du && (!ds || dayList(a).some(d => ds.has(DS(d)))))) {
     toast('Ce bulletin paie ' + (c.du === c.au ? 'le ' + fD(c.du) : 'du ' + fD(c.du) + ' au ' + fD(c.au)) + ' : ce ne sont pas les jours de ce contrat.', 6000); return;
   }
@@ -136,7 +138,7 @@ function bulFill(L, F, c, autres, k) {
   // les autres contrats du bulletin ne changent qu'à l'enregistrement de cette fiche (bulRepartir)
   if (autres.length) F.grp = {ids: autres.map(x => x.id), w: Object.fromEntries(M.map((x, i) => [x.id, {h: P[i].h || 0, b: P[i].b || 0}]))};
   F.open = {...F.open, bul: true}; cachBul(F);
-  siretLu(F, c.siret); // V24.58
+  siretLu(F, c.siret, c.emp); // V24.58
   drawLayer(L);
   const dit = x => F.sir ? F.sir.msg = x : toast(x, 4000); // SIRET à valider d'abord : le message attend
   dit(!(c.sur > 1) ? 'Bulletin lu : vérifie la fiche de paie, puis enregistre' : c.seul ? 'Ce PDF contient ' + c.sur + ' bulletins : celui de ce contrat est lu. Vérifie, puis enregistre' :
