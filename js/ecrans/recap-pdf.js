@@ -23,12 +23,12 @@ function pdfLignes(t, l, s, b) {
   }
   o.push(x); return o;
 }
-// page A4 à l'horizontale, en points ; y compté depuis le haut
+// pages A4 en points, à l'horizontale ou en portrait (page(1)) ; y compté depuis le haut
 function pdfDoc(titre) {
-  const H = 595, P = []; let p;
+  const P = []; let p, H = 595;
   const n = v => (Math.round(v * 100) / 100).toString(), hex = t => pdfCodes(t).map(c => c.toString(16).padStart(2, '0')).join(''), rgb = c => [1, 3, 5].map(i => n(parseInt(c.slice(i, i + 2), 16) / 255)).join(' ');
   const D = {
-    page() { P.push(p = []); }, get nb() { return P.length; }, sur(i) { p = P[i]; },
+    page(po) { P.push(p = []); p.po = !!po; H = po ? 842 : 595; }, get nb() { return P.length; }, sur(i) { p = P[i]; H = p.po ? 842 : 595; return p.po; },
     texte(t, x, y, s, {b, c = '#15202B', d} = {}) { if (d) x -= pdfLarg(t, s, b); p.push('BT /F' + (b ? 2 : 1) + ' ' + n(s) + ' Tf ' + rgb(c) + ' rg ' + n(x) + ' ' + n(H - y) + ' Td <' + hex(t) + '> Tj ET'); },
     trait(x, y, l, e, c) { p.push(rgb(c) + ' RG ' + n(e) + ' w ' + n(x) + ' ' + n(H - y) + ' m ' + n(x + l) + ' ' + n(H - y) + ' l S'); },
     fond(x, y, l, h, c, r = 6) { // rectangle aux coins arrondis
@@ -38,16 +38,16 @@ function pdfDoc(titre) {
     fin() { // que des caractères simples : une lettre = un octet, les positions sont donc exactes
       const u16 = 'FEFF' + Array.from({length: titre.length}, (_, i) => titre.charCodeAt(i).toString(16).padStart(4, '0')).join(''), F = b => '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica' + b + ' /Encoding /WinAnsiEncoding >>';
       const O = ['<< /Type /Catalog /Pages 2 0 R /Lang (fr-FR) /ViewerPreferences << /DisplayDocTitle true >> >>', '<< /Type /Pages /Count ' + P.length + ' /Kids [' + P.map((_, i) => 6 + 2 * i + ' 0 R').join(' ') + '] >>', F(''), F('-Bold'), '<< /Title <' + u16 + '> /Creator (507) >>'];
-      P.forEach((q, i) => { const s = q.join('\n'); O.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ' + (7 + 2 * i) + ' 0 R >>', '<< /Length ' + s.length + ' >>\nstream\n' + s + '\nendstream'); });
+      P.forEach((q, i) => { const s = q.join('\n'); O.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + (q.po ? '595 842' : '842 595') + '] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ' + (7 + 2 * i) + ' 0 R >>', '<< /Length ' + s.length + ' >>\nstream\n' + s + '\nendstream'); });
       let o = '%PDF-1.4\n'; const pos = O.map((s, i) => { const at = o.length; o += (i + 1) + ' 0 obj\n' + s + '\nendobj\n'; return at; }), x = o.length;
       return o + 'xref\n0 ' + (O.length + 1) + '\n0000000000 65535 f \n' + pos.map(v => String(v).padStart(10, '0') + ' 00000 n \n').join('') + 'trailer\n<< /Size ' + (O.length + 1) + ' /Root 1 0 R /Info 5 0 R >>\nstartxref\n' + x + '\n%%EOF\n';
     }
   };
   return D;
 }
-// R : {titre, sous, tuiles: [[nom, valeur]], tables: [{titre, cols: [{t, g (à gauche), max, libre, ap (après impôt : fond pâle)}], rows (liste de cases, ou {sous: 1, c: cases} pour une ligne « dont »), total, note}], pied}
+// R : {titre, sous, tuiles: [[nom, valeur]], tables: [{titre, cols: [{t, g (à gauche), max, libre, ap (après impôt : fond pâle)}], po (pages en portrait), rows (liste de cases, ou {sous: 1, c: cases} pour une ligne « dont »), total, note}], pied}
 function recapPdf(R) {
-  const X = 30, L = 782, BAS = 552, GR = '#5B6675', D = pdfDoc(R.titre); let y = 46;
+  const X = 30, GR = '#5B6675', D = pdfDoc(R.titre); let y = 46, L = 782, BAS = 552, po = 0;
   D.page(); D.texte(R.titre, X, y, 17, {b: 1}); y += 16;
   for (const l of pdfLignes(R.sous, L, 8.5)) { D.texte(l, X, y, 8.5, {c: GR}); y += 11; }
   y += 4; let x = X;
@@ -57,7 +57,8 @@ function recapPdf(R) {
   }
   y += 37;
   for (const T of R.tables) {
-    const serre = T.cols.length > 9, S = serre ? 7 : 8.5, ST = serre ? 6 : 8, G = serre ? 2.5 : 4, C = T.cols, all = T.total ? [...T.rows, T.total] : T.rows, cs = r => r.c || r;
+    if (!!T.po !== !!po) { po = T.po; L = po ? 535 : 782; BAS = po ? 799 : 552; D.page(po); y = 44; } // l'orientation change : nouvelle page
+    const serre = T.cols.length > 9, S = serre ? 7 : T.po ? 7.5 : 8.5, ST = serre ? 6 : T.po ? 7 : 8, G = serre ? 2.5 : T.po ? 3 : 4, C = T.cols, all = T.total ? [...T.rows, T.total] : T.rows, cs = r => r.c || r;
     // largeurs : le plus long mot du titre ou la plus longue valeur, puis la place restante partagée (ou donnée à la colonne « libre »)
     const W = C.map((c, i) => Math.min(c.max || (serre && c.g ? 105 : 999), Math.max(...c.t.split(' ').map(m => pdfLarg(m, ST, 1)), ...all.map(r => pdfLarg(cs(r)[i], S, r === T.total)))) + 2 * G), li = C.findIndex(c => c.libre), som = a => a.reduce((s, v) => s + v, 0);
     if (li >= 0) W[li] = L - som(W.filter((_, i) => i !== li)); else { const r = (L - som(W)) / W.length; W.forEach((_, i) => { W[i] += r; }); }
@@ -70,7 +71,7 @@ function recapPdf(R) {
         if (o.b) D.trait(X, y, L, 1, '#15202B'); y += h; if (!o.b) D.trait(X, y, L, .6, '#E6E9EF');
       }};
     };
-    const tete = ligne(C.map(c => c.t), {t: 1}), suite = () => { D.page(); y = 44; };
+    const tete = ligne(C.map(c => c.t), {t: 1}), suite = () => { D.page(po); y = 44; };
     // un tableau qui tient sur une page n'est pas coupé ; sinon le total suit toujours au moins une ligne
     const lg = all.map(r => ligne(r, {b: r === T.total})), nt = T.note ? pdfLignes(T.note, L, 8) : [], tout = 29 + tete.h + som(lg.map(l => l.h)) + nt.length * 11;
     if (y > 44 && (y + tout > BAS && 44 + tout <= BAS || y + 30 + tete.h + 40 > BAS)) suite(); else y += 24;
@@ -78,6 +79,6 @@ function recapPdf(R) {
     lg.forEach((l, i) => { if (y + l.h + (T.total && i === lg.length - 2 ? lg[i + 1].h : 0) > BAS) { suite(); tete.dessine(); } l.dessine(); });
     for (const l of nt) { y += 11; D.texte(l, X, y, 8, {c: GR}); }
   }
-  for (let i = 0; i < D.nb; i++) { D.sur(i); D.texte(R.pied, X, 574, 8, {c: GR}); D.texte('Page ' + (i + 1) + ' sur ' + D.nb, X + L, 574, 8, {c: GR, d: 1}); }
+  for (let i = 0; i < D.nb; i++) { const v = D.sur(i), b = v ? 821 : 574; D.texte(R.pied, X, b, 8, {c: GR}); D.texte('Page ' + (i + 1) + ' sur ' + D.nb, X + (v ? 535 : 782), b, 8, {c: GR, d: 1}); }
   return D.fin();
 }
