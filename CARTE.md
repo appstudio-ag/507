@@ -179,6 +179,10 @@ Noms : openSettings, regGo, RTABS, regSeg, settingsH, settingsInput, settingsAct
 Fenêtre « Effacer mes données » (V24.39, bouton rouge dans son bloc V24.40 ; bouton `effacer`, tout en bas de Réglages › Compte, absent en mode test) : sauvegarde proposée, mot EFFACER à écrire, copie de 7 jours (prevKeep('efface'), « Revenir à avant l'effacement »), sinon rien n'est effacé.
 Noms : EFF_MOT, effOk, effLigneH, openEffacer, effGo
 
+### js/ecrans/siret.js
+SIRET des employeurs (V24.58) : validé une seule fois à la lecture d'un bulletin (F.sir, .sirv par-dessus la fiche, visionneuse zoomée dessus par pvSiret), saisi ou corrigé depuis « Préparer ma déclaration ». Gardé dans S.emps[nom].siret (liste) et a.siret (contrat). Lu par siretDe (pdf/formats/bulletin.js). Classement : taxCle, taxNom, taxTri (declarer.js).
+Noms : CS_SIREN, siretNet, siretFmt, siretCle, siretOk, empSirets, siretDuContrat, siretErr, siretAjoute, siretLu, siretFicheH, siretApres, siretAct, siretGarde, openSiret
+
 ### js/ecrans/declarer.js · 137 lignes, 13 Ko
 Fenêtres « Préparer ma déclaration d'impôt » et Déclarer (actualisation).
 Noms : payYear, taxRows, HS_PLAF, taxHS, AE_CASE, AE_CASE_VL, taxAE, taxAre, taxTrop, taxCours (V24.53 : année en cours, arrêtée à aujourd'hui ; V24.55 : ronds grisés, un message explique pourquoi), openTax, taxH, openDeclare

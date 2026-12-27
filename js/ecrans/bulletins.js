@@ -136,9 +136,11 @@ function bulFill(L, F, c, autres, k) {
   // les autres contrats du bulletin ne changent qu'à l'enregistrement de cette fiche (bulRepartir)
   if (autres.length) F.grp = {ids: autres.map(x => x.id), w: Object.fromEntries(M.map((x, i) => [x.id, {h: P[i].h || 0, b: P[i].b || 0}]))};
   F.open = {...F.open, bul: true}; cachBul(F);
+  siretLu(F, c.siret); // V24.58
   drawLayer(L);
-  toast(!(c.sur > 1) ? 'Bulletin lu : vérifie la fiche de paie, puis enregistre' : c.seul ? 'Ce PDF contient ' + c.sur + ' bulletins : celui de ce contrat est lu. Vérifie, puis enregistre' :
-    'Bulletin ' + c.n + ' sur ' + c.sur + ' : vérifie la fiche de paie, puis enregistre' + (c.suite ? '. Le suivant s\'ouvre ensuite' : ''), 4000);
+  const dit = x => F.sir ? F.sir.msg = x : toast(x, 4000); // SIRET à valider d'abord : le message attend
+  dit(!(c.sur > 1) ? 'Bulletin lu : vérifie la fiche de paie, puis enregistre' : c.seul ? 'Ce PDF contient ' + c.sur + ' bulletins : celui de ce contrat est lu. Vérifie, puis enregistre' :
+    'Bulletin ' + c.n + ' sur ' + c.sur + ' : vérifie la fiche de paie, puis enregistre' + (c.suite ? '. Le suivant s\'ouvre ensuite' : ''));
   bulInvite(L, F);
   const t = L.el && L.el.querySelector('.bulnote'); if (t && (pvWide() || !L.pdf)) t.scrollIntoView({block: 'start', behavior: RM() ? 'auto' : 'smooth'});
 }
@@ -150,7 +152,7 @@ function bulInvite(L, F) {
   const B = F.bul, p = B && B.partiel; if (!p || !B.files || B.sur > 1 || !bulVide(F).length) return;
   const montre = n => {
     const v = bulVide(F); if (F.bul !== B || !LAYERS.includes(L) || !v.length) return;
-    if (LAYERS[LAYERS.length - 1] !== L) { if (n) setTimeout(montre, 500, n - 1); return; } // V24.34 une autre fenêtre est ouverte : l'invitation attend qu'elle se ferme
+    if (LAYERS[LAYERS.length - 1] !== L || F.sir) { if (n) setTimeout(montre, 500, n - 1); return; } // V24.34 une autre fenêtre est ouverte : l'invitation attend qu'elle se ferme
     $('#toast').classList.remove('on');
     const D = {html: () => '<div class="sheet dlg"><div class="box">' + sheet({title: pageTitre(p).replace(' de ce bulletin', ''), sub: esc(B.fic),
       body: '<div style="margin:0 0 8px">' + (p.sur ? 'Ce bulletin a ' + p.sur + ' pages' + (B.files.length > 1 ? '' : ', et tu n\'en as importé qu\'une') + '.' : p.sure ? 'Ce bulletin indique qu\'il continue sur une autre page.' : 'Une partie du bulletin n\'est pas sur ta capture.') + '</div>' +

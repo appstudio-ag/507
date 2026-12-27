@@ -59,12 +59,21 @@ async function ocrLire(file, images, choisi, suivi, stop) { // stop : AbortSigna
       const Z = m.bandes(r.pages, r, l => !f.detail(l)), r2 = m.lignesOcr(m.fusion(r.pages, Z, await borne(M => M.relire(r.pages, Z, f => suivi(.65 + f * .32)))), true), x = await formats(r2.lignes, r2.pos, 'bulletin', true);
       let d = seul(x, 'bulletin'), T = r2.lignes.concat(r.lignes);
       if (d) { complete(f, d, d1, T); res = x; Object.assign(r, r2); } else d = d1;
+      // V24.58 ligne du SIRET pas vue : elle est en général juste au-dessus du code APE. Quelques bandes y sont relues, à des hauteurs un peu différentes
+      if (!d.siret) {
+        const A = r2.pos.concat(r.pos).filter(l => l.p === 1 && /\b(?:ape|naf)\b/i.test(l.s) && r.pages[0].H - l.y < r.pages[0].H * .35).slice(0, 1), z = A.length ? m.bandes(r.pages, {pos: A})[0] : null;
+        if (z) { const B = [1.5, 1.8, 2.1, 2.4, 2.7].map(k => ({...z, x1: r.pages[0].W * .5, haut: z.haut - z.h * k, bas: z.bas - z.h * k, base: z.base - z.h * k})), R = await borne(M => M.relire(r.pages, B));
+          for (let i = 0; i < B.length && !d.siret; i++) d.siret = f.siretTexte(R[i].map(x => x.s).join(' '));
+          // la visionneuse doit pouvoir surligner le numéro : ses mots rejoignent ceux de la page
+          if (d.siret) r.siretMots = R.find(w => f.siretTexte(w.map(x => x.s).join(' ')) === d.siret); }
+      }
       // V22.27 il manque encore un montant : page entière relue avec un seuil plus clair (texte gris pâle), pour compléter les champs vides
       if (['brut', 'netai', 'netimp', 'netpaye', 'heures'].some(k => d[k] == null) || (d.depass != null && d.hsex == null)) { // V22.30 heures sup. sans leur montant exonéré
         const r3 = await passe({clair: 225}, f => suivi(.97 + f * .03)), d3 = seul(await formats(r3.lignes, r3.pos, 'bulletin', true), 'bulletin'); r.items = joint(r.items, r3.items);
         if (d3) complete(f, d, d3, T.concat(r3.lignes));
       }
     } catch (e) { pasStop(e); } // ce qui a déjà été lu reste
+    if (r.siretMots) { const g = r.pages[0]; r.items = r.items.map((t, i) => i ? t : t.concat(r.siretMots.map(x => ({s: x.s, x: x.x0 / g.W, y: x.y0 / g.H, w: (x.x1 - x.x0) / g.W, h: (x.y1 - x.y0) / g.H})))); }
     OCR.set(file, {lignes: r.lignes, pos: r.pos, items: r.items, choisi, res: structuredClone(res)});
     return res;
   } finally { if (mo) mo.then(M => M.fin(), () => {}); }
@@ -81,6 +90,7 @@ function complete(f, d, d2, T) {
   if (d.emp && d2.emp && d.emp !== d2.emp && !d.emp.toLowerCase().includes(d2.emp.toLowerCase())) { const n = e => T.filter(l => l.toLowerCase().includes(e.toLowerCase())).length; if (n(d2.emp) > n(d.emp)) d.emp = d2.emp; } // employeur lu différemment : celui qui revient le plus souvent
   // un montant hésitant lu pareil la deuxième fois n'est plus à vérifier
   d.doute = (d.doute || []).filter(l => { const k = Object.keys(LBL).find(x => LBL[x] === l), v = d2[k]; return !(v != null && Math.abs(v - d[k]) < .005 && !(d2.doute || []).includes(l)); });
+  if (!d.siret && d2.siret) d.siret = d2.siret; // V24.58
   if (d.paiement) d.sansDate = false;
   d.autrePage = f.pageManque(d, T, d.np); // V24.33 avec toutes les lectures
   d.manque = Object.keys(LBL).filter(k => d[k] == null || d[k] === '').map(k => LBL[k]);

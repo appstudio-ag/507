@@ -7,7 +7,7 @@
 let PV = null;
 const pvWide = () => { const w = window.innerWidth || 0, h = window.innerHeight || 0; return w >= 900 || (w >= 560 && h < 500 && w > h); };
 const PV_KEYS = {heuresb: 'Heures', brutb: 'Brut', netai: 'Net avant impôt', netimp: 'Net imposable', netpaye: 'Net payé', reglement: 'Date de paiement', hsex: 'HS défiscalisées', depass: 'Dépassement',
-  ajn: 'Allocation nette', sr: 'Salaire de référence', nh: 'Nombre d\'heures', debut: 'Début d\'indemnisation', fct: 'Fin de contrat', fcp: 'Franchise congés', fsal: 'Franchise salaires', brut: 'Brut', net: 'Net à payer', netap: 'Net après impôt', nimp: 'Net imposable', d: 'Date'};
+  ajn: 'Allocation nette', sr: 'Salaire de référence', nh: 'Nombre d\'heures', debut: 'Début d\'indemnisation', fct: 'Fin de contrat', fcp: 'Franchise congés', fsal: 'Franchise salaires', brut: 'Brut', net: 'Net à payer', netap: 'Net après impôt', nimp: 'Net imposable', d: 'Date', siret: 'SIRET'};
 const pvLab = f => PV_KEYS[String(f || '').replace(/^b\.\d+\./, '')];
 function pvSync() {
   const L = [...LAYERS].reverse().find(x => x.pdf);
@@ -155,7 +155,26 @@ function pvDans(s, v, re) {
   }
   return z;
 }
+// V24.58 SIRET : 14 chiffres d'un seul tenant, avec des espaces, au milieu d'un texte (« Siret : … Code Naf ») ou en plusieurs morceaux (SIREN et NIC dans deux cases)
+function pvSiret(v) {
+  const ch = s => String(s || '').replace(/[oO]/g, '0').replace(/[Il|]/g, '1'), re = new RegExp('(?<!\\d)' + v.split('').join('[\\s.]*') + '(?!\\d)');
+  for (let pi = 0; pi < PV.pages.length; pi++) {
+    const T = PV.pages[pi].items;
+    for (const it of T) {
+      const m = ch(it.s).match(re); if (!m) continue;
+      const c = document.createElement('canvas').getContext('2d'); c.font = '20px Arial, sans-serif';
+      const l = c.measureText(it.s).width || 1, a = it.s.slice(0, m.index); return {pi, it, z: {x: c.measureText(a).width / l, w: c.measureText(it.s.slice(m.index, m.index + m[0].length)).width / l, av: a}, seul: /[a-z]{3}/i.test(a)};
+    }
+    for (const it of T) {
+      let s = ch(it.s).replace(/[\s.]/g, ''), x1 = it.x + it.w; if (!/^\d+$/.test(s) || !v.startsWith(s)) continue;
+      const cy = it.y + it.h / 2, R = T.filter(x => x.x > it.x && Math.abs(x.y + x.h / 2 - cy) < Math.max(x.h, it.h) * .6).sort((a, b) => a.x - b.x);
+      for (const x of R) { const t = ch(x.s).replace(/[\s.]/g, ''); if (!t) continue; if (!v.startsWith(s + t)) break; s += t; x1 = x.x + x.w; if (s === v) return {pi, it: {...it, s: v, w: x1 - it.x}}; }
+    }
+  }
+  return null;
+}
 function pvFind(k, v, skip, avoid) {
+  if (k === 'siret') return pvSiret(v);
   const C = pvCands(k, v); if (!C.length) return null;
   const re = PV_LBL[String(k).replace(/^b\.\d+\./, '')];
   // V24.21 date de règlement saisie à la main : repérée seulement à côté d'un intitulé de paiement (« Sortie : 12/09/2026 » n'en est pas un)
@@ -177,6 +196,7 @@ function pvFind(k, v, skip, avoid) {
 }
 function pvMark(first) {
   const P = PV; if (!P || !P.pages || !P.L.el) return;
+  if (P.L.F && P.L.F.sir) { P.field = 'siret'; P.fieldN = 0; } // V24.58 SIRET à valider : le PDF va dessus
   // V22.4 fiche d'un contrat : le brut estimé n'est jamais lu dans le PDF, seul le brut du bulletin est repéré
   const vals = [], fb = !!P.L.el.querySelector('input[data-f="brutb"]'); P.L.el.querySelectorAll('input[data-f]').forEach(i => { if (pvLab(i.dataset.f) && !(fb && i.dataset.f === 'brut')) vals.push([i.dataset.f, i.value]); });
   // V22.4 un montant du PDF n'a qu'un cadre : deux champs de même valeur et de même intitulé (brut estimé du contrat = brut du bulletin) le partagent

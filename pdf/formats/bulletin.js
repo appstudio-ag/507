@@ -3,10 +3,10 @@
 // bulletins portent (« Net à payer avant impôt sur le revenu », « Montant net imposable », « Salaire brut »…) et le
 // nombre qui les suit, ou qui est dans la même colonne d'un tableau.
 // On ne garde que : employeur, dates travaillées, jours, heures, brut, nets, date de paiement, heures sup. exonérées
-// et heures de dépassement. Nom, adresse, numéros (sécurité sociale, matricule, IBAN) ne sont jamais lus.
+// et heures de dépassement, SIRET de l'employeur (V24.58). Nom, adresse, numéros (sécurité sociale, matricule, IBAN) ne sont jamais lus.
 //
 // Champs rendus : {type: 'bulletin', emp, du, au, jours, days: ['AAAA-MM-JJ'…] | null, hJour: {date: heures} | null,
-//   heures, brut, netai, netimp, netpaye, pas, paiement, hsex, depass, depMot (V24.22 : part de depass écrite « dépassement » sur le bulletin), sansDate (V24.30 : case « Date de paiement » vide), manque: [champs non trouvés], doute: [champs à vérifier] (V22.41), np (pages lues), autrePage (V24.33, pageManque), lien (V24.35, pages qui ne vont pas ensemble)}
+//   heures, brut, netai, netimp, netpaye, pas, paiement, hsex, depass, depMot (V24.22 : part de depass écrite « dépassement » sur le bulletin), sansDate (V24.30 : case « Date de paiement » vide), siret ('' si pas trouvé), manque: [champs non trouvés], doute: [champs à vérifier] (V22.41), np (pages lues), autrePage (V24.33, pageManque), lien (V24.35, pages qui ne vont pas ensemble)}
 
 const MOIS = ['janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', 'septembre', 'octobre', 'novembre', 'decembre'];
 const sansAcc = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -170,7 +170,7 @@ export function extrait(lignes, pos, ocr = false) {
   const P = (pos || L.map((s, i) => ({p: 1, W: 600, y: -i, s, it: [{x: 0, w: 0, h: 10, s}]}))).map(l => ({...l, s: rc(l.s), it: l.it.map(it => { const s = rc(it.s); return s === it.s ? it : {...it, s, n: (it.n || it.s.length) - (it.s.length - s.length)}; })}));
   const tout = L.join('\n');
   const doc = {type: 'bulletin', titre: 'Bulletin de salaire', emp: '', du: '', au: '', jours: null, days: null, hJour: null,
-    heures: null, brut: null, netai: null, netimp: null, netpaye: null, pas: null, paiement: '', hsex: null, depass: null, depMot: null, sansDate: false, manque: []};
+    heures: null, brut: null, netai: null, netimp: null, netpaye: null, pas: null, paiement: '', hsex: null, depass: null, depMot: null, sansDate: false, siret: '', manque: []};
 
   // premier nombre après l'intitulé ; sinon sur la ligne d'à côté si elle ne contient qu'un nombre (valeur sous l'intitulé)
   const apres = (re, {i0 = 0, suivante = false, dernier = false, exclure = null} = {}) => {
@@ -340,6 +340,7 @@ export function extrait(lignes, pos, ocr = false) {
     doc.emp = ids ? ids[1].replace(/\s+/g, ' ').trim() : employeur(P, ocr);
     if (rc.avant.size) doc.emp = doc.emp.replace(new RegExp('([' + [...rc.avant].join('') + ']) (?=([a-zàâçéèêëîïôûùü]+))', 'g'), (m, c, x) => PETITS.test(x) ? m : c); }
 
+  doc.siret = siretDe(P, tout);
   for (const k of ['netai', 'netpaye']) if (doc.brut != null && doc[k] != null && doc[k] >= doc.brut) doc[k] = null; // un net ne peut pas atteindre le brut
   { const plafond = doc.netai != null ? doc.netai : doc.netpaye != null ? doc.netpaye : doc.brut; if (doc.hsex != null && plafond != null && doc.hsex > plafond) doc.hsex = null; } // heures sup. exonérées : une partie du net (sinon c'est un cumul de l'année)
   doc.np = new Set(P.map(l => l.p)).size; doc.autrePage = pageManque(doc, L, doc.np);
@@ -613,6 +614,26 @@ function dateEnTete(doc, L) {
     }
   });
   if (vu.size === 1) { doc.paiement = [...vu][0]; doc.doute = [...new Set([...(doc.doute || []), 'date de règlement'])]; }
+}
+
+// V24.58 SIRET de l'employeur : 14 chiffres dont la clé est juste, écrits à côté (ou en dessous) du mot « SIRET », en haut du bulletin.
+// Sinon SIREN et NIC dans deux cases voisines ; sinon le seul numéro de ce genre du haut de la première page. Jamais celui des Congés Spectacles.
+const cleOk = s => { let t = 0; for (let i = 0; i < s.length; i++) { const n = +s[s.length - 1 - i] * (i % 2 ? 2 : 1); t += n > 9 ? n - 9 : n; } return t % 10 === 0 || (/^356000000/.test(s) && [...s].reduce((a, c) => a + +c, 0) % 5 === 0); }; // La Poste a sa propre règle
+const siretBon = s => /^\d{14}$/.test(s) && !/^(?:0{9}|775676083)/.test(s) && cleOk(s.slice(0, 9)) && cleOk(s);
+export const siretTexte = s => siretDe([{p: 1, s}], s); // une seule ligne, relue de près
+function siretDe(P, tout) {
+  const ids = tout.match(/(?:^|\s)IDS\|(\d{14})\|/); if (ids && siretBon(ids[1])) return ids[1];
+  const ch = s => s.replace(/[oO]/g, '0').replace(/[Il|]/g, '1'); // chiffres mal lus par l'OCR
+  const quatorze = s => [...ch(s).matchAll(/(?<![\d,])\d(?:[\s.]{0,2}\d){13}(?!\d|[\s.]?\d{3})/g)].map(m => m[0].replace(/\D/g, '')).filter(siretBon);
+  const MOT = /s[il1]r[eé]t(?![a-zé])/i;
+  for (let i = 0; i < P.length; i++) {
+    const m = P[i].s.match(MOT); if (!m) continue;
+    const n = quatorze(P[i].s.slice(m.index + m[0].length))[0] || [1, 2, -1].map(d => P[i + d] && P[i + d].p === P[i].p ? quatorze(P[i + d].s)[0] : '').find(Boolean); if (n) return n;
+  }
+  const p1 = P.filter(l => l.p === P[0].p), haut = p1.slice(0, Math.max(12, Math.ceil(p1.length * .4)));
+  for (const l of haut) for (const m of ch(l.s).matchAll(/(?<!\d)(\d{3}[ .]?\d{3}[ .]?\d{3})[\s:|-]{1,6}(?:nic\W{0,4})?(\d{5})(?!\d)/gi)) { const n = m[1].replace(/\D/g, '') + m[2]; if (siretBon(n)) return n; }
+  const seuls = new Set(haut.filter(l => !/urssaf|msa\b|caisse|retraite|pr[ée]voyance|iban|\brib\b|s[ée]curit|objet|matricule|cong[ée]s/i.test(l.s)).flatMap(l => quatorze(l.s)));
+  return seuls.size === 1 ? [...seuls][0] : '';
 }
 
 // employeur : en haut à gauche, au-dessus du SIRET ; on saute le titre, l'adresse et les numéros

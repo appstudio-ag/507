@@ -130,7 +130,7 @@ async function pdfLire(f, fmt, nom, neufs) { // neufs (V24.35) : les images pas 
   if (ctl.signal.aborted) return null;
   if (!r.ok) return rate('« ' + nom + ' » : ' + (PDF_ERR[r.err] || PDF_ERR.illisible), 6000);
   if (C) chargeFin(C, true);
-  if (r.ocr) setTimeout(() => document.querySelector('#layers .sheet.dlg') || toast('Lu sur une image : vérifie chaque montant dans l\'aperçu', 5000), C ? 900 : 400);
+  if (r.ocr) setTimeout(() => document.querySelector('#layers .sheet.dlg, #layers .sirv') || toast('Lu sur une image : vérifie chaque montant dans l\'aperçu', 5000), C ? 900 : 400);
   return r;
 }
 const lotNom = fs => fs.length > 1 ? fs.length + ' captures (' + fs.length + ' pages)' : pdfNom(fs[0]);

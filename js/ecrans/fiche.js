@@ -73,7 +73,7 @@ function openFiche(a, opt={}) {
   const grp = isNew ? [] : bulGroupe(d); // ce contrat porte le bulletin d'autres contrats : sa fiche montre les totaux
   const F = {a: d, isNew, grp: grp.length ? {ids: grp.map(b => b.id), w: Object.fromEntries([d, ...grp].map(x => [x.id, {h: num(x.heuresb), b: num(x.brutb)}]))} : null, open, flou, calOpen: d.type === 'emploi' && (!sel.length || flou), calYm: d.start ? ymOf(d.start) : (U.page === 'agenda' && U.agYm ? U.agYm : CURYM), sel: flou ? [...new Set([D(d.start), D(d.end), ...(d.days || []).filter(x => x && x.date).map(x => D(x.date))])].sort((x, y) => x - y) : sel, horOpen: false, perDay: (d.days || []).some(x => x && (x.hdeb || x.hfin)), origPer: d.per, origStart: d.start, vide: !a, cat1: d.cat};
   for (const f of ['heuresb', 'brutb']) if (grp.length && [d, ...grp].some(x => has(x[f]))) d[f] = sNum(r2([d, ...grp].reduce((t, x) => t + num(x[f]), 0)));
-  const L = {kind: 'fiche', F, html: () => ficheH(F), act: (n, el, ev) => ficheAct(L, F, n, el, ev), input: (el, ev) => ficheInput(L, F, el, ev), after: () => { tpAfter(L, F); cachVide(L, F); }};
+  const L = {kind: 'fiche', F, html: () => ficheH(F), act: (n, el, ev) => ficheAct(L, F, n, el, ev), input: (el, ev) => ficheInput(L, F, el, ev), after: () => { tpAfter(L, F); cachVide(L, F); siretApres(L, F); }};
   if (isNew && d.cat === 'ae' && !AE_AB[d.aeNat]) d.aeNat = lastAeNat();
   if (isNew) { F.cachMain = d.cat === 'artiste' && !!d.cach; cachSuit(F); syncAuto(d); } // #179 : un contrat déjà enregistré garde son brut et ses heures tant qu'on ne le modifie pas
   F.s0 = brSig(F); // V22.46 ce qui est saisi ensuite est gardé en brouillon
@@ -175,7 +175,7 @@ function ficheH(F) {
   if (!F.isNew) b += '<button class="btn d w" data-a="ficheDel">' + I.trash + (U.delArm === 'fiche' ? 'Toucher encore pour supprimer' : 'Supprimer l\'activité') + '</button>';
   // V22.46 (#15) fiche neuve : contrat, facture ou arrêt, choisi en haut (la pastille de droite garde le type précis)
   if (F.isNew && !F.bul && ficheKind(a)) b = segH('fkind', [['ctt', 'Contrat'], ['fac', 'Facture'], ['arr', 'Arrêt ou congé']], ficheKind(a), 'data-a="fkind"').replace('class="seg"', 'class="seg segl fkind"') + b;
-  return hd + '<div class="bd"><div class="in">' + brFicheH(F) + b + '</div></div><div class="ft">' + ficheFt(F) + '</div></div>';
+  return hd + '<div class="bd"><div class="in">' + brFicheH(F) + b + '</div></div><div class="ft">' + ficheFt(F) + '</div>' + siretFicheH(F) + '</div>';
 }
 // V22.36 (#33) champs obligatoires d'un contrat : employeur, dates, salaire (salaire de base, brut estimé OU brut du bulletin : un seul suffit).
 // Arrêts et congés : premier et dernier jour (arretMiss). Formation et suspension gardent leurs règles.
@@ -447,6 +447,7 @@ function empNouveau(L, F) {
 const empRegler = (L, F, nom) => openEmp(nom, () => { if (F.isNew && F.a.cat === 'artiste' && (F.a.cAuto || F.a.hAuto) && cachDef(empOf(F.a)) !== F.a.cach) { F.cachMain = false; cachMode(F.a, cachDef(empOf(F.a))); } syncAuto(F.a); drawLayer(L); }, F.a.cat === 'artiste', F.a.cach);
 
 function ficheInput(L, F, el, ev) {
+  if (el.dataset.f === '__siret') { F.sir.txt = el.value; return; } // V24.58
   const a = F.a, k = el.dataset.f;
   const v = el.type === 'checkbox' ? el.checked : el.value;
   if (k === '__type') { if (v.startsWith('emploi|') && v !== 'emploi|ae') F.catMain = true; return ficheType(L, F, v); }
@@ -503,6 +504,7 @@ function ficheAct(L, F, n, el, ev) {
   if (n === 'fkind') { const v = el.dataset.v; return v === ficheKind(a) ? undefined : ficheType(L, F, v === 'fac' ? 'emploi|ae' : v === 'arr' ? 'maladie' : 'emploi|' + (F.cat0 || catDefaut())); }
   if (n === 'taxSet') return globalAct(n, el, ev); // V22.46 « Changer dans Admin » (le lien ne faisait rien)
   if (n === 'pdfImp' || n === 'bulImp') return pdfPick({L, F, bul: n === 'bulImp'}); // bulImp : le bulletin remplit cette fiche, même pas encore enregistrée (V23.49)
+  if (n.startsWith('sir')) return siretAct(L, F, n); // V24.58
   if (n === 'bulPage') return pdfPick({L, F, page: true}); // V22.27 page suivante d'un bulletin lu sur des captures
   if (n === 'gcOpen' || n === 'gcCoul') return gcFicheAct(L, F, n, el);
   if (n === 'calDay') { calTap(F, +el.dataset.d); F.flou = false; F.tp = null; applySel(F); return drawLayer(L); } // V22.46 (#12)
@@ -577,6 +579,7 @@ function saveFiche(L, F, quiet) {
   if (a.type === 'emploi' && a.emp && !S.emps[a.emp]) S.emps[a.emp] = {conv:'', baseH:'', baseS:'', rate:'', custom:{}};
   if (F.isNew && a.type === 'emploi' && a.cat === 'artiste' && a.cach && a.emp) S.emps[a.emp].cach = a.cach; // V24.15
   if ((F.isNew || F.catMain) && a.type === 'emploi' && (a.cat === 'artiste' || a.cat === 'technicien')) S.p.catLast = a.cat; // V23.45
+  siretGarde(a); // V24.58
   F.isNew = false; F.catMain = false; F.s0 = null; brDrop(a.id); // V22.46 enregistré : plus de brouillon
   changed(true);
   if (!quiet) toast('Enregistré');
@@ -589,7 +592,7 @@ function duplicate(id) {
   const s = S.acts.find(x => x.id === id); if (!s) return;
   const d = clone(s);
   d.id = newId();
-  for (const k of ['netai', 'brutb', 'heuresb', 'netimp', 'netpaye', 'hsex', 'depass', 'depassBul', 'reglement', 'note', 'nbul', 'coffre']) d[k] = '';
+  for (const k of ['netai', 'brutb', 'heuresb', 'netimp', 'netpaye', 'hsex', 'depass', 'depassBul', 'reglement', 'note', 'nbul', 'coffre', 'siret']) d[k] = '';
   d.regAuto = false; d.docs = {bulletin:false, aem:false};
   d.coffre = s.coffre || ''; d.ijs = []; d.decl = d.reins = false;
   // #8 contrat indépendant : sans dates (on choisit les jours), le reste est repris
