@@ -28,12 +28,12 @@ function siretLu(F, v, nomPdf) {
   if (l.some(x => memeBoite(x, v)) || (!l.length && Object.keys(S.emps).some(n => empSame(n, a.emp) && empSirets(n).some(x => memeBoite(x, v))))) {
     a.siret = v;
     const e = S.emps[a.emp.trim()] || {}, nom = l.length ? ecrit : autre || ecrit;
-    if (nom && !e.nomVu && l.every(x => memeBoite(x, v))) F.sir = {v, old: '', nom, seul: true, mod: false, txt: '', err: ''};
+    if (nom && !e.nomVu && l.every(x => memeBoite(x, v))) F.sir = {v, old: '', nom, seul: true, txt: '', err: ''};
     return;
   }
   // V24.59 autre entreprise sous le même nom (filiale) : proposer un autre nom, celui déjà connu pour ce SIRET ou celui du bulletin
   const nom = siretEmp(v) || (nomPdf && !siretNomErr(nomPdf, a.emp, v) ? nomPdf : '');
-  F.sir = {v, old: l[0] || '', nom: l.length ? nom : ecrit, propose: !l.length && !!ecrit, ren: false, nomPdf: nomPdf || '', mod: false, txt: siretFmt(v), err: ''};
+  F.sir = {v, old: l[0] || '', nom: l.length ? nom : ecrit, propose: !l.length && !!ecrit, ren: false, nomPdf: nomPdf || '', txt: siretFmt(v), err: ''};
 }
 const nomDiff = (x, y) => { const k = s => sugNorm(s || '').replace(/[^a-z0-9]+/g, ''); return !!(y || '').trim() && k(x) !== k(y); }; // majuscules, accents et ponctuation ne comptent pas
 const nomPris = (n, v) => { const k = Object.keys(S.emps).find(x => x.toLowerCase() === n.toLowerCase()), l = empSirets(k); return l.length && !l.some(x => memeBoite(x, v)) ? '« ' + n + ' » a déjà un autre SIRET : choisis un autre nom.' : ''; };
@@ -43,41 +43,41 @@ function siretNomErr(nom, emp, v) {
   return nomPris(n, v);
 }
 // par-dessus les champs du bulletin, sous le document : ils n'apparaissent qu'une fois le SIRET validé
+// V24.65 mêmes éléments que le reste de l'appli : titre en haut, tuiles blanches, valeur lue en vert, interrupteur, boutons dans la barre du bas
+const sirErr = e => e ? '<div class="sire" role="alert">' + esc(e) + '</div>' : '';
+const sirNumH = (f, v, vert, plus, lab = 'SIRET lu sur le bulletin') => '<div class="fld"><label for="sir-n">' + lab + '</label><input id="sir-n" class="inp sirx' + (vert ? ' bul1' : '') + '" inputmode="numeric" autocomplete="off" maxlength="22" data-f="' + f + '" placeholder="123 456 789 00012" value="' + esc(v) + '">' + plus + '</div>';
+const sirNomH = (f, v, lab, ph = '') => '<div class="fld"><label for="sir-m">' + lab + '</label><input id="sir-m" class="inp" autocomplete="off" maxlength="60" data-f="' + f + '" placeholder="' + esc(ph) + '" value="' + esc(v) + '"></div>';
+const sirSwH = (on, t, sous) => '<button class="sirsw" role="switch" aria-checked="' + !!on + '" data-a="sirRen"><span class="sp"><b>' + t + '</b><span>' + sous + '</span></span><span class="sw' + (on ? ' on' : '') + '"><i></i></span></button>';
+const sirVoir = L => { const e = L.el.querySelector('#sir-m'); if (e) e.closest('.fld').scrollIntoView({block: 'nearest'}); }; // le nom à vérifier reste visible
+const sirFtH = (ok, non) => '<button class="btn p" data-a="' + ok[1] + '">' + ok[0] + '</button><button class="btn" data-a="' + non[1] + '">' + non[0] + '</button>';
 function siretFicheH(F) {
   const R = F.sir; if (!R) return '';
-  const nm = esc(F.a.emp || 'cet employeur'), err = R.err ? '<div class="sire" role="alert">' + esc(R.err) + '</div>' : '', vu = '<input type="hidden" data-f="siret" value="' + R.v + '">';
-  const boite = h => '<div class="sirv" role="dialog" aria-label="SIRET à vérifier"><div>' + h + vu + '</div></div>';
-  if (R.mod) return boite('<h2>SIRET de ' + nm + '</h2><p>Recopie les 14 chiffres écrits sur le bulletin.</p><input class="inp" inputmode="numeric" autocomplete="off" maxlength="22" data-f="__siret" aria-label="SIRET, 14 chiffres" value="' + esc(R.txt) + '">' + err +
-    '<div class="sirb"><button class="btn" data-a="sirPlus">Plus tard</button><button class="btn p" data-a="sirOk">Valider</button></div>');
-  if (R.old) return boite('<h2>Un autre SIRET chez ' + nm + '</h2><p><b class="sirc">' + siretFmt(R.v) + '</b> au lieu de ' + siretFmt(R.old) + '. C\'est sûrement une filiale : donne-lui <b>un autre nom</b>. Tes anciens contrats ne changent pas.</p>' +
-    '<label class="sirl" for="f-sirnom">Nom de cet employeur</label><input id="f-sirnom" class="inp sirt" autocomplete="off" maxlength="60" data-f="__sirnom" placeholder="' + nm + ' Production" value="' + esc(R.nom) + '">' + err +
-    '<div class="sirb"><button class="btn" data-a="sirGarde">Garder l\'ancien nom</button><button class="btn p" data-a="sirNom">Changer le nom</button></div><button class="sirm" data-a="sirMod">Numéro mal lu ? Le corriger</button>');
-  const champ = '<input id="f-sirnom" class="inp sirt" autocomplete="off" maxlength="60" data-f="__sirnom" aria-label="Nouveau nom de cet employeur" value="' + esc(R.nom) + '">';
-  if (R.seul) return boite('<h2>Renommer ' + nm + ' ?</h2><p>Ton bulletin écrit ce nom-là. Il remplacera « ' + nm + ' » dans tous tes contrats chez cet employeur.</p>' + champ + err +
-    '<p style="text-align:center">On ne te le demandera qu\'une fois.</p><div class="sirb"><button class="btn" data-a="sirGarde">Garder mon nom</button><button class="btn p" data-a="sirRenOk">Renommer</button></div>');
-  const ren = R.propose ? '<button class="sirr" role="checkbox" aria-checked="' + !!R.ren + '" data-a="sirRen"><i></i><span>Renommer « ' + nm + ' » comme sur le bulletin' + (R.ren ? '' : ' : <b>' + esc(R.nom) + '</b>') + '</span></button>' + (R.ren ? champ : '') : '';
-  return boite('<h2>SIRET de ' + nm + '</h2><p>Lu sur ton bulletin. Il servira à classer ta déclaration d\'impôt.</p><div class="sirn">' + siretFmt(R.v) + '</div><p style="text-align:center">On ne te le demandera qu\'une fois.</p>' + ren + err +
-    '<div class="sirb"><button class="btn" data-a="sirMod">Corriger</button><button class="btn p" data-a="sirOk">Oui, c\'est le bon</button></div>');
+  const nm = esc(F.a.emp || 'cet employeur'), num = plus => sirNumH('__siret', R.txt, siretNet(R.txt) === R.v, plus);
+  const boite = (titre, b, ft) => '<div class="sirv" role="dialog" aria-label="' + titre + '"><div class="hd"><div class="sp"><h2>' + titre + '</h2><div class="sub">' + nm + '</div></div></div><div class="bd"><div class="in">' + b + '<input type="hidden" data-f="siret" value="' + R.v + '"></div></div><div class="ft"><div class="in">' + ft + '</div></div></div>';
+  if (R.old) return boite('Nouveau SIRET', '<div class="card">' + num('<span class="hint">Déjà connu : ' + siretFmt(R.old) + '</span>') + sirNomH('__sirnom', R.nom, 'Nouveau nom de l\'employeur', (F.a.emp || '') + ' Production') + sirErr(R.err) + '</div>' +
+    '<div class="eb">Sûrement une <b>filiale</b> : donne-lui un autre nom. Tes anciens contrats ne changent pas.</div>', sirFtH(['Changer le nom', 'sirNom'], ['Garder', 'sirGarde']));
+  if (R.seul) return boite('Renommer l\'employeur', '<div class="card">' + sirNomH('__sirnom', R.nom, 'Nom écrit sur le bulletin') + sirErr(R.err) + '</div>' +
+    '<div class="eb">Il remplacera « ' + nm + ' » dans <b>tous tes contrats</b> chez cet employeur. On ne te le demandera qu\'une fois.</div>', sirFtH(['Renommer', 'sirRenOk'], ['Garder', 'sirGarde']));
+  return boite('SIRET à vérifier', '<div class="card">' + num('') + (R.propose ? sirSwH(R.ren, 'Renommer l\'employeur', 'Sur le bulletin : ' + esc(R.nomPdf)) + (R.ren ? sirNomH('__sirnom', R.nom, 'Nouveau nom, dans tous ses contrats') : '') : '') + sirErr(R.err) + '</div>' +
+    '<div class="eb">Il sert à classer ta déclaration d\'impôt. Demandé <b>une seule fois</b>.</div>', sirFtH(['C\'est le bon', 'sirOk'], ['Plus tard', 'sirPlus']));
 }
 function siretApres(L, F) { // la fiche dessous n'est pas atteignable au clavier tant que le SIRET n'est pas validé
   if (F.sir && L.el) L.el.querySelectorAll('.sheet > :not(.sirv)').forEach(x => { x.inert = true; });
 }
 function siretAct(L, F, n) {
   const R = F.sir; if (!R) return;
-  if (n === 'sirMod') { R.mod = true; drawLayer(L); const i = L.el.querySelector('[data-f="__siret"]'); if (i) { i.focus(); i.select(); } return; }
-  if (n === 'sirRen') { R.ren = !R.ren; R.err = ''; drawLayer(L); return; }
-  if (n === 'sirRenOk') { R.err = siretRenTout(F, R); if (R.err) return drawLayer(L); }
-  if (n === 'sirNom') {
-    const e = siretNomErr(R.nom, F.a.emp, R.v); if (e) { R.err = e; return drawLayer(L); }
-    siretRenomme(F, R.nom.trim()); F.a.siret = R.v; F.nomVu = true;
+  if (n === 'sirRen') { R.ren = !R.ren; R.err = ''; drawLayer(L); return sirVoir(L); }
+  const rate = e => { R.err = e; if (e) drawLayer(L); return e; };
+  if (n === 'sirRenOk' && rate(siretRenTout(F, R))) return;
+  if (!R.seul && n !== 'sirPlus' && n !== 'sirRenOk') { // le numéro peut être corrigé dans son champ
+    const s = siretNet(R.txt); if (rate(siretErr(s))) return;
+    if (R.old && !memeBoite(s, R.old)) { // toujours une autre entreprise
+      if (n === 'sirNom') { if (rate(siretNomErr(R.nom, F.a.emp, s))) return; siretRenomme(F, R.nom.trim()); }
+      F.nomVu = true;
+    } else if (n === 'sirOk') { if (R.ren && rate(siretRenTout(F, {...R, v: s}))) return; if (R.propose) F.nomVu = true; }
+    F.a.siret = s;
   }
-  if (n === 'sirGarde') { F.a.siret = R.v; F.nomVu = true; }
-  if (n === 'sirOk') {
-    const s = R.mod ? siretNet(R.txt) : R.v; R.err = siretErr(s); if (R.err) return drawLayer(L);
-    if (R.mod && R.old && !memeBoite(s, R.old)) { siretLu(F, s, R.nomPdf); if (F.sir) { F.sir.msg = R.msg; drawLayer(L); if (PV && PV.L === L) { pvMark(); pvGoTo('siret'); } return; } } // numéro corrigé, mais toujours une autre entreprise
-    if (R.ren) { R.err = siretRenTout(F, {...R, v: s}); if (R.err) { R.mod = false; return drawLayer(L); } }
-    F.a.siret = s; if (R.propose) F.nomVu = true;
-  }
+  if (R.seul && n === 'sirGarde') F.nomVu = true;
   if (document.activeElement && L.el.contains(document.activeElement)) document.activeElement.blur();
   F.sir = null; drawLayer(L);
   if (PV && PV.L === L) { PV.field = null; pvMark(); pvZoomOut(); pvPose(); pvDebut(); }
@@ -100,37 +100,60 @@ function siretGarde(a, F) {
   const D0 = F && F.sirDe;
   if (D0 && a.emp && a.emp.trim() !== D0.nom) {
     for (const x of S.acts) if ((D0.tout || D0.ids.includes(x.id)) && x.type === 'emploi' && (x.emp || '').trim() === D0.nom) x.emp = a.emp;
-    if (D0.tout) { for (const s of empSirets(D0.nom)) siretAjoute(a.emp, s); delete S.emps[D0.nom]; }
+    if (D0.tout) { for (const s of empSirets(D0.nom)) siretAjoute(a.emp, s); delete S.emps[D0.nom]; siretCoche(D0.nom, a.emp); }
   }
   if (F) { if (F.nomVu && S.emps[a.emp]) S.emps[a.emp].nomVu = 1; F.sirDe = null; F.nomVu = false; }
   const s = siretNet(a.siret); if (a.type === 'emploi' && !isAE(a) && s && siretOk(s)) siretAjoute(a.emp, s);
 }
 // ---------- saisie ou correction, depuis « Préparer ma déclaration » ----------
+// lignes déjà cochées dans la déclaration : elles suivent le nouveau nom
+function siretCoche(de, nom) {
+  for (const c of Object.values(S.p.taxChk || {})) for (const k of Object.keys(c)) for (const p of ['e:', 'hs:']) if (k === p + de || k.startsWith(p + de + ':')) { c[p + nom + k.slice((p + de).length)] = c[k]; delete c[k]; }
+}
+// V24.65 depuis la déclaration : les contrats de la ligne (ces noms, ce SIRET) prennent le nouveau nom ; ceux d'un autre SIRET du même employeur (filiale) gardent l'ancien
+function siretRenLigne(noms, s, nom) {
+  nom = Object.keys(S.emps).find(k => k.toLowerCase() === nom.toLowerCase() && !noms.includes(k)) || nom;
+  const de = a => a.type === 'emploi' && !isAE(a) && noms.includes((a.emp || '').trim()), L = S.acts.filter(a => de(a) && siretDuContrat(a) === s);
+  if (!S.emps[nom]) { const c = clone(S.emps[noms[0]] || {conv: '', baseH: '', baseS: '', rate: '', custom: {}}); delete c.siret; S.emps[nom] = c; }
+  for (const a of L) a.emp = nom;
+  siretAjoute(nom, s); S.emps[nom].nomVu = 1;
+  for (const n of noms) {
+    if (n === nom) continue;
+    if (S.acts.some(a => a.type === 'emploi' && (a.emp || '').trim() === n)) siretAjoute(n, '', s); else { delete S.emps[n]; siretCoche(n, nom); }
+  }
+}
 function openSiret(noms, s0, cb) {
-  const nm = noms[0], R = {txt: s0 ? siretFmt(s0) : '', err: '', lu: ''};
-  const L = {html: () => '<div class="sheet dlg"><div class="box">' + sheet({title: 'SIRET de ' + esc(nm), sub: '14 chiffres, en haut du bulletin de salaire', croix: false, cls: 'sirw',
-      body: '<button class="pimp" data-a="sirPdf">' + I.doc + '<span class="sp"><b>Le lire sur un bulletin</b><span>Seul le SIRET est repris, tes contrats ne changent pas</span></span>' + I.right + '</button>' +
-        '<input class="inp" inputmode="numeric" autocomplete="off" maxlength="22" data-f="siret" aria-label="SIRET, 14 chiffres" placeholder="123 456 789 00012" value="' + esc(R.txt) + '">' + (R.err ? '<div class="sire" role="alert">' + R.err + '</div>' : R.lu ? '<div class="sub" style="margin-top:6px">' + R.lu + '</div>' : ''),
-      foot: '<button class="btn p" data-a="ok">Enregistrer</button><button class="btn" data-a="close">Annuler</button>'}).replace('class="sheet ', 'style="display:flex;flex-direction:column;min-height:0;flex:1" class="') + '</div></div>',
-    input: el => { R.txt = el.value; },
+  const nm = noms[0], R = {txt: s0 ? siretFmt(s0) : '', err: '', lu: '', nom: '', nomB: '', ren: false, errN: ''};
+  // le bulletin lu porte un autre nom : est-ce le bon ? si oui, renommer est proposé
+  const nomH = () => !R.nomB ? '' : '<div class="tx-w sird" role="status"><span class="ic-w">⚠</span><div class="sp"><b>Nom différent</b> : ce bulletin est au nom de « ' + esc(R.nomB) + ' ». Vérifie que c\'est le bon.</div></div>' +
+    sirSwH(R.ren, 'C\'est le bon, renommer', 'Prendre le nom du bulletin') + (R.ren ? sirNomH('sirnom', R.nom, 'Nouveau nom, dans tous ses contrats') : '') + sirErr(R.errN);
+  const lire = () => '<button class="pimp" data-a="sirPdf">' + I.doc + '<span class="sp"><b>' + (R.lu || L.pdf ? 'Lire un autre bulletin' : 'Le lire sur un bulletin') + '</b><span>PDF ou capture de la galerie. Seul le SIRET est repris</span></span>' + I.right + '</button>';
+  const L = {html: () => { const vu = !!(R.lu || L.pdf), c = '<div class="card">' + sirNumH('siret', R.txt, !!R.lu && siretNet(R.txt) === R.lu, R.err ? sirErr(R.err) : R.nomB ? '' : R.lu ? '<span class="hint">Compare-le avec le document, puis enregistre.</span>' : '<span class="hint">14 chiffres, en haut du bulletin de salaire.</span>', R.lu ? undefined : 'Numéro SIRET') + nomH() + '</div>';
+      return '<div class="sheet dlg"><div class="box">' + sheet({title: 'SIRET', sub: esc(nm), croix: false, cls: 'sirw', body: vu ? c + lire() : lire() + c, foot: sirFtH(['Enregistrer', 'ok'], ['Annuler', 'close'])}).replace('class="sheet ', 'style="display:flex;flex-direction:column;min-height:0;flex:1" class="') + '</div></div>'; },
+    input: el => { if (el.dataset.f === 'sirnom') R.nom = el.value; else R.txt = el.value; },
     act: n => {
+      if (n === 'sirRen') { R.ren = !R.ren; R.errN = ''; drawLayer(L); return sirVoir(L); }
       if (n === 'sirPdf') return pdfOuvrir(async fs => {
         const f = fs.filter(pdfOk)[0]; if (!f) return toast('Choisis un bulletin de salaire, en PDF ou en capture', 4000);
         const r = await pdfLire(f, 'bulletin', pdfNom(f)); if (!r || !LAYERS.includes(L)) return;
         $('#toast').classList.remove('on');
         if (PV && PV.L === L) pvEnd(); // autre document : la visionneuse repart de zéro
-        const d = (r.docs || [r.doc]).find(x => x && x.siret); R.err = ''; R.lu = '';
+        const d = (r.docs || [r.doc]).find(x => x && x.siret); R.err = R.lu = R.nomB = R.errN = ''; R.ren = false;
         if (!d) R.txt = s0 ? siretFmt(s0) : '', R.err = 'SIRET pas trouvé : recopie-le depuis le document.';
-        else { R.txt = siretFmt(d.siret); R.lu = d.emp && !noms.some(n => empSame(n, d.emp)) ? '<b style="color:var(--amb-t)">Ce bulletin est au nom de « ' + esc(d.emp) + ' » : vérifie que c\'est le bon employeur.</b>' : 'Lu sur le bulletin : vérifie, puis enregistre.'; }
-        L.sirVu = !!d; L.pdf = {file: f, name: pdfNom(f)}; drawLayer(L); pvSync(); // V24.62 visionneuse, comme pour un bulletin : SIRET surligné et zoomé ; pas trouvé = page entière, pour le recopier
+        else { R.txt = siretFmt(d.siret); R.lu = d.siret; }
+        const e = (d || (r.docs || [r.doc]).find(x => x && x.emp) || {}).emp; if (e && nm !== '—' && noms.every(n => nomDiff(e, n))) R.nom = R.nomB = e;
+        L.sirVu = !!d; L.pdf = {file: f, name: pdfNom(f)}; drawLayer(L); L.el.querySelector('.bd').scrollTop = 0; pvSync(); // V24.62 visionneuse, comme pour un bulletin : SIRET surligné et zoomé ; pas trouvé = page entière, pour le recopier
       }, true);
       if (n !== 'ok') return;
-      const s = siretNet(R.txt); if (s || !s0) { R.err = siretErr(s); if (R.err) return drawLayer(L); }
+      const s = siretNet(R.txt); if (s || !s0 || (R.nomB && R.ren)) { R.err = siretErr(s); if (R.err) return drawLayer(L); }
+      const nom = R.nomB && R.ren ? R.nom.trim() : '';
+      if (R.nomB && R.ren) { R.errN = !nom ? 'Écris le nom de cet employeur.' : noms.some(x => x.toLowerCase() === nom.toLowerCase()) ? '' : nomPris(nom, s); if (R.errN) return drawLayer(L); }
       if (s !== s0) {
         for (const x of noms) siretAjoute(x, s, s0);
         if (s0) for (const a of S.acts) if (siretNet(a.siret) === s0 && noms.includes((a.emp || '—').trim() || '—')) a.siret = s;
-        changed();
       }
+      if (nom && !noms.includes(nom)) siretRenLigne(noms, s, nom); else if (R.nomB) for (const x of noms) if (S.emps[x]) S.emps[x].nomVu = 1; // nom gardé : plus proposé à la lecture des prochains bulletins
+      if (s !== s0 || R.nomB) changed();
       closeLayer(L); if (cb) cb();
     }};
   openLayer(L);

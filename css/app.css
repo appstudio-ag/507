@@ -785,19 +785,19 @@ body{background:none}html{background:var(--bg)}body::before{content:"";position:
 .dcl .sub{display:block;margin-top:2px}.dcl+.dcl{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}.tx-c{margin:0 4px 12px}
 
 /* V24.58 SIRET : validation par-dessus la fiche (siret.js), et colonne de « Préparer ma déclaration » (au-dessus du nom sur téléphone, à gauche sur grand écran) */
-.sirv{position:absolute;inset:0;z-index:5;background:var(--card);overflow:auto;display:flex;border-radius:inherit}.sirv>div{margin:auto;width:100%;max-width:440px;padding:14px 20px calc(14px + var(--safe-b));box-sizing:border-box}
-.sirv h2,.sirw h2{font-size:19px;margin:0}.sirv p{margin:6px 0 0;color:var(--t2);font-size:14px;line-height:1.4}.sirn{font:700 23px/1.2 var(--txt);font-variant-numeric:tabular-nums;text-align:center;background:var(--amb-l);color:var(--ink);border-radius:14px;padding:12px 6px;margin:12px 0 8px;white-space:nowrap}
-.sirv .inp,.sirw .inp{font-size:18px;font-variant-numeric:tabular-nums;text-align:center;margin:12px 0 0}.sire{color:var(--red);font-size:13px;margin-top:6px}.sirb{display:flex;gap:10px;margin-top:14px}.sirb .btn{flex:1;min-width:0;padding-left:8px;padding-right:8px}.pvclav .sirv>div{margin:0 auto;padding-top:8px}
 .tx-e2{display:flex;flex-direction:column;min-width:0;align-items:flex-start}.tx-e2>.tx-e{max-width:100%}.tx-s{font:500 12px/1.3 var(--txt);font-variant-numeric:tabular-nums;color:var(--t2);background:none;border:0;padding:0;text-align:left;white-space:nowrap}button.tx-s{cursor:pointer;position:relative}button.tx-s::after{content:'';position:absolute;inset:-9px -12px -4px -6px}.tx-s.no{color:var(--acc);font-weight:600}.tx-h .tx-e2{flex-direction:row}.tx-h .tx-pt{font-style:normal;white-space:pre}.tx-h .tx-e2 span:last-child{text-align:left}
 @media (min-width:700px){.tx-e2{flex-direction:row;align-items:center;gap:14px}.tx-e2>:first-child{width:128px;flex:none;font-size:13px}.tx-h .tx-pt{display:none}}
-/* V24.59 filiale : autre nom d'employeur */
-.sirc{color:var(--ink);background:var(--amb-l);border-radius:6px;padding:1px 5px;white-space:nowrap}.sirl{display:block;margin-top:12px;font:600 13px var(--txt);color:var(--t2)}.sirv .inp.sirt{text-align:left;font-size:16px;margin-top:5px}.sirv .sirb .btn{font-size:15px}
-.sirm{display:block;margin:6px auto 0;padding:10px 12px;background:none;border:0;color:var(--acc);font:600 13px var(--txt);cursor:pointer}
-.sirr{display:flex;gap:10px;align-items:center;width:100%;margin-top:10px;padding:10px 12px;text-align:left;background:var(--inf);border:1px solid var(--inf-b);border-radius:12px;color:var(--ink);font:500 14px/1.35 var(--txt);cursor:pointer}
-.sirr i{flex:none;width:20px;height:20px;border:2px solid var(--acc);border-radius:6px;background:var(--card)}.sirr[aria-checked=true] i{background:var(--acc);box-shadow:inset 0 0 0 3px var(--card)}
 /* V24.60 nouvelle version prête */
 .majb{display:flex;align-items:center;gap:12px;background:var(--inf);border:1.5px solid var(--inf-b);border-radius:16px;padding:12px 14px;margin:0 0 12px;color:var(--ink)}
 .majb .sp{min-width:0}.majb b{display:block;font:700 14px/1.3 var(--txt)}.majb span{font:500 13px/1.35 var(--txt)}
 .majb .go{flex:none;min-height:44px;border:0;border-radius:12px;padding:0 14px;background:var(--accf);color:#fff;font:700 14px var(--txt);cursor:pointer}.majb .go:disabled{opacity:.7}
-/* V24.62 SIRET lu depuis la déclaration : la fenêtre remplit le bas de l'écran partagé */
-.pvbas .sheet.dlg:has(.sirw) .box{height:100%;border-radius:0}.pvbas .sirw .hd{padding-top:10px}.pvbas .sirw .inp[data-f]{height:52px}
+.tx-s.no{color:var(--acc);background:var(--acc-l);border-radius:999px;padding:3px 10px;margin:1px 0 3px -2px}
+/* V24.65 fenêtres du SIRET (siret.js), avec les éléments de l'appli : par-dessus la fiche du bulletin (.sirv) et depuis la déclaration (.sirw) */
+.sirv{position:absolute;inset:0;z-index:5;background:var(--fond);display:flex;flex-direction:column;border-radius:inherit}
+.sirv .card,.sirw .card{padding:14px 16px}.sirv .card>:last-child,.sirw .card>:last-child{margin-bottom:0}.sirv .eb{margin-bottom:0}
+.inp.sirx{font:600 18px var(--txt);font-variant-numeric:tabular-nums;letter-spacing:.01em}.sire{color:var(--red);font-size:13px;line-height:1.35;margin-top:6px}
+.sirsw{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;text-align:left;margin:4px 0 10px;color:var(--ink)}.sirsw .sp{min-width:0}.sirsw b{display:block;font:600 14px/1.3 var(--txt)}.sirsw .sp span{display:block;font-size:13px;line-height:1.35;color:var(--t2);overflow-wrap:anywhere}
+.sird{margin:0 0 8px}.sirv .fld+.sirsw{margin-top:10px}
+.pvbas .sirv .card,.pvbas .sirw .card{padding:10px 14px;margin-bottom:10px}.pvbas .sird{margin-top:8px;padding:8px 11px}.pvbas .sirv .eb{padding-top:9px;padding-bottom:9px;font-size:13px;line-height:1.35}.pvbas .sirv .fld,.pvbas .sirw .fld{gap:4px}.pvbas .sirv .fld+.fld{margin-top:8px}
+.pvbas .sheet.dlg:has(.sirw) .box{height:100%;border-radius:0;background:var(--fond)}.pvbas .sirv .hd,.pvbas .sirw .hd{padding:8px 16px 6px}.pvbas .sirw .bd>.in,.pvbas .sirv .bd>.in{padding:4px 16px 12px}
+.pvclav .sirw .hd,.pvclav .sirw .ft{display:none}

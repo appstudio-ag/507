@@ -6,7 +6,9 @@ const LSKEY = 'intermittence2';
 // V21 mode test : appli vide, rien n'est lu ni écrit dans les données de l'appareil, ni sur le Drive ; tout s'efface en quittant
 const TEST = (() => { try { return sessionStorage.getItem('507-test') === '1'; } catch (e) { return false; } })();
 // V21 « Quoi de neuf ? » (page de connexion, Réglages) : seulement ce qui change pour l'utilisateur, sans les corrections
-const NEWS = {v: '24.64', items: [
+const NEWS = {v: '24.65', items: [
+  ['SIRET : le nom du bulletin est vérifié', 'Dans « Préparer ma déclaration », si le bulletin lu porte un autre nom que l\'employeur, 507 te prévient et te propose de le renommer.'],
+  ['Les fenêtres du SIRET redessinées', 'Vérifier un SIRET, nommer une filiale ou renommer un employeur : tout est maintenant présenté comme le reste de l\'appli, avec le numéro directement modifiable.'],
   ['Mise à jour : seulement le bandeau', 'Le message en bas de l\'écran a disparu : le bandeau en haut de l\'Accueil suffit.'],
   ['Questions fréquentes : ta sauvegarde Google Drive', 'Une nouvelle réponse explique où elle se trouve, comment garder une copie à toi et comment tout supprimer.'],
   ['Ta déclaration d\'impôt en PDF', 'Dans « Préparer ma déclaration », « Télécharger le PDF » range tes revenus comme sur impots.gouv : une rubrique par case (1AJ, 1GH, 1AP, 8HV), avec le SIRET, l\'employeur, le revenu imposable et la retenue à la source.'],
@@ -258,7 +260,7 @@ const copyNum = n => { n = r2(n); return Number.isInteger(n) ? String(n) : Strin
 const copyMoney = n => r2(n).toFixed(2).replace('.', ',');
 
 // ---------- état ----------
-const APP_V = '24.64'; // version affichée dans Réglages : même numéro que VERSION dans sw.js et que les ?v= de index.html (outils/version.py)
+const APP_V = '24.65'; // version affichée dans Réglages : même numéro que VERSION dans sw.js et que les ?v= de index.html (outils/version.py)
 const DEF_P = {ajmin:'31,96', smic:'', smicD:'', aeTv:'12,3', aeTb:'21,2', aeTn:'25,6', pmss:'4005', seuil:'62', csg:'plein', midiDeb:'12:00', midiFin:'14:00', midiDur:'1', soirDeb:'19:00', soirFin:'21:00', soirDur:'1', revView:'m', revYears:'toutes', revImp:'apres', revYear:'', prenom:'', pas:'neutre', impCat:'technicien', paidTo:'', gcal:'', gcalId:''};
 const blankS = () => ({acts:[], emps:{}, convs:{}, convV:{}, pay:{}, actu:{}, actuChk:{}, rights:[], cs:[], taux:[], csgs:[], aeNats:[], vers:[], versM:[], hist:{}, p:{...DEF_P}, updatedAt:0});
 let S = blankS();
