@@ -53,6 +53,7 @@ function openTax(yr) {
   const L = {html: () => taxH(yr, flash, showMiss), act: async (n, el) => {
     if (n === 'cp') { const ok = await copyText(el.dataset.v); flash = el.dataset.id; drawLayer(L); toast(ok ? 'Copié : ' + el.dataset.v : 'Copie impossible'); setTimeout(() => { flash = null; if (LAYERS.includes(L)) drawLayer(L); }, 700); return; }
     if (n === 'chk') { const c = S.p.taxChk = S.p.taxChk || {}, y = c[yr] = c[yr] || {}; if (y[el.dataset.k]) delete y[el.dataset.k]; else y[el.dataset.k] = 1; changed(true); drawLayer(L); return; }
+    if (n === 'gris') return toast('Tu pourras cocher à partir du 1er janvier ' + (+yr + 1) + '. L\'année n\'est pas finie : un nouveau bulletin peut encore changer ce montant.', 6000);
     if (n === 'miss') { showMiss = !showMiss; drawLayer(L); return; }
     if (n === 'openAct') { const a = S.acts.find(x => x.id === el.dataset.id); if (a) openFiche(a); return; }
     if (n === 'help') return openHelp('taxp');
@@ -63,7 +64,7 @@ function taxH(yr, flash, showMiss) {
   const rows = taxRows(yr), chk = (S.p.taxChk || {})[yr] || {}, miss = rows.flatMap(r => r.miss.map(a => ({a, emp: r.emp})));
   const tot = r2(rows.reduce((s, r) => s + r.v, 0)), ij = rows.some(r => r.est), approx = miss.length > 0 || rows.some(r => r.att), cours = taxCours(yr);
   const amt = v => String(Math.round(v)), cv = (id, v, txt) => '<button class="cv' + (flash === id ? ' fl' : '') + '" data-a="cp" data-id="' + esc(id) + '" data-v="' + v + '">' + txt + '</button>';
-  const rnd = (on, k) => cours ? '<span></span>' : '<button class="rd sm' + (on ? ' on' : '') + '" data-a="chk" data-k="' + esc(k) + '" aria-label="Vérifié">' + (on ? '<svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>' : '') + '</button>';
+  const rnd = (on, k) => cours ? '<button class="rd sm dis" data-a="gris" aria-label="À cocher à partir de janvier"></button>' : '<button class="rd sm' + (on ? ' on' : '') + '" data-a="chk" data-k="' + esc(k) + '" aria-label="Vérifié">' + (on ? '<svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>' : '') + '</button>';
   let b = cours ? '<div class="sub tx-c"><b>Année en cours</b> : tes revenus au ' + fD(DS(TODAY)) + '. Les montants se complètent au fil de tes bulletins ; tu les déclareras au printemps ' + (+yr + 1) + '.</div>' : '';
   if (miss.length) {
     const emps = [...new Set(miss.map(m => m.emp))];
@@ -117,7 +118,7 @@ function taxH(yr, flash, showMiss) {
   if (rows.length) {
     const all = rows.length + (are > 0 ? 1 : 0) + AE.rows.length + HS.hs.length, nc = rows.filter(r => chk[r.k]).length + (are > 0 && chk.are ? 1 : 0) + AE.rows.filter(r => chk[r.k]).length + HS.hs.filter(r => chk['hs:' + r.emp]).length, gt = tot + are + AE.ni;
     if (are > 0 || AE.rows.length) b += '<div class="tx-r tx-tot" style="border-top:1.5px solid var(--ink);margin-top:6px"><span></span><span>Total imposable</span>' + cv('all', amt(gt), '~' + fE(gt)) + '</div>';
-    b += '<div class="sub" style="margin-top:8px">' + (cours ? 'Touche un montant pour le copier. Les cases à cocher arrivent en janvier, une fois l\'année finie.' : nc + ' sur ' + all + ' vérifié' + (all > 1 ? 's' : '') + ' avec la déclaration pré-remplie · touche un montant pour le copier') + '</div></div>';
+    b += '<div class="sub" style="margin-top:8px">' + (cours ? 'Touche un montant pour le copier. Les ronds se cochent à partir de janvier, une fois l\'année finie.' : nc + ' sur ' + all + ' vérifié' + (all > 1 ? 's' : '') + ' avec la déclaration pré-remplie · touche un montant pour le copier') + '</div></div>';
   }
   return sheet({title: 'Impôts sur les revenus de ' + yr + ' <button class="qbtn" data-a="help" data-k="taxp" aria-label="Explications">?</button>', sub: 'salaires et allocations perçus en ' + yr, back: true, body: b});
 }
