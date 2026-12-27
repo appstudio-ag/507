@@ -227,7 +227,7 @@ Données d'exemple (démo).
 Noms : loadDemo
 
 ### js/ui/demarrage.js · 367 lignes, 41 Ko
-Interface : boot(), suggestions de saisie, écran PC/paysage, sélecteur de mois, glissés, fichiers, installer l'appli, Congés Spectacles et avis FT (formulaires). V24.5 : MAJ, majInit, majOuvre = nouvelle version prête (sw.js) : affichée seule si rien n'a été touché, sinon bandeau « Mettre à jour » sur l'Accueil (V24.60 : majH, majBande, action majGo) et message sur les autres pages ; recherche toutes les 15 min appli ouverte.
+Interface : boot(), suggestions de saisie, écran PC/paysage, sélecteur de mois, glissés, fichiers, installer l'appli, Congés Spectacles et avis FT (formulaires). V24.5 : MAJ, majInit, majOuvre = nouvelle version prête (sw.js) : affichée seule si rien n'a été touché, sinon bandeau « Mettre à jour » sur l'Accueil (V24.60 : majH, majBande, action majGo) ; recherche toutes les 15 min appli ouverte.
 Noms : sugNorm, sugClose, sugShow, PCL, PCR, pcArrows, rotSide, fitZoom, boot, fxSlide, mpYGo, monthGo, runAnim, pickCur, swipeOk, swipeMin, bindSwipe, SWIPED, setCar, flipRender, bkName, saveFile, pickFile, INSTP, instState, instBanner, SHARE_I, DOTS_I, ADD_I, INST_STEPS (V24.7 : étapes selon la version d'iOS, et Chrome, Edge, Safari sur ordinateur), safariBtn, instStepsH, installH, openInstall, openCs, openFtAvis, reFit, PC_MQ, RACC, raccLit, raccourci (V24.8 : raccourcis de l'icône, ?go=contrat, horaires ou virement ; manifest.webmanifest, dossier raccourcis/)
 
 ### js/ui/avis-ft.js · 32 lignes, 5 Ko

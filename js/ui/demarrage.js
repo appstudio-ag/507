@@ -122,7 +122,7 @@ function raccourci() {
   }
 }
 // V24.5 NOUVELLE VERSION : l'appli s'ouvre avec celle de l'appareil, la nouvelle se prépare derrière (sw.js). Une fois prête, elle s'affiche si rien n'a été
-// touché depuis l'ouverture ou le retour dans l'appli (sur l'Accueil : c'est là que l'appli se rouvre) ; sinon le bandeau « Mettre à jour » reste en haut de l'Accueil (V24.60), et un message le propose sur les autres pages. Une seule fois par version, pour ne jamais recharger en boucle.
+// touché depuis l'ouverture ou le retour dans l'appli (sur l'Accueil : c'est là que l'appli se rouvre) ; sinon le bandeau « Mettre à jour » reste en haut de l'Accueil (V24.60). Une seule fois par version, pour ne jamais recharger en boucle.
 const MAJ = {v: '', touche: false, vu: Date.now()};
 function majOuvre(seul) {
   if (seul) {
@@ -144,7 +144,7 @@ function majInit() {
   sw.addEventListener('message', e => {
     const v = e.data && e.data.version; if (!v || v === APP_V) return;
     MAJ.v = v; if (majOuvre(true)) return;
-    majBande(); if (U.page !== 'home' || LAYERS.length) toast('Nouvelle version de 507 prête', 8000, {l: 'Mettre à jour', f: () => majOuvre()});
+    majBande(); // V24.64 le bandeau seul, sans message en bas
   });
   // appli restée ouverte : le navigateur ne cherche pas de lui-même
   const cherche = min => { if (reg && !document.hidden && navigator.onLine !== false && Date.now() - MAJ.vu > min * 6e4) { MAJ.vu = Date.now(); reg.update().catch(() => {}); } };
