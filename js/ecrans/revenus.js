@@ -87,7 +87,7 @@ PAGES.revenus = function () {
   o += '</div>';
   // #142 récapitulatif annuel (PDF / tableur) en bas de la page
   const ry = view === 'm' ? (/^\d{4}$/.test(revCur(years, info)) ? revCur(years, info) : CURYM.slice(0, 4)) : CURYM.slice(0, 4);
-  const rc = '<div class="card"><div class="ct"><span>Récapitulatif ' + ry + '</span><span class="pill acc">PDF · tableur</span></div><div class="sub" style="margin:-6px 0 10px">Contrats, heures, revenus et ARE de l\'année, pour un comptable, une banque ou un dossier de logement.</div><div class="g2" style="grid-template-columns:1.3fr 1fr"><button class="btn s p" style="padding:0 6px" data-a="recap" data-y="' + ry + '" data-f="pdf">Télécharger le PDF</button><button class="btn s" data-a="recap" data-y="' + ry + '" data-f="csv">Tableur (CSV)</button></div></div>';
+  const rc = '<div class="card"><div class="ct"><span>Récapitulatif ' + ry + '</span><span class="pill acc">PDF · tableur</span></div><div class="sub" style="margin:-6px 0 10px">Tes tableaux par mois et par employeur, avec toutes leurs colonnes, pour un comptable, une banque ou un dossier de logement.</div><button class="swl" style="margin:0 0 14px" data-a="pset" data-k="recapCt" data-v="' + (recapCt() ? 'non' : 'oui') + '" role="switch" aria-checked="' + recapCt() + '"><span class="sw' + (recapCt() ? ' on' : '') + '"><i></i></span>Ajouter le détail des contrats au PDF</button><div class="g2" style="grid-template-columns:1.3fr 1fr"><button class="btn s p" style="padding:0 6px" data-a="recap" data-y="' + ry + '" data-f="pdf">Télécharger le PDF</button><button class="btn s" data-a="recap" data-y="' + ry + '" data-f="csv">Tableur (CSV)</button></div></div>';
   return o + revCarH(view === 'm' ? revMonths(sim, ms, info, years) : revYearsH(sim, ms, years)) + rc;
 };
 // carrousel : résumé (graphique), tableau des revenus, tableau par employeur ; l'année et Mois / Années restent au-dessus, hors du carrousel
@@ -132,35 +132,64 @@ function recapData(y) {
   return {rows, acts, E};
 }
 function recapExport(y, f) {
-  const {rows, acts, E} = recapData(y), ij = rows.some(r => r.ij), fac = rows.some(r => r.autreS || r.hf), est = Object.keys(E).length > 0, T = k => r2(sumRows(rows, k)), n2 = v => (Math.round((v || 0) * 100) / 100).toFixed(2).replace('.', ',');
+  if (f !== 'csv') return recapPdfExport(y);
+  const {rows, acts, E} = recapData(y), ij = rows.some(r => r.ij), fac = rows.some(r => r.autreS || r.hf), T = k => r2(sumRows(rows, k)), n2 = v => (Math.round((v || 0) * 100) / 100).toFixed(2).replace('.', ',');
   const catL = a => a.cat === 'artiste' ? 'Artiste' : a.cat === 'rg' ? 'Régime général' : a.cat === 'ae' ? 'Auto-entrepreneur' : 'Technicien';
   const aEst = a => { const N = nets(a); return {b: !N.ae && !brutReel(a) && N.brut > 0, n: !N.ae && !has(a.netpaye) && N.netpaye > 0}; }; // contrat : brut et net estimés
-  if (f === 'csv') { // tableur : les montants restent des nombres, une colonne dit lesquels sont estimés
-    const eL = [['brut', 'brut'], ['net', 'net'], ['netimp', 'net imposable'], ['impot', 'impôt'], ['are', 'ARE'], ['ij', 'indemnités']], eT = e => eL.filter(([k]) => e[k]).map(([, l]) => l).join(', ');
-    const q = v => { const t = String(v == null ? '' : v); return /[;"\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
-    const L = [['507 · Récapitulatif ' + y], [], ['Mois', 'Heures', ...(fac ? ['Heures des factures (converties)'] : []), 'Brut', 'Net salaires avant impôt', 'Congés Spectacles avant impôt', ...(fac ? ['Factures nettes de cotisations'] : []), 'Net imposable', 'Impôt prélevé ou estimé', 'Jours ARE', 'ARE nette avant impôt', ...(ij ? ['Indemnités (arrêts et congés) avant impôt'] : []), 'Revenu net avant impôt', 'Montants estimés']];
-    for (const r of rows) L.push([monthCap(r.ym), n2(r.hs), ...(fac ? [n2(r.hf)] : []), n2(r.brut), n2(r.net), n2(r.cs), ...(fac ? [n2(r.autreS)] : []), n2(r.netimp), n2(r.impot), Math.round(r.areJ), n2(r.are), ...(ij ? [n2(r.ij)] : []), n2(r.rev), eT(r.e)]);
-    L.push(['Total', n2(T('hs')), ...(fac ? [n2(T('hf'))] : []), n2(T('brut')), n2(T('net')), n2(T('cs')), ...(fac ? [n2(T('autreS'))] : []), n2(T('netimp')), n2(T('impot')), Math.round(T('areJ')), n2(T('are')), ...(ij ? [n2(T('ij'))] : []), n2(T('rev')), eT(E)]);
-    L.push([], ['Contrats'], ['Du', 'Au', 'Jours', 'Employeur', 'Production', 'Statut', 'Heures', 'Brut', 'Net payé', 'Montants estimés']);
-    for (const a of acts) { const N = nets(a); L.push([fD(a.start), fD(a.end || a.start), dayList(a).length, a.emp || '', a.prod || '', catL(a), isAE(a) ? '' : n2(heuresCumul(a)), n2(N.brut), n2(N.netpaye), [aEst(a).b ? 'brut' : '', aEst(a).n ? 'net payé' : ''].filter(Boolean).join(', ')]); }
-    return saveFile('507-recapitulatif-' + y + '.csv', '\ufeff' + L.map(r => r.map(q).join(';')).join('\r\n'), 'text/csv');
-  }
-  const g = (v, e) => (e ? '~' : '') + v, gT = k => g(fE(T(k)), E[k]); // ~ : estimé
-  const td = (v, b) => '<td' + (b ? ' class="b"' : '') + '>' + v + '</td>';
-  let h = '<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>507 · Récapitulatif ' + y + '</title><style>body{font:11px/1.4 -apple-system,Segoe UI,Roboto,Inter,sans-serif;color:#15202B;margin:24px}h1{font-size:20px;margin:0 0 2px}h2{font-size:13px;margin:18px 0 6px}.s{color:#5B6675;margin-bottom:12px}.k{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}.k div{background:#F3F4F7;border-radius:8px;padding:8px 12px}.k b{display:block;font-size:15px;white-space:nowrap}table{width:100%;border-collapse:collapse}th,td{padding:4px 6px;border-bottom:1px solid #E6E9EF;text-align:right;white-space:nowrap}th{color:#5B6675;font-weight:600;white-space:normal;vertical-align:bottom}th:first-child,td:first-child{text-align:left}td.l{text-align:left;white-space:normal}tr.t td{font-weight:700;border-top:1.5px solid #15202B}@page{margin:14mm}</style></head><body>';
-  h += '<h1>507 · Récapitulatif ' + y + '</h1><div class="s">' + esc((S.p.prenom || '').trim()) + (S.p.prenom ? ' · ' : '') + 'édité le ' + fD(DS(TODAY)) + ' · montants avant impôt' + (est ? ' · ~ : montant estimé, en attendant le bulletin ou l\'avis de paiement' : '') + '</div>';
-  h += '<div class="k"><div>Revenu net avant impôt<b>' + gT('rev') + '</b></div><div>Salaires<b>' + g(fE(T('net') + T('cs')), E.net) + '</b></div>' + (fac ? '<div>Factures (nettes de cotisations)<b>' + fE(T('autreS')) + '</b></div>' : '') + '<div>ARE<b>' + gT('are') + '</b></div>' + (ij ? '<div>Indemnités (arrêts et congés)<b>' + gT('ij') + '</b></div>' : '') + '<div>Heures<b>' + fN(T('hs')) + ' h</b></div><div>Contrats<b>' + acts.length + '</b></div></div>';
-  h += '<h2>Mois par mois</h2><table><tr><th>Mois</th><th>Heures</th><th>Brut</th><th>Net salaires</th>' + (fac ? '<th>Factures</th>' : '') + '<th>Net imposable</th><th>Impôt prélevé ou estimé</th><th>Jours ARE</th><th>ARE</th>' + (ij ? '<th>Indemnités</th>' : '') + '<th>Revenu net<br>avant impôt</th></tr>';
-  for (const r of rows) h += '<tr>' + td(monthCap(r.ym)) + td(fN(r.hs)) + td(g(fE(r.brut), r.e.brut)) + td(g(fE(r.net + r.cs), r.e.net)) + (fac ? td(fE(r.autreS)) : '') + td(g(fE(r.netimp), r.e.netimp)) + td(g(fE(r.impot), r.e.impot)) + td(Math.round(r.areJ)) + td(g(fE(r.are), r.e.are)) + (ij ? td(g(fE(r.ij), r.e.ij)) : '') + td(g(fE(r.rev), r.e.rev)) + '</tr>';
-  h += '<tr class="t">' + td('Total') + td(fN(T('hs'))) + td(gT('brut')) + td(g(fE(T('net') + T('cs')), E.net)) + (fac ? td(fE(T('autreS'))) : '') + td(gT('netimp')) + td(gT('impot')) + td(Math.round(T('areJ'))) + td(gT('are')) + (ij ? td(gT('ij')) : '') + td(gT('rev')) + '</tr></table>' + (T('hf') ? '<div class="s" style="margin:4px 0 0">Factures : ' + fN(T('hf')) + ' h converties (chiffre d\'affaires ÷ SMIC horaire), à part des heures travaillées.</div>' : '');
-  h += '<h2>Contrats</h2><table><tr><th>Dates</th><th style="text-align:left">Employeur</th><th>Heures</th><th>Brut</th><th>Net payé</th></tr>';
-  for (const a of acts) { const N = nets(a); h += '<tr>' + td(datesPhrase(dayList(a), ymOf(a.start), false, true)) + '<td class="l">' + esc(a.emp || '—') + (has(a.prod) ? ' · ' + esc(a.prod) : '') + (a.cat === 'ae' || a.cat === 'rg' ? ' (' + catL(a) + ')' : '') + '</td>' + td(isAE(a) ? '—' : fN(heuresCumul(a))) + td(g(fE(N.brut, 2), aEst(a).b)) + td(g(fE(N.netpaye, 2), aEst(a).n)) + '</tr>'; }
-  h += '</table><div class="s" style="margin-top:14px">Document indicatif établi avec l\'appli 507, non lié à France Travail.</div></body></html>';
-  // impression → « Enregistrer en PDF »
-  const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0'; document.body.appendChild(fr);
-  const dd = fr.contentWindow.document; dd.open(); dd.write(h); dd.close();
-  setTimeout(() => { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { toast('Impression impossible'); } setTimeout(() => fr.remove(), 60000); }, 300);
-  toast('Choisis « Enregistrer en PDF » dans la fenêtre d\'impression');
+  // tableur : les montants restent des nombres, une colonne dit lesquels sont estimés
+  const eL = [['brut', 'brut'], ['net', 'net'], ['netimp', 'net imposable'], ['impot', 'impôt'], ['are', 'ARE'], ['ij', 'indemnités']], eT = e => eL.filter(([k]) => e[k]).map(([, l]) => l).join(', ');
+  const q = v => { const t = String(v == null ? '' : v); return /[;"\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+  const L = [['507 · Récapitulatif ' + y], [], ['Mois', 'Heures', ...(fac ? ['Heures des factures (converties)'] : []), 'Brut', 'Net salaires avant impôt', 'Congés Spectacles avant impôt', ...(fac ? ['Factures nettes de cotisations'] : []), 'Net imposable', 'Impôt prélevé ou estimé', 'Jours ARE', 'ARE nette avant impôt', ...(ij ? ['Indemnités (arrêts et congés) avant impôt'] : []), 'Revenu net avant impôt', 'Montants estimés']];
+  for (const r of rows) L.push([monthCap(r.ym), n2(r.hs), ...(fac ? [n2(r.hf)] : []), n2(r.brut), n2(r.net), n2(r.cs), ...(fac ? [n2(r.autreS)] : []), n2(r.netimp), n2(r.impot), Math.round(r.areJ), n2(r.are), ...(ij ? [n2(r.ij)] : []), n2(r.rev), eT(r.e)]);
+  L.push(['Total', n2(T('hs')), ...(fac ? [n2(T('hf'))] : []), n2(T('brut')), n2(T('net')), n2(T('cs')), ...(fac ? [n2(T('autreS'))] : []), n2(T('netimp')), n2(T('impot')), Math.round(T('areJ')), n2(T('are')), ...(ij ? [n2(T('ij'))] : []), n2(T('rev')), eT(E)]);
+  L.push([], ['Contrats'], ['Du', 'Au', 'Jours', 'Employeur', 'Production', 'Statut', 'Heures', 'Brut', 'Net payé', 'Montants estimés']);
+  for (const a of acts) { const N = nets(a); L.push([fD(a.start), fD(a.end || a.start), dayList(a).length, a.emp || '', a.prod || '', catL(a), isAE(a) ? '' : n2(heuresCumul(a)), n2(N.brut), n2(N.netpaye), [aEst(a).b ? 'brut' : '', aEst(a).n ? 'net payé' : ''].filter(Boolean).join(', ')]); }
+  return saveFile('507-recapitulatif-' + y + '.csv', '\ufeff' + L.map(r => r.map(q).join(';')).join('\r\n'), 'text/csv');
+}
+const recapCt = () => S.p.recapCt === 'oui'; // détail des contrats dans le PDF : au choix, absent au départ
+// détail des contrats du PDF. Net imposable et impôt : bulletins saisis seulement et à l'année du paiement, comme impTab, donc les mêmes totaux que les tableaux ;
+// un contrat d'une autre année payé en y a sa ligne grise, avec ces seuls montants
+function recapContrats(y) {
+  y = String(y); const an = a => a.start.slice(0, 4), fisc = a => isAE(a) ? aeYm(a).slice(0, 4) : payYear(a), m2 = v => v == null ? '—' : fE(v, 2);
+  const L = S.acts.filter(a => a.type === 'emploi' && a.start && (!isAE(a) || autreOn())).map(a => {
+    const N = nets(a), z = isPaidElsewhere(a), ii = D(a.start) <= TODAY ? impInfo(a) : null, d = {a, N, z, ici: an(a) === y, ni: null, pr: null, so: null};
+    if (fisc(a) !== y) return d;
+    if (isAE(a)) { if (!N.vlOn) { d.ni = N.netimp; if (tauxConnu(aeYm(a))) d.so = N.netimp * persoRate(aeYm(a)); } } // comme empsData
+    else if (ii) { const ym = impMois(a); d.ni = ii.ni; d.pr = ii.prel ? ii.amt : 0; if (tauxConnu(ym)) d.so = ii.ni * persoRate(ym) - d.pr; }
+    return d;
+  }).filter(d => d.ici || d.ni != null).sort((p, q) => p.a.start < q.a.start ? -1 : p.a.start > q.a.start ? 1 : 0);
+  const T = {h: 0, b: 0, n: 0, ni: 0, pr: 0, so: null}; let eb = false, en = false, tard = false;
+  const rows = L.map(({a, N, z, ici, ni, pr, so}) => {
+    const eB = !N.ae && !brutReel(a) && N.brut > 0, eN = !N.ae && !has(a.netpaye) && N.netpaye > 0, h = isAE(a) ? null : heuresCumul(a);
+    if (ici) { T.h += h || 0; if (!z) { T.b += N.brut; T.n += N.netpaye; eb = eb || eB; en = en || eN; } if (fisc(a) > y && bulSaisi(a)) tard = true; }
+    T.ni += ni || 0; T.pr += pr || 0; if (so != null) T.so = (T.so || 0) + so;
+    const c = [datesPhrase(dayList(a), ymOf(a.start), false, true) + (ici ? '' : ' ' + an(a)), (a.emp || '—') + (has(a.prod) ? ' · ' + a.prod : '') + (a.cat === 'ae' ? ' (Auto-entrepreneur)' : a.cat === 'rg' ? ' (Régime général)' : ''),
+      ici ? h == null ? '—' : fN(h) : '', ici ? z ? '—' : (eB ? '~' : '') + fE(N.brut, 2) : '', m2(ni), m2(pr), m2(so), ici ? z ? '—' : (eN ? '~' : '') + fE(N.netpaye, 2) : ''];
+    return ici ? c : {sous: 1, c};
+  });
+  return {titre: 'Détail des contrats · année fiscale ' + y, cols: [{t: 'Dates', g: 1, max: 160}, {t: 'Employeur', g: 1, libre: 1}, ...['Heures', 'Brut', 'Net imposable', 'Impôt prélevé', 'Impôt non prélevé', 'Net payé'].map(t => ({t}))], rows,
+    total: ['Total', '', fN(T.h), (eb ? '~' : '') + fE(T.b, 2), m2(T.ni), m2(T.pr), m2(T.so), (en ? '~' : '') + fE(T.n, 2)],
+    note: 'Net imposable et impôt : bulletins saisis, année fiscale ' + y + ' (date du paiement) ; « — » : bulletin pas encore saisi, commun à plusieurs contrats, ou taux inconnu.' + (eb || en ? ' « ~ » : montant estimé.' : '') + (L.some(d => !d.ici) ? ' En gris : travaillé une autre année, payé en ' + y + ', donc compté dans l\'année fiscale ' + y + '.' : '') + (tard ? ' Un contrat payé en ' + (+y + 1) + ' compte dans l\'année fiscale ' + (+y + 1) + '.' : '')};
+}
+// PDF : les deux tableaux de l'écran (montants saisis seulement) avec toutes leurs colonnes, quel que soit le choix du bouton « Colonnes »
+function recapPdfExport(y) {
+  const {sim, ms} = calc(), months = Array.from({length: 12}, (_, k) => y + '-' + String(k + 1).padStart(2, '0')), rows = months.map(m => revRow(m, sim, ms, true)), M = empsData(months);
+  const fac = autreOn() && S.acts.some(isAE), ok = k => colOn(k) && (fac || !FAC_K.includes(k)), T = k => k === 'solde' && !rows.some(r => r.solde != null) ? null : sumRows(rows, k);
+  const cel = (k, v, fmt) => { const t = v == null ? '—' : fmt(k, v); return v != null && k !== 'solde' && /^-?0(,0+)?$/.test(t) ? '–' : t; }, fm = (k, v) => fN(v); // mêmes écritures que cellH
+  const cols = (C, O, t) => [{t, g: 1}, ...O.map(k => { const c = C.find(x => x[0] === k); return {t: c[1] + (c[2] ? ' ' + c[2] : ''), ap: AP_K.has(k)}; })], rk = REV_ORDER.filter(ok), ek = EMP_ORDER.filter(ok), dc = impDecal(y);
+  const dcR = n => Object.entries(dc[n] || {}).filter(([, x]) => ek.some(k => k in x && Math.abs(x[k]) >= .5)).map(([a, x]) => ({sous: 1, c: ['dont ' + a, ...ek.map(k => k in x ? Math.abs(x[k]) >= .5 ? fN(x[k]) : '–' : '')]}));
+  const eR = M.list.flatMap(([n, e]) => [[n, ...ek.map(k => cel(k, e[k], empFmt))], ...dcR(n)]), ann = eR.some(r => r.sous);
+  const acts = S.acts.filter(a => a.type === 'emploi' && a.start && a.start.slice(0, 4) === String(y)).sort((a, b) => a.start < b.start ? -1 : 1), si = (c, v) => c ? [v] : [];
+  const tables = [
+    {titre: 'Revenus par mois', cols: cols(REV_COLS, rk, 'Mois'), rows: rows.map(r => [monthCap(r.ym), ...rk.map(k => cel(k, r[k], fm))]), total: ['Total', ...rk.map(k => cel(k, T(k), fm))],
+      note: 'Congés spectacles inclus dans les salaires. Net imposable et impôt : comptés à la date du paiement.'},
+    ...si(M.list.length, {titre: 'Revenus par employeur', cols: cols(EMP_COLS, ek, 'Employeur'), rows: eR, total: ['Total', ...ek.map(k => cel(k, M.tot[k], empFmt))],
+      note: 'Les contrats sans bulletin gardent leurs heures et leurs jours.' + (ann ? ' « dont » : travaillé une autre année, payé en ' + y + ', déjà compté au-dessus.' : '')})];
+  if (recapCt()) { const t = recapContrats(y); if (t.rows.length) tables.push(t); }
+  const R = {titre: '507 · Récapitulatif ' + y, pied: 'Document indicatif établi avec l\'appli 507, non lié à France Travail.', tables,
+    sous: (has(S.p.prenom) ? S.p.prenom.trim() + ' · ' : '') + 'édité le ' + fD(DS(TODAY)) + ' · montants en euros, saisis seulement (bulletins, allocation reçue)',
+    tuiles: [['Revenu net avant impôt', fE(T('rav'))], ['Revenu net après impôt', fE(T('rap'))], ['Salaires nets avant impôt', fE(T('nav'))], ['ARE nette avant impôt', fE(T('aav'))], ...si(T('iav'), ['Indemnités avant impôt', fE(T('iav'))]), ...si(fac, ['Factures nettes', fE(T('autre'))]), ['Heures', fN(T('h')) + ' h'], ['Contrats', String(acts.length)]]};
+  return saveFile('507-recapitulatif-' + y + '.pdf', recapPdf(R), 'application/pdf', true).then(ok => { if (ok && !instState().ios) toast('PDF téléchargé, dans tes téléchargements'); });
 }
 // #A le choix avant / après impôt est dans la carte : il ne pilote que le résumé et le graphique
 function revSumHdr() {
@@ -276,7 +305,8 @@ function revTable(title, rows, extra, T, yearly, note) {
   o += '<div class="foot">Glisse le tableau, ou tourne ton téléphone, pour voir toutes les colonnes. Congés spectacles inclus dans les salaires.' + (cap ? '<br>▲ plafond de cumul atteint : ' + fE(plafond()) + ' bruts par mois.' : '') + '<br>Montants saisis seulement (bulletins, allocation reçue) : le résumé et le graphique comptent aussi les estimations. Impôt non prélevé = impôt dû sur le net imposable (ton taux) − impôt prélevé : en rouge, ce qu\'il te restera à payer ; en vert avec un moins, ce qui a été prélevé en trop.<br>Net imposable et impôt : comptés à la date où tu es payé, comme sur ta déclaration et dans Impôts. Un contrat de décembre payé en janvier compte l\'année suivante.</div></div>';
   return o;
 }
-function empsH(months, title) {
+// données du tableau par employeur (écran et PDF du récapitulatif)
+function empsData(months) {
   const set = new Set(months), E = {}, AE = {};
   const jours = (e, a) => { e.j += dayList(a).filter(d => set.has(ymOf(DS(d)))).length; }; // V22.42 chaque contrat compte ses jours, même le même jour qu'un autre
   for (const a of S.acts) {
@@ -325,9 +355,14 @@ function empsH(months, title) {
   const hb = T('hs'), bb = list.reduce((s, [, e]) => s + (e.hs ? e.brut : 0), 0); // V22.41 brut par heure : seulement les salaires qui ont des heures (sans Congés Spectacles ni factures)
   for (const [, e] of list) { e.hp = e.h == null ? null : th ? e.h / th * 100 : 0; e.bp = tb ? e.brut / tb * 100 : 0; e.bh = e.hs ? e.brut / e.hs : null; }
   const tot = {fht: T('fht'), fnet: T('fnet'), h: th, hp: 100, bh: hb ? bb / hb : null, brut: tb, bp: 100, netai: T('netai'), netap: T('netap'), netimp: T('netimp'), solde: list.some(([, e]) => e.solde != null) ? T('solde') : null, impot: T('impot'), impE: T('impE'), hsex: T('hsex'), depass: T('depass'), j: tj};
+  return {list, tot, nEmp, th, tj, EI, eFT};
+}
+const empFmt = (k, v) => v == null ? '—' : k === 'hp' || k === 'bp' || k === 'bh' ? fN(v, 1) : k === 'j' ? String(v) : fN(v);
+function empsH(months, title) {
+  const {list, tot, nEmp, th, tj, EI, eFT} = empsData(months);
   const cs0 = new Set(S.p.empCols && S.p.empCols.length ? S.p.empCols : EMP_DEF); if (!S.p.empAp && cs0.has('netai')) cs0.add('netap'); if (!S.p.empFac && S.acts.some(isAE)) { cs0.add('fht'); cs0.add('fnet'); } if (!S.p.empEst) { cs0.add('solde'); cs0.add('impE'); } if (!S.p.empFt) cs0.add('impot'); /* nouvelle colonne : affichée une première fois à côté du net */
   const cols = EMP_ORDER.filter(k => cs0.has(k) && colOn(k));
-  const fmt = (k, v) => v == null ? '—' : k === 'hp' || k === 'bp' || k === 'bh' ? fN(v, 1) : k === 'j' ? String(v) : fN(v);
+  const fmt = empFmt;
   // V23.37 sous un employeur : la part de son net imposable et de son impôt qui vient d'un travail d'une autre année, payé cette année (en italique : déjà comptée au-dessus)
   const an = months.length === 12 && months[0].slice(5) === '01' ? months[0].slice(0, 4) : '', DC = {};
   // V23.38 seulement si une colonne affichée a un montant à préciser

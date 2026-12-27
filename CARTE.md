@@ -152,8 +152,12 @@ Brouillon d'une fiche contrat, facture ou arrêt fermée sans enregistrer (V22.4
 Noms : BR_KEY, BR_MAX, BR_DUREE, BR, brSig, brBase, brPack, brDirty, brWrite, brAll, brDrop, brClear, brSave, brNote, brFlush, brClose, brGet, brOpen, brPut, brTxt, brFicheH, brHomeH, brAct
 
 ### js/ecrans/revenus.js · 396 lignes, 54 Ko
-Écran Revenus : colonnes, tableaux, carrousel, récapitulatif imprimable.
-Noms : REV_COLS, REV_GRP, REV_DEF, REV_ORDER, revColsSel, autreOn, FAC_K, colOn, EMP_COLS, EMP_ORDER, EMP_DEF, revRow, dataYears, sumRows, axisStep, revSlL, revCarH, revCarInit, recapData, recapExport, revSumHdr, revCur, revMonths, COLC, AP_K, colC, colTh, cellH, ST_L, colsPanel, revTable, empsH, revYearsH, colTip, revApres, impMot, openPaidTo
+Écran Revenus : colonnes, tableaux, carrousel, récapitulatif de l'année (recapExport : tableur, ou PDF par recap-pdf.js).
+Noms : REV_COLS, REV_GRP, REV_DEF, REV_ORDER, revColsSel, autreOn, FAC_K, colOn, EMP_COLS, EMP_ORDER, EMP_DEF, revRow, dataYears, sumRows, axisStep, revSlL, revCarH, revCarInit, recapData, recapExport (tableur), recapCt (option « détail des contrats »), recapContrats (détail des contrats du PDF), recapPdfExport (contenu du PDF), revSumHdr, revCur, revMonths, COLC, AP_K, colC, colTh, cellH, ST_L, colsPanel, revTable, empsData (données du tableau par employeur, écran et PDF), empFmt, empsH, revYearsH, colTip, revApres, impMot, openPaidTo
+
+### js/ecrans/recap-pdf.js
+Récapitulatif de l'année en vrai fichier PDF (V24.54), sans bibliothèque ni fenêtre d'impression : pdfDoc écrit le fichier (Helvetica, Windows-1252), recapPdf fait la mise en page (tuiles, tableaux sur plusieurs pages).
+Noms : PDF_W, PDF_CP, pdfCodes, pdfLarg, pdfLignes, pdfDoc, recapPdf
 
 ### js/ecrans/admin.js · 245 lignes, 33 Ko
 Écran Admin (page interne « droits ») : onglets France Travail, Congés Spectacles, simulation.

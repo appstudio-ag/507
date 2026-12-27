@@ -212,10 +212,10 @@ window.__app = {get S() { return S; }, get SY() { return SY; }, changed: () => c
 
 // ---------- #145 fichiers : enregistrer / ouvrir ----------
 function bkName() { return '507-sauvegarde-' + DS(TODAY) + '.json'; }
-async function saveFile(name, data, type) {
+async function saveFile(name, data, type, direct) { // direct : fichier téléchargé tout de suite, sauf sur iPhone et iPad, où l'appli installée ne sait pas télécharger
   const blob = new Blob([data], {type});
   // sur téléphone : menu Partager (Fichiers, Drive, mail…) ; sinon téléchargement
-  try { const f = new File([blob], name, {type}); if (instState().mobile && navigator.canShare && navigator.canShare({files: [f]})) { await navigator.share({files: [f], title: name}); return true; } }
+  try { const f = new File([blob], name, {type}); const st = instState(); if ((direct ? st.ios : st.mobile) && navigator.canShare && navigator.canShare({files: [f]})) { await navigator.share({files: [f], title: name}); return true; } }
   catch (e) { if (e && e.name === 'AbortError') return false; }
   const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000); return true;
 }
