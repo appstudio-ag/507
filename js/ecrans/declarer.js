@@ -23,15 +23,17 @@ function taxRows(yr) {
   const E = {};
   for (const a of S.acts) {
     if (a.type !== 'emploi' || !a.start || payYear(a) !== yr || isAE(a) || D(a.start) > TODAY) continue; // #129 factures AE : bloc à part
-    const N = nets(a), g = taxCle(a), e = E[g.id] || (E[g.id] = {g, noms: new Set(), v: 0, miss: [], n: 0, att: 0}); e.noms.add((a.emp || '—').trim() || '—');
+    const N = nets(a), g = taxCle(a), e = E[g.id] || (E[g.id] = {g, noms: new Set(), v: 0, pr: 0, prI: false, miss: [], n: 0, att: 0}); e.noms.add((a.emp || '—').trim() || '—');
     e.n++; if (N.zero) continue;
+    const ii = impInfo(a); if (!ii) e.prI = true; else if (ii.prel) e.pr += ii.amt; // V24.61 retenue à la source, pour le PDF ; prI : pas encore connue pour tous les contrats
     e.v += N.netimp; if (!has(a.netimp)) { if (bulDu(a)) e.miss.push(a); else e.att++; } // att : bulletin attendu le mois suivant, estimé mais pas réclamé
   }
-  const rows = Object.values(E).map(e => ({...taxNom(e), v: r2(e.v), miss: e.miss, n: e.n, att: e.att}));
-  const cs = csNetYear(yr); if (cs) rows.push({k: 'cs', emp: 'Congés Spectacles', siret: CS_SIREN, fixe: true, v: r2(cs), miss: [], n: 0});
+  const rows = Object.values(E).map(e => ({...taxNom(e), v: r2(e.v), pr: r2(e.pr), prI: e.prI, miss: e.miss, n: e.n, att: e.att}));
+  const cs = csNetYear(yr); if (cs) rows.push({k: 'cs', emp: 'Congés Spectacles', siret: CS_SIREN, fixe: true, v: r2(cs), pr: r2(csBuls().reduce((s, x) => { const k = String(x.d).slice(0, 4) === String(yr) ? csAp(x) : null; return s + (k == null ? 0 : Math.max(0, num(x.net) - k)); }, 0)), prI: csBuls().some(x => String(x.d).slice(0, 4) === String(yr) && csAp(x) == null), miss: [], n: 0});
   // V22.45 indemnités d'un arrêt ou d'un congé, par organisme : mêmes cases que les salaires. est : toujours « ~ », le montant exact est sur l'attestation fiscale
   const EI = {}; for (const [ym, q] of Object.entries(calc().ij)) if (ym.slice(0, 4) === String(yr) && ym <= CURYM) for (const [n, x] of Object.entries(q.qui)) EI[n] = (EI[n] || 0) + x.ni;
-  for (const [n, v] of Object.entries(EI)) if (r2(v)) rows.push({k: 'ij:' + n, emp: n, v: r2(v), miss: [], n: 0, est: true, fixe: true});
+  const EP = {}; for (const a of S.acts) if (isArret(a)) for (const v of ijVers(a)) if (v.ym.slice(0, 4) === String(yr) && v.ym <= CURYM) EP[ijQui(a)] = (EP[ijQui(a)] || 0) + (v.pas || 0);
+  for (const [n, v] of Object.entries(EI)) if (r2(v)) rows.push({k: 'ij:' + n, emp: n, v: r2(v), pr: r2(EP[n] || 0), miss: [], n: 0, est: true, fixe: true});
   return rows.sort(taxTri);
 }
 // #212 heures sup. défiscalisées (case 1GH, exonérées jusqu'à 7 500 € par an) et heures de dépassement (brut, pour information), par employeur, année de paiement
@@ -60,6 +62,30 @@ function taxAE(yr, vu) { // vu : seulement les factures déjà encaissées à ce
 function taxAre(yr) { const sim = calc().sim; let are = 0; for (let k = 0; k < 12; k++) { const m = ymAdd(yr + '-01', k - 1); if (ymAdd(m, 1) > CURYM) break; are += (sim[m] || {}).areNetImp || 0; } return r2(are - taxTrop(yr)); }
 // V22.43 trop-perçus que tu as remboursés dans l'année : retirés des allocations imposables de cette année-là
 const taxTrop = yr => Object.entries(calc().sim).reduce((s, [m, x]) => s + (m.slice(0, 4) === String(yr) && m <= CURYM ? x.tpNI || 0 : 0), 0);
+// retenue à la source de ces mêmes allocations
+function taxArePas(yr) { const sim = calc().sim; let t = 0; for (let k = 0; k < 12; k++) { const m = ymAdd(yr + '-01', k - 1); if (ymAdd(m, 1) > CURYM) break; t += (sim[m] || {}).arePas || 0; } return r2(t); }
+// V24.61 PDF de la page, rangé comme la déclaration en ligne : une rubrique par case, puis chaque collecteur avec son revenu imposable et sa retenue à la source
+function taxPdfR(yr) {
+  const rows = taxRows(yr), HS = taxHS(yr), are = taxAre(yr), areP = taxArePas(yr), AE = taxAE(yr, true), cours = taxCours(yr), som = (l, k) => r2(l.reduce((s, r) => s + (r[k] || 0), 0));
+  const ap = r => !!(r.miss.length || r.est || r.att), e = (v, t) => (t ? '~' : '') + fE(v), sir = r => r.siret ? siretFmt(r.siret) : r.fixe ? '—' : 'à saisir', col = (...n) => [{t: 'SIRET', g: 1, min: 88}, {t: 'Collecteur (employeur ou organisme)', g: 1, libre: 1}, ...n.map(t => ({t, min: 92}))];
+  const RI = 'Revenu imposable', RS = 'Retenue à la source', tb = [], tot = som(rows, 'v'), pr = som(rows, 'pr'), a1 = rows.some(ap), p1 = rows.some(r => r.prI || r.est), tu = [];
+  if (rows.length) {
+    tb.push({titre: '1AJ · Traitements et salaires', po: 1, cols: col(RI, RS), rows: rows.map(r => [sir(r), r.emp, e(r.v, ap(r)), r.prI && !r.pr ? '—' : e(r.pr, r.prI || r.est)]), total: ['Total 1AJ', '', e(tot, a1), e(pr, p1)],
+      note: 'Classé par SIRET, du plus petit au plus grand.' + (a1 || p1 ? ' « ~ » : bulletin pas encore saisi ou montant estimé, à vérifier. « — » : pas encore connu.' : '')});
+    tu.push(['Salaires · 1AJ', e(tot, a1)]);
+  }
+  if (HS.hs.length) { tb.push({titre: '1GH · Heures supplémentaires exonérées', po: 1, cols: col('Montant exonéré'), rows: HS.hs.map(r => [sir(r), r.emp, fE(r.hs)]), total: ['Total 1GH', '', fE(HS.tHs)], note: 'Exonérées jusqu\'à ' + fE(HS_PLAF) + ' par an' + (HS.tHs > HS_PLAF ? ' : la part au-dessus (' + fE(r2(HS.tHs - HS_PLAF)) + ') est imposable.' : '.')}); tu.push(['Heures sup. · 1GH', fE(HS.tHs)]); }
+  if (are > 0) { tb.push({titre: '1AP · Autres revenus imposables (chômage)', po: 1, cols: col(RI, RS), rows: [['—', 'France Travail', e(are, 1), e(areP, 1)]], total: ['Total 1AP', '', e(are, 1), e(areP, 1)], note: 'Allocations estimées par 507 : vérifie avec l\'attestation fiscale de France Travail.'}); tu.push(['Chômage · 1AP', e(are, 1)]); }
+  if (AE.rows.length) tb.push({titre: 'Auto-entrepreneur · déclaration complémentaire', po: 1, cols: [{t: 'Case', g: 1, min: 88}, {t: 'Activité', g: 1, libre: 1}, {t: 'Chiffre d\'affaires', min: 92}], rows: AE.rows.map(r => [r.box, r.lbl, fE(r.ca)]), note: 'Montant encaissé, avant abattement : les impôts l\'appliquent eux-mêmes.'});
+  if (rows.length || are > 0) {
+    const p = r2(pr + Math.max(0, areP)), t = p1 || are > 0;
+    tb.push({titre: '8HV · Retenue à la source déjà payée', po: 1, cols: [{t: 'Origine', g: 1, libre: 1}, {t: 'Montant'}], rows: [...(rows.length ? [['Salaires (1AJ)', e(pr, p1)]] : []), ...(are > 0 ? [['Chômage (1AP)', e(areP, 1)]] : [])], total: ['Total 8HV', e(p, t)], note: 'Cases du déclarant 1. Pour le déclarant 2 : 1BJ, 1HH, 1BP et 8IV.'});
+    tu.push(['Retenue · 8HV', e(p, t)]);
+  }
+  return {titre: 'Ma déclaration · revenus de ' + yr, po: 1, tuiles: tu, tables: tb, pied: 'Document personnel établi avec l\'appli 507, sans lien avec l\'administration fiscale.',
+    sous: (has(S.p.prenom) ? S.p.prenom.trim() + ' · ' : '') + 'édité le ' + fD(DS(TODAY)) + ' · ' + (cours ? 'année en cours, revenus arrêtés à cette date' : 'à comparer avec la déclaration pré-remplie')};
+}
+const taxPdf = yr => saveFile('507-declaration-revenus-' + yr + '.pdf', recapPdf(taxPdfR(yr)), 'application/pdf', true).then(ok => { if (ok && !instState().ios) toast('PDF téléchargé, dans tes téléchargements'); });
 function openTax(yr) {
   let flash = null, showMiss = false;
   const L = {html: () => taxH(yr, flash, showMiss), act: async (n, el) => {
@@ -69,6 +95,7 @@ function openTax(yr) {
     if (n === 'miss') { showMiss = !showMiss; drawLayer(L); return; }
     if (n === 'openAct') { const a = S.acts.find(x => x.id === el.dataset.id); if (a) openFiche(a); return; }
     if (n === 'taxSir') return openSiret(el.dataset.e.split('\n'), el.dataset.v || '', () => { if (LAYERS.includes(L)) drawLayer(L); });
+    if (n === 'taxPdf') return taxPdf(yr);
     if (n === 'help') return openHelp('taxp');
   }, input: () => {}};
   openLayer(L);
@@ -135,7 +162,7 @@ function taxH(yr, flash, showMiss) {
     if (are > 0 || AE.rows.length) b += '<div class="tx-r tx-tot" style="border-top:1.5px solid var(--ink);margin-top:6px"><span></span><span>Total imposable</span>' + cv('all', amt(gt), '~' + fE(gt)) + '</div>';
     b += '<div class="sub" style="margin-top:8px">' + (cours ? 'Touche un montant pour le copier. Les ronds se cochent à partir de janvier, une fois l\'année finie.' : nc + ' sur ' + all + ' vérifié' + (all > 1 ? 's' : '') + ' avec la déclaration pré-remplie · touche un montant pour le copier') + '</div></div>';
   }
-  return sheet({title: 'Impôts sur les revenus de ' + yr + ' <button class="qbtn" data-a="help" data-k="taxp" aria-label="Explications">?</button>', sub: 'salaires et allocations perçus en ' + yr, back: true, body: b});
+  return sheet({title: 'Impôts sur les revenus de ' + yr + ' <button class="qbtn" data-a="help" data-k="taxp" aria-label="Explications">?</button>', sub: 'salaires et allocations perçus en ' + yr, back: true, body: b, foot: rows.length || are > 0 || AE.rows.length ? '<button class="btn p" data-a="taxPdf">Télécharger le PDF</button>' : ''});
 }
 function openDeclare(ym) {
   let flash = null;

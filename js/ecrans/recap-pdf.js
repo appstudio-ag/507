@@ -45,10 +45,10 @@ function pdfDoc(titre) {
   };
   return D;
 }
-// R : {titre, sous, tuiles: [[nom, valeur]], tables: [{titre, cols: [{t, g (à gauche), max, libre, ap (après impôt : fond pâle)}], po (pages en portrait), rows (liste de cases, ou {sous: 1, c: cases} pour une ligne « dont »), total, note}], pied}
+// R : {titre, sous, tuiles: [[nom, valeur]], tables: [{titre, cols: [{t, g (à gauche), max, min, libre, ap (après impôt : fond pâle)}], po (pages en portrait), rows (liste de cases, ou {sous: 1, c: cases} pour une ligne « dont »), total, note}], pied}
 function recapPdf(R) {
-  const X = 30, GR = '#5B6675', D = pdfDoc(R.titre); let y = 46, L = 782, BAS = 552, po = 0;
-  D.page(); D.texte(R.titre, X, y, 17, {b: 1}); y += 16;
+  const X = 30, GR = '#5B6675', D = pdfDoc(R.titre); let y = 46, po = R.po || 0, L = po ? 535 : 782, BAS = po ? 799 : 552; // R.po : première page en portrait
+  D.page(po); D.texte(R.titre, X, y, 17, {b: 1}); y += 16;
   for (const l of pdfLignes(R.sous, L, 8.5)) { D.texte(l, X, y, 8.5, {c: GR}); y += 11; }
   y += 4; let x = X;
   for (const [k, v] of R.tuiles) {
@@ -60,7 +60,7 @@ function recapPdf(R) {
     if (!!T.po !== !!po) { po = T.po; L = po ? 535 : 782; BAS = po ? 799 : 552; D.page(po); y = 44; } // l'orientation change : nouvelle page
     const serre = T.cols.length > 9, S = serre ? 7 : T.po ? 7.5 : 8.5, ST = serre ? 6 : T.po ? 7 : 8, G = serre ? 2.5 : T.po ? 3 : 4, C = T.cols, all = T.total ? [...T.rows, T.total] : T.rows, cs = r => r.c || r;
     // largeurs : le plus long mot du titre ou la plus longue valeur, puis la place restante partagée (ou donnée à la colonne « libre »)
-    const W = C.map((c, i) => Math.min(c.max || (serre && c.g ? 105 : 999), Math.max(...c.t.split(' ').map(m => pdfLarg(m, ST, 1)), ...all.map(r => pdfLarg(cs(r)[i], S, r === T.total)))) + 2 * G), li = C.findIndex(c => c.libre), som = a => a.reduce((s, v) => s + v, 0);
+    const W = C.map((c, i) => Math.max(c.min || 0, Math.min(c.max || (serre && c.g ? 105 : 999), Math.max(...c.t.split(' ').map(m => pdfLarg(m, ST, 1)), ...all.map(r => pdfLarg(cs(r)[i], S, r === T.total)))) + 2 * G)), li = C.findIndex(c => c.libre), som = a => a.reduce((s, v) => s + v, 0);
     if (li >= 0) W[li] = L - som(W.filter((_, i) => i !== li)); else { const r = (L - som(W)) / W.length; W.forEach((_, i) => { W[i] += r; }); }
     const bord = W.map((_, i) => X + som(W.slice(0, i)));
     const ligne = (r, o = {}) => { // o.t : titres, o.b : total, r.sous : ligne « dont »

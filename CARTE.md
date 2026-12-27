@@ -185,7 +185,7 @@ Noms : CS_SIREN, siretNet, siretFmt, siretCle, siretOk, empSirets, siretDuContra
 
 ### js/ecrans/declarer.js · 137 lignes, 13 Ko
 Fenêtres « Préparer ma déclaration d'impôt » et Déclarer (actualisation).
-Noms : payYear, taxRows, HS_PLAF, taxHS, AE_CASE, AE_CASE_VL, taxAE, taxAre, taxTrop, taxCours (V24.53 : année en cours, arrêtée à aujourd'hui ; V24.55 : ronds grisés, un message explique pourquoi), openTax, taxH, openDeclare
+Noms : payYear, taxRows, HS_PLAF, taxHS, AE_CASE, AE_CASE_VL, taxAE, taxAre, taxTrop, taxCours (V24.53 : année en cours, arrêtée à aujourd'hui ; V24.55 : ronds grisés, un message explique pourquoi), taxArePas, taxPdfR, taxPdf (V24.61 : PDF de la page par recapPdf, rubriques 1AJ, 1GH, 1AP, 8HV), openTax, taxH, openDeclare
 
 ### js/ecrans/chargement.js
 V24.31 : écran de chargement (appli floutée, image qui devient nette, barre, Annuler) pendant la lecture d'une capture ou d'un PDF scanné. Ouvert et suivi par pdfLire (import-pdf.js) ; Annuler, Retour et Échap arrêtent le moteur (AbortSignal passé à lire(), pdf/lecteur.js).
@@ -193,7 +193,7 @@ Noms : CHARGE, chargeBarre, chargeOuvre, chargeVa, chargeFin, chargeStop
 
 ### js/ecrans/import-pdf.js · 281 lignes, 28 Ko
 Import de documents PDF (appelle pdf/lecteur.js) et import de jours.
-Noms : PDF_ERR, estImg, empKey, empSame, empKnown, lastCatOf, impH, impSpan, impFlou, impMatch, impQty, impJours, impQtyTxt, PDF_IN, PDF_LAST, PDF_DROP, pdfChoisir, pdfFichiers, pdfTactile, PDF_PHOTO, pdfSource (téléphone : galerie ou PDF), pdfPick, pdfNom, ficH, pdfLire, lotNom, pdfRead, bulPage (V22.27 ajouter une page à un bulletin lu sur des captures), pageAutre (V24.35 : page clairement mauvaise refusée, d'après doc.lien = lien() de pdf/formats/bulletin.js), openImport, openImpDays, impApply, importH, EMP_ALIAS, EMP_COURANT, empDans, empMots, impCorr, pdfDup, csDup, notifDup, PDF_ACC, pdfOk, dupV
+Noms : PDF_ERR, estImg, empKey, empSame, empKnown, lastCatOf, impH, impSpan, impFlou, impMatch, impQty, impJours, impQtyTxt, PDF_IN, PDF_LAST, PDF_DROP, pdfChoisir, pdfFichiers, pdfTactile, PDF_PHOTO, pdfSource (téléphone : galerie ou PDF), pdfOuvrir (V24.61 : à utiliser pour tout choix de document), pdfPick, pdfNom, ficH, pdfLire, lotNom, pdfRead, bulPage (V22.27 ajouter une page à un bulletin lu sur des captures), pageAutre (V24.35 : page clairement mauvaise refusée, d'après doc.lien = lien() de pdf/formats/bulletin.js), openImport, openImpDays, impApply, importH, EMP_ALIAS, EMP_COURANT, empDans, empMots, impCorr, pdfDup, csDup, notifDup, PDF_ACC, pdfOk, dupV
 
 ### js/ecrans/bulletins.js · 253 lignes, 26 Ko
 Bulletins de salaire lus dans un PDF ; contenu de la fenêtre Déclarer (declareH). V24.5 : declPart = la part d'un contrat dans un mois (heures et cachets faits, brut au calendrier).

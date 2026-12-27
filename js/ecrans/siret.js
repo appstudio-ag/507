@@ -114,7 +114,7 @@ function openSiret(noms, s0, cb) {
       foot: '<button class="btn p" data-a="ok">Enregistrer</button><button class="btn" data-a="close">Annuler</button>'}).replace('class="sheet ', 'style="display:flex;flex-direction:column;min-height:0;flex:1" class="') + '</div></div>',
     input: el => { R.txt = el.value; },
     act: n => {
-      if (n === 'sirPdf') return pdfChoisir(PDF_ACC, async fs => {
+      if (n === 'sirPdf') return pdfOuvrir(async fs => {
         const f = fs.filter(pdfOk)[0]; if (!f) return toast('Choisis un bulletin de salaire, en PDF ou en capture', 4000);
         const r = await pdfLire(f, 'bulletin', pdfNom(f)); if (!r || !LAYERS.includes(L)) return;
         $('#toast').classList.remove('on');
@@ -122,7 +122,7 @@ function openSiret(noms, s0, cb) {
         if (!d) R.err = 'SIRET pas trouvé sur ce document : saisis-le.';
         else { R.txt = siretFmt(d.siret); R.lu = d.emp && !noms.some(n => empSame(n, d.emp)) ? '<b style="color:var(--amb-t)">Ce bulletin est au nom de « ' + esc(d.emp) + ' » : vérifie que c\'est le bon employeur.</b>' : 'Lu sur le bulletin : vérifie, puis enregistre.'; }
         drawLayer(L);
-      });
+      }, true);
       if (n !== 'ok') return;
       const s = siretNet(R.txt); if (s || !s0) { R.err = siretErr(s); if (R.err) return drawLayer(L); }
       if (s !== s0) {
