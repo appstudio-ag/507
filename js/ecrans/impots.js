@@ -150,13 +150,21 @@ function impDetH(y, IS) {
   const an = +y + 1, s = IS.solde, q = s == null ? '' : s > .5 ? 'À payer en ' + an + ', après ta déclaration :' : s < -.5 ? 'Trop prélevé : à te rembourser en ' + an + ', après ta déclaration. Le calcul :' : 'Rien à payer en ' + an + '. Le calcul :';
   return '<div class="idet">' + (q && !vs ? '<div class="sub">' + q + '</div>' : '') + L.map((l, i) => '<div class="row"><span class="sp">' + l.t + '<small>' + l.x + '</small></span><b class="n">' + (l.v < 0 ? '− ' : i ? '+ ' : '') + fE(Math.abs(l.v), 2) + '</b></div>').join('') + vs + '</div>';
 }
+// V24.53 préparer sa déclaration toute l'année : l'année affichée ; de janvier à juin, aussi celle d'avant tant qu'elle n'est pas déclarée
+function declBlocH(y) {
+  const tx = taxInfo(), cy = +CURYM.slice(0, 4), L = +y === cy && tx.yr < cy && !impFait(tx.yr) ? [tx.yr, cy] : [+y];
+  return '<div class="card wide"><div class="ct">Ma déclaration d\'impôt</div>' + L.map(v => {
+    const on = tx.on && v === tx.yr, fait = impFait(v), q = v === cy ? 'année en cours, à déclarer au printemps ' + (v + 1) : fait ? 'déclarée ✓' : on ? 'à déclarer maintenant' : v === tx.yr ? 'à déclarer à partir d\'avril' : '';
+    return '<div class="dcl"><div><b>Revenus ' + v + '</b>' + (q ? '<span class="sub">' + q + '</span>' : '') + '</div><div class="vsl"><button class="btn o" data-a="taxPrep" data-y="' + v + '">' + (v < tx.yr || fait ? 'Revoir' : 'Préparer') + (on && !fait ? '' : ' ma déclaration') + '</button>' + (on ? (fait ? '<a class="lnk" data-a="taxOk" data-y="' + v + '" data-v="">Pas encore ›</a>' : '<button class="btn p" data-a="taxOk" data-y="' + v + '" data-v="1">C\'est déclaré</button>') : '') + '</div></div>';
+  }).join('') + '</div>';
+}
 function impPage(y, sim, only) {
   const M = impData(y, sim), chk = S.p.impChk || {};
   let TP = 0, TI = 0, TM = 0, firstMiss = null;
   for (const ym of Object.keys(M).sort()) for (const L of Object.values(M[ym])) for (const r of L) { if (r.miss) { if (r.att) continue; TM++; if (!firstMiss) firstMiss = ym; } else if (!r.nr) { TP += r.pr; TI += r.ni; } }
   // V22.41 les taux de CETTE année (et non le taux d'aujourd'hui)
   const IS = impSolde(y, sim), solde = IS.solde, ts = []; for (let k = 1; k <= 12; k++) { const m = y + '-' + String(k).padStart(2, '0'); if (tauxConnu(m)) { const v = fH(persoRate(m) * 100); if (ts[ts.length - 1] !== v) ts.push(v); } }
-  if (IS.avp) return {year: '<div class="card wide"><div class="ct">' + titI('imp', 'Impôt ' + y) + '</div><div class="ig2"><div><div class="sub">Net imposable</div><b class="n" style="font-size:22px">' + fC(TI) + '</b></div></div><div class="sub" style="margin-top:8px">Avant 2019, l\'impôt n\'était pas prélevé à la source : rien n\'était retenu sur tes bulletins.</div>' + (TM ? impAlert(TM, ' de l\'année', firstMiss) : '') + '</div>', month: impMonthH(M, only, chk)};
+  if (IS.avp) return {year: '<div class="card wide"><div class="ct">' + titI('imp', 'Impôt ' + y) + '</div><div class="ig2"><div><div class="sub">Net imposable</div><b class="n" style="font-size:22px">' + fC(TI) + '</b></div></div><div class="sub" style="margin-top:8px">Avant 2019, l\'impôt n\'était pas prélevé à la source : rien n\'était retenu sur tes bulletins.</div>' + (TM ? impAlert(TM, ' de l\'année', firstMiss) : '') + '</div>' + declBlocH(y), month: impMonthH(M, only, chk)};
   let o = '<div class="card wide"><div class="ct">' + titI('imp', 'Impôt ' + y) + '' + (ts.length ? '<span class="pill" style="font-size:12px">taux ' + ts.join(' puis ') + ' %</span>' : '<span class="pill amb" style="font-size:12px">taux inconnu</span>') + '</div>';
   // V23.32 en haut : prélevé et reste à payer ; dessous, une ligne par montant qui compose le reste à payer
   // V24 avec des versements libres : prélevé et versé en haut, le reste à payer dessous
@@ -168,7 +176,7 @@ function impPage(y, sim, only) {
   // auto-entrepreneur : acomptes d'impôt prélevés sur ton compte (impots.gouv), déduits du solde
   const aeAc = (S.p.aeAc || {})[y];
   if (taxAE(String(y)).rows.length || has(aeAc)) o += '<div class="fld" style="margin:12px 0 0"><label for="imp-ac">Acomptes d\'impôt auto-entrepreneur payés en ' + y + ' (€)</label><input id="imp-ac" class="inp" inputmode="decimal" data-a2="aeAc" data-y="' + y + '" value="' + esc(aeAc || '') + '"><span class="hint">total prélevé sur ton compte par les impôts (impots.gouv › Gérer mon prélèvement à la source) ; déduit du reste à payer' + (V ? ' ; sans tes versements libres, comptés à part' : '') + '</span></div>';
-  o += (TM ? impAlert(TM, ' de l\'année', firstMiss) : '') + '<a class="lnk" style="display:inline-block;margin-top:10px" data-a="taxSet">Paramétrer mon impôt ›</a></div>';
+  o += (TM ? impAlert(TM, ' de l\'année', firstMiss) : '') + '<a class="lnk" style="display:inline-block;margin-top:10px" data-a="taxSet">Paramétrer mon impôt ›</a></div>' + declBlocH(y);
   return {year: o, month: impMonthH(M, only, chk)};
 }
 // #168 option C : un bloc par employeur (total toujours visible), bulletins dépliables ; #167 lien vers le contrat sur chaque bulletin

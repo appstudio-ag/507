@@ -161,7 +161,7 @@ Noms : DTABS, DTAB_OLD, impBtnH, notifCardH, droitsFisc, droitsCs, slideSeg, dro
 
 ### js/ecrans/impots.js · 210 lignes, 26 Ko
 Écran Revenus › Impôts : détail par bulletin, solde, éléments manquants.
-Noms : impData, impSolde (gardé par année, V24.7), impSolde0, impAlert, impMissList, openImpMiss, impMois, impTab, impTabMois, impDecal, impDetH, impPage, impMonthH, impIncH, tauxDouteH
+Noms : declBlocH (V24.53 : bloc « Ma déclaration d'impôt », toute l'année), impData, impSolde (gardé par année, V24.7), impSolde0, impAlert, impMissList, openImpMiss, impMois, impTab, impTabMois, impDecal, impDetH, impPage, impMonthH, impIncH, tauxDouteH
 
 ### js/ecrans/versements.js · 149 lignes, 15 Ko
 Versements libres (V24) : bloc de l'Accueil, page Impôts (vsHomeH(tm) : versement du mois affiché, taxCur dans accueil.js), carte d'Admin › Taux d'impôt (vsCardH), lignes de la carte Impôt (vsDetH), fenêtres. Toutes les actions `data-a="vs…"` passent par vsAct ; les champs du bloc (`data-vs`) par vsInput, sans redessin.
@@ -177,7 +177,7 @@ Noms : EFF_MOT, effOk, effLigneH, openEffacer, effGo
 
 ### js/ecrans/declarer.js · 137 lignes, 13 Ko
 Fenêtres « Préparer ma déclaration d'impôt » et Déclarer (actualisation).
-Noms : payYear, taxRows, HS_PLAF, taxHS, AE_CASE, AE_CASE_VL, taxAE, taxAre, taxTrop, openTax, taxH, openDeclare
+Noms : payYear, taxRows, HS_PLAF, taxHS, AE_CASE, AE_CASE_VL, taxAE, taxAre, taxTrop, taxCours (V24.53 : année en cours, arrêtée à aujourd'hui, sans cases à cocher), openTax, taxH, openDeclare
 
 ### js/ecrans/chargement.js
 V24.31 : écran de chargement (appli floutée, image qui devient nette, barre, Annuler) pendant la lecture d'une capture ou d'un PDF scanné. Ouvert et suivi par pdfLire (import-pdf.js) ; Annuler, Retour et Échap arrêtent le moteur (AbortSignal passé à lire(), pdf/lecteur.js).
