@@ -134,7 +134,7 @@ function taxH(yr, flash, showMiss) {
         : '<div class="sub" style="margin:2px 0 4px">Montants saisis dans tes bulletins. Exonérés d\'impôt jusqu\'à ' + fE(HS_PLAF) + ' par an.</div>';
     }
     if (HS.dp.length) {
-      b += '<div class="tx-r tx-h" style="margin-top:14px"><span></span><span>Heures de dépassement</span><span>Brut</span></div>';
+      b += '<div class="tx-r tx-h" style="margin-top:14px"><span></span><span>Heures de dépassement non défiscalisées</span><span>Brut</span></div>';
       for (const r of HS.dp) b += '<div class="tx-r"><span></span>' + taxEmpH(r) + cv('dp:' + r.k, amt(r.dp), fE(r.dp)) + '</div>';
       if (HS.dp.length > 1) b += '<div class="tx-r tx-tot"><span></span><span>Total</span>' + cv('dp', amt(HS.tDp), fE(HS.tDp)) + '</div>';
       b += '<div class="sub" style="margin:2px 0 4px">Montants bruts saisis dans tes bulletins, pour information.</div>';
