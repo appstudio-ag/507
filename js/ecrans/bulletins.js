@@ -67,12 +67,16 @@ function bulOpen(c, ctx) {
     return bulFill(ctx.L, F0, c, M.filter(x => x.id !== a.id), 'ok');
   }
   if (ctx.L && ctx.F && ctx.F.isNew && !ctx.F.a.emp && !ctx.F.sel.length) closeLayer(ctx.L); // fiche vide ouverte par « + » : remplacée par celle du bulletin
-  const m = bulMatch(c);
+  let m = c.forc || bulMatch(c);
+  if (!c.forc && m.k !== 'ok') { // V24.72 pas certain : ce bulletin est peut-être déjà lu sous un autre nom, sinon l'utilisateur choisit (import-unique.js)
+    const x = bulDeja(c), P = x ? [] : bulProches(c);
+    if (x) m = {k: 'deja', M: [x], car: x}; else if (P.length) return bulChoix(c, P); else m = {k: m.k === 'nodate' ? m.k : 'new', M: []};
+  }
   if (m.car && !c.vu && m.car.docs && m.car.docs.bulletin) { // V22.6 ce contrat a déjà son bulletin : prévenir et demander
     const nx = () => { if (c.suite) setTimeout(() => bulOpen(c.suite, {}), 450); };
     return pdfDup({titre: 'Bulletin de salaire', quoi: 'Le contrat ' + (m.car.emp ? 'chez ' + esc(m.car.emp) + ' ' : '') + (c.du ? (c.du === c.au ? 'du ' + fD(c.du) : 'du ' + fD(c.du) + ' au ' + fD(c.au)) : '') + ' a déjà son bulletin.',
       rows: BUL_F.filter(([f, x]) => f === 'reglement' ? !!c.paiement : c[x] != null).map(([f, x, l]) => [l[0].toUpperCase() + l.slice(1), f === 'reglement' ? (m.car.reglement ? fD(m.car.reglement) : '') : dupV(m.car[f]), f === 'reglement' ? fD(c.paiement) : dupV(c[x])]),
-      ign: () => { toast('Bulletin ignoré : rien n\'a changé'); nx(); }, repl: () => bulOpen(Object.assign(c, {vu: true}), {})});
+      ign: () => { toast('Bulletin ignoré : rien n\'a changé'); nx(); }, repl: () => bulOpen(Object.assign(c, {vu: true}), {}), deux: m.k === 'deja' ? () => bulOpen(Object.assign(c, {pasDeja: true}), {}) : null});
   }
   if (m.car) { const L = openFiche(m.car); return bulFill(L, L.F, c, m.M.filter(x => x !== m.car), m.k); }
   // pas de contrat à ces dates : nouvelle fiche
@@ -133,7 +137,7 @@ function bulFill(L, F, c, autres, k) {
   if (!a.emp) mq.unshift(['emp', 'employeur']);
   const repl = !F.isNew && BUL_F.concat([['hsex'], ['depass']]).some(([f]) => has(avant[f]) && (f === 'reglement' ? avant[f] !== a[f] : Math.abs(num(avant[f]) - num(a[f])) > .005));
   const fl = c.ocr && PDF_LAST ? [].concat(PDF_LAST.file) : null; // V22.27 captures lues : on peut y ajouter une page
-  F.bul = {ok, mq, k, emp: c.emp, paye: c.paiement || '', autres: autres.slice(), repl, nodate: !c.du, fic: c.fichier || '', n: c.n || 1, sur: c.sur || 1, files: fl, partiel: c.autrePage || null, doute: c.doute || [], sansDate: !!c.sansDate, lien: c.lien || null};
+  F.bul = {ok, mq, k, emp: c.emp, paye: c.paiement || '', autres: autres.slice(), repl, nodate: !c.du, fic: c.fichier || '', n: c.n || 1, sur: c.sur || 1, files: fl, partiel: c.autrePage || null, doute: c.doute || [], sansDate: !!c.sansDate, lien: c.lien || null, dec: k === 'choix' && c.du && a.start && bulEcart(a, c) > 0 ? [c.du, c.au] : null};
   if (c.suite) L.onClose = () => setTimeout(() => bulOpen(c.suite, {}), 450); // bulletin suivant du même PDF
   // les autres contrats du bulletin ne changent qu'à l'enregistrement de cette fiche (bulRepartir)
   if (autres.length) F.grp = {ids: autres.map(x => x.id), w: Object.fromEntries(M.map((x, i) => [x.id, {h: P[i].h || 0, b: P[i].b || 0}]))};
@@ -170,8 +174,8 @@ function bulNote(F) {
   const B = F.bul; if (!B) return '';
   const per = x => joursFlous(x) ? 'du ' + fDM(x.start) + ' au ' + fDM(x.end) : datesPhrase(dayList(x), ymOf(x.start), false, true);
   const l = ['<b>Rempli avec le bulletin.</b> Vérifie, puis enregistre.'];
-  if (B.k === 'maybe' || B.k === 'dates') l.push('« ' + esc(B.emp) + ' » sur le bulletin : mêmes dates' + (B.k === 'maybe' ? ' et même brut' : '') + ' que ce contrat. Si ce n\'est pas lui, touche Annuler.');
-  else if (B.emp && F.a.emp && empKey(B.emp) !== empKey(F.a.emp)) l.push('« ' + esc(B.emp) + ' » sur le bulletin.');
+  if (B.emp && F.a.emp && empKey(B.emp) !== empKey(F.a.emp)) l.push('« ' + esc(B.emp) + ' » sur le bulletin.');
+  if (B.dec) l.push('<span class="am">Dates du bulletin : ' + (B.dec[0] === B.dec[1] ? 'le ' + fD(B.dec[0]) : 'du ' + fD(B.dec[0]) + ' au ' + fD(B.dec[1])) + '. Corrige celles du contrat si elles sont fausses.</span>'); // V24.72
   if (B.autres.length) l.push('Ce bulletin paie aussi ' + (B.autres.length > 1 ? 'les contrats ' : 'le contrat ') + B.autres.map(per).join(', ') + ' : les montants sont les totaux du bulletin. À l\'enregistrement, ' + (B.autres.length > 1 ? 'ils passeront' : 'il passera') + ' en « payé avec un autre contrat ».');
   if (B.repl) l.push('Les montants déjà saisis sont remplacés : touche Annuler pour les garder.');
   if (B.lien) l.push('<span class="am">Ces captures ne vont pas ensemble : importe les pages d\'un seul bulletin.</span>'); // V24.35

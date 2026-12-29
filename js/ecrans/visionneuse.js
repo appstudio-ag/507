@@ -369,7 +369,7 @@ function pvZoomOut() {
 }
 window.addEventListener('resize', () => { if (PV && !PV.hidden) pvLayout(); });
 // V21 glisser-déposer : un PDF lâché sur une zone d'import est lu comme s'il avait été choisi avec le bouton
-const DROP_A = new Set(['pdfImp', 'bulImp', 'pdfNotif', 'pdfCs']);
+const DROP_A = new Set(['pdfImp', 'bulImp', 'pdfNotif', 'pdfCs', 'plImp']);
 const dropZone = e => { const z = e.target && e.target.closest && e.target.closest('.pimp'); return z && DROP_A.has(z.dataset.a) ? z : null; };
 const hasFiles = e => e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files');
 let DROP_ON = null;

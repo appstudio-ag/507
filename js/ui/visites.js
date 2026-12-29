@@ -17,7 +17,7 @@ const TOURS = {
     // V22.18 (#27) la barre du bas, icône par icône
     {sel: '#nav [data-p="home"]', t: 'Accueil', x: 'Cette page : ton mois en cours, tes rendez-vous (déclaration, 507 heures, impôts) et tes virements reçus.'},
     {sel: '#nav [data-p="agenda"]', t: 'Agenda', x: 'Tous tes contrats, mois par mois, en liste ou en calendrier. Touche un contrat pour l\'ouvrir, saisir tes horaires ou ton bulletin.'},
-    {sel: '#nav [data-a="new"]', t: 'Le bouton +', x: 'Ajoute un contrat, une facture, un arrêt maladie, un congé maternité… ou importe un document PDF (bulletin, attestation, notification).'},
+    {sel: '#nav [data-a="new"]', t: 'Le bouton +', x: 'Ajoute un contrat, une facture, un arrêt, un congé… ou importe un document (bulletin, France Travail, Congés Spectacles) : 507 le reconnaît et le range.'},
     {sel: '#nav [data-p="revenus"]', t: 'Finances', x: 'Tes revenus et tes impôts : résumé et graphique, tableaux par mois, par année et par employeur, et le détail de ton impôt prélevé à la source.'},
     {sel: '#nav [data-p="droits"]', t: 'Admin', x: 'Tes papiers : notifications France Travail et heures pour tes 507 h, taux d\'impôt et auto-entreprise, relevés des Congés Spectacles.'},
   ],

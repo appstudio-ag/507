@@ -8,8 +8,9 @@ const EASE_OUT = 'cubic-bezier(.2,.8,.2,1)';
 const plusPt = () => { const b = document.querySelector('#nav [data-a="new"]'); if (!b) return {x: innerWidth / 2, y: innerHeight - 40}; const r = b.getBoundingClientRect(); return {x: r.left + r.width / 2, y: r.top + r.height / 2}; };
 // 1 · le + s'enfonce puis grandit en fiche
 function fxPlusOpen(btn) {
-  if (RM() || !btn) return openFiche(null);
-  btn.animate([{transform: 'scale(1)'}, {transform: 'scale(.82)'}, {transform: 'scale(1)'}], {duration: 150, easing: 'ease-out'});
+  const M = LAYERS.find(L => L.kind === 'plus'); if (M) return closeLayer(M); // V24.72 menu ouvert : la croix le referme
+  if (btn && btn.closest('#nav')) { if (!RM()) btn.animate([{transform: 'scale(1)'}, {transform: 'scale(.82)'}, {transform: 'scale(1)'}], {duration: 150, easing: 'ease-out'}); return openPlus(); }
+  if (RM() || !btn) return openFiche(null); // « Ajouter une activité » (Agenda) : la fiche directement
   FXFROM = plusPt();
   setTimeout(() => openFiche(null), 70);
 }
