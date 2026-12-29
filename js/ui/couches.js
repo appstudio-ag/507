@@ -1,8 +1,8 @@
 'use strict'; // 507 · Interface : fenêtres (LAYERS, sheet), PAGES, renderPage, navigation, petits morceaux d'affichage (voir CARTE.md)
 // ---------- couches (fenêtres) ----------
 const LAYERS = [];
-function openLayer(L) { toastOff(); L.el = document.createElement('div'); L.el.dataset.layer = LAYERS.length; $('#layers').appendChild(L.el); LAYERS.push(L); if (FXFROM) { L.fxFrom = FXFROM; FXFROM = null; } drawLayer(L); document.body.style.overflow = 'hidden'; if (L.fxFrom) fxSheetIn(L); else if (L.fen) fxFenIn(L); pvSync(); bkSync(); return L; }
-function closeLayer(L) { L = L || LAYERS[LAYERS.length-1]; const i = LAYERS.indexOf(L); if (i < 0) return; brClose(L); /* V22.46 saisie en cours gardée */ LAYERS.splice(i, 1); if (L.fxFrom && !RM()) fxSheetOut(L); else if (L.fen) fxFenOut(L); else L.el.remove(); if (!LAYERS.length) { document.body.style.overflow = ''; if (SY_DEFER) { SY_DEFER = null; setTimeout(cloudSync, 300); } } renderAll(); pvSync(); bkSync(); if (L.onClose) { const f = L.onClose; L.onClose = null; f(); } }
+function openLayer(L) { toastOff(); L.el = document.createElement('div'); L.el.dataset.layer = LAYERS.length; $('#layers').appendChild(L.el); LAYERS.push(L); if (FXFROM) { L.fxFrom = FXFROM; FXFROM = null; } drawLayer(L); document.body.style.overflow = 'hidden'; if (L.fxFrom) fxSheetIn(L); else if (L.fen) fxFenIn(L); else if (L.kind === 'plus') fxPlusIn(L); pvSync(); bkSync(); return L; }
+function closeLayer(L) { L = L || LAYERS[LAYERS.length-1]; const i = LAYERS.indexOf(L); if (i < 0) return; brClose(L); /* V22.46 saisie en cours gardée */ LAYERS.splice(i, 1); if (L.fxFrom && !RM()) fxSheetOut(L); else if (L.fen) fxFenOut(L); else if (L.kind === 'plus') fxPlusOut(L); else L.el.remove(); if (!LAYERS.length) { document.body.style.overflow = ''; if (SY_DEFER) { SY_DEFER = null; setTimeout(cloudSync, 300); } } renderAll(); pvSync(); bkSync(); if (L.onClose) { const f = L.onClose; L.onClose = null; f(); } }
 // un redessin déclenché pendant un appui (blur → change) est reporté au relâchement, sinon le toucher serait perdu
 let PDOWN = false;
 document.addEventListener('pointerdown', () => { PDOWN = true; }, true);

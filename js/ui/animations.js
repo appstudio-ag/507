@@ -14,6 +14,26 @@ function fxPlusOpen(btn) {
   FXFROM = plusPt();
   setTimeout(() => openFiche(null), 70);
 }
+// V24.72 menu du « + » : il sort du bouton et y retourne (V24.73 : fermeture animée)
+function fxPlusDe(L) { // position du « + » vue du cadre
+  const t = L.el.querySelector('.plb'), r = t.getBoundingClientRect(), k = ZK(t), {x, y} = plusPt();
+  return {t, de: 'translate(' + (x - r.left - r.width / 2) * k + 'px,' + (y - r.top - r.height / 2) * k + 'px) scale(.08)'};
+}
+function fxPlusIn(L) {
+  if (RM()) return;
+  L.el.querySelector('.plf').animate([{opacity: 0}, {opacity: 1}], {duration: 200, easing: 'ease-out'});
+  const {t, de} = fxPlusDe(L);
+  t.animate([{transform: de, opacity: 0}, {opacity: 1, offset: .35}, {transform: 'translate(0,-5px) scale(1.02)', offset: .75}, {transform: 'none', opacity: 1}], {duration: 330, easing: EASE_OUT});
+  [...t.children].forEach((b, i) => b.animate([{opacity: 0, transform: 'translateY(14px)'}, {opacity: 1, transform: 'none'}], {duration: 230, delay: 110 + i * 60, easing: EASE_OUT, fill: 'backwards'}));
+}
+function fxPlusOut(L) {
+  const el = L.el; if (RM() || !el.querySelector('.plb')) return el.remove();
+  el.inert = true; el.style.pointerEvents = 'none'; delete el.dataset.layer; el.querySelector('.plm').classList.add('fini'); // la croix redevient « + » tout de suite
+  el.querySelector('.plf').animate([{opacity: 1}, {opacity: 0}], {duration: 200, easing: 'ease-in', fill: 'forwards'});
+  const {t, de} = fxPlusDe(L);
+  t.animate([{transform: 'none', opacity: 1}, {opacity: 1, offset: .55}, {transform: de, opacity: 0}], {duration: 200, easing: 'cubic-bezier(.5,0,.75,.2)', fill: 'forwards'});
+  setTimeout(() => el.remove(), 250);
+}
 function fxSheetIn(L) {
   const el = L.el, sh = el.querySelector('.sheet'); if (!sh) return;
   const {x, y} = L.fxFrom;

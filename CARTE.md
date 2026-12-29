@@ -108,7 +108,7 @@ Noms : $, esc, SUGS, svg, I, U, CACHE, calc, GARDE, garde (V24.7 : garde(clé, c
 
 ### js/ui/animations.js · 180 lignes, 16 Ko
 Interface : animations (#196).
-Noms : RM, FXQ, FXFROM, fxAfter, fxRun, EASE_OUT, plusPt, fxPlusOpen, fxSheetIn, fxSheetOut, fxFenIn et fxFenOut (V23.19 : fenêtres avec fen: 'sélecteur du bouton d\'où elles sortent'), fxPickParts, ZK, fxPickOrigin, fxPickOpen, fxPickClose, fxPageIn, EASE_ACC, fxToggle, FX_BOUNCE, fxFinder, fxLater, SEG_FX, segSlide, fxGlow, fxCollapse
+Noms : RM, FXQ, FXFROM, fxAfter, fxRun, EASE_OUT, plusPt, fxPlusOpen, fxPlusDe, fxPlusIn et fxPlusOut (V24.73 : menu du « + »), fxSheetIn, fxSheetOut, fxFenIn et fxFenOut (V23.19 : fenêtres avec fen: 'sélecteur du bouton d\'où elles sortent'), fxPickParts, ZK, fxPickOrigin, fxPickOpen, fxPickClose, fxPageIn, EASE_ACC, fxToggle, FX_BOUNCE, fxFinder, fxLater, SEG_FX, segSlide, fxGlow, fxCollapse
 
 ### js/ui/couches.js · 124 lignes, 13 Ko
 Interface : fenêtres (LAYERS, sheet), PAGES, renderPage, navigation, petits morceaux d'affichage.
