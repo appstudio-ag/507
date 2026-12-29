@@ -190,6 +190,7 @@ function globalAct(n, el, e) {
     case 'simReset': U.simH = null; U.simSR = null; U.simAnn = null; U.simKeep = false; U.simRate = null; return renderPage();
     case 'revBar': U.revSel = U.revSel === d.m ? null : d.m; return renderPage();
     case 'revMonth': return go('agenda', {agYm: d.k, agHi: null});
+    case 'revGo': S.p.revTab = 'rev'; return go('revenus'); // « Voir les revenus » : toujours l'onglet Revenus
     case 'impGo': S.p.revTab = 'imp'; U.impYm = taxCur(); return go('revenus');
     case 'impTog': { const o = U.impOpen || (U.impOpen = new Set()); if (o.has(d.k)) o.delete(d.k); else o.add(d.k); return renderPage(); } // #168
     case 'impChkE': { const c = S.p.impChk = S.p.impChk || {}, ks = String(d.k).split('\u0001'), all = ks.every(k => c[k]); for (const k of ks) { if (all) delete c[k]; else c[k] = 1; } return changed(true), renderPage(); } // #169 case de l'employeur
