@@ -38,6 +38,7 @@ PAGES.agenda = function () {
     if (isArret(a) && s < lo && arretFin(a) >= lo) items.push({d: lo, a, run: [lo, Math.min(hi, arretFin(a))]}); // V22.45 arrêt commencé avant : rappelé chaque mois
     if (s >= lo && s <= hi) items.push({d: s, a, main: true});
     if (a.type === 'emploi') for (const x of isAE(a) ? [{ym: aeYm(a), f: 1, h: 1}] : monthShares(a)) if (x.ym === ym) { H += heuresCumul(a) * x.h; B += brutOf(a) * x.f; } // V24.5 comme l'Accueil : contrat sur deux mois, chaque mois a sa part
+    if (isAE(a) && num(a.brut) > 0 && aeYm(a) === ym && ymOf(a.start) !== ym) items.push({d: D(aeDate(a)), a, fac: true}); // facture comptée ce mois-ci, mission commencée un autre mois
     if (a.type === 'emploi' && !isAE(a)) groupRuns(dayList(a)).forEach((r, i) => { // jours suivants d'un contrat ; V24.5 et ceux d'une suite commencée le mois d'avant
       if (r[0] < lo && r[1] >= lo) items.push({d: lo, a, run: [lo, Math.min(hi, r[1])]});
       else if (i && r[0] >= lo && r[0] <= hi) items.push({d: r[0], a, run: r});
@@ -51,7 +52,7 @@ PAGES.agenda = function () {
   if (agView() === 'cal') return o + agCalH(ym, lo, hi) + '</div>'; // V21 vue Calendrier
   o += ftCardH(ym); // #162 carte France Travail du mois (avis de paiement)
   if (!items.length) o += '<div class="card sub" style="text-align:center;padding:28px">Aucune activité ce mois-ci.<br><a class="lnk" data-a="new">+ Ajouter une activité</a></div>';
-  for (const it of items) o += it.main ? evH(it.a) : remH(it);
+  for (const it of items) o += it.main ? evH(it.a) : it.fac ? facH(it) : remH(it);
   o += '<div class="legend" style="margin:4px 4px 0"><span><i style="background:var(--acc);height:4px"></i>passé</span><span><i style="background:var(--pale);height:4px"></i>prévu</span><span><i style="background:repeating-linear-gradient(90deg,var(--pale) 0 3px,transparent 3px 6px);height:4px"></i>jour d\'un contrat</span></div>';
   return o + '</div>';
 };
@@ -115,10 +116,11 @@ function evH(a) {
     parts.push(datesPhrase([s, D(a.end || a.start)].filter((v, i, x) => x.indexOf(v) === i).length === 1 ? [s] : rangeList(s, D(a.end || a.start)), ymOf(a.start)));
     if (a.type === 'formation' && num(a.heures)) parts.push(fH(num(a.heures)) + ' h');
   }
+  const hors = isAE(a) && num(a.brut) > 0 && aeYm(a) !== ymOf(a.start); // facture comptée un autre mois : montant en gris italique
   const chips = ar ? arretChips(a) : [];
   if (a.type === 'emploi') {
     const N = nets(a), paye = has(a.reglement) || payeJusqua(payPer(a)); // V22.46 (#18)
-    if (a.cat === 'rg') chips.push('<span class="pill">régime général</span>'); else if (N.ae) chips.push('<span class="pill fac">auto-entrepreneur</span>');
+    if (a.cat === 'rg') chips.push('<span class="pill">régime général</span>');
     if (N.ae) ; else if (N.zero) chips.push('<span class="pill">net sur un autre bulletin</span>');
     else if (N.brut) chips.push(!plan && paye ? '<span class="pill ok">net payé ' + (N.estPaye && (N.est || !bulAvantPas(a)) ? '~' : '') + fE(N.netpaye) + ' ✓</span>' : '<span class="pill">net ' + (bulAvantPas(a) ? '' : 'avant impôt ') + (N.est ? '~' : '') + fE(N.netai) + '</span>'); // #166 payé : une seule pastille verte ; V22.43 avec le net vraiment payé (après impôt)
     { const ii = impInfo(a); if (ii) chips.push('<span class="pill ' + (ii.prel ? 'ok' : 'red') + '">impôt ' + (ii.prel ? 'prélevé' : 'non prélevé') + ' · ' + fE(ii.amt, 2) + '</span>'); } // #153
@@ -126,15 +128,21 @@ function evH(a) {
       for (const al of alerts(a).filter(x => !x.startsWith('AEM'))) chips.push('<span class="pill ' + (/impayée?$/.test(al) ? 'red' : 'amb') + '">' + al + '</span>');
       if (paye && !(N.brut && !N.ae && !N.zero)) chips.push('<span class="pill ok">payé ✓</span>');
     }
+    if (hors) chips.push('<span class="pill fac">comptée en ' + monthName(aeYm(a)) + (aeYm(a).slice(0, 4) !== a.start.slice(0, 4) ? ' ' + aeYm(a).slice(0, 4) : '') + '</span>'); // hors du total de ce mois-ci
   }
   const arm = U.delArm === a.id;
-  return '<div class="card ev' + (plan ? ' plan' : '') + (isAE(a) ? ' fac' : ar ? ' arr' : '') + (hi ? ' hi' : '') + '" data-a="open" data-id="' + esc(a.id) + '" data-de="' + (groupRuns(list)[0] || [0, D(a.end || a.start)])[1] + '">' + (() => { const r0 = groupRuns(list)[0]; return dcolH(r0[0], r0[1]); })() + '<div class="vb"></div><div style="min-width:0"><div class="tt"><span>' + gcPt(a) + esc(title) + (a.type === 'emploi' && has(a.prod) ? '<span class="prd"> · ' + esc(a.prod) + '</span>' : '') + '</span>' + (brutOf(a) ? '<span class="n">' + (bulManquant(a) ? '~' : '') + fC(brutOf(a)) + ' <small style="font:500 12px var(--txt);color:var(--t2)">' + (isAE(a) ? 'facturé' : 'brut') + '</small></span>' : '') + '</div><div class="ds">' + esc(parts.join(' · ')) + '</div><div class="chips" style="gap:6px">' + chips.join('') + '</div>' +
+  return '<div class="card ev' + (plan ? ' plan' : '') + (isAE(a) ? ' fac' : ar ? ' arr' : '') + (hi ? ' hi' : '') + '" data-a="open" data-id="' + esc(a.id) + '" data-de="' + (groupRuns(list)[0] || [0, D(a.end || a.start)])[1] + '">' + (() => { const r0 = groupRuns(list)[0]; return dcolH(r0[0], r0[1]); })() + '<div class="vb"></div><div style="min-width:0"><div class="tt"><span>' + gcPt(a) + esc(title) + (a.type === 'emploi' && has(a.prod) ? '<span class="prd"> · ' + esc(a.prod) + '</span>' : '') + '</span>' + (brutOf(a) ? '<span class="n' + (hors ? ' hors' : '') + '">' + (bulManquant(a) ? '~' : '') + fC(brutOf(a)) + ' <small style="font:500 12px var(--txt);color:var(--t2)">' + (isAE(a) ? 'facturé' : 'brut') + '</small></span>' : '') + '</div><div class="ds">' + esc(parts.join(' · ')) + '</div><div class="chips" style="gap:6px">' + chips.join('') + '</div>' +
     '<div class="acts"><button data-a="dup" data-id="' + esc(a.id) + '" aria-label="Dupliquer">' + I.copy + 'Dupliquer</button><button data-a="del" data-id="' + esc(a.id) + '" class="del' + (arm ? ' conf' : '') + '" aria-label="Supprimer">' + I.trash + (arm ? 'Confirmer' : '') + '</button></div></div></div>';
 }
 const rangeList = (s, e) => { const o = []; for (let d = s; d <= e; d++) o.push(d); return o; };
 function dcolH(s, e) {
   const one = d => '<small>' + JOURS[wd(d)] + '</small><b>' + (+DS(d).slice(8,10)) + '</b>';
   return '<div class="dc">' + one(s) + (e > s ? '<div style="color:var(--t3);font-size:13px;line-height:1;margin:3px 0">↓</div>' + one(e) : '') + '</div>';
+}
+// V24.75 facture payée ce mois-ci pour une mission commencée un autre mois : même montant et mêmes heures que dans le total du haut
+function facH(it) {
+  const a = it.a, pd = has(a.reglement);
+  return '<div class="card ev fac' + (it.d > TODAY ? ' plan' : '') + '" data-a="open" data-id="' + esc(a.id) + '" data-de="' + it.d + '">' + dcolH(it.d, it.d) + '<div class="vb"></div><div style="min-width:0"><div class="tt"><span>' + gcPt(a) + esc(a.emp || 'Client ?') + '</span><span class="n">' + fC(num(a.brut)) + ' <small style="font:500 12px var(--txt);color:var(--t2)">facturé</small></span></div><div class="ds">Mission du ' + (+a.start.slice(8, 10)) + ' ' + mShort(ymOf(a.start)) + ' · ' + fH(heuresCumul(a)) + ' h</div><div class="chips" style="gap:6px"><span class="pill fac">' + (pd ? 'facture payée ce mois-ci' : 'facture comptée ce mois-ci') + '</span></div></div></div>';
 }
 function remH(it) {
   const a = it.a, r = it.run, ar = isArret(a);

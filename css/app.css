@@ -822,3 +822,5 @@ body{background:none}html{background:var(--bg)}body::before{content:"";position:
 .tx-sai{color:var(--acc);background:var(--acc-l);border:0}.tx-l{grid-column:2/-1}
 /* V24.70 page trop large sur téléphone (telTrop, demarrage.js) : écran de chargement et commandes du lecteur PDF, hors du body, agrandis d'autant */
 #charge,#pdfb,#pdfv .pvh,#pdfv .pvw,#pdfv .pvl,#pdfv .pvb{zoom:var(--tl,1)}
+
+.ev .n.hors,.ev .n.hors *{color:var(--t2)!important;font-style:italic!important} /* facture comptée un autre mois */

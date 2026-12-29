@@ -132,7 +132,7 @@ Noms : moisActifs (V24.6 mois de la moyenne d'heures), taxInfo, carRappels, carO
 
 ### js/ecrans/agenda.js · 142 lignes, 15 Ko
 Écran Agenda : liste et calendrier, cartes France Travail.
-Noms : agScroll, agStatPrev, agStatRaf, agStatAnim, agView, CLOCK_I, LIST_I, agViewTogH, agDayMap, agCalH, ftCardH, evH, rangeList, dcolH, remH, LOUPE_I
+Noms : agScroll, agStatPrev, agStatRaf, agStatAnim, agView, CLOCK_I, LIST_I, agViewTogH, agDayMap, agCalH, ftCardH, evH, rangeList, dcolH, remH, LOUPE_I, facH (V24.75 : facture comptée ce mois-ci, mission commencée un autre mois ; dans le mois de la mission, evH met le montant en gris italique, .n.hors, et « comptée en … »)
 
 ### js/ecrans/recherche.js · 37 lignes, 4 Ko
 Fenêtre de recherche (loupe de l'Agenda) et contrats d'un employeur (Revenus › Par employeur) (V22.46) : openRech() ou openRech('Nom', '2025').
