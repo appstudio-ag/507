@@ -7,6 +7,7 @@ const LSKEY = 'intermittence2';
 const TEST = (() => { try { return sessionStorage.getItem('507-test') === '1'; } catch (e) { return false; } })();
 // V21 « Quoi de neuf ? » (page de connexion, Réglages) : seulement ce qui change pour l'utilisateur, sans les corrections
 const NEWS = {v: '24.67', items: [
+  ['Préparer ma déclaration : les bulletins manquants se voient', 'Un panneau orange marque chaque employeur dont il manque un bulletin, et un bandeau en haut le rappelle : les montants sont estimés tant que les bulletins ne sont pas saisis.'],
   ['Tableaux de revenus : plus légers', 'Le long texte sous les tableaux est passé dans la bulle « ? », à côté du titre.'],
   ['L\'onglet Revenus s\'appelle maintenant Finances', 'Il réunit tes revenus et tes impôts : rien d\'autre n\'a changé à l\'intérieur.'],
   ['Impôts : une valeur par ligne', 'Sur l\'Accueil, le résumé « Depuis janvier » va à la ligne pour chaque montant : prélevés, versés par toi, non prélevés.'],
