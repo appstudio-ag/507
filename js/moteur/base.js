@@ -7,8 +7,9 @@ const LSKEY = 'intermittence2';
 const TEST = (() => { try { return sessionStorage.getItem('507-test') === '1'; } catch (e) { return false; } })();
 // V21 « Quoi de neuf ? » (page de connexion, Réglages) : seulement ce qui change pour l'utilisateur, sans les corrections
 const NEWS = {v: '24.67', items: [
+  ['L\'onglet Revenus s\'appelle maintenant Finances', 'Il réunit tes revenus et tes impôts : rien d\'autre n\'a changé à l\'intérieur.'],
   ['Impôts : une valeur par ligne', 'Sur l\'Accueil, le résumé « Depuis janvier » va à la ligne pour chaque montant : prélevés, versés par toi, non prélevés.'],
-  ['« Voir les revenus » ouvre toujours Revenus', 'Sur l\'Accueil, ce lien ouvre l\'onglet Revenus, même si tu avais consulté Impôts en dernier.'],
+  ['« Voir les revenus » ouvre toujours Revenus', 'Sur l\'Accueil, ce lien ouvre Finances › Revenus, même si tu avais consulté Impôts en dernier.'],
   ['Virements : la capsule du mois resserrée', 'L\'icône du calendrier est plus près du texte, et la capsule garde la même taille quel que soit le mois.'],
   ['PDF de ta déclaration : les heures sup. en colonne', 'Les heures supplémentaires exonérées (case 1GH) sont dans le tableau des salaires, en face de chaque employeur.'],
   ['SIRET : le nom du bulletin est vérifié', 'Dans « Préparer ma déclaration », si le bulletin lu porte un autre nom que l\'employeur, 507 te prévient et te propose de le renommer.'],

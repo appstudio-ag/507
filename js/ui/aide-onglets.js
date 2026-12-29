@@ -26,7 +26,7 @@ const COL_HELP = {
   aap: 'ARE reçue, telle que tu l\'as saisie.',
   rap: 'Salaire, ARE, indemnités d\'arrêt et autres revenus après impôt à ton taux personnel.',
   impot: 'Impôt prélevé sur tes bulletins saisis, sur l\'ARE reçue, les congés spectacles et les indemnités d\'arrêt, plus les acomptes d\'auto-entrepreneur répartis sur l\'année.',
-  solde: 'L\'impôt dû à ton taux sur le net imposable, moins l\'impôt déjà prélevé, à la date où tu es payé. Bulletins saisis seulement.<br><b style="color:var(--red)">En rouge</b> : pas assez prélevé, cette somme te restera à payer après ta déclaration. <b style="color:var(--ok)">En vert avec un moins</b> : prélevé en trop. Par exemple, −20 € veut dire que 20 € de trop ont été retenus : ils se déduisent de ce qu\'il te reste à payer. Le reste à payer de l\'année est dans Revenus › Impôts.',
+  solde: 'L\'impôt dû à ton taux sur le net imposable, moins l\'impôt déjà prélevé, à la date où tu es payé. Bulletins saisis seulement.<br><b style="color:var(--red)">En rouge</b> : pas assez prélevé, cette somme te restera à payer après ta déclaration. <b style="color:var(--ok)">En vert avec un moins</b> : prélevé en trop. Par exemple, −20 € veut dire que 20 € de trop ont été retenus : ils se déduisent de ce qu\'il te reste à payer. Le reste à payer de l\'année est dans Finances › Impôts.',
   impE: 'Contrats dont le bulletin n\'est pas saisi : ton taux × net imposable estimé. C\'est l\'impôt total du contrat, qu\'il soit prélevé ou non. Il passe à zéro dès que tu saisis le bulletin, et l\'impôt réel prend sa place dans les autres colonnes.',
 };
 const EMP_HELP = {

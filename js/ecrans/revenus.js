@@ -74,7 +74,7 @@ PAGES.revenus = function () {
   const {sim, ms, info} = calc();
   const view = S.p.revView === 'a' ? 'a' : 'm', tab = S.p.revTab === 'imp' ? 'imp' : 'rev';
   // #156 option E : titre, onglets Revenus / Impôts, puis réglages de l'onglet
-  let o = '<div class="revh"><div class="row" style="margin:4px 0 12px"><h1 class="pt sp" style="margin:0">Revenus</h1>' + pageInfo(tab === 'imp' ? 'impots' : 'revenus') + '</div>';
+  let o = '<div class="revh"><div class="row" style="margin:4px 0 12px"><h1 class="pt sp" style="margin:0">Finances</h1>' + pageInfo(tab === 'imp' ? 'impots' : 'revenus') + '</div>';
   o += '<div style="margin-bottom:12px">' + segH('revTab', [['rev', 'Revenus'], ['imp', 'Impôts']], tab, 'data-a="pset"') + '</div>';
   const years = dataYears(ms, sim);
   if (tab === 'imp') { const ym = U.impYm || ymAdd(CURYM, -1), P = impPage(+ym.slice(0, 4), sim, ym); return o + '</div>' + P.year + '<div id="imph" style="position:relative;margin:4px 0 12px">' + monthHdr('imp', ym) + (U.mpick === 'imp' ? pickerH(ym) : '') + '</div><div id="impw" data-anim>' + P.month + '</div>'; } // #165/#167 carte de l'année fixe, mois en dessous, seul le mois glisse

@@ -152,7 +152,7 @@ Brouillon d'une fiche contrat, facture ou arrêt fermée sans enregistrer (V22.4
 Noms : BR_KEY, BR_MAX, BR_DUREE, BR, brSig, brBase, brPack, brDirty, brWrite, brAll, brDrop, brClear, brSave, brNote, brFlush, brClose, brGet, brOpen, brPut, brTxt, brFicheH, brHomeH, brAct
 
 ### js/ecrans/revenus.js · 396 lignes, 54 Ko
-Écran Revenus : colonnes, tableaux, carrousel, récapitulatif de l'année (recapExport : tableur, ou PDF par recap-pdf.js).
+Écran Revenus (onglet « Finances » du menu, page 'revenus') : colonnes, tableaux, carrousel, récapitulatif de l'année (recapExport : tableur, ou PDF par recap-pdf.js).
 Noms : REV_COLS, REV_GRP, REV_DEF, REV_ORDER, revColsSel, autreOn, FAC_K, colOn, EMP_COLS, EMP_ORDER, EMP_DEF, revRow, dataYears, sumRows, axisStep, revSlL, revCarH, revCarInit, recapData, recapExport (tableur), recapCt (option « détail des contrats »), recapContrats (détail des contrats du PDF), recapPdfExport (contenu du PDF), revSumHdr, revCur, revMonths, COLC, AP_K, colC, colTh, cellH, ST_L, colsPanel, revTable, empsData (données du tableau par employeur, écran et PDF), empFmt, empsH, revYearsH, colTip, revApres, impMot, openPaidTo
 
 ### js/ecrans/recap-pdf.js
@@ -164,7 +164,7 @@ Noms : PDF_W, PDF_CP, pdfCodes, pdfLarg, pdfLignes, pdfDoc, recapPdf
 Noms : DTABS, DTAB_OLD, impBtnH, notifCardH, droitsFisc, droitsCs, slideSeg, droitsGo, hoursBodyH, tauxDue, frRowH, plafondMonth, tropDet, tropPer, tropTxt, tropRows, tropBtnH, tropCardH, droitsStatut, droitsSimu, selPill, histH, projH, friseH, sansDroitH (V24.8 : « Et si je n'ai pas 507 h ? », U.ratOpen), ratOuvert, avisDernier, avisLigneH, avisEcartTxt, csEstH (V24.8 : estimation des congés), avisGros (V24.10 : alerte de l'avis de paiement à partir de 0,50 € par jour)
 
 ### js/ecrans/impots.js · 210 lignes, 26 Ko
-Écran Revenus › Impôts : détail par bulletin, solde, éléments manquants.
+Écran Finances › Impôts : détail par bulletin, solde, éléments manquants.
 Noms : declBlocH (V24.53 : bloc « Ma déclaration d'impôt », toute l'année), impData, impSolde (gardé par année, V24.7), impSolde0, impAlert, impMissList, openImpMiss, impMois, impTab, impTabMois, impDecal, impDetH, impPage, impMonthH, impIncH, tauxDouteH
 
 ### js/ecrans/versements.js · 149 lignes, 15 Ko

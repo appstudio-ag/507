@@ -53,11 +53,11 @@ const FAQ = [
   ['Où changer mon taux d’impôt ?', 'Dans <b>Admin › Taux d’impôt</b>. Ajoute chaque nouveau taux avec sa date : les mois d’avant gardent l’ancien.', 'prélèvement à la source'],
   ['C’est quoi, l’impôt « non prélevé » ?', 'Chaque mois, une partie de ton impôt est retirée de tes paies et de tes allocations : c’est l’impôt prélevé. Si ces retraits ne suffisent pas à payer tout l’impôt de l’année, il reste une somme à payer : c’est l’impôt non prélevé.</p><p><b>Quand la payer ?</b> L’année suivante. Tu fais ta déclaration au printemps, les impôts calculent ce qu’il reste, puis le prélèvent sur ton compte bancaire à partir de septembre.</p><p><b>Exemple :</b> ton impôt 2026 est de 1 000 €, et 800 € ont déjà été retirés. Il te reste 200 € à payer en 2027.'],
   ['Je verse moi-même de l’impôt en plus. Où le noter ?', 'Note-le dans <b>Admin › Taux d’impôt › Mes versements libres</b>. Il est déduit de ton reste à payer.'],
-  ['507 m’aide-t-elle pour ma déclaration d’impôt ?', 'Oui, toute l’année. Dans <b>Revenus › Impôts</b>, « Préparer ma déclaration » te donne le salaire imposable de chaque employeur, à comparer avec ta déclaration pré-remplie, et tes allocations.'],
+  ['507 m’aide-t-elle pour ma déclaration d’impôt ?', 'Oui, toute l’année. Dans <b>Finances › Impôts</b>, « Préparer ma déclaration » te donne le salaire imposable de chaque employeur, à comparer avec ta déclaration pré-remplie, et tes allocations.'],
   ['Pourquoi une paie de décembre est comptée l’année suivante ?', 'Pour l’impôt, c’est la date de paiement qui compte. Un contrat de décembre payé en janvier se déclare avec l’année de janvier.'],
   ['Je suis aussi auto-entrepreneur. Où noter mes factures ?', 'Touche <b>+ › Facture</b>. 507 retire tes cotisations et compte la facture dans tes revenus. Ses heures ne comptent pas pour tes 507 heures.', 'micro-entreprise facture urssaf'],
-  ['Comment envoyer mon année à un comptable ?', '<b>Revenus › Récapitulatif</b> télécharge toute ton année en PDF ou en tableur.', 'export excel csv bilan'],
-  ['Comment exporter mon année en PDF ?', 'Dans l’onglet <b>Revenus</b>, choisis l’année en haut, puis va tout en bas, dans <b>Revenus › Récapitulatif</b>, et touche <b>Télécharger le PDF</b>.', 'exporter export enregistrer imprimer récapitulatif bilan banque logement dossier fichier'],
+  ['Comment envoyer mon année à un comptable ?', '<b>Finances › Récapitulatif</b> télécharge toute ton année en PDF ou en tableur.', 'export excel csv bilan'],
+  ['Comment exporter mon année en PDF ?', 'Dans l’onglet <b>Finances</b>, choisis l’année en haut, puis va tout en bas, dans <b>Finances › Récapitulatif</b>, et touche <b>Télécharger le PDF</b>.', 'exporter export enregistrer imprimer récapitulatif bilan banque logement dossier fichier'],
  ]],
  ['Agenda et réglages', [
   ['Comment voir mes contrats dans l’agenda du téléphone ?', 'Connecte-toi avec Google, puis active l’envoi dans <b>Réglages › Compte › Google Agenda</b>. Tes contrats arrivent dans un calendrier « 507 » à part, sans aucun montant.', 'calendrier synchronisation iphone google agenda'],
@@ -71,7 +71,7 @@ const FAQ = [
 const FAQ_VA = {
   'Réglages › Compte': ['r', 'compte'],
   'bouton +': ['n', 'ctt'], '+ › Arrêt ou congé': ['n', 'arr'], '+ › Facture': ['n', 'fac'],
-  'Accueil': ['home'], 'Accueil › Déclarer': ['home', '', '#car'], 'Agenda': ['agenda'], 'Revenus › Récapitulatif': ['revenus', '', '=Récapitulatif'],
+  'Accueil': ['home'], 'Accueil › Déclarer': ['home', '', '#car'], 'Agenda': ['agenda'], 'Finances › Récapitulatif': ['revenus', '', '=Récapitulatif'],
   'Admin › France Travail': ['droits', 'ft'], 'Admin › France Travail › Prochain droit': ['droits', 'ft', '=Prochain droit'], 'Admin › France Travail › Saisir un trop-perçu': ['droits', 'ft', '[data-a=tropEdit]'],
   'Admin › France Travail › Simuler un examen anticipé': ['droits', 'simu'], 'Admin › Taux d’impôt': ['droits', 'fisc'], 'Admin › Taux d’impôt › Mes versements libres': ['droits', 'fisc', '=Mes versements libres'], 'Admin › Congés Spectacles': ['droits', 'cs'],
   'Réglages › Compte › Installer l’appli': ['r', 'compte', '[data-a=instHow]'], 'Réglages › Compte › Télécharger la sauvegarde': ['r', 'compte', '[data-a=bkFile]'], 'Réglages › Compte › Restaurer depuis un fichier': ['r', 'compte', '[data-a=bkOpen]'],
