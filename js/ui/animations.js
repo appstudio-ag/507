@@ -8,7 +8,7 @@ const EASE_OUT = 'cubic-bezier(.2,.8,.2,1)';
 const plusPt = () => { const b = document.querySelector('#nav [data-a="new"]'); if (!b) return {x: innerWidth / 2, y: innerHeight - 40}; const r = b.getBoundingClientRect(); return {x: r.left + r.width / 2, y: r.top + r.height / 2}; };
 // 1 · le + s'enfonce puis grandit en fiche
 function fxPlusOpen(btn) {
-  const M = LAYERS.find(L => L.kind === 'plus'); if (M) return closeLayer(M); // V24.72 menu ouvert : la croix le referme
+  const M = LAYERS.find(L => L.kind === 'plus'); if (M) { if (btn && !RM()) btn.animate([{transform: 'scale(1)'}, {transform: 'scale(.88)'}, {transform: 'scale(1)'}], {duration: 180, easing: 'ease-out'}); return closeLayer(M); } // V24.72 menu ouvert : la croix le referme
   if (btn && btn.closest('#nav')) { if (!RM()) btn.animate([{transform: 'scale(1)'}, {transform: 'scale(.82)'}, {transform: 'scale(1)'}], {duration: 150, easing: 'ease-out'}); return openPlus(); }
   if (RM() || !btn) return openFiche(null); // « Ajouter une activité » (Agenda) : la fiche directement
   FXFROM = plusPt();
@@ -29,7 +29,8 @@ function fxPlusIn(L) {
 function fxPlusOut(L) {
   const el = L.el; if (RM() || !el.querySelector('.plb')) return el.remove();
   el.inert = true; el.style.pointerEvents = 'none'; delete el.dataset.layer; el.querySelector('.plm').classList.add('fini'); // la croix redevient « + » tout de suite
-  el.querySelector('.plf').animate([{opacity: 1}, {opacity: 0}], {duration: 200, easing: 'ease-in', fill: 'forwards'});
+  if (!L.vers) el.querySelector('.plf').animate([{opacity: 1}, {opacity: 0}], {duration: 200, easing: 'ease-in', fill: 'forwards'});
+  if (L.vers) { el.querySelector('.plb').animate([{opacity: 1}, {opacity: 0}], {duration: 80, delay: 110, fill: 'forwards'}); return void setTimeout(() => el.remove(), 700); } // le menu devient la fenêtre : son voile reste seul jusqu'au bout, puis fxFenIn l'échange contre celui de la fenêtre
   const {t, de} = fxPlusDe(L);
   t.animate([{transform: 'none', opacity: 1}, {opacity: 1, offset: .55}, {transform: de, opacity: 0}], {duration: 200, easing: 'cubic-bezier(.5,0,.75,.2)', fill: 'forwards'});
   setTimeout(() => el.remove(), 250);
@@ -64,6 +65,13 @@ function fenOrigine(L, bx) { // centre du bouton, ramené dans l'écran s'il en 
 }
 function fxFenIn(L) {
   const sh = L.el.querySelector('.sheet.dlg'), bx = sh && sh.querySelector('.box'); if (!bx || RM()) return;
+  if (L.de) { // V24.74 le cadre du menu grandit jusqu'à devenir la fenêtre, puis son contenu apparaît
+    const r = bx.getBoundingClientRect(), k = ZK(bx), d = L.de; bx.style.transformOrigin = '0 0';
+    sh.animate([FEN_V[0], FEN_V[0]], {duration: 280}).onfinish = () => { const m = document.querySelector('.plm.fini'); if (m) m.parentElement.remove(); }; // jamais deux voiles l'un sur l'autre : le fond garde la même couleur
+    bx.animate([{transform: 'translate(' + (d.left - r.left) * k + 'px,' + (d.top - r.top) * k + 'px) scale(' + d.width / r.width + ',' + d.height / r.height + ')', borderRadius: '20px'}, {transform: 'none', borderRadius: '20px 20px 0 0'}], {duration: 280, easing: 'cubic-bezier(.3,.1,.2,1)'});
+    bx.animate([{opacity: 0}, {opacity: 1}], {duration: 100, easing: 'ease-out'});
+    return [...bx.querySelectorAll('.hd, .bd .in > *, .ft')].slice(0, 8).forEach((p, n) => p.animate([{opacity: 0, transform: 'translateY(8px)'}, {opacity: 1, transform: 'none'}], {duration: 200, delay: 90 + n * 35, easing: 'ease-out', fill: 'backwards'}));
+  }
   fenOrigine(L, bx);
   sh.animate(FEN_V, {duration: 280, easing: 'ease-out'});
   bx.animate([{transform: 'scale(.05)', borderRadius: '60px', opacity: 0}, {opacity: 1, offset: .12}, {transform: 'none', borderRadius: '20px 20px 0 0', opacity: 1}], {duration: 360, easing: 'cubic-bezier(.3,.7,.2,1)'});

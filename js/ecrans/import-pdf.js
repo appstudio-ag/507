@@ -78,19 +78,19 @@ function pdfFichiers(fs, ctx) {
 // V22.27 téléphone : la galerie (captures, scans) plutôt que l'appareil photo, ou les fichiers pour un PDF
 const pdfTactile = () => !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
 const PDF_PHOTO = 'Seules les captures d\'écran et les scans se lisent bien : une photo prise avec l\'appareil ne fonctionne pas.';
-function pdfSource(cb, une, uni) { // une : un seul document attendu ; uni : import depuis le « + », tout document
+function pdfSource(cb, une, uni, de) { // une : un seul document attendu ; uni : import depuis le « + », tout document ; de : place du menu, qui devient la fenêtre
   const bt = (a, ic, t, sub) => '<button class="pimp" style="margin-top:8px" data-a="' + a + '">' + ic + '<span class="sp"><b>' + t + '</b><span>' + sub + '</span></span>' + I.right + '</button>';
-  const L = {fen: uni ? '#nav .plus' : '', html: () => '<div class="sheet dlg"><div class="box">' + sheet({title: uni ? 'Importer un document' : 'Importer', sub: uni ? '507 le reconnaît et le range au bon endroit' : '', body: bt('srcPdf', I.doc, 'Fichier PDF', 'Depuis tes fichiers. Plus sûr et plus rapide qu\'une capture') + bt('srcImg', I.doc, 'Capture d\'écran ou scan', 'Depuis la galerie' + (une ? '' : '. Plusieurs captures : les pages d\'un même bulletin')) + '<div class="sub" style="margin:12px 2px 0">' + PDF_PHOTO + '</div>'}).replace('class="sheet ', 'style="display:flex;flex-direction:column;min-height:0;flex:1" class="') + '</div></div>',
+  const L = {de, fen: uni ? '#nav .plus' : '', html: () => '<div class="sheet dlg"><div class="box">' + sheet({title: uni ? 'Importer un document' : 'Importer', sub: uni ? '507 le reconnaît et le range au bon endroit' : '', body: bt('srcPdf', I.doc, 'Fichier PDF', 'Depuis tes fichiers. Plus sûr et plus rapide qu\'une capture') + bt('srcImg', I.doc, 'Capture d\'écran ou scan', 'Depuis la galerie' + (une ? '' : '. Plusieurs captures : les pages d\'un même bulletin')) + '<div class="sub" style="margin:12px 2px 0">' + PDF_PHOTO + '</div>'}).replace('class="sheet ', 'style="display:flex;flex-direction:column;min-height:0;flex:1" class="') + '</div></div>',
     act: n => { if (n !== 'srcImg' && n !== 'srcPdf') return; closeLayer(L); pdfChoisir(n === 'srcImg' ? 'image/*' : 'application/pdf,.pdf', cb); }};
   openLayer(L);
 }
 function pdfPick(ctx) {
   if (PDF_DROP) { const f = PDF_DROP; PDF_DROP = null; return Array.isArray(f) ? pdfFichiers(f, ctx) : pdfRead(f, ctx); } // V21 fichier glissé-déposé sur la zone d'import
   if (ctx.page) return pdfChoisir('image/*', fs => bulPage(ctx, fs)); // V22.27 page suivante d'un bulletin lu sur une capture
-  pdfOuvrir(fs => pdfFichiers(fs, ctx), false, ctx.uni);
+  pdfOuvrir(fs => pdfFichiers(fs, ctx), false, ctx.uni, ctx.de);
 }
 // V24.61 tout choix de document passe par ici : sur téléphone, galerie ou fichiers, jamais l'appareil photo
-const pdfOuvrir = (cb, une, uni) => pdfTactile() ? pdfSource(cb, une, uni) : pdfChoisir(PDF_ACC, cb);
+const pdfOuvrir = (cb, une, uni, de) => pdfTactile() ? pdfSource(cb, une, uni, de) : pdfChoisir(PDF_ACC, cb);
 // nom du fichier, raccourci au milieu s'il est long (« Bulletin_de_paie_2026…_septembre.pdf »)
 const pdfNom = f => { const n = String(f && f.name || '').trim() || 'document.pdf'; return n.length > 46 ? n.slice(0, 28) + '…' + n.slice(-15) : n; };
 const ficH = n => n ? '<div class="pfic">' + I.doc + '<span>' + esc(n) + '</span></div>' : '';

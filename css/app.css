@@ -86,7 +86,7 @@ nav.bar button.plus svg{width:26px;height:26px}
 /* V24.73 deux grandes tuiles côte à côte */
 .plb{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.plb .pimp{border-style:solid;flex-direction:column;justify-content:flex-start;text-align:center;padding:18px 8px 14px;margin:0;gap:10px}.plb .pimp .sp{align-items:center}
 .plb .pimp>.ic{box-sizing:content-box;width:30px;height:30px;padding:13px;border-radius:18px;background:var(--acc-l);color:var(--acc)}
-nav.bar button.plus svg{transition:transform .18s ease-out}body:has(.plm:not(.fini)) nav.bar button.plus svg{transform:rotate(45deg)}/* V24.72 menu du « + » : seul le signe tourne, le carré reste */
+nav.bar button.plus svg{transition:transform .24s ease-in-out}body:has(.plm:not(.fini)) nav.bar button.plus svg{transform:rotate(45deg)}/* V24.72 menu du « + » : seul le signe tourne, le carré reste */
 .bchb{background:var(--inf);border:1px solid var(--inf-b);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:3px}.bchb span{font-size:13px}
 .pimp.bch{border-style:solid;margin-bottom:10px}.pimp.bch.un{border:2px solid var(--acc)}.pimp.bch .sp>.ok{color:var(--ok);font-weight:600}
 .sheet.dlg .box{background:var(--bg);border-radius:20px 20px 0 0;max-height:92vh;display:flex;flex-direction:column;width:100%;max-width:480px;margin:0 auto}

@@ -8,8 +8,9 @@ function openPlus() {
       bt('plCtt', I.cal, 'Nouveau contrat', 'Ou une facture, un arrêt, un congé') + bt('plImp', I.doc, 'Importer un document', 'Bulletin, France Travail, Congés Spectacles') + '</div></div>',
     act: n => {
       if (n !== 'plCtt' && n !== 'plImp') return;
-      closeLayer(L);
-      if (n === 'plImp') return pdfPick({uni: true});
+      const de = n === 'plImp' && pdfTactile() && !RM() ? L.el.querySelector('.plb').getBoundingClientRect() : null; // V24.74 le menu s'agrandit en fenêtre
+      L.vers = !!de; closeLayer(L);
+      if (n === 'plImp') return pdfPick({uni: true, de});
       if (!RM()) FXFROM = plusPt();
       openFiche(null);
     }};
