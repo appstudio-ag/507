@@ -59,7 +59,7 @@ V24.12 conventions relues sur Légifrance (25/12/2026). Prestataires (IDCC 3252)
 
 ### js/moteur/mois.js · 82 lignes, 8 Ko
 Moteur : répartition mensuelle, congés spectacles (Audiens). monthShares : pour chaque mois d'un contrat, f = part du calendrier (brut, net, impôt), h = part des heures d'après les jours travaillés (V24.5).
-Noms : monthShares, monthStats, CSN, csBuls, csList, csPay, csSorted, csRecv, csAvantPas, csAp, csNI, csMonth, csNetYear, csKey, csTiles, bulAvantPas, csPeriode (V24.8 : bruts du 1er avril au 31 mars, 10 %)
+Noms : monthShares, monthStats, CSN, csBuls, csList, csPay, csSorted, csRecv, csAvantPas, csAp, csNI, csMonth, csKey, csTiles, bulAvantPas, csPeriode (V24.8 : bruts du 1er avril au 31 mars, 10 %)
 
 ### js/moteur/arrets.js · 146 lignes, 14 Ko
 Moteur : arrêts et congés (V22.45) : jours comptés 5 h, jours qui allongent la période, jours retirés pour le salaire de référence ; indemnités journalières reçues et estimées ; rappels.
@@ -185,7 +185,8 @@ Noms : CS_SIREN, siretNet, siretFmt, siretCle, siretOk, empSirets, siretDuContra
 
 ### js/ecrans/declarer.js · 137 lignes, 13 Ko
 Fenêtres « Préparer ma déclaration d'impôt » et Déclarer (actualisation).
-Noms : payYear, taxRows, HS_PLAF, taxHS, AE_CASE, AE_CASE_VL, taxAE, taxAre, taxTrop, taxCours (V24.53 : année en cours, arrêtée à aujourd'hui ; V24.55 : ronds grisés, un message explique pourquoi), taxArePas, taxPdfR, taxPdf (V24.61 : PDF de la page par recapPdf, V24.66 : 1GH en colonne du tableau 1AJ ; rubriques 1AJ, 1GH, 1AP, 8HV), openTax, taxH, openDeclare
+V24.70 RÈGLE de la page de déclaration (et de son PDF) : rien n'est calculé ni estimé, seulement des sommes de montants officiels saisis ; chômage et arrêts recopiés des attestations fiscales (S.p.taxOff). Les tableaux de Finances, eux, montrent le brut et le net estimés avec « ~ » (m.est, r.est, e.est).
+Noms : payYear, taxRows, HS_PLAF, taxHS, AE_CASE, AE_CASE_VL, taxAE, taxOff, taxAre, taxCours (V24.53 : année en cours, arrêtée à aujourd'hui ; V24.55 : ronds grisés, un message explique pourquoi), taxArePas, taxPdfR, taxPdf (V24.61 : PDF de la page par recapPdf, V24.66 : 1GH en colonne du tableau 1AJ ; rubriques 1AJ, 1GH, 1AP, 8HV), openTax, taxH, openDeclare
 
 ### js/ecrans/chargement.js
 V24.31 : écran de chargement (appli floutée, image qui devient nette, barre, Annuler) pendant la lecture d'une capture ou d'un PDF scanné. Ouvert et suivi par pdfLire (import-pdf.js) ; Annuler, Retour et Échap arrêtent le moteur (AbortSignal passé à lire(), pdf/lecteur.js).
@@ -280,7 +281,7 @@ En dernier : retire le message de secours « 507 n'a pas pu démarrer » (sauf s
 - 364 : #110
 - 371 : #136 bannière d'installation + étapes
 - 380 : #135 l'Agenda capte le swipe sur toute la hauteur, même sous les cartes
-- 382 : #103 version PC : menu à gauche + 2 colonnes (seuil : 1000 px, ou 840 px si la fenêtre fait au moins 521 px de haut ; même seuil dans PC_MQ, js/ui/demarrage.js ; V24.69 jamais si le petit côté de l'écran fait moins de 521 px ; page trop large sur téléphone : telTrop, telLarge, reFit)
+- 382 : #103 version PC : menu à gauche + 2 colonnes (seuil : 1000 px, ou 840 px si la fenêtre fait au moins 521 px de haut ; même seuil dans PC_MQ, js/ui/demarrage.js ; V24.69 jamais si le petit côté de l'écran fait moins de 521 px ; page trop large sur téléphone : telTrop, telLarge, reFit ; V24.70 toute règle @media de largeur porte aussi min-device-width ou max-device-width, et ce qui est posé hors du body passe par horsCorps / rectK ou zoom:var(--tl))
 - 417 : V22.15 ordinateur : page Impôts sur une colonne, Revenus limité à 1000 px ; 840–1199 px : menu réduit en icônes
 - 433 : #172 « ? » d'aide + visites guidées
 - 454 : #171 aide par champ, premier passage, lexique

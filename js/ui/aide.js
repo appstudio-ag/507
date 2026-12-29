@@ -97,10 +97,10 @@ document.addEventListener('click', e => { // phase de capture : le « ? » passe
   const av = q.dataset.av, b = document.createElement('div'); b.className = av ? 'fhb avb' : 'fhb'; b.setAttribute('role', 'tooltip');
   b.innerHTML = '<span class="ar"></span>' + (av ? avisBulle(av) : FH[FHK[+q.dataset.fh]] + '<a data-lex="1">Les mots de l\'intermittence ›</a>');
   document.documentElement.appendChild(b); q.classList.add('on');
-  const r = q.getBoundingClientRect(), W = Math.min(av ? 400 : 270, innerWidth - 24), left = Math.max(12, Math.min(innerWidth - W - 12, r.left - 18));
+  const z = horsCorps(b), LE = innerWidth / z, r = rectK(q, z), W = Math.min(av ? 400 : 270, LE - 24), left = Math.max(12, Math.min(LE - W - 12, r.left - 18));
   b.style.width = W + 'px'; b.style.left = left + 'px'; b.querySelector('.ar').style.left = (r.left + r.width / 2 - left - 6) + 'px';
-  const h = b.getBoundingClientRect().height;
-  if (av ? r.top - 16 < h : r.bottom + 10 + h < innerHeight - 80) b.style.top = (r.bottom + 8) + 'px'; else { b.style.top = (r.top - 8 - h) + 'px'; b.classList.add('up'); }
+  const h = rectK(b, z).height;
+  if (av ? r.top - 16 < h : r.bottom + 10 + h < innerHeight / z - 80) b.style.top = (r.bottom + 8) + 'px'; else { b.style.top = (r.top - 8 - h) + 'px'; b.classList.add('up'); }
   FHB = {b, btn: q};
 }, true);
 document.addEventListener('scroll', () => fhClose(), true);

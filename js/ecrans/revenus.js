@@ -34,10 +34,10 @@ const EMP_DEF = ['h','brut','netimp'];
 // V22.46 (#20) montants du résumé : après impôt au départ, comme l'accueil (l'ancien réglage revAI, « avant » pour tous sans l'avoir choisi, n'est plus lu)
 const revApres = () => S.p.revImp !== 'avant';
 const impMot = () => revApres() ? 'après impôt' : 'avant impôt'; // écrit à côté de chaque revenu
-// V23.30 reel : pour les tableaux, seulement ce qui est saisi (bulletins, ARE reçue, indemnités reçues) ; le résumé et le graphique gardent les estimations
+// V23.30 reel : pour les tableaux, ce qui est saisi (bulletins, ARE reçue, indemnités reçues) ; V24.70 plus le brut et le net estimés des contrats sans bulletin, marqués « ~ » (est : colonnes concernées). Net imposable et impôts : bulletins saisis seulement (tx)
 function revRow(ym, sim, ms, reel) {
   let m = ms[ym] || {}, s = sim[ym] || {}, c = csMonth(ym), q = ijMois(ym); const t = persoRate(ym), after = revApres();
-  if (reel) { m = {...m, ...m.reel}; c = csMonthReel(ym); q = ijReel(q); if (!s.areReal) s = {...s, are: 0, areNetImp: 0, arePas: 0}; }
+  const X = m.est || {}, est = {}; if (reel) { m = {...m, ...m.reel}; for (const k of ['brut', 'net', 'netimp', 'impot']) m[k] = (m[k] || 0) + (X[k] || 0); if (X.brut > .005) est.brut = 1; if (X.net > .005) est.nav = est.nap = est.rav = est.rap = 1; c = csMonthReel(ym); q = ijReel(q); if (!s.areReal) s = {...s, are: 0, areNetImp: 0, arePas: 0}; }
   const aNI = s.areNetImp || 0, aPas = s.arePas || 0, tp = s.tpMoi || 0; // #118 ARE : net imposable et impôt prélevé par France Travail ; V22.43 tp : trop-perçu que tu as remboursé ce mois-là, retiré de l'ARE
   const netimp = (m.netimp || 0) + c.ni + aNI + q.ni - (s.tpNI || 0), impot = (m.impot || 0) + aPas + c.pas + q.pas; // #151 impôt prélevé sur les congés spectacles
   const sNI = (m.netimp || 0) - (m.autreNI || 0); // net imposable des seuls salaires (sans l'auto-entreprise)
@@ -55,7 +55,7 @@ function revRow(ym, sim, ms, reel) {
   // V23.36 tableaux : net imposable et impôt comptés à la date du paiement, comme la carte Impôt ; factures et acomptes en plus
   let tx = null; if (reel) { const L = Object.values(impTabMois(ym)), X = k => L.reduce((s, e) => s + (e[k] || 0), 0), aeN = m.autreNI || 0, aeP = m.aeAc || 0; tx = {netimp: X('ni') + aeN, impot: X('pr') + aeP, impE: X('impE'), solde: tk ? X('solde') + aeN * t - aeP : null}; }
   const tab = {nav: salAv, nap: salAp, aav: areAv, aap: areAp, iav: ijAv, iap: ijAp, rav: salAv + areAv + autreAv + ijAv, rap: salAp + areAp + autreAp + ijAp, autre: autreAv, fbrut: autreOn() ? (m.autreCA || 0) : 0, fnap: autreAp};
-  return {...tab, ym, h: m.heures || 0, hr: m.hret || 0, brut: (m.brut || 0) + c.brut, net: sal, netimp, cs, areJ: s.jours || 0, are, tp: s.tp || 0, tpMoi: tp, autreS: autre, ij, ijE: q.est > 0, rev: sal + cs + are + autre + ij, solde: tk ? t * netimp - impot : null, impot, impE: m.impE || 0, jours: m.jours || 0, fc: s.fc || 0, fs: s.fs || 0, fr: (s.fc || 0) + (s.fs || 0) + (s.fw || 0) + (s.fsp || 0), cap: !!s.cap, salTD, hTD: m.hToDate || 0, brutTD: m.brutToDate || 0, fut: ym > CURYM, cur: ym === CURYM, ...tx};
+  return {...tab, ym, h: m.heures || 0, hr: m.hret || 0, brut: (m.brut || 0) + c.brut, net: sal, netimp, cs, areJ: s.jours || 0, are, tp: s.tp || 0, tpMoi: tp, autreS: autre, ij, ijE: q.est > 0, rev: sal + cs + are + autre + ij, solde: tk ? t * netimp - impot : null, impot, impE: m.impE || 0, jours: m.jours || 0, fc: s.fc || 0, fs: s.fs || 0, fr: (s.fc || 0) + (s.fs || 0) + (s.fw || 0) + (s.fsp || 0), cap: !!s.cap, salTD, hTD: m.hToDate || 0, brutTD: m.brutToDate || 0, fut: ym > CURYM, cur: ym === CURYM, est, ...tx};
 }
 // années proposées : de la première à la dernière année qui contient des données
 function dataYears(ms, sim) {
@@ -67,6 +67,7 @@ function dataYears(ms, sim) {
   if (!ys.size) ys.add(+CURYM.slice(0,4));
   return [...ys].sort((a, b) => a - b);
 }
+const estRows = rows => Object.assign({}, ...rows.map(r => r.est || {})); // colonnes dont un montant au moins est estimé
 const sumRows = (rows, k) => rows.reduce((s, r) => s + (r[k] || 0), 0);
 function axisStep(mx) { for (const s of [500, 1000, 2000, 5000, 10000, 20000, 50000]) if (mx / s <= 4) return s; return 100000; }
 
@@ -171,24 +172,24 @@ function recapContrats(y) {
     total: ['Total', '', fN(T.h), (eb ? '~' : '') + fE(T.b, 2), m2(T.ni), m2(T.pr), m2(T.so), (en ? '~' : '') + fE(T.n, 2)],
     note: 'Net imposable et impôt : bulletins saisis, année fiscale ' + y + ' (date du paiement) ; « — » : bulletin pas encore saisi, commun à plusieurs contrats, ou taux inconnu.' + (eb || en ? ' « ~ » : montant estimé.' : '') + (L.some(d => !d.ici) ? ' En gris : travaillé une autre année, payé en ' + y + ', donc compté dans l\'année fiscale ' + y + '.' : '') + (tard ? ' Un contrat payé en ' + (+y + 1) + ' compte dans l\'année fiscale ' + (+y + 1) + '.' : '')};
 }
-// PDF : les deux tableaux de l'écran (montants saisis seulement) avec toutes leurs colonnes, quel que soit le choix du bouton « Colonnes »
+// PDF : les deux tableaux de l'écran (« ~ » : estimé) avec toutes leurs colonnes, quel que soit le choix du bouton « Colonnes »
 function recapPdfExport(y) {
   const {sim, ms} = calc(), months = Array.from({length: 12}, (_, k) => y + '-' + String(k + 1).padStart(2, '0')), rows = months.map(m => revRow(m, sim, ms, true)), M = empsData(months);
   const fac = autreOn() && S.acts.some(isAE), ok = k => colOn(k) && (fac || !FAC_K.includes(k)), T = k => k === 'solde' && !rows.some(r => r.solde != null) ? null : sumRows(rows, k);
-  const cel = (k, v, fmt) => { const t = v == null ? '—' : fmt(k, v); return v != null && k !== 'solde' && /^-?0(,0+)?$/.test(t) ? '–' : t; }, fm = (k, v) => fN(v); // mêmes écritures que cellH
+  const eT = estRows(rows), cel = (k, v, fmt, est) => { const t = v == null ? '—' : fmt(k, v); return v == null ? t : k !== 'solde' && /^-?0(,0+)?$/.test(t) ? '–' : (est && est[k] ? '~' : '') + t; }, fm = (k, v) => fN(v); // mêmes écritures que cellH
   const cols = (C, O, t) => [{t, g: 1}, ...O.map(k => { const c = C.find(x => x[0] === k); return {t: c[1] + (c[2] ? ' ' + c[2] : ''), ap: AP_K.has(k)}; })], rk = REV_ORDER.filter(ok), ek = EMP_ORDER.filter(ok), dc = impDecal(y);
   const dcR = n => Object.entries(dc[n] || {}).filter(([, x]) => ek.some(k => k in x && Math.abs(x[k]) >= .5)).map(([a, x]) => ({sous: 1, c: ['dont ' + a, ...ek.map(k => k in x ? Math.abs(x[k]) >= .5 ? fN(x[k]) : '–' : '')]}));
-  const eR = M.list.flatMap(([n, e]) => [[n, ...ek.map(k => cel(k, e[k], empFmt))], ...dcR(n)]), ann = eR.some(r => r.sous);
+  const eR = M.list.flatMap(([n, e]) => [[n, ...ek.map(k => cel(k, e[k], empFmt, e.est))], ...dcR(n)]), ann = eR.some(r => r.sous);
   const acts = S.acts.filter(a => a.type === 'emploi' && a.start && a.start.slice(0, 4) === String(y)).sort((a, b) => a.start < b.start ? -1 : 1), si = (c, v) => c ? [v] : [];
   const tables = [
-    {titre: 'Revenus par mois', cols: cols(REV_COLS, rk, 'Mois'), rows: rows.map(r => [monthCap(r.ym), ...rk.map(k => cel(k, r[k], fm))]), total: ['Total', ...rk.map(k => cel(k, T(k), fm))],
-      note: 'Congés spectacles inclus dans les salaires. Net imposable et impôt : comptés à la date du paiement.'},
-    ...si(M.list.length, {titre: 'Revenus par employeur', cols: cols(EMP_COLS, ek, 'Employeur'), rows: eR, total: ['Total', ...ek.map(k => cel(k, M.tot[k], empFmt))],
-      note: 'Les contrats sans bulletin gardent leurs heures et leurs jours.' + (ann ? ' « dont » : travaillé une autre année, payé en ' + y + ', déjà compté au-dessus.' : '')})];
+    {titre: 'Revenus par mois', cols: cols(REV_COLS, rk, 'Mois'), rows: rows.map(r => [monthCap(r.ym), ...rk.map(k => cel(k, r[k], fm, r.est))]), total: ['Total', ...rk.map(k => cel(k, T(k), fm, eT))],
+      note: 'Congés spectacles inclus dans les salaires. Net imposable et impôt : bulletins saisis seulement, à la date du paiement.' + (Object.keys(eT).length ? ' « ~ » : estimé, faute de bulletin.' : '')},
+    ...si(M.list.length, {titre: 'Revenus par employeur', cols: cols(EMP_COLS, ek, 'Employeur'), rows: eR, total: ['Total', ...ek.map(k => cel(k, M.tot[k], empFmt, M.tot.est))],
+      note: 'Net imposable et impôt : bulletins saisis seulement.' + (Object.keys(M.tot.est).length ? ' « ~ » : estimé, faute de bulletin.' : '') + (ann ? ' « dont » : travaillé une autre année, payé en ' + y + ', déjà compté au-dessus.' : '')})];
   if (recapCt()) { const t = recapContrats(y); if (t.rows.length) tables.push(t); }
   const R = {titre: '507 · Récapitulatif ' + y, pied: 'Document indicatif établi avec l\'appli 507, non lié à France Travail.', tables,
-    sous: (has(S.p.prenom) ? S.p.prenom.trim() + ' · ' : '') + 'édité le ' + fD(DS(TODAY)) + ' · montants en euros, saisis seulement (bulletins, allocation reçue)',
-    tuiles: [['Revenu net avant impôt', fE(T('rav'))], ['Revenu net après impôt', fE(T('rap'))], ['Salaires nets avant impôt', fE(T('nav'))], ['ARE nette avant impôt', fE(T('aav'))], ...si(T('iav'), ['Indemnités avant impôt', fE(T('iav'))]), ...si(fac, ['Factures nettes', fE(T('autre'))]), ['Heures', fN(T('h')) + ' h'], ['Contrats', String(acts.length)]]};
+    sous: (has(S.p.prenom) ? S.p.prenom.trim() + ' · ' : '') + 'édité le ' + fD(DS(TODAY)) + ' · montants en euros' + (Object.keys(eT).length ? ', « ~ » : estimé' : ''),
+    tuiles: [...[['Revenu net avant impôt', 'rav'], ['Revenu net après impôt', 'rap'], ['Salaires nets avant impôt', 'nav']].map(([l, k]) => [l, (eT[k] ? '~' : '') + fE(T(k))]), ['ARE nette avant impôt', fE(T('aav'))], ...si(T('iav'), ['Indemnités avant impôt', fE(T('iav'))]), ...si(fac, ['Factures nettes', fE(T('autre'))]), ['Heures', fN(T('h')) + ' h'], ['Contrats', String(acts.length)]]};
   return saveFile('507-recapitulatif-' + y + '.pdf', recapPdf(R), 'application/pdf', true).then(ok => { if (ok && !instState().ios) toast('PDF téléchargé, dans tes téléchargements'); });
 }
 // #A le choix avant / après impôt est dans la carte : il ne pilote que le résumé et le graphique
@@ -272,11 +273,11 @@ const AP_K = new Set(['nap', 'aap', 'iap', 'fnap', 'rap', 'netap']);
 const colC = k => 'var(--c-' + (COLC[k] || 'act') + ')';
 const colTh = (k, l, sub) => '<th data-a="colTip" data-k="' + k + '"' + (AP_K.has(k) ? ' class="ap"' : '') + '><span class="cth" style="color:' + colC(k) + '">' + l + '</span>' + (sub ? '<small class="ths' + (AP_K.has(k) ? ' ap' : '') + '">' + sub + '</small>' : '') + '</th>';
 // une case : couleur de sa colonne ; impôt prélevé en vert (prélevé), solde en rouge s'il reste à payer, vert sinon ; zéro → « – »
-function cellH(k, v, fmt) {
+function cellH(k, v, fmt, est) { // est : montant estimé, « ~ » devant
   const cl = [AP_K.has(k) ? 'ap' : '', k === 'rav' || k === 'rap' ? 'b' : ''].filter(Boolean), t = v == null ? '—' : fmt(k, v);
   if (v == null || (k !== 'solde' && /^-?0(,0+)?$/.test(t))) return '<td class="' + cl.concat('z').join(' ') + '">' + (v == null ? '—' : '–') + '</td>';
   const c = k === 'solde' ? (v > .5 ? 'var(--red)' : 'var(--ok)') : k === 'impot' ? 'var(--ok)' : colC(k);
-  return '<td' + (cl.length ? ' class="' + cl.join(' ') + '"' : '') + ' style="color:' + c + '">' + t + '</td>';
+  return '<td' + (cl.length ? ' class="' + cl.join(' ') + '"' : '') + ' style="color:' + c + '">' + (est ? '~' : '') + t + '</td>';
 }
 const ST_L = {vert: 'concordant', // « payé » s'il y a des mois marqués payés (#18)
   ambre: 'à compléter', rouge: 'écart', bleu: 'à venir'};
@@ -291,7 +292,7 @@ function colsPanel(COLS, cols, act) {
 }
 function revTable(title, rows, extra, T, yearly, note) {
   const sel = revColsSel(), cols = REV_ORDER.filter(k => sel.has(k) && colOn(k));
-  const fmt = (k, v) => fN(v);
+  const fmt = (k, v) => fN(v), eT = estRows(rows);
   let o = '<div class="card wide"><div class="ct"><span>' + title + '<button class="qbtn" data-a="help" data-k="revCols" aria-label="Explication des colonnes">?</button></span><button class="btn s" data-a="revCols">' + I.sliders.replace('class="ic"', 'class="ic" style="width:16px;height:16px"') + 'Colonnes</button></div>';
   if (U.revColsOpen) o += colsPanel(REV_COLS, cols, 'revCol');
   // statuts présents : un point devant le mois (rond vide : à venir), légende courte au-dessus
@@ -299,9 +300,9 @@ function revTable(title, rows, extra, T, yearly, note) {
   if (st.length || cap) o += '<div class="rleg">' + st.map(c => '<span><i class="mdot ' + c + '"></i>' + (c === 'vert' && S.p.paidTo ? 'payé' : ST_L[c]) + '</span>').join('') + (cap ? '<span>▲ plafond de cumul atteint</span>' : '') + '</div>';
   o += note || '';
   o += '<div class="tbl"><table class="t"><thead><tr><th>' + (yearly ? 'Année' : 'Mois') + '</th>' + cols.map(k => { const c = REV_COLS.find(x => x[0] === k); return colTh(k, c[1], c[2]); }).join('') + '</tr></thead><tbody>';
-  for (const r of rows) o += '<tr><td class="mo" data-a="' + r.act + '" data-k="' + r.key + '">' + (st.length ? '<i class="mdot ' + (r.cls || '') + '"></i>' : '') + r.label + (r.cap ? ' ▲' : '') + '</td>' + cols.map(k => cellH(k, r[k], fmt)).join('') + '</tr>';
-  for (const r of extra) o += '<tr class="avg"><td>' + r.label + '</td>' + cols.map(k => { const t = fmt(k, r[k]), z = k !== 'solde' && /^-?0(,0+)?$/.test(t), cl = [AP_K.has(k) ? 'ap' : '', z ? 'z' : ''].filter(Boolean).join(' '); return '<td' + (cl ? ' class="' + cl + '"' : '') + '>' + (z ? '–' : t) + '</td>'; }).join('') + '</tr>';
-  o += '<tr class="tot"><td>Total</td>' + cols.map(k => cellH(k, T(k), fmt)).join('') + '</tr></tbody></table></div>';
+  for (const r of rows) o += '<tr><td class="mo" data-a="' + r.act + '" data-k="' + r.key + '">' + (st.length ? '<i class="mdot ' + (r.cls || '') + '"></i>' : '') + r.label + (r.cap ? ' ▲' : '') + '</td>' + cols.map(k => cellH(k, r[k], fmt, r.est && r.est[k])).join('') + '</tr>';
+  for (const r of extra) o += '<tr class="avg"><td>' + r.label + '</td>' + cols.map(k => { const t = fmt(k, r[k]), z = k !== 'solde' && /^-?0(,0+)?$/.test(t), cl = [AP_K.has(k) ? 'ap' : '', z ? 'z' : ''].filter(Boolean).join(' '); return '<td' + (cl ? ' class="' + cl + '"' : '') + '>' + (z ? '–' : (r.est && r.est[k] ? '~' : '') + t) + '</td>'; }).join('') + '</tr>';
+  o += '<tr class="tot"><td>Total</td>' + cols.map(k => cellH(k, T(k), fmt, eT[k])).join('') + '</tr></tbody></table></div>';
   o += '</div>'; // les explications sont dans la bulle « ? » (revCols, empCols)
   return o;
 }
@@ -317,11 +318,11 @@ function empsData(months) {
     if (N.ae) { e.fht += N.brut * f; e.fnet += N.netai * f; e.h += H; jours(e, a); // V22.18 facture : colonnes à part, pas dans le salaire brut ni net
       if (!N.vlOn) { const ym = aeYm(a), x = N.netimp * f; e.netimp += x; AE[name] = (AE[name] || 0) + x; if (tauxConnu(ym)) e.solde = (e.solde || 0) + x * persoRate(ym); } // V24.6 leur impôt aussi, comme le tableau par mois (versement libératoire : déjà payé à l'URSSAF)
       continue; }
-    // V23.30 sans bulletin saisi : ni net ni impôt, seulement l'impôt estimé dans sa colonne ; heures et jours restent comptés
-    e.h += H; jours(e, a); if (brutReel(a)) e.brut += N.brut * f; if (brutReel(a) || N.zero) e.hs += H; // bulletin commun à plusieurs contrats : son brut couvre aussi leurs heures
+    // V24.70 sans bulletin saisi : brut et net estimés, marqués « ~ » (e.est) ; net imposable et impôt : bulletins seulement, l'impôt estimé a sa colonne
+    const es = e.est || (e.est = {}); e.h += H; jours(e, a); if (!N.zero) { e.brut += N.brut * f; if (!brutReel(a) && N.brut > 0) es.brut = es.bh = 1; } e.hs += H; // bulletin commun à plusieurs contrats : son brut couvre aussi leurs heures
     if (!N.zero) { e.hsex += num(a.hsex) * f; e.depass += depassOf(a) * f; }
-    if (!bulSaisi(a)) continue;
-    const imp = N.impot;
+    if (N.zero) continue;
+    const vu = bulSaisi(a), imp = vu ? N.impot : N.prelev; if (!vu && N.netai > 0) es.netai = es.netap = 1;
     for (const x of sh) { const du = tauxConnu(x.ym) ? N.netimp * persoRate(x.ym) : imp; e.netap += (N.netai - du) * x.f; } // après impôt à ton taux, comme le tableau des revenus (V22.41 : taux inconnu → impôt vraiment prélevé)
     e.netai += N.netai * f;
   }
@@ -355,6 +356,7 @@ function empsData(months) {
   const hb = T('hs'), bb = list.reduce((s, [, e]) => s + (e.hs ? e.brut : 0), 0); // V22.41 brut par heure : seulement les salaires qui ont des heures (sans Congés Spectacles ni factures)
   for (const [, e] of list) { e.hp = e.h == null ? null : th ? e.h / th * 100 : 0; e.bp = tb ? e.brut / tb * 100 : 0; e.bh = e.hs ? e.brut / e.hs : null; }
   const tot = {fht: T('fht'), fnet: T('fnet'), h: th, hp: 100, bh: hb ? bb / hb : null, brut: tb, bp: 100, netai: T('netai'), netap: T('netap'), netimp: T('netimp'), solde: list.some(([, e]) => e.solde != null) ? T('solde') : null, impot: T('impot'), impE: T('impE'), hsex: T('hsex'), depass: T('depass'), j: tj};
+  tot.est = estRows(list.map(([, e]) => e)); if (tot.est.brut) { tot.est.bh = 1; for (const [, e] of list) if (e.brut) e.est = {...e.est, bp: 1}; }
   return {list, tot, nEmp, th, tj, EI, eFT};
 }
 const empFmt = (k, v) => v == null ? '—' : k === 'hp' || k === 'bp' || k === 'bh' ? fN(v, 1) : k === 'j' ? String(v) : fN(v);
@@ -373,8 +375,8 @@ function empsH(months, title) {
   if (!list.length) return o + '<div class="sub">Aucun emploi sur la période.</div></div>';
   if (U.empColsOpen) o += colsPanel(EMP_COLS, cols, 'empCol');
   o += '<div class="tbl"><table class="t te"><thead><tr><th>Employeur</th>' + cols.map(k => { const c = EMP_COLS.find(x => x[0] === k); return colTh(k, c[1], c[2]); }).join('') + '</tr></thead><tbody>';
-  for (const [n, e] of list) o += '<tr' + (n === CSN || e === eFT || EI[n] === e ? ' class="csr' + (DC[n] ? ' dcp' : '') + '"><td>' + esc(n) : (DC[n] ? ' class="dcp"' : '') + '><td class="mo emn" data-a="empActs" data-n="' + esc(n) + '" data-y="' + months[0].slice(0, 4) + '">' + esc(n) + '\u00a0›') + '</td>' + cols.map(k => cellH(k, e[k], fmt)).join('') + '</tr>' + dcL(n);
-  o += '<tr class="tot"><td>Total</td>' + cols.map(k => cellH(k, tot[k], fmt)).join('') + '</tr></tbody></table></div></div>';
+  for (const [n, e] of list) o += '<tr' + (n === CSN || e === eFT || EI[n] === e ? ' class="csr' + (DC[n] ? ' dcp' : '') + '"><td>' + esc(n) : (DC[n] ? ' class="dcp"' : '') + '><td class="mo emn" data-a="empActs" data-n="' + esc(n) + '" data-y="' + months[0].slice(0, 4) + '">' + esc(n) + '\u00a0›') + '</td>' + cols.map(k => cellH(k, e[k], fmt, e.est && e.est[k])).join('') + '</tr>' + dcL(n);
+  o += '<tr class="tot"><td>Total</td>' + cols.map(k => cellH(k, tot[k], fmt, tot.est[k])).join('') + '</tr></tbody></table></div></div>';
   return o;
 }
 function revYearsH(sim, ms, years) {
@@ -382,7 +384,7 @@ function revYearsH(sim, ms, years) {
   const Y = ys.map(y => garde('an' + y + revApres() + autreOn(), () => { // V24.7 gardé tant que rien ne change
     const rows = Array.from({length:12}, (_, k) => revRow(y + '-' + String(k + 1).padStart(2, '0'), sim, ms));
     const vrais = rows.map(r => revRow(r.ym, sim, ms, true)), V = {}; // V23.30 tableau : montants saisis seulement
-    for (const [k] of REV_COLS) V[k] = sumRows(vrais, k); if (!vrais.some(r => r.solde != null)) V.solde = null;
+    for (const [k] of REV_COLS) V[k] = sumRows(vrais, k); V.est = estRows(vrais); if (!vrais.some(r => r.solde != null)) V.solde = null;
     const o = {y, rows, V, complete: !rows.some(r => r.fut || r.cur), futRev: rows.filter(r => r.fut).reduce((s, r) => s + r.rev, 0) + rows.filter(r => r.cur).reduce((s, r) => s + r.rev - r.salTD - r.are - r.ij, 0), ijD: rows.filter(r => !r.fut).reduce((s, r) => s + r.ij, 0)};
     for (const k of new Set([...REV_COLS.map(c => c[0]), 'net', 'cs', 'are', 'rev', 'autreS', 'ij'])) o[k] = sumRows(rows, k);
     o.cap = rows.some(r => r.cap);
@@ -409,7 +411,7 @@ function revYearsH(sim, ms, years) {
   o += '</div></div><div class="xl">' + Y.map(x => '<span class="' + (sel && sel.y === x.y ? 'on' : '') + '">' + (Y.length > 8 ? '\'' + String(x.y).slice(2) : x.y) + '</span>').join('') + '</div></div>';
   o += '<div class="legend"><span><i style="background:var(--acc)"></i>salaires</span>' + (T0('cs') ? '<span><i style="background:' + CS_COL + '"></i>congés spectacles</span>' : '') + '<span><i style="background:var(--vio)"></i>ARE</span>' + (T0('ij') ? '<span><i style="background:' + IJ_COL + '"></i>indemnités</span>' : '') + (T0('autreS') ? '<span><i style="background:var(--c-fac)"></i>factures</span>' : '') + '<span><i style="background:var(--pale2)"></i>à venir</span><span>montants en milliers d\'euros</span></div></div>';
   const T = k => Y.reduce((s, x) => s + (x.V[k] || 0), 0);
-  const avgRow = {label: 'Moyenne / an'}; for (const [k] of REV_COLS) avgRow[k] = comp.length ? comp.reduce((s, x) => s + (x.V[k] || 0), 0) / comp.length : 0;
+  const avgRow = {label: 'Moyenne / an', est: estRows(comp.map(x => x.V))}; for (const [k] of REV_COLS) avgRow[k] = comp.length ? comp.reduce((s, x) => s + (x.V[k] || 0), 0) / comp.length : 0;
   const tb = revTable('Revenus par année', Y.map(x => ({...x, ...x.V, label: String(x.y), cls: x.y > cy ? 'bleu' : '', act: 'revYearRow', key: x.y})), [avgRow], T, true);
   // tableau Employeurs : cumul sur toute la période choisie ; une barre touchée le limite à son année
   const eYs = sel ? [sel.y] : ys, eMonths = [];
@@ -425,7 +427,7 @@ function colTip(th) {
   const t = document.createElement('div'); t.id = 'ctip'; t.dataset.k = k; t._th = th; t.setAttribute('role', 'tooltip');
   t.innerHTML = '<b>' + esc(L[1] + (L[2] ? ' ' + L[2] : '')) + '</b><div>' + txt + '</div>';
   document.documentElement.appendChild(t); // V22.41 hors du body, comme les autres bulles : pas décalée par le zoom de la page (fitZoom)
-  const r = th.getBoundingClientRect(), w = Math.min(280, innerWidth - 24), x = Math.max(12, Math.min(innerWidth - w - 12, r.left + r.width / 2 - w / 2));
-  t.style.width = w + 'px'; t.style.left = x + 'px'; t.style.top = (r.bottom + scrollY + 6) + 'px';
+  const z = horsCorps(t), LE = innerWidth / z, r = rectK(th, z), w = Math.min(280, LE - 24), x = Math.max(12, Math.min(LE - w - 12, r.left + r.width / 2 - w / 2));
+  t.style.width = w + 'px'; t.style.left = x + 'px'; t.style.top = (r.bottom + scrollY / z + 6) + 'px';
   setTimeout(() => document.addEventListener('pointerdown', function cl(e) { if (e.target.closest('#ctip')) return; document.removeEventListener('pointerdown', cl, true); if (!e.target.closest('[data-a="colTip"]')) t.remove(); }, true), 0);
 }

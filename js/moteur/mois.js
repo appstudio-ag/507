@@ -12,7 +12,7 @@ function monthShares(a) {
 function monthStats() {
   // agrégats par mois pour les emplois/formations (prorata des jours calendaires)
   const M = {};
-  const g = ym => M[ym] || (M[ym] = {brut:0, net:0, paye:0, netimp:0, impot:0, heures:0, hret:0, jours:0, n:0, netToDate:0, brutToDate:0, hToDate:0, missNet:false, approx:false, reel:{brut:0, net:0, netimp:0, impot:0}, impE:0}); // V23.30 reel : bulletins saisis seulement ; impE : impôt estimé des contrats sans bulletin
+  const g = ym => M[ym] || (M[ym] = {brut:0, net:0, paye:0, netimp:0, impot:0, heures:0, hret:0, jours:0, n:0, netToDate:0, brutToDate:0, hToDate:0, missNet:false, approx:false, reel:{brut:0, net:0, netimp:0, impot:0}, est:{brut:0, net:0, netimp:0, impot:0}, impE:0}); // V24.70 est : salaires estimés, faute de bulletin ; V23.30 reel : bulletins saisis seulement ; impE : impôt estimé des contrats sans bulletin
   for (const a of S.acts) {
     if (a.type !== 'emploi' && !(a.type === 'formation' && a.remun)) continue;
     const N = nets(a), h = heuresCumul(a), hr = a.type === 'emploi' ? heuresRet(a) : heuresOf(a), bc = N.ae ? N.netimp : N.brut;
@@ -25,7 +25,7 @@ function monthStats() {
       if (N.ae) { m.autre = (m.autre || 0) + N.netai * sh.f; m.autreCA = (m.autreCA || 0) + N.brut * sh.f; if (N.vlOn) m.autreVL = (m.autreVL || 0) + N.vl * sh.f; else m.autreNI = (m.autreNI || 0) + N.netimp * sh.f; }
       else { m.brut += N.brut * sh.f; m.net += N.netai * sh.f; m.paye += N.netpaye * sh.f; /* V22.41 net après impôt prélevé : ce qui est versé */ }
       if (!N.vlOn) m.netimp += N.netimp * sh.f; /* versement libératoire : impôt déjà payé avec l'URSSAF, hors du reste à payer */ m.impot += imp * sh.f; if (imp && !real) m.impEst = true;
-      { const R = m.reel; if (!N.ae && brutReel(a)) R.brut += N.brut * sh.f; if (bulSaisi(a)) { if (!N.ae) R.net += N.netai * sh.f; if (!N.vlOn) R.netimp += N.netimp * sh.f; R.impot += imp * sh.f; } else m.impE += impEstime(a, N, sh.ym) * sh.f; }
+      { const R = m.reel; if (!N.ae && brutReel(a)) R.brut += N.brut * sh.f; if (bulSaisi(a)) { if (!N.ae) R.net += N.netai * sh.f; if (!N.vlOn) R.netimp += N.netimp * sh.f; R.impot += imp * sh.f; } else m.impE += impEstime(a, N, sh.ym) * sh.f; if (a.type === 'emploi' && !N.ae && !N.zero) { const X = m.est; if (!brutReel(a)) X.brut += N.brut * sh.f; if (!bulSaisi(a)) { X.net += N.netai * sh.f; X.netimp += N.netimp * sh.f; X.impot += imp * sh.f; } } }
       m.heures += h * sh.h; m.hret += hr * sh.h; m.bcum = (m.bcum || 0) + bc * sh.f;
       if (N.est) m.approx = true;
       if (N.ae) continue;
@@ -63,7 +63,6 @@ function csPeriode(y) {
   const lo = y + '-04', hi = (y + 1) + '-03', brut = S.acts.reduce((t, a) => t + (a.type === 'emploi' && a.start && !CAT_ZERO.includes(a.cat) ? brutOf(a) * monthShares(a).reduce((s, x) => s + (x.ym >= lo && x.ym <= hi ? x.f : 0), 0) : 0), 0);
   return {y, brut: r2(brut), est: Math.round(brut / 10), recu: r2(csBuls().reduce((t, b) => t + (ymOf(b.d) >= (y + 1) + '-05' && ymOf(b.d) <= (y + 2) + '-04' ? num(b.brut) || num(b.net) : 0), 0))};
 }
-const csNetYear = y => { let n = 0; for (const b of csBuls()) if (String(b.d).slice(0,4) === String(y)) n += csNI(b); return n; };
 // tuile virement d'un bulletin Congés Spectacles (mois de la date du bulletin) ; attendu = net après impôt, sinon net avant impôt ; la saisie est la même que dans le bulletin
 const csKey = b => ymOf(b.d) + '|' + CSN + '|' + b.id;
 function csTiles(ym) {

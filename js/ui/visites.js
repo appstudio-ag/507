@@ -101,15 +101,16 @@ function tourDraw() {
   if (!TOUR) return;
   const s = TOUR.steps[TOUR.i], n = TOUR.i + 1, N = TOUR.steps.length, ov = TOUR.ov, plus = tourPlus();
   const e = tourTarget(s); if (!e) return endTour();
-  const nav = document.getElementById('nav'), navR = nav ? nav.getBoundingClientRect() : null;
-  const side = navR && navR.height > innerHeight * .6; // PC : barre latérale
-  const room = side || !navR ? innerHeight : navR.top;
+  const z = horsCorps(ov), LE = innerWidth / z, HE = innerHeight / z; // V24.70 toutes les mesures sont divisées par z
+  const nav = document.getElementById('nav'), navR = nav ? rectK(nav, z) : null;
+  const side = navR && navR.height > HE * .6; // PC : barre latérale
+  const room = side || !navR ? HE : navR.top;
   const sticky = U.page === 'agenda' && !e.closest('.agtop') ? (document.querySelector('.agtop') || {offsetHeight: 0}).getBoundingClientRect().height : 0;
-  if (!e.closest('#nav')) { const r0 = e.getBoundingClientRect(); window.scrollTo(0, Math.max(0, r0.top + scrollY - (s.top != null ? s.top : 70) - sticky)); }
+  if (!e.closest('#nav')) { const r0 = e.getBoundingClientRect(); window.scrollTo(0, Math.max(0, r0.top + scrollY - (s.top != null ? s.top : 70) * z - sticky)); }
   TOUR.y = scrollY;
-  const r = e.getBoundingClientRect(), pad = 6, top = Math.max(4, r.top - pad), bot = Math.min(e.closest('#nav') ? innerHeight : room, r.bottom + pad);
+  const r = rectK(e, z), pad = 6, top = Math.max(4, r.top - pad), bot = Math.min(e.closest('#nav') ? HE : room, r.bottom + pad);
   /* zone glissable (carrousel, mois…) du bloc en surbrillance : laissée accessible au doigt */
-  const sw = [...(e.matches('[data-sw]') ? [e] : []), ...e.querySelectorAll('[data-sw]')].map(z => z.getBoundingClientRect()).filter(q => q.width && q.height);
+  const sw = [...(e.matches('[data-sw]') ? [e] : []), ...e.querySelectorAll('[data-sw]')].map(q => rectK(q, z)).filter(q => q.width && q.height);
   let hole = '';
   if (sw.length) {
     const L = Math.max(r.left - pad, Math.min(...sw.map(q => q.left))), R = Math.min(r.right + pad, Math.max(...sw.map(q => q.right))), T = Math.max(top, Math.min(...sw.map(q => q.top))), B = Math.min(bot, Math.max(...sw.map(q => q.bottom)));
@@ -120,9 +121,9 @@ function tourDraw() {
     + (plus ? '<a class="lnk tm" data-t="m">' + plus[1] + ' ›</a>' : '')
     + '<div class="tf"><span class="tn">' + n + ' / ' + N + '</span>' + (n > 1 ? '<button class="tq" data-t="p">Retour</button>' : '<button class="tq" data-t="x">Quitter</button>') + '<button class="tnx" data-t="n">' + (n === N ? 'Terminer' : 'Suivant') + '</button></div><span class="tar"></span></div>';
   const b = ov.querySelector('.tbub'), ar = ov.querySelector('.tar');
-  const W = Math.min(320, innerWidth - 24), cx = Math.max(24, Math.min(innerWidth - 24, r.left + r.width / 2)), left = Math.max(12, Math.min(innerWidth - W - 12, cx - W / 2));
+  const W = Math.min(320, LE - 24), cx = Math.max(24, Math.min(LE - 24, r.left + r.width / 2)), left = Math.max(12, Math.min(LE - W - 12, cx - W / 2));
   b.style.width = W + 'px'; b.style.left = left + 'px';
-  const th = b.getBoundingClientRect().height;
+  const th = rectK(b, z).height;
   if (bot + 12 + th < room) { b.style.top = (bot + 12) + 'px'; ar.style.top = '-7px'; ar.style.left = (cx - left - 7) + 'px'; }
   else if (top - 12 - th > 0) { b.style.top = (top - 12 - th) + 'px'; ar.style.bottom = '-7px'; ar.style.left = (cx - left - 7) + 'px'; }
   else { b.style.top = Math.max(12, room - th - 16) + 'px'; ar.remove(); }
