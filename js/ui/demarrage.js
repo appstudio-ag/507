@@ -65,17 +65,23 @@ document.addEventListener('input', e => { const t = e.target; if (t && t.dataset
 document.addEventListener('focusout', e => { const t = e.target; if (t && t.dataset && t.dataset.sug) setTimeout(() => { if (document.activeElement !== t) sugClose(); }, 120); });
 // #82 mise en page proportionnelle à la largeur de l'écran (référence 390 px). V22.46 (#7) jamais réduite à partir de 360 px (beaucoup de téléphones Android), seulement agrandie ; plus étroit : à partir de 360
 function rotSide() { const o = screen.orientation, a = o && typeof o.angle === 'number' ? o.angle : typeof window.orientation === 'number' ? window.orientation : 0; document.body.dataset.rot = ((a % 360) + 360) % 360 === 270 ? 'l' : 'r'; } // paysage : la barre de menus suit le bas du téléphone (à droite s'il a tourné vers la gauche, à gauche s'il a tourné vers la droite)
-const PC_MQ = '(min-width:1000px),(min-width:840px) and (min-height:521px)'; // même seuil que la version PC de css/app.css (V22.15)
-function fitZoom() { const iw = window.innerWidth || 390, sc = Math.min(screen.width || iw, screen.height || iw), pc = !!(window.matchMedia && matchMedia(PC_MQ).matches), w = pc ? iw : Math.min(iw, sc), z = pc ? 1 : w >= 360 ? Math.max(1, Math.min(1.08, w / 390)) : Math.max(.82, w / 360); document.body.style.zoom = String(Math.round(z * 1000) / 1000); } // paysage : le côté court de l'écran, pour garder la taille du texte du portrait
+const PC_EC = ' and (min-device-width:521px) and (min-device-height:521px)', PC_MQ = '(min-width:1000px)' + PC_EC + ',(min-width:840px) and (min-height:521px)' + PC_EC; // même seuil que la version PC de css/app.css (V22.15) ; jamais sur un écran de téléphone, même si la page se croit large
+// Au réveil, certains téléphones (Samsung S23) ignorent la balise viewport et donnent à la page une largeur d'ordinateur (980 px au lieu de 360). telLarge : largeur que la page devrait avoir ; telTrop : combien de fois elle est trop large (1 = normal)
+const telLarge = () => { const a = screen.width || 0, b = screen.height || 0, o = screen.orientation, t = o && o.type ? o.type.startsWith('landscape') : Math.abs(window.orientation || 0) === 90; return t ? Math.max(a, b) : Math.min(a, b); };
+const telTrop = () => { const c = Math.min(screen.width || 0, screen.height || 0), k = c && c < 521 ? (window.innerWidth || 0) / telLarge() : 1; return k > 1.1 ? k : 1; };
+function fitZoom() { const iw = window.innerWidth || 390, sc = Math.min(screen.width || iw, screen.height || iw), pc = !!(window.matchMedia && matchMedia(PC_MQ).matches), w = pc ? iw : Math.min(iw, sc), z = pc ? 1 : w >= 360 ? Math.max(1, Math.min(1.08, w / 390)) : Math.max(.82, w / 360); document.body.style.zoom = String(Math.round(z * telTrop() * 1000) / 1000); } // paysage : le côté court de l'écran, pour garder la taille du texte du portrait
 function reFit() {
   const m = document.querySelector('meta[name=viewport]'), c = m && m.getAttribute('content'), pc = !!(window.matchMedia && matchMedia(PC_MQ).matches);
-  if (m && (!pc || document.documentElement.clientWidth > (screen.width || 1e9) + 2)) { m.setAttribute('content', c + ', maximum-scale=1'); requestAnimationFrame(() => m.setAttribute('content', c)); } // le navigateur recalcule la largeur de la page
+  if (m && telTrop() > 1) m.setAttribute('content', c.replace(/width=[^,]+/, 'width=' + telLarge())); // page trop large : largeur imposée en chiffres, gardée jusqu'à la prochaine rotation (vpNormal) ; si le téléphone l'ignore aussi, fitZoom agrandit la page d'autant
+  else if (m && (!pc || document.documentElement.clientWidth > (screen.width || 1e9) + 2)) { m.setAttribute('content', c + ', maximum-scale=1'); requestAnimationFrame(() => m.setAttribute('content', c)); } // le navigateur recalcule la largeur de la page
   const z = document.body.style.zoom; fitZoom(); rotSide(); if (document.body.style.zoom !== z) { fitCarousel(); }
   if (document.documentElement.scrollLeft || document.body.scrollLeft) { document.documentElement.scrollLeft = 0; document.body.scrollLeft = 0; }
 }
+const vpNormal = () => { const m = document.querySelector('meta[name=viewport]'); if (m) m.setAttribute('content', m.getAttribute('content').replace(/width=[^,]+/, 'width=device-width')); };
 function boot() {
-  fitZoom(); rotSide();
-  if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', rotSide); else window.addEventListener('orientationchange', rotSide);
+  fitZoom(); rotSide(); if (telTrop() > 1) reFit();
+  const tourne = () => { rotSide(); vpNormal(); };
+  if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', tourne); else window.addEventListener('orientationchange', tourne);
   if (TEST) { adopt(null); document.documentElement.classList.add('test'); renderPage(); minimaFetch(); raccourci(); maybeWelcome(); return; } // ni synchro, ni Drive, ni page de connexion
   syLoad(secOuvre()); prevGet(); ecrit(); // V24.5 données illisibles ou absentes : voir secours.js
   renderPage(); secRetrouve().catch(() => {});

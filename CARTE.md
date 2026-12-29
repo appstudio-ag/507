@@ -175,9 +175,9 @@ Noms : vsLe, vsLong, vsE, vsNb, vsMontant, VS_FUTUR, vsDans, vsHomeH, vsChange, 
 Fenêtre Réglages : onglets, historique des paramètres, formulaires, notification FT, employeurs, conventions.
 Noms : openSettings, regGo, RTABS, regSeg, settingsH, settingsInput, settingsAct, shareApp, copyText, openTextDlg, FORM_NOTIF, openHist, histForm, moisH (V24.1 : champ « mois » d'openForm, t: 'mois', min, max ; calendrier des mois, l'année en haut), openForm, notifLire, editIn, RIGHT_FIELDS, tropV, tropDu, TROP_FIELDS, tropMiss, openTrop, empMods, empFen, openEmp (fenêtre salaire de base et convention), openEmpRegles (V23.19 : fenêtre des règles de la convention), CONV_LBL, CONV_GRP, isNo, convFieldsH, openConv, csgMiss, dateOk, rightMiss, tauxMiss, convOff, bkSave, openAsk, nbOk, baremesH (V24.8 : carte « Barèmes officiels », Réglages › Calculs)
 
-### js/ecrans/effacer.js · 31 lignes, 4 Ko
-Fenêtre « Effacer mes données » (V24.39, bouton rouge dans son bloc V24.40 ; bouton `effacer`, tout en bas de Réglages › Compte, absent en mode test) : sauvegarde proposée, mot EFFACER à écrire, copie de 7 jours (prevKeep('efface'), « Revenir à avant l'effacement »), sinon rien n'est effacé.
-Noms : EFF_MOT, effOk, effLigneH, openEffacer, effGo
+### js/ecrans/effacer.js · 39 lignes, 4 Ko
+Fenêtre « Effacer mes données » (V24.39, bouton rouge dans son bloc V24.40 ; bouton `effacer`, tout en bas de Réglages › Compte, absent en mode test) : sauvegarde proposée, mot EFFACER à écrire, copie de 7 jours (prevKeep('efface'), « Revenir à avant l'effacement »), sinon rien n'est effacé. V24.69 : si le calendrier « 507 » part aussi (effCal), alerte dans la fenêtre et deuxième confirmation (effAgenda).
+Noms : EFF_MOT, effOk, effLigneH, effCal, openEffacer, effAgenda, effGo
 
 ### js/ecrans/siret.js
 SIRET des employeurs (V24.58) : validé une seule fois à la lecture d'un bulletin (F.sir, .sirv par-dessus la fiche, visionneuse zoomée dessus par pvSiret), saisi ou corrigé depuis « Préparer ma déclaration ». Gardé dans S.emps[nom].siret (liste) et a.siret (contrat). Lu par siretDe (pdf/formats/bulletin.js). Classement : taxCle, taxNom, taxTri (declarer.js). V24.59 : SIRET d'une autre entreprise (SIREN différent) sous un nom connu = invitation à donner un autre nom (sirNom : siretRenomme, ce contrat et ceux du même bulletin seulement) ; siretEmp retrouve ensuite l'employeur par son SIRET (bulNew, bulNeuf, bulMatch). Nom saisi différent de celui du bulletin (nomDiff) : renommer proposé une fois (S.emps[nom].nomVu), siretRenTout, tous les contrats à l'enregistrement (siretGarde).
@@ -228,7 +228,7 @@ Noms : loadDemo
 
 ### js/ui/demarrage.js · 367 lignes, 41 Ko
 Interface : boot(), suggestions de saisie, écran PC/paysage, sélecteur de mois, glissés, fichiers, installer l'appli, Congés Spectacles et avis FT (formulaires). V24.5 : MAJ, majInit, majOuvre = nouvelle version prête (sw.js) : affichée seule si rien n'a été touché, sinon bandeau « Mettre à jour » sur l'Accueil (V24.60 : majH, majBande, action majGo) ; recherche toutes les 15 min appli ouverte.
-Noms : sugNorm, sugClose, sugShow, PCL, PCR, pcArrows, rotSide, fitZoom, boot, fxSlide, mpYGo, monthGo, runAnim, pickCur, swipeOk, swipeMin, bindSwipe, SWIPED, setCar, flipRender, bkName, saveFile, pickFile, INSTP, instState, instBanner, SHARE_I, DOTS_I, ADD_I, INST_STEPS (V24.7 : étapes selon la version d'iOS, et Chrome, Edge, Safari sur ordinateur), safariBtn, instStepsH, installH, openInstall, openCs, openFtAvis, reFit, PC_MQ, RACC, raccLit, raccourci (V24.8 : raccourcis de l'icône, ?go=contrat, horaires ou virement ; manifest.webmanifest, dossier raccourcis/)
+Noms : sugNorm, sugClose, sugShow, PCL, PCR, pcArrows, rotSide, telLarge, telTrop, fitZoom, vpNormal, boot, fxSlide, mpYGo, monthGo, runAnim, pickCur, swipeOk, swipeMin, bindSwipe, SWIPED, setCar, flipRender, bkName, saveFile, pickFile, INSTP, instState, instBanner, SHARE_I, DOTS_I, ADD_I, INST_STEPS (V24.7 : étapes selon la version d'iOS, et Chrome, Edge, Safari sur ordinateur), safariBtn, instStepsH, installH, openInstall, openCs, openFtAvis, reFit, PC_MQ, RACC, raccLit, raccourci (V24.8 : raccourcis de l'icône, ?go=contrat, horaires ou virement ; manifest.webmanifest, dossier raccourcis/)
 
 ### js/ui/avis-ft.js · 32 lignes, 5 Ko
 Interface (V24.14) : un « ? » dans chaque champ de l'avis de paiement France Travail (openFtAvis, demarrage.js) ; la bulle (aide.js, data-av) montre l'image de la case à lire. Spécimen dessiné en SVG, montants inventés (jamais ceux d'un vrai avis). Styles : fin de app.css (.av…).
@@ -280,7 +280,7 @@ En dernier : retire le message de secours « 507 n'a pas pu démarrer » (sauf s
 - 364 : #110
 - 371 : #136 bannière d'installation + étapes
 - 380 : #135 l'Agenda capte le swipe sur toute la hauteur, même sous les cartes
-- 382 : #103 version PC : menu à gauche + 2 colonnes (seuil : 1000 px, ou 840 px si la fenêtre fait au moins 521 px de haut ; même seuil dans PC_MQ, js/ui/demarrage.js)
+- 382 : #103 version PC : menu à gauche + 2 colonnes (seuil : 1000 px, ou 840 px si la fenêtre fait au moins 521 px de haut ; même seuil dans PC_MQ, js/ui/demarrage.js ; V24.69 jamais si le petit côté de l'écran fait moins de 521 px ; page trop large sur téléphone : telTrop, telLarge, reFit)
 - 417 : V22.15 ordinateur : page Impôts sur une colonne, Revenus limité à 1000 px ; 840–1199 px : menu réduit en icônes
 - 433 : #172 « ? » d'aide + visites guidées
 - 454 : #171 aide par champ, premier passage, lexique

@@ -5,7 +5,7 @@
 // Grand écran (900 px et plus) ou téléphone à l'horizontale : PDF à gauche, appli à droite. Téléphone (V24.27) : PDF en haut, fiche en bas, barre à glisser entre les deux.
 // ===================================================================
 let PV = null;
-const pvWide = () => { const w = window.innerWidth || 0, h = window.innerHeight || 0; return w >= 900 || (w >= 560 && h < 500 && w > h); };
+const pvWide = () => { const k = telTrop(), w = (window.innerWidth || 0) / k, h = (window.innerHeight || 0) / k; return w >= 900 || (w >= 560 && h < 500 && w > h); };
 const PV_KEYS = {heuresb: 'Heures', brutb: 'Brut', netai: 'Net avant impôt', netimp: 'Net imposable', netpaye: 'Net payé', reglement: 'Date de paiement', hsex: 'HS défiscalisées', depass: 'Dépassement',
   ajn: 'Allocation nette', sr: 'Salaire de référence', nh: 'Nombre d\'heures', debut: 'Début d\'indemnisation', fct: 'Fin de contrat', fcp: 'Franchise congés', fsal: 'Franchise salaires', brut: 'Brut', net: 'Net à payer', netap: 'Net après impôt', nimp: 'Net imposable', d: 'Date', siret: 'SIRET'};
 const pvLab = f => PV_KEYS[String(f || '').replace(/^b\.\d+\./, '')];

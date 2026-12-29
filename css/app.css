@@ -383,7 +383,7 @@ table.t tr.dcp td{padding-bottom:3px}table.t tr.dcs td{border-top:0;font-style:i
 .pcarw{display:none;align-items:center;justify-content:center;width:34px;height:34px;border-radius:999px;background:var(--acc-l);color:var(--acc-h);flex:none;cursor:pointer}.pcarw:hover{filter:brightness(.96)}
 .pcaw.dk .pcarw{background:rgba(255,255,255,.12);color:#fff}
 .dots .pcarw{width:30px;height:30px;margin:0 8px;border-radius:999px;background:var(--acc-l);color:var(--acc-h)}.dots{align-items:center}
-@media (min-width:1000px),(min-width:840px) and (min-height:521px){ /* V22.15 : seuil abaissé (fenêtre en demi-écran) ; téléphone en paysage exclu par la hauteur */
+@media (min-width:1000px) and (min-device-width:521px) and (min-device-height:521px),(min-width:840px) and (min-height:521px) and (min-device-width:521px) and (min-device-height:521px){ /* V22.15 : seuil abaissé (fenêtre en demi-écran) ; téléphone en paysage exclu par la hauteur */
   nav.bar{top:0;bottom:0;right:auto;width:232px;height:auto;padding:24px 14px 20px;border-top:0;border-right:1px solid var(--line);flex-direction:column;justify-content:flex-start}
   .hello .logo{display:none}
   .pclogo{display:block;width:44px;height:44px;border-radius:12px;background:#15202B;color:#fff;font:700 17px/44px Sora,var(--txt);text-align:center;margin:0 0 18px 8px;position:relative}
@@ -413,12 +413,12 @@ table.t tr.dcp td{padding-bottom:3px}table.t tr.dcs td{border-top:0;font-style:i
   .pcarw{display:inline-flex}#page .dots .d1,#page .dots .dn{--tz:-18px -3px}
 }
 /* V22.15 #12/#13/#17 ordinateur : page Impôts sur une colonne, Revenus moins étalé ; fenêtre étroite (840–1199 px) : menu réduit en icônes, marges réduites */
-@media (min-width:1000px),(min-width:840px) and (min-height:521px){
+@media (min-width:1000px) and (min-device-width:521px) and (min-device-height:521px),(min-width:840px) and (min-height:521px) and (min-device-width:521px) and (min-device-height:521px){
   #page[data-p=revenus]{max-width:1000px}
   #page[data-p=revenus]:has(#impw){display:block;max-width:820px}
   #page[data-p=revenus]:has(#impw)>.card{margin-bottom:16px}
 }
-@media (min-width:1000px) and (max-width:1199px),(min-width:840px) and (max-width:1199px) and (min-height:521px){
+@media (min-width:1000px) and (max-width:1199px) and (min-device-width:521px) and (min-device-height:521px),(min-width:840px) and (max-width:1199px) and (min-height:521px) and (min-device-width:521px) and (min-device-height:521px){
   nav.bar{width:88px;padding:18px 8px 16px}
   .pclogo{margin:0 auto 16px}
   nav.bar button{flex-direction:column;justify-content:center;gap:3px;font-size:12px;min-height:60px;padding:0 2px}
