@@ -802,3 +802,5 @@ body{background:none}html{background:var(--bg)}body::before{content:"";position:
 .pvbas .sheet.dlg:has(.sirw) .box{height:100%;border-radius:0;background:var(--fond)}.pvbas .sirv .hd,.pvbas .sirw .hd{padding:8px 16px 6px}.pvbas .sirw .bd>.in,.pvbas .sirv .bd>.in{padding:4px 16px 12px}
 .pvbas .sirw .pimp{margin-bottom:0;padding-top:9px;padding-bottom:9px}.pvbas .sirw .pimp .sp span{display:none}
 .pvclav .sirw .hd,.pvclav .sirw .ft{display:none}
+/* déclaration : panneau orange « bulletin manquant », devant l'employeur et dans le bandeau */
+.tx-pan{width:17px;height:17px;vertical-align:-3px;margin-right:5px;fill:#F08C00;stroke:#F08C00;stroke-width:2;stroke-linejoin:round}.tx-pan .t{fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round}.tx-w>.tx-pan{flex:none;width:22px;height:22px;margin:0}.tx-w .sp .tx-pan{width:15px;height:15px;margin:0;vertical-align:-2px}

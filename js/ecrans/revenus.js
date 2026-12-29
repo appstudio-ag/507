@@ -74,7 +74,7 @@ PAGES.revenus = function () {
   const {sim, ms, info} = calc();
   const view = S.p.revView === 'a' ? 'a' : 'm', tab = S.p.revTab === 'imp' ? 'imp' : 'rev';
   // #156 option E : titre, onglets Revenus / Impôts, puis réglages de l'onglet
-  let o = '<div class="revh"><div class="row" style="margin:4px 0 12px"><h1 class="pt sp" style="margin:0">Revenus</h1>' + pageInfo(tab === 'imp' ? 'impots' : 'revenus') + '</div>';
+  let o = '<div class="revh"><div class="row" style="margin:4px 0 12px"><h1 class="pt sp" style="margin:0">Finances</h1>' + pageInfo(tab === 'imp' ? 'impots' : 'revenus') + '</div>';
   o += '<div style="margin-bottom:12px">' + segH('revTab', [['rev', 'Revenus'], ['imp', 'Impôts']], tab, 'data-a="pset"') + '</div>';
   const years = dataYears(ms, sim);
   if (tab === 'imp') { const ym = U.impYm || ymAdd(CURYM, -1), P = impPage(+ym.slice(0, 4), sim, ym); return o + '</div>' + P.year + '<div id="imph" style="position:relative;margin:4px 0 12px">' + monthHdr('imp', ym) + (U.mpick === 'imp' ? pickerH(ym) : '') + '</div><div id="impw" data-anim>' + P.month + '</div>'; } // #165/#167 carte de l'année fixe, mois en dessous, seul le mois glisse
@@ -302,7 +302,7 @@ function revTable(title, rows, extra, T, yearly, note) {
   for (const r of rows) o += '<tr><td class="mo" data-a="' + r.act + '" data-k="' + r.key + '">' + (st.length ? '<i class="mdot ' + (r.cls || '') + '"></i>' : '') + r.label + (r.cap ? ' ▲' : '') + '</td>' + cols.map(k => cellH(k, r[k], fmt)).join('') + '</tr>';
   for (const r of extra) o += '<tr class="avg"><td>' + r.label + '</td>' + cols.map(k => { const t = fmt(k, r[k]), z = k !== 'solde' && /^-?0(,0+)?$/.test(t), cl = [AP_K.has(k) ? 'ap' : '', z ? 'z' : ''].filter(Boolean).join(' '); return '<td' + (cl ? ' class="' + cl + '"' : '') + '>' + (z ? '–' : t) + '</td>'; }).join('') + '</tr>';
   o += '<tr class="tot"><td>Total</td>' + cols.map(k => cellH(k, T(k), fmt)).join('') + '</tr></tbody></table></div>';
-  o += '<div class="foot">Glisse le tableau, ou tourne ton téléphone, pour voir toutes les colonnes. Congés spectacles inclus dans les salaires.' + (cap ? '<br>▲ plafond de cumul atteint : ' + fE(plafond()) + ' bruts par mois.' : '') + '<br>Montants saisis seulement (bulletins, allocation reçue) : le résumé et le graphique comptent aussi les estimations. Impôt non prélevé = impôt dû sur le net imposable (ton taux) − impôt prélevé : en rouge, ce qu\'il te restera à payer ; en vert avec un moins, ce qui a été prélevé en trop.<br>Net imposable et impôt : comptés à la date où tu es payé, comme sur ta déclaration et dans Impôts. Un contrat de décembre payé en janvier compte l\'année suivante.</div></div>';
+  o += '</div>'; // les explications sont dans la bulle « ? » (revCols, empCols)
   return o;
 }
 // données du tableau par employeur (écran et PDF du récapitulatif)
@@ -374,7 +374,7 @@ function empsH(months, title) {
   if (U.empColsOpen) o += colsPanel(EMP_COLS, cols, 'empCol');
   o += '<div class="tbl"><table class="t te"><thead><tr><th>Employeur</th>' + cols.map(k => { const c = EMP_COLS.find(x => x[0] === k); return colTh(k, c[1], c[2]); }).join('') + '</tr></thead><tbody>';
   for (const [n, e] of list) o += '<tr' + (n === CSN || e === eFT || EI[n] === e ? ' class="csr' + (DC[n] ? ' dcp' : '') + '"><td>' + esc(n) : (DC[n] ? ' class="dcp"' : '') + '><td class="mo emn" data-a="empActs" data-n="' + esc(n) + '" data-y="' + months[0].slice(0, 4) + '">' + esc(n) + '\u00a0›') + '</td>' + cols.map(k => cellH(k, e[k], fmt)).join('') + '</tr>' + dcL(n);
-  o += '<tr class="tot"><td>Total</td>' + cols.map(k => cellH(k, tot[k], fmt)).join('') + '</tr></tbody></table></div><div class="foot">Glisse le tableau, ou tourne ton téléphone, pour voir toutes les colonnes.<br>Montants des bulletins saisis seulement. Les contrats sans bulletin gardent leurs heures et leurs jours, et leur impôt est dans « Impôt estimé ».' + (eFT ? '<br>France Travail : l\'allocation reçue que tu as saisie, rangée au mois indemnisé (son impôt, au mois du versement). Elle compte dans les totaux, sauf le brut, les heures et les jours.' : '') + '<br>Net imposable et impôt : comptés à la date où tu es payé, comme sur ta déclaration et dans Impôts. Un contrat de décembre payé en janvier compte l\'année suivante.' + (Object.keys(DC).length ? '<br><i>« dont ' + Math.max(...Object.values(DC).flatMap(x => Object.keys(x).map(Number))) + ' », en italique</i> : travaillé cette année-là, payé en ' + an + '. Pour information, déjà compté au-dessus.' : '') + '<br>Une fois tous tes bulletins saisis, le net imposable par employeur se reporte sur ta déclaration de revenus.</div></div>';
+  o += '<tr class="tot"><td>Total</td>' + cols.map(k => cellH(k, tot[k], fmt)).join('') + '</tr></tbody></table></div></div>';
   return o;
 }
 function revYearsH(sim, ms, years) {
