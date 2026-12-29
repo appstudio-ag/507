@@ -824,3 +824,5 @@ body{background:none}html{background:var(--bg)}body::before{content:"";position:
 #charge,#pdfb,#pdfv .pvh,#pdfv .pvw,#pdfv .pvl,#pdfv .pvb{zoom:var(--tl,1)}
 
 .ev .n.hors,.ev .n.hors *{color:var(--t2)!important;font-style:italic!important} /* facture comptée un autre mois */
+/* V24.76 facture comptée un autre mois : toute la tuile estompée, sauf la mention du mois */
+.ev.fac.off{background:color-mix(in srgb,var(--card) 45%,transparent);box-shadow:none}.ev.fac.off :is(.dc,.vb,.tt,.ds,.acts,.pill:not(.fac)){opacity:.5}
