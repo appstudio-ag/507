@@ -386,7 +386,8 @@ table.t tr.dcp td{padding-bottom:3px}table.t tr.dcs td{border-top:0;font-style:i
 .inst-st .ii{flex:none;width:32px;height:32px;border-radius:10px;background:var(--bg);display:flex;align-items:center;justify-content:center}.inst-st .ii .ic{width:17px;height:17px}
 .inst-st .sp{min-width:0}
 /* #135 l'Agenda capte le swipe sur toute la hauteur, même sous les cartes */
-#agw{min-height:calc(100vh - 230px);min-height:calc(100dvh - 230px)}
+/* la zone prend juste la place qui reste sous l'en-tête : un mois vide ne défile pas */
+body:has(#agw){min-height:calc(100dvh / var(--zp,1))}#app:has(#agw){display:flex;flex-direction:column;min-height:calc(100dvh / var(--zp,1))}#page:has(>#agw){flex:1 0 auto;display:flex;flex-direction:column}#agw{flex:1 0 auto}
 /* #103 version PC : menu à gauche + 2 colonnes */
 .pcl,.pclogo{display:none}
 .pcaw{display:inline-flex;align-items:center;gap:8px}
