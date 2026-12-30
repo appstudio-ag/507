@@ -119,7 +119,7 @@ function settingsAct(L, n, el) {
   if (n === 'shareApp') return shareApp();
   if (n === 'newsMore') { U.newsOpen = !U.newsOpen; drawLayer(L); return; }
 }
-function bkSave(L) { saveFile(bkName(), JSON.stringify(serialize()), 'application/json').then(ok => { if (!ok) return; S.p.lastFile = DS(TODAY); changed(true); for (const x of LAYERS) drawLayer(x); toast('Sauvegarde enregistrée (' + plural(S.acts.length, 'activité', 'activités') + ')'); }); }
+function bkSave(L) { saveFile(bkName(), JSON.stringify(serialize()), 'application/json').then(ok => { if (!ok) return; S.p.lastFile = DS(TODAY); changed(true); fondRender(); for (const x of LAYERS) drawLayer(x); toast('Sauvegarde enregistrée (' + plural(S.acts.length, 'activité', 'activités') + ')'); }); }
 // V22.46 (#5) demande de confirmation avant un effacement ; body : fonction (redessinée), act : autres boutons de la fenêtre
 function openAsk({title, body, ok, onOk, act}) {
   const L = {html: () => '<div class="sheet dlg"><div class="box">' + sheet({title, body: body(), foot: '<button class="btn p" style="background:var(--redf);border-color:var(--redf)" data-a="ok">' + ok + '</button><button class="btn" data-a="close">Annuler</button>'}).replace('class="sheet ', 'style="display:flex;flex-direction:column;min-height:0;flex:1" class="') + '</div></div>',

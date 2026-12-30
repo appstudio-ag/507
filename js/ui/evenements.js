@@ -126,6 +126,7 @@ function globalAct(n, el, e) {
     case 'instHow': return openInstall();
     case 'secours': return openSecours(); // V24.5
     case 'secFichier': return bkSave();
+    case 'login': return cloudLogin(); // V24.79 bandeau de l'Accueil : le bouton n'avait aucun effet
     case 'majGo': el.disabled = true; el.textContent = 'Mise à jour…'; setTimeout(majOuvre, 50); return; // V24.60
     case 'testQuit': try { sessionStorage.removeItem('507-test'); } catch (e) {} location.reload(); return;
     case 'instHide': try { localStorage.setItem('507-inst-hide', '1'); } catch (e) {} return renderPage();

@@ -6,7 +6,8 @@ const LSKEY = 'intermittence2';
 // V21 mode test : appli vide, rien n'est lu ni écrit dans les données de l'appareil, ni sur le Drive ; tout s'efface en quittant
 const TEST = (() => { try { return sessionStorage.getItem('507-test') === '1'; } catch (e) { return false; } })();
 // V21 « Quoi de neuf ? » (page de connexion, Réglages) : seulement ce qui change pour l'utilisateur, sans les corrections
-const NEWS = {v: '24.78', items: [
+const NEWS = {v: '24.79', items: [
+  ['Alerte sans Google Drive', 'Vider le navigateur efface aussi 507 : un bandeau rouge te le rappelle sur l’Accueil, avec un bouton pour enregistrer un fichier de sauvegarde.'],
   ['Agenda : un mois vide ne défile plus', 'Quand il n\'y a rien à voir plus bas, la page reste en place. Tu peux toujours glisser à gauche ou à droite pour changer de mois.'],
   ['Questions fréquentes : tes factures', 'Une nouvelle réponse explique pourquoi une facture n\'est pas toujours dans le total du mois de la mission.'],
   ['Facture comptée un autre mois : tuile estompée', 'Dans l\'Agenda, quand une facture ne compte pas dans le mois affiché, toute sa tuile est pâlie. Seul le mois où elle est comptée reste bien visible, et tu peux toujours l\'ouvrir.'],
@@ -283,7 +284,7 @@ const copyNum = n => { n = r2(n); return Number.isInteger(n) ? String(n) : Strin
 const copyMoney = n => r2(n).toFixed(2).replace('.', ',');
 
 // ---------- état ----------
-const APP_V = '24.78'; // version affichée dans Réglages : même numéro que VERSION dans sw.js et que les ?v= de index.html (outils/version.py)
+const APP_V = '24.79'; // version affichée dans Réglages : même numéro que VERSION dans sw.js et que les ?v= de index.html (outils/version.py)
 const DEF_P = {ajmin:'31,96', smic:'', smicD:'', aeTv:'12,3', aeTb:'21,2', aeTn:'25,6', pmss:'4005', seuil:'62', csg:'plein', midiDeb:'12:00', midiFin:'14:00', midiDur:'1', soirDeb:'19:00', soirFin:'21:00', soirDur:'1', revView:'m', revYears:'toutes', revImp:'apres', revYear:'', prenom:'', pas:'neutre', impCat:'technicien', paidTo:'', gcal:'', gcalId:''};
 const blankS = () => ({acts:[], emps:{}, convs:{}, convV:{}, pay:{}, actu:{}, actuChk:{}, rights:[], cs:[], taux:[], csgs:[], aeNats:[], vers:[], versM:[], hist:{}, p:{...DEF_P}, updatedAt:0});
 let S = blankS();

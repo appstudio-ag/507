@@ -25,7 +25,7 @@ PAGES.home = function () {
   else if (al) o += al; // V24.5 données perdues ou appareil plein (secours.js)
   else if (MAJ.v) o += majH(); // V24.60 (demarrage.js)
   else if (br) o += br; // V22.46 (#3)
-  else if (offMode()) o += '<div class="offb"><span class="ic-w">⚠</span><div class="sp"><b>Mode hors ligne</b><span>Tes données ne sont enregistrées que sur cet appareil. Si tu le perds, changes de téléphone ou vides le navigateur, elles seront perdues.</span></div><button class="go" data-a="login">Se connecter</button></div>'; // #209
+  else if (offMode()) o += offH(); // sans Google Drive : les données ne sont que sur cet appareil
   else if (instBanner() && S.acts.length) o += '<div class="instb"><div class="sp"><b>Installe 507</b><span>sur ton écran d\'accueil</span></div><button class="go" data-a="instHow">Comment ?</button><button class="x" data-a="instHide" aria-label="Masquer">×</button></div>';
   // carte du mois
   o += '<div class="card dark mc' + (U.mcOpen ? ' op' : '') + '" id="mc" style="position:relative">' + monthHdr('home', ym, true);
@@ -315,4 +315,11 @@ function hours12H(info) {
   o += '</div><div class="xl">' + months.map(m => '<span' + (m === CURYM ? ' style="color:var(--acc);font-weight:700"' : '') + '>' + monthName(m)[0].toUpperCase() + '</span>').join('') + '</div>';
   o += '<div class="legend"><span><i style="background:var(--ink)"></i>effectuées</span><span><i style="background:var(--pale)"></i>prévues</span>' + (tn >= .5 ? '<span><i style="background:' + HATCH + '"></i>non retenues (' + fN(tn) + ' h)</span>' : '') + '</div></div>';
   return o;
+}
+
+// Bandeau sans Google Drive : en alerte tant qu'aucun fichier de sauvegarde n'a été enregistré depuis 7 jours, sinon une seule ligne
+function offH() {
+  const lf = S.p.lastFile, n = lf ? Math.round(TODAY - D(lf)) : null, q = n < 1 ? "aujourd'hui" : n === 1 ? 'hier' : 'il y a ' + n + ' jours';
+  if (lf && n <= 7) return '<div class="offb ok"><div class="sp"><b>Sans Google Drive</b><span>Fichier de sauvegarde enregistré ' + q + '</span></div><button class="go" data-a="login">Connecter</button></div>';
+  return '<div class="offb al" role="alert"><div class="oft"><span class="ic-w">⚠</span><div class="sp"><b>Vider le navigateur efface aussi 507</b><span>Si tu effaces ses données (cookies, données de sites), tous tes contrats disparaissent de l\'appli.</span><span class="ofd">' + (lf ? 'Dernier fichier de sauvegarde : ' + q : 'Aucune sauvegarde pour le moment') + '</span></div></div><div class="ofb"><button class="go" data-a="login">Connecter Google Drive</button><button class="go b" data-a="secFichier">Enregistrer un fichier</button></div></div>';
 }
