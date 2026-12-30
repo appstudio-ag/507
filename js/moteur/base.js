@@ -7,6 +7,7 @@ const LSKEY = 'intermittence2';
 const TEST = (() => { try { return sessionStorage.getItem('507-test') === '1'; } catch (e) { return false; } })();
 // V21 « Quoi de neuf ? » (page de connexion, Réglages) : seulement ce qui change pour l'utilisateur, sans les corrections
 const NEWS = {v: '24.79', items: [
+  ['Tes heures ne bougent plus toutes seules', 'Dans un contrat déjà rempli, changer plateau, fiction, docu ou une autre option garde tes heures. Seuls tes horaires les recalculent. Les heures que tu as saisies ne sont plus remontées à 8 h par jour à l\'enregistrement.'],
   ['Alerte sans Google Drive', 'Vider le navigateur efface aussi 507 : un bandeau rouge te le rappelle sur l’Accueil, avec un bouton pour enregistrer un fichier de sauvegarde.'],
   ['Agenda : un mois vide ne défile plus', 'Quand il n\'y a rien à voir plus bas, la page reste en place. Tu peux toujours glisser à gauche ou à droite pour changer de mois.'],
   ['Questions fréquentes : tes factures', 'Une nouvelle réponse explique pourquoi une facture n\'est pas toujours dans le total du mois de la mission.'],

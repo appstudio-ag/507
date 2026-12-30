@@ -8,10 +8,11 @@ const TYPE_OPTS = [['emploi|technicien', 'Emploi · technicien'], ['emploi|artis
 // V23.6 arrêts et congés, liste de l'onglet « Arrêt ou congé » (longue durée : case de la fiche maladie ; adoption : même entrée et mêmes calculs que maternité, le type d'un ancien arrêt est gardé) ; formation et suspension ne sont plus proposées, seulement gardées
 const ARRET_OPTS = [['maladie', 'Arrêt maladie'], ['at', 'Accident du travail'], ['maternite', 'Congé maternité ou adoption'], ['paternite', 'Congé paternité'], ['naissance', 'Congé supplémentaire de naissance']];
 
-function syncAuto(a) {
+// garde : les heures déjà remplies restent telles quelles (options de la fiche, brut, employeur d'un contrat enregistré) ; seuls les horaires, les jours et un champ vidé les recalculent
+function syncAuto(a, garde) {
   if (a.type !== 'emploi') return;
   if (a.cat === 'artiste' && a.cach === 'oui' && a.cAuto) a.cachets = String(dayList(a).length || ''); // V24.15 un cachet par jour, tant que le nombre n'est pas saisi
-  if (a.hAuto) a.heures = dayList(a).length ? sNum(autoHeures(a)) : '';
+  if (a.hAuto && !(garde && has(a.heures))) a.heures = dayList(a).length ? sNum(autoHeures(a)) : '';
   const c = calcBrut(a);
   if (c.ok) { a.brutc = sNum(c.total); if (a.auto) a.brut = sNum(c.total); }
 }
@@ -47,7 +48,7 @@ const catEmp = (emp, exceptId) => { // même nom exact d'abord, sinon nom proche
 // ou nombres déjà remplis (copie, import). Contrat enregistré : seulement s'il vient de passer en artiste (neuf)
 function cachSuit(F, neuf) {
   const a = F.a; if (a.type !== 'emploi') return;
-  if (a.cat !== 'artiste') { if (a.cAuto) a.cachets = ''; a.cach = ''; a.cAuto = false; F.cachMain = false; return; }
+  if (a.cat !== 'artiste') { if (a.cAuto) a.cachets = ''; a.cach = ''; a.cAuto = false; F.cachMain = false; if (a.hAuto && a.heures === '0') a.heures = ''; return; }
   if (!F.isNew && !neuf || F.cachMain) return;
   if (has(a.cachets) && !a.cAuto) a.cach = 'oui';
   else if (!a.hAuto && has(a.heures)) a.cach = 'non';
@@ -56,7 +57,15 @@ function cachSuit(F, neuf) {
 // nombre de cachets encore automatique et bulletin seul sur ce contrat : 12, 24, 36 h… = autant de cachets, plus sûr que « 1 par jour »
 function cachBul(F) { const a = F.a, h = num(a.heuresb); if (F.grp || !artCach(a) || !a.cAuto || !(h > 0) || h % 12 || h / 12 === num(a.cachets)) return false; a.cachets = sNum(h / 12); a.cAuto = false; syncAuto(a); return true; }
 function cachVide(L, F) { const c = L.el.querySelector('#f-c'), b = L.el.querySelector('#f-hb'), a = F.a; if (b) b.addEventListener('blur', () => { if (!L.drawing && cachBul(F)) { drawLayer(L); toast(plural(num(a.cachets), 'cachet') + ', d\'après les heures du bulletin'); } }); if (c) c.addEventListener('blur', () => { if (L.drawing || has(a.cachets) || a.cAuto || !artCach(a)) return; a.cAuto = true; syncAuto(a); drawLayer(L); }); }
-function cachMode(a, v) { a.cach = v; a.cAuto = v === 'oui'; a.hAuto = true; if (v === 'non') a.cachets = ''; }
+// passer du cachet à l'heure (ou changer de type) puis revenir rend les heures et les cachets d'avant : saisis à la main toujours, calculés si ni les jours, ni les horaires, ni l'employeur n'ont bougé
+const hCle = a => [a.type, a.cat, artCach(a)].join('|'), hSig = a => JSON.stringify([a.emp, a.start, a.end, a.jours, a.days, a.hdeb, a.hfin]);
+function hRange(F) { const {heures, hAuto, cachets, cAuto} = F.a; (F.hM = F.hM || {})[hCle(F.a)] = {heures, hAuto, cachets, cAuto, sig: hSig(F.a)}; }
+function hRend(F) {
+  const a = F.a, m = (F.hM || {})[hCle(a)]; if (!m) return; const same = m.sig === hSig(a);
+  if (!m.hAuto || same) { a.heures = m.heures; a.hAuto = m.hAuto; }
+  if (artCach(a) && !m.cAuto && has(m.cachets)) { a.cachets = m.cachets; a.cAuto = false; }
+}
+function cachMode(a, v) { a.cach = v; a.cAuto = v === 'oui'; a.hAuto = true; a.heures = ''; if (v === 'non') a.cachets = ''; }
 // prix du cachet jamais saisi : inconnu, ou l'employeur n'a que le salaire de technicien
 const empTech = n => S.acts.some(b => b.type === 'emploi' && !isAE(b) && b.cat !== 'artiste' && (b.emp || '').trim() === n);
 const baseManque = a => !base(a).bs || artCach(a) && !num(a.bases) && !num(empOf(a).baseC) && empTech((a.emp || '').trim());
@@ -140,7 +149,7 @@ function calH(F) {
 const ficheKind = a => a.type === 'emploi' ? (isAE(a) ? 'fac' : 'ctt') : isArret(a) ? 'arr' : '';
 function ficheType(L, F, v) { // v : « emploi|catégorie », « maladie »…
   const a = F.a, [t, c] = v.split('|'), rien = F.isNew && !brDirty(F); if (a.type === 'emploi' && !isAE(a)) F.cat0 = a.cat;
-  a.type = t; a.ald = false; if (c && t === 'emploi') a.cat = c; if (c === 'ae' && !AE_AB[a.aeNat]) a.aeNat = lastAeNat(); if (t === 'emploi') { F.calOpen = !dayList(a).length; F.sel = dayList(a); } F.tried = false; cachSuit(F, true); syncAuto(a); cachBul(F);
+  hRange(F); a.type = t; a.ald = false; if (c && t === 'emploi') a.cat = c; if (c === 'ae' && !AE_AB[a.aeNat]) a.aeNat = lastAeNat(); if (t === 'emploi') { F.calOpen = !dayList(a).length; F.sel = dayList(a); } F.tried = false; cachSuit(F, true); hRend(F); syncAuto(a, !F.isNew); cachBul(F);
   if (rien) F.s0 = brSig(F); // rien n'était saisi : changer de type seul ne fait pas un brouillon
   return drawLayer(L);
 }
@@ -385,7 +394,7 @@ function tpopH(F, a, x, d) {
 function horSet(F, i, kk, v) {
   const a = F.a, list = dayList(a); while (a.days.length < list.length) a.days.push({});
   const d = a.days[i] = a.days[i] || {}; if (!d.date) d.date = DS(list[i]);
-  d[kk] = v; if (!artCach(a)) a.hAuto = true; syncAuto(a); // V22.18 (#28) des horaires saisis : leur total remplace la dernière saisie manuelle des heures
+  d[kk] = v; if (!artCach(a) && hasHoraires(a)) a.hAuto = true; syncAuto(a); // V22.18 (#28) des horaires saisis : leur total remplace la dernière saisie manuelle des heures
 }
 // V22.46 (#13) début choisi : la liste passe toute seule à la fin si elle manque, puis se ferme
 function tpNext(L, F) {
@@ -444,7 +453,7 @@ function empNouveau(L, F) {
   };
   setTimeout(ouvrir, 60);
 }
-const empRegler = (L, F, nom) => openEmp(nom, () => { if (F.isNew && F.a.cat === 'artiste' && (F.a.cAuto || F.a.hAuto) && cachDef(empOf(F.a)) !== F.a.cach) { F.cachMain = false; cachMode(F.a, cachDef(empOf(F.a))); } syncAuto(F.a); drawLayer(L); }, F.a.cat === 'artiste', F.a.cach);
+const empRegler = (L, F, nom) => openEmp(nom, () => { if (F.isNew && F.a.cat === 'artiste' && (F.a.cAuto || F.a.hAuto) && cachDef(empOf(F.a)) !== F.a.cach) { F.cachMain = false; cachMode(F.a, cachDef(empOf(F.a))); } syncAuto(F.a, !F.isNew); drawLayer(L); }, F.a.cat === 'artiste', F.a.cach);
 
 function ficheInput(L, F, el, ev) {
   if (el.dataset.f === '__siret' || el.dataset.f === '__sirnom') { if (F.sir) F.sir[el.dataset.f === '__siret' ? 'txt' : 'nom'] = el.value; return; } // V24.58
@@ -469,14 +478,14 @@ function ficheInput(L, F, el, ev) {
     return drawLayer(L);
   }
   if (k === 'heures') { a.heures = v; a.hAuto = !has(v); syncAuto(a); }
-  else if (k === 'brut') { a.brut = v; a.auto = !has(v); syncAuto(a); }
+  else if (k === 'brut') { a.brut = v; a.auto = !has(v); syncAuto(a, true); }
   else if (k === 'cachets') { a.cachets = v; a.cach = 'oui'; a.cAuto = false; syncAuto(a); } // vidé : 1 par jour seulement en quittant le champ (cachVide), pour pouvoir taper un autre nombre
   else if (k === 'emp') {
     a.emp = v;
     if (ev.type === 'change' || knownEmps()[v.trim()]) { if (F.isNew && !has(a.coffre) && has(v)) a.coffre = lastCoffre(v, a.id); }
     if (ev.type === 'change' && F.isNew && !F.catMain && !isAE(a) && (!has(a.cachets) || a.cAuto)) a.cat = catEmp(v, a.id) || F.cat1;
     if (ev.type === 'change') cachSuit(F);
-    syncAuto(a); gcDot(L, F);
+    syncAuto(a, !F.isNew); gcDot(L, F);
     if (ev.type === 'change') empNouveau(L, F);
   }
   else if (['netpaye', 'netai', 'netimp', 'reglement', 'brutb', 'heuresb', 'hsex', 'depass'].includes(k)) {
@@ -486,7 +495,7 @@ function ficheInput(L, F, el, ev) {
     if (has(v) && k !== 'reglement') a.docs.bulletin = true;
   }
   else if (k === 'start' || k === 'end') { a[k] = v; if (k === 'start' && !isArret(a) && (!a.end || a.end < v)) a.end = v; if (F.isNew || a.per === ymOf(F.origStart || '')) a.per = v ? ymOf(a.start) : ''; a.jours = ''; a.days = []; }
-  else { const pk = k === 'prime' || k === 'voy', p0 = pk ? primesDans(a) : 0; a[k] = v; if (pk) syncPrime(a, p0); else if (['hdeb', 'hfin', 'pmidi', 'psoir', 'nuit'].includes(k)) syncAuto(a); }
+  else { const pk = k === 'prime' || k === 'voy', p0 = pk ? primesDans(a) : 0; a[k] = v; if (pk) syncPrime(a, p0); else if (['hdeb', 'hfin', 'pmidi', 'psoir', 'nuit'].includes(k)) syncAuto(a, k === 'nuit'); }
   if (el.tagName === 'TEXTAREA' || (k === 'emp' && ev.type === 'input') || k === 'coffre' || k === 'prod') return ficheFtSync(L, F); // pas de redessin pendant la frappe libre (V22.36 : le bouton Enregistrer suit)
   drawLayer(L);
 }
@@ -522,12 +531,12 @@ function ficheAct(L, F, n, el, ev) {
     if (n === 'tpOk') { const inp = L.el.querySelector('[data-f="tpm"]'), v = parseHM(inp && inp.value); if (v === null) return toast('Heure non reconnue (ex. 9h30)'); if (v) { horSet(F, i, k, v); return tpNext(L, F); } F.tp = null; return drawLayer(L); }
   }
   if (n === 'horTog') return fxToggle(L.el, '.horb', !F.horOpen, () => { F.horOpen = !F.horOpen; drawLayer(L); }, () => L.el.querySelector('[data-a="horTog"] > svg'));
-  if (n === 'horAll') { const list = dayList(a); while (a.days.length < list.length) a.days.push({}); const d0 = a.days[0] || {}; const hd = d0.hdeb || a.hdeb, hf = d0.hfin || a.hfin; a.hdeb = hd; a.hfin = hf; list.forEach((d, i) => { const x = a.days[i] = a.days[i] || {}; if (!x.date) x.date = DS(d); x.hdeb = hd; x.hfin = hf; if (d0.mpmidi) { x.pmidi = d0.pmidi; x.mpmidi = true; } if (d0.mpsoir) { x.psoir = d0.psoir; x.mpsoir = true; } if (d0.pperso) { x.pperso = true; x.pmin = d0.pmin; } else delete x.pperso; }); if (!artCach(a)) a.hAuto = true; syncAuto(a); toast('Horaires appliqués à ' + plural(list.length, 'jour')); return drawLayer(L); }
+  if (n === 'horAll') { const list = dayList(a); while (a.days.length < list.length) a.days.push({}); const d0 = a.days[0] || {}; const hd = d0.hdeb || a.hdeb, hf = d0.hfin || a.hfin; a.hdeb = hd; a.hfin = hf; list.forEach((d, i) => { const x = a.days[i] = a.days[i] || {}; if (!x.date) x.date = DS(d); x.hdeb = hd; x.hfin = hf; if (d0.mpmidi) { x.pmidi = d0.pmidi; x.mpmidi = true; } if (d0.mpsoir) { x.psoir = d0.psoir; x.mpsoir = true; } if (d0.pperso) { x.pperso = true; x.pmin = d0.pmin; } else delete x.pperso; }); if (!artCach(a) && hasHoraires(a)) a.hAuto = true; syncAuto(a); toast('Horaires appliqués à ' + plural(list.length, 'jour')); return drawLayer(L); }
   if (n === 'colTog') { F.open = F.open || {}; const k = el.dataset.k, sel = '.colh[data-k="' + k + '"]'; return fxToggle(L.el, '.colc:has(> ' + sel + ') > .colb', !F.open[k], () => { F.open[k] = !F.open[k]; drawLayer(L); }, () => L.el.querySelector(sel + ' > svg')); } // #196·7
   if (n === 'ens') { a.ens = !a.ens; return drawLayer(L); }
   if (n === 'ens50') { S.p.ens50 = ensMax() > 70 ? '' : 'oui'; changed(true); return drawLayer(L); }
-  if (n === 'recalc') { a.auto = true; syncAuto(a); return drawLayer(L); }
-  if (n === 'fset') { const k = el.dataset.k, p0 = k === 'voy' ? primesDans(a) : 0; if (k === 'cach') { F.cachMain = true; if ((artCach(a) ? 'oui' : 'non') !== el.dataset.v) cachMode(a, el.dataset.v); } a[k] = el.dataset.v; if (k === 'aeNat') S.p.aeNatLast = el.dataset.v; if (['sem', 'gen', 'deco', 'mus', 'cach'].includes(k) && a.emp && S.emps[a.emp.trim()]) S.emps[a.emp.trim()][k] = el.dataset.v; /* V22.29 : mémoire par employeur */ if (k === 'voy') syncPrime(a, p0); else syncAuto(a); if (k === 'cach' && a.auto && !calcBrut(a).ok) a.brut = a.brutc = ''; drawLayer(L); if (k === 'cach') { F.empVu = ''; empNouveau(L, F); } return; } // V24.15 prix du cachet ou taux horaire jamais saisi : la fenêtre de l'employeur le demande
+  if (n === 'recalc') { a.auto = true; syncAuto(a, true); return drawLayer(L); }
+  if (n === 'fset') { const k = el.dataset.k, p0 = k === 'voy' ? primesDans(a) : 0; if (k === 'cach') { F.cachMain = true; if ((artCach(a) ? 'oui' : 'non') !== el.dataset.v) { hRange(F); cachMode(a, el.dataset.v); hRend(F); } } a[k] = el.dataset.v; if (k === 'aeNat') S.p.aeNatLast = el.dataset.v; if (['sem', 'gen', 'deco', 'mus', 'cach'].includes(k) && a.emp && S.emps[a.emp.trim()]) S.emps[a.emp.trim()][k] = el.dataset.v; /* V22.29 : mémoire par employeur */ if (k === 'voy') syncPrime(a, p0); else syncAuto(a, true); if (k === 'cach' && a.auto && !calcBrut(a).ok) a.brut = a.brutc = ''; drawLayer(L); if (k === 'cach') { F.empVu = ''; empNouveau(L, F); } return; } // V24.15 prix du cachet ou taux horaire jamais saisi : la fenêtre de l'employeur le demande
   if (n === 'nbul') {
     const v = el.dataset.v;
     if (String(a.nbul) === v) { a.nbul = ''; a.docs.bulletin = false; }
@@ -560,8 +569,6 @@ function saveFiche(L, F, quiet) {
     const m = ficheMiss(F); // V22.36 (#33) enregistrement bloqué tant qu'il manque un champ obligatoire
     if (m.length) { F.tried = true; if (m.some(x => x.startsWith('salaire') || x.startsWith('montant'))) { F.open = F.open || {}; F.open.est = true; } drawLayer(L); toast('Impossible d\'enregistrer, il manque : ' + m.map(x => x.replace(/ \(.*\)/, '')).join(', '), 3500); const f = L.el && L.el.querySelector(m[0] === 'employeur' || m[0] === 'client' ? '#f-emp' : m[0].startsWith('date') ? '.cal.fin,[data-a="calEdit"]' : '#f-b,#f-bb'); if (f && m[0].startsWith('date')) f.scrollIntoView({block: 'center'}); else if (f) f.focus(); return false; }
     if (F.isNew) syncAuto(a); // #179
-    const mn = minHeures(a);
-    if (!a.hAuto && has(a.heures) && num(a.heures) < mn && a.cat !== 'artiste' && a.cat !== 'ae') { a.heures = sNum(mn); toast('Heures remontées au minimum garanti : ' + fH(mn) + ' h (base × jours)', 3500); syncAuto(a); }
   } else if (isArret(a)) {
     const m = arretMiss(a); if (m.length) { F.tried = true; drawLayer(L); toast('Impossible d\'enregistrer, il manque : ' + m.join(', '), 3500); return false; }
     arretNet(a);
