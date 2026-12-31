@@ -117,25 +117,28 @@ function pdfDup(o) {
 const dupV = v => has(v) ? fN(num(v), 2) : ''; // montant comparé tel qu'affiché
 // un document à la fois : justificatif France Travail → écran de vérification ; bulletin de salaire → fiche du contrat
 // lecture sur l'appareil (pdf/lecteur.js) ; f : un fichier, ou plusieurs captures (pages d'un bulletin)
-// V24.31 capture ou PDF scanné : écran de chargement (chargement.js) avec l'avancement ; un PDF ordinaire, lu tout de suite, garde la bulle
+// V24.31 écran de chargement (chargement.js) avec l'avancement réel ; V24.88 pour les PDF aussi : la page montrée est celle dessinée pour la visionneuse (PVPRE), préparée en même temps que la lecture
 async function pdfLire(f, fmt, nom, neufs, inconnu) { // inconnu (V24.72) : que faire d'un document non reconnu, à la place du message
   // neufs (V24.35) : les images pas encore lues, seules montrées par l'écran de chargement
-  const imgs = [].concat(neufs || f), ctl = new AbortController(); let C = null, m, r;
-  if (imgs.every(estImg)) C = chargeOuvre(imgs, ctl); else toast('Lecture de « ' + nom + ' » sur ton appareil…', 60000);
-  const rate = (msg, ms) => { if (C) chargeFin(C, false); toast(msg, ms); return null; };
+  const imgs = [].concat(neufs || f), ctl = new AbortController(); let C, m, r;
+  const pdf = !imgs.every(estImg); C = chargeOuvre(pdf ? [] : imgs, ctl);
+  const rate = (msg, ms) => { chargeFin(C, false); toast(msg, ms); return null; };
   try { m = await Promise.race([import(new URL('./pdf/lecteur.js?v=' + APP_V, document.baseURI).href), new Promise((ok, ko) => setTimeout(ko, 2e4))]); } // V24.5 au plus 20 s : sur un réseau très faible, la première lecture attendait sans fin
   catch (e) { return ctl.signal.aborted ? null : rate(PDF_ERR.module, 5000); }
   if (ctl.signal.aborted) return null;
   const suivi = (e, x) => {
-    if (e === 'pages' && !C) { $('#toast').classList.remove('on'); C = chargeOuvre(x, ctl); } // PDF scanné : ses pages en images
-    if (e === 'ocr' && C) chargeVa(C, x);
+    if (e === 'pages') { scan = true; chargeImages(C, x, true); } // PDF scanné : ses pages en images
+    if (e === 'ocr' || e === 'pdf') chargeVa(C, x);
   };
+  let scan = false;
+  if (pdf) { const pre = m.rendre(f, pvLarg()).catch(() => null); PVPRE.set(f, pre); pre.then(p => { if (p && p.ok && !scan) chargeImages(C, [p.pages[0].img]); }); }
   try { r = await m.lire(f, fmt, suivi, ctl.signal); } catch (e) { r = {ok: false, err: 'illisible'}; }
+  if (pdf && (ctl.signal.aborted || !r.ok || r.ocr)) PVPRE.delete(f); // scan : la visionneuse redessine avec la place des mots lus
   if (ctl.signal.aborted) return null;
-  if (!r.ok && r.err === 'inconnu' && inconnu) { if (C) chargeFin(C, false); else $('#toast').classList.remove('on'); inconnu(nom); return null; }
+  if (!r.ok && r.err === 'inconnu' && inconnu) { chargeFin(C, false); inconnu(nom); return null; }
   if (!r.ok) return rate('« ' + nom + ' » : ' + (PDF_ERR[r.err] || PDF_ERR.illisible), 6000);
-  if (C) chargeFin(C, true);
-  if (r.ocr) setTimeout(() => document.querySelector('#layers .sheet.dlg, #layers .sirv') || toast('Lu sur une image : vérifie chaque montant dans l\'aperçu', 5000), C ? 900 : 400);
+  chargeFin(C, true);
+  if (r.ocr) setTimeout(() => document.querySelector('#layers .sheet.dlg, #layers .sirv') || toast('Lu sur une image : vérifie chaque montant dans l\'aperçu', 5000), 900);
   return r;
 }
 const lotNom = fs => fs.length > 1 ? fs.length + ' captures (' + fs.length + ' pages)' : pdfNom(fs[0]);

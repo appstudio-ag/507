@@ -16,6 +16,8 @@ function pvSync() {
   if (PV) pvLayout();
   if (neuf) pvDebut();
 }
+const PVPRE = new WeakMap(); // V24.88 pages déjà dessinées pendant la lecture (pdfLire) : servies une fois
+const pvLarg = () => Math.min(1400, Math.round(Math.max(900, (window.innerWidth || 390) * (window.devicePixelRatio || 2))));
 function pvStart(L) {
   PV = {L, name: L.pdf.name, pages: null, full: false, field: null, z: 1, urls: []};
   const el = PV.el = document.createElement('div'); el.id = 'pdfv'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'PDF importé');
@@ -24,7 +26,7 @@ function pvStart(L) {
   const b = PV.btn = document.createElement('button'); b.id = 'pdfb'; b.setAttribute('aria-label', 'Voir le PDF'); b.innerHTML = I.doc + '<span>PDF</span>'; b.dataset.pv = 'open';
   document.documentElement.appendChild(b);
   pvBind(el); pvBarre(el.querySelector('.pvb')); PV.split = pvWide();
-  import(new URL('./pdf/lecteur.js?v=' + APP_V, document.baseURI).href).then(m => m.rendre(L.pdf.file, Math.min(1400, Math.round(Math.max(900, (window.innerWidth || 390) * (window.devicePixelRatio || 2)))))).then(r => {
+  import(new URL('./pdf/lecteur.js?v=' + APP_V, document.baseURI).href).then(async m => { const f = L.pdf.file, pre = PVPRE.get(f); PVPRE.delete(f); const r = pre && await pre; return r && r.ok ? r : m.rendre(f, pvLarg()); }).then(r => {
     if (!PV || PV.L !== L) return;
     if (!r || !r.ok) { el.querySelector('.pvp').innerHTML = '<div class="pvl">Impossible d\'afficher ce PDF' + (r && r.err === 'module' ? ' (hors ligne ?)' : '') + '. Les valeurs lues restent dans la fiche.</div>'; return; }
     PV.pages = r.pages.map(pg => { const u = URL.createObjectURL(pg.img); PV.urls.push(u); return {...pg, url: u}; });

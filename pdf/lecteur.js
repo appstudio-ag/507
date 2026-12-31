@@ -130,9 +130,10 @@ function milliers(its, W = 1, H = 1) {
 }
 
 // texte du PDF, ligne par ligne, dans l'ordre de lecture (haut → bas, gauche → droite)
-async function lignesDe(doc) {
+async function lignesDe(doc, suivi = () => {}) {
   const out = [], pos = [];
   for (let p = 1; p <= doc.numPages; p++) {
+    suivi((p - 1) / doc.numPages);
     const page = await doc.getPage(p);
     const W = page.getViewport({scale: 1}).width;
     const tc = await page.getTextContent();
@@ -159,7 +160,7 @@ const delai = ms => new Promise((_, rej) => setTimeout(() => rej(Object.assign(n
 
 // lire(fichier[, format attendu, suivi]) → {ok: true, doc, docs, ocr} (docs : tous les documents du PDF, doc le premier ; ocr : texte lu sur une image)
 // ou {ok: false, err: 'taille' | 'pages' | 'mdp' | 'illisible' | 'vide' | 'inconnu' | 'delai' | 'module'}
-// suivi(étape, fraction) : 'ocr' pendant la lecture d'une image (peut prendre plusieurs secondes) ; 'pages', images d'un PDF scanné avant leur lecture
+// suivi(étape, fraction) : 'ocr' pendant la lecture d'une image (peut prendre plusieurs secondes) ; 'pages', images d'un PDF scanné avant leur lecture ; 'pdf' (V24.88) pendant celle d'un PDF ordinaire
 // stop (AbortSignal) : arrête la lecture d'une image, sans rien garder
 export async function lire(file, choisi, suivi = () => {}, stop) { // choisi : format attendu (bouton d'import d'Admin), essayé en premier avec une reconnaissance plus large
   if (estLot(file)) {
@@ -179,9 +180,9 @@ export async function lire(file, choisi, suivi = () => {}, stop) { // choisi : f
   if (String.fromCharCode(...data.subarray(0, 1024)).indexOf('%PDF-') < 0) return {ok: false, err: 'illisible'};
   let pdfjs;
   try { pdfjs = await charge('./lib/pdf.min.mjs'); } catch (e) { return {ok: false, err: 'module'}; } // hors ligne à la première lecture, ou navigateur trop ancien
-  const w = workerIsole();
+  suivi('pdf', .15); const w = workerIsole();
   try { await Promise.race([pret(w), delai(LIMITES.ms)]); } catch (e) { w.terminate(); return {ok: false, err: e.code || 'illisible'}; }
-  const worker = new pdfjs.PDFWorker({port: w, verbosity: 0});
+  suivi('pdf', .35); const worker = new pdfjs.PDFWorker({port: w, verbosity: 0});
   const task = pdfjs.getDocument({data, worker, verbosity: 0, disableFontFace: true, useSystemFonts: false, enableXfa: false, disableAutoFetch: true, disableStream: true, useWorkerFetch: false, stopAtErrors: false});
   let mdp = false, lignes, pos;
   task.onPassword = () => { mdp = true; task.destroy(); }; // PDF protégé : pas pris en charge pour l'instant
@@ -189,7 +190,7 @@ export async function lire(file, choisi, suivi = () => {}, stop) { // choisi : f
     lignes = await Promise.race([(async () => {
       const doc = await task.promise;
       if (doc.numPages > LIMITES.pages) throw Object.assign(new Error('pages'), {code: 'pages'});
-      return lignesDe(doc);
+      return lignesDe(doc, f => suivi('pdf', .5 + f * .4));
     })(), delai(LIMITES.ms)]).then(r => { pos = r.pos; return r.lignes; });
   } catch (e) {
     return {ok: false, err: mdp || (e && e.name === 'PasswordException') ? 'mdp' : e && e.code ? e.code : 'illisible'};
@@ -209,7 +210,7 @@ export async function lire(file, choisi, suivi = () => {}, stop) { // choisi : f
       return await ocrLire(file, im, choisi, f => suivi('ocr', f), stop);
     } catch (e) { return {ok: false, err: e && e.code === 'module' ? 'module' : e && e.code === 'delai' ? 'delai' : e && e.code === 'pages' ? 'pages' : 'vide'}; }
   }
-  return formats(lignes, pos, choisi, false);
+  suivi('pdf', .9); return formats(lignes, pos, choisi, false);
 }
 async function formats(lignes, pos, choisi, ocr) {
   if (!lignes.length) return {ok: false, err: 'vide'};

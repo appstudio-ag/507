@@ -191,8 +191,8 @@ V24.70 RÈGLE de la page de déclaration (et de son PDF) : rien n'est calculé n
 Noms : payYear, taxRows, HS_PLAF, taxHS, AE_CASE, AE_CASE_VL, taxAE, taxOff, taxAre, taxCours (V24.53 : année en cours, arrêtée à aujourd'hui ; V24.55 : ronds grisés, un message explique pourquoi), taxArePas, taxPdfR, taxPdf (V24.61 : PDF de la page par recapPdf, V24.66 : 1GH en colonne du tableau 1AJ ; rubriques 1AJ, 1GH, 1AP, 8HV), taxDet (V24.83 : option « détail des bulletins » du PDF), openTax, taxH, openDeclare
 
 ### js/ecrans/chargement.js
-V24.31 : écran de chargement (appli floutée, image qui devient nette, barre, Annuler) pendant la lecture d'une capture ou d'un PDF scanné. Ouvert et suivi par pdfLire (import-pdf.js) ; Annuler, Retour et Échap arrêtent le moteur (AbortSignal passé à lire(), pdf/lecteur.js).
-Noms : CHARGE, chargeBarre, chargeOuvre, chargeVa, chargeFin, chargeStop
+V24.31 : écran de chargement (appli floutée, image qui devient nette, barre, Annuler) pendant la lecture d'une capture ou d'un PDF (V24.88 : PDF ordinaire aussi, feuille d'attente puis première page par chargeImages ; les pages sont dessinées une seule fois, pour cet écran et la visionneuse : PVPRE, pvLarg). Ouvert et suivi par pdfLire (import-pdf.js) ; Annuler, Retour et Échap arrêtent le moteur (AbortSignal passé à lire(), pdf/lecteur.js).
+Noms : CHARGE, chargeBarre, chargeOuvre, chargeVa, chargeImages, chargeFin, chargeStop
 
 ### js/ecrans/import-pdf.js · 307 lignes, 31 Ko
 Import de documents PDF (appelle pdf/lecteur.js) et import de jours.
