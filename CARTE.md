@@ -35,29 +35,29 @@ Noms : THEME_K, THEME_NUIT, themeLit, sombre, themePose, themeChoisit, noirTxt
 ### js/garde.js
 En premier après theme.js : note si un fichier de code n'a pas pu être chargé ou contient une erreur (le message de secours reste alors affiché).
 
-### js/moteur/base.js · 278 lignes, 53 Ko
+### js/moteur/base.js · 356 lignes, 72 Ko
 Moteur : constantes, « Quoi de neuf », dates (jours UTC), nombres et formats, version (APP_V), données S, minima.json, paramètres datés, conventions.
 Noms : LSKEY, TEST, NEWS, newsH, DAY, MOIS, MOISC, JOURS, TYPES, D, DS (V24.7 : résultats gardés dans DM et DSM), wd, ymOf, ymAdd, ymFirst, ymLast, ymDays, ymCmp, addYear, monthName, monthCap, monthYear, TODAY, CURYM, refreshToday, setToday, num, has, r2, NF, nf, thin, fN, fE, fC (V24.48 : grands montants, centimes plus petits, rend du HTML), fH, fD, fDn, fDM, copyNum, copyMoney, APP_V, DEF_P, blankS, S, MINIMA_DEF, MINIMA, minimaOk, minimaApply, neutreFrom, minimaFetch, PARAMS, PLC, paramList, pAt, offAt, CONV_DEF, CONV_KEYS, convPose (V24.6 : « Jour férié » changé à la main vaut aussi pour ferN = 1er janvier et Noël, et pent = Pentecôte), convRules, convLabel, NEUTRE, sansMilliers
 
-### js/moteur/activites.js · 92 lignes, 6 Ko
+### js/moteur/activites.js · 93 lignes, 6 Ko
 Moteur : activités (contrats) : identifiants, valeurs par défaut, durée, chevauchements, phrase des dates.
 Noms : newId, blankAct, ACT_DEF, compactAct, expandAct, actDur, nJours, overlaps, dayList, isDiscontinuous, groupRuns, actRuns, datesPhrase
 
-### js/moteur/heures.js · 46 lignes, 3 Ko
+### js/moteur/heures.js · 55 lignes, 4 Ko
 Moteur : heures d'un contrat (5.1) : base, pauses, horaires, cachets, heures minimum. partsJour : part des heures de chaque jour travaillé (V24.5).
 Noms : partsJour, partEntre, hm, empOf, base, pauseAuto, dayInfo, hasHoraires, artCach, autoHeures, minHeures, coupPerso, artTv, musOf, comedien, CACHET_H (V24.12 artistes de télévision : cachet de 9 h), artHor, cachDef (V24.15 artiste : a.cach 'oui' au cachet / 'non' à l'heure / '' ancien contrat ; a.cAuto = 1 cachet par jour ; employeur : e.cach, e.baseC prix du cachet, e.rate taux horaire. Au cachet : brut = cachets × prix, sans heures sup. même avec des horaires (V24.17, sauf comedien), a.heures = heures en plus ; à l'heure : heures faites × taux, sans minimum par jour ; heuresBul : les heures du bulletin ne doublent pas les 12 h du cachet)
 
-### js/moteur/micro-entreprise.js · 184 lignes, 18 Ko
+### js/moteur/micro-entreprise.js · 186 lignes, 18 Ko
 Moteur : auto-entrepreneur (URSSAF, CFP, versement libératoire, TVA, ACRE), SMIC daté, heures retenues, plafonds.
 Noms : isAE, AE_AB, AE_NL, AE_TK, aeNatList, natAt, aeNatOf, lastAeNat, aeCotRate, fPc, aeDate, aeYm, AE_FK, aeArt (V24.6 activité artisanale, S.p.aeArt : formation 0,3 %), cfpRate, AE_VK, vlRate, tvaSeuils, aeEmis, tvaState, vlPer, vlOn, vlSave, AE_NOPT, aeNatForm, aeAdminH, pcList, vlTxt, vlSecH, acreEnd, acreRed, acreTxt, acreF, smicAt, aeHeures, heuresEst, hasHb, heuresOf, CAT_ZERO, CAPS, CACHETS_MAX, CAPC, capHoursMap, capOf, heuresRet, heuresRetBrut, heuresCumul
 
-### js/moteur/brut-net.js · 255 lignes, 22 Ko
+### js/moteur/brut-net.js · 279 lignes, 26 Ko
 Moteur : jours fériés, nuit, brut (5.1), net et impôt à la source (5.2), alertes (5.5).
 Noms : easter, HOL, CS_COL, IJ_COL, holidays, holidayOf, HOL_LBL, nightMinutes, lundiDe, joursH, semainesDe (V22.23 contrats à la semaine : 5 jours chez un employeur dans la semaine civile → paliers w1h… de la convention ; a.sem auto/jour/sem), genOf, decoOf (V24.6 choix de la fiche en production audiovisuelle, a.gen et a.deco, gardés pour l'employeur), reglesDe (convention, employeur, puis ces choix : à utiliser au lieu de convRules pour un contrat), nuitDe (nuit selon la saison en fiction), holTaux, voyJ, voyDe (prime de voyage ; télédiffusion : part de journée, a.voy j05, j1, j15), calcBrut, brutOf, neutreRate, pasNeutre (taux neutre : mois par mois au-delà d'un mois), isPaidElsewhere, bulManquant, nets, impInfo, tauxAt, persoRate, transmisAt, ftPeu, joursFlous, alerts, isPlanned, avantPas, tauxConnu, tauxDoute, semOf, sem5, depassOf, bulDu, heuresPay
 V22.46 : S.p.revImp ('apres' au départ, 'avant') remplace revAI pour le résumé de Revenus ; impMot() écrit « avant impôt » ou « après impôt ». S.p.paidTo ('2025-07') : mois marqués payés, aucun montant changé (payeJusqua, tileSolde).
 V24.12 conventions relues sur Légifrance (25/12/2026). Prestataires (IDCC 3252) en deux clés : `presta` (annexe I, audiovisuel et cinéma) et `prestaSv` (spectacle vivant et événement). Règles de minima.json : `dispo` (13 : temps de disponibilité, majoré aussi dans une semaine complète, jamais compté dans les 35 h) et `hsem` (heures sup. de la semaine dès le premier jour, pas de contrat « à la semaine »). Artistes en `prod` et `tele` : reglesDe pose les règles du comédien (IDCC 1734) ou du musicien (a.mus), a.gen 'dir' = en direct ; heuresPay : un cachet sans heures compte sa journée de base.
 
-### js/moteur/mois.js · 82 lignes, 8 Ko
+### js/moteur/mois.js · 81 lignes, 8 Ko
 Moteur : répartition mensuelle, congés spectacles (Audiens). monthShares : pour chaque mois d'un contrat, f = part du calendrier (brut, net, impôt), h = part des heures d'après les jours travaillés (V24.5).
 Noms : monthShares, monthStats, CSN, csBuls, csList, csPay, csSorted, csRecv, csAvantPas, csAp, csNI, csMonth, csKey, csTiles, bulAvantPas, csPeriode (V24.8 : bruts du 1er avril au 31 mars, 10 %)
 
@@ -67,7 +67,7 @@ Champs d'un arrêt : type (ARRETS), start, end, ald, carence ('' = 3 pour une ma
 Règles : arretJours (h, n, x), sources en commentaire. arretsJours : tous les arrêts, un jour compté une seule fois (gardé dans CAPC.arrets). arretEffet : ce que la fiche affiche. ijBase (12 mois avant, condition 150 h / 600 h, plafonds), ijJour, ijEst (les versements remplacent l'estimation), ijTous par mois et par organisme → calc().ij, lu avec ijMois(ym) et ijAny(). À mettre à jour si la loi change : taux et plafonds dans ijBase et ijJour, IJ_AUDIENS, et la CSG (minima.json, csgrr).
 Noms : ARRETS, isArret, isAld, isConge, typeNom, indemDe, carenceDe, arretFin, contratsSpan, arretJours, arretsJours, nbJours, arretEffet, ijCsg, ijNet, IJ_AUDIENS, ijPart, ijNI, ijQui, ijVers, ijBase, ijJour, ijEst, ijTous, ijMois, ijAny, arretDecl, arretRepr, arretRappels, naissLim (V24.8 : date limite pour prévenir d'un congé de naissance)
 
-### js/moteur/droits.js · 340 lignes, 31 Ko
+### js/moteur/droits.js · 341 lignes, 31 Ko
 Moteur : droits ARE (5.4) : 507 h, AJ, franchises, CSG, examen anticipé, simulation.
 V22.35 (guide France Travail) : AJ_MAX, ALSACE, cpRateOf (> 24 j → 3/mois), moisCivils, waitDue (1 délai d'attente par 12 mois), exam().nht (sans formation) et .srAll (tous régimes, franchise salaires), report d'examen si contrat en cours à la date anniversaire (info.report), simulateRight : franchises du mois puis reliquats CP et salaires.
 V22.45 arrêts (jours calculés par arrets.js) : exam() compte 5 h par jour de la période une seule fois, allonge la période (r.neut), recalcule le salaire de référence après une maternité, une adoption ou une ALD hors contrat (r.sr ; r.srReel = salaires réels, r.conge = jours retirés) ; simulate() renvoie aussi ij.
@@ -106,15 +106,15 @@ Noms : parseOrlaim, dupKey
 Interface : $, esc, icônes (I), état de l'interface (U), cache de calcul, changed (enregistrer), toast.
 Noms : $, esc, SUGS, svg, I, U, CACHE, calc, GARDE, garde (V24.7 : garde(clé, calcul) retient un calcul par année jusqu'au prochain changed()), saveT, changed, saveLocal, saveLocal0, toastT, toast, saveNow, toastOff, undoToast, retire, supprime, armNow, armOk
 
-### js/ui/animations.js · 180 lignes, 16 Ko
+### js/ui/animations.js · 209 lignes, 20 Ko
 Interface : animations (#196).
 Noms : RM, FXQ, FXFROM, fxAfter, fxRun, EASE_OUT, plusPt, fxPlusOpen, fxPlusDe, fxPlusIn et fxPlusOut (V24.73 : menu du « + »), fxSheetIn, fxSheetOut, fxFenIn et fxFenOut (V23.19 : fenêtres avec fen: 'sélecteur du bouton d\'où elles sortent'), fxPickParts, ZK, fxPickOrigin, fxPickOpen, fxPickClose, fxPageIn, EASE_ACC, fxToggle, FX_BOUNCE, fxFinder, fxLater, SEG_FX, segSlide, fxGlow, fxCollapse
 
-### js/ui/couches.js · 124 lignes, 13 Ko
+### js/ui/couches.js · 146 lignes, 15 Ko
 Interface : fenêtres (LAYERS, sheet), PAGES, renderPage, navigation, petits morceaux d'affichage.
 Noms : LAYERS, openLayer, closeLayer, PDOWN, releasePtr, drawLayer, taFit, drawLayer0, sheet, renderAll, enSaisie, fondRender (V24.19 : redessin venu de la synchro, attend la fin de la saisie), PAGES, go, go0, renderNav, renderPage, afterPage, calmMotion, mcToggle (V24.44 : « Détail » de la carte du mois), payToggle, hPill, hBarH, capF, longDate, shortDay, plural, mShort, segH, AGMV, paySet
 
-### js/ui/retour.js · 51 lignes, 3 Ko
+### js/ui/retour.js · 52 lignes, 3 Ko
 Interface (V22.46) : bouton Retour du téléphone et touche Échap. bkList() liste ce qui est ouvert, du plus ancien au plus récent, avec la façon de le fermer ; bkSync() tient l'historique du navigateur au même nombre d'étapes. Toute nouvelle chose qui s'ouvre par-dessus la page (bulle, plein écran) s'ajoute dans bkList(), et appelle bkSync() quand elle s'ouvre ou se ferme.
 Noms : BK, bkList, bkSync, bkDo
 
@@ -122,15 +122,15 @@ Noms : BK, bkList, bkSync, bkDo
 Interface (V22.46) : touche Tab sur ordinateur. Rien tant que Tab n'a pas servi ; ensuite tout élément data-a devient atteignable (tabindex, role), Entrée ou Espace l'ouvre, la page sous une fenêtre est inerte, le clavier revient au même endroit après un redessin.
 Noms : KB, KB_OK, kbSel, kbSync, kbIn
 
-### js/ui/aide-onglets.js · 60 lignes, 20 Ko
+### js/ui/aide-onglets.js · 60 lignes, 23 Ko
 Interface : aide « i » de chaque onglet, avertissement.
 Noms : pageInfo, AVERT, avertH, COL_HELP, EMP_HELP, colHelpH, HELP, openHelp
 
-### js/ecrans/accueil.js · 286 lignes, 35 Ko
+### js/ecrans/accueil.js · 325 lignes, 40 Ko
 Écran Accueil : carrousel, bandeau des mois, tuiles virements, heures.
 Noms : moisActifs (V24.6 mois de la moyenne d'heures), taxInfo, carRappels, carOrder (V24.42 : rappels à faire d'abord, puis 507 heures ; l'Accueil s'ouvre sur la première page), impFait, impRappel, taxDef, taxCur (V24.3 : mois de la page Impôts, il change le 15), BD_GO (V24.1 : l'intitulé d'une page du carrousel ouvre sa page), BD_ICO, titI (V24.11 : titre d'une carte avec son icône), bandH (icône et nom en haut d'une page du carrousel), jourH, curCar, carouselH, fitCarousel, paysH, tileDirty, CAL_I, monthHdr, BELT_SW_W, BELT_N, BELT_S, BELT_SW, beltH, beltSet, beltTo, beltRecenter, pillOf, pillCap, pillAnim, beltOf, beltsInit, payHdr, tileOpenH, pickerH, tileH, hoursPeriod, hours12H, jourActs, rappelHor, veilleManque, jourH, areDebut, areRappel, areCarH (V24.42 : page du carrousel qui rappelle de remplir l'avis de paiement), offH (V24.79 : bandeau rouge sans Google Drive, « Vider le navigateur efface aussi 507 » ; une ligne calme pendant 7 jours après un fichier de sauvegarde, S.p.lastFile)
 
-### js/ecrans/agenda.js · 142 lignes, 15 Ko
+### js/ecrans/agenda.js · 150 lignes, 17 Ko
 Écran Agenda : liste et calendrier, cartes France Travail.
 Noms : agScroll, agStatPrev, agStatRaf, agStatAnim, agView, CLOCK_I, LIST_I, agViewTogH, agDayMap, agCalH, ftCardH, evH, rangeList, dcolH, remH, LOUPE_I, facH (V24.75 : facture comptée ce mois-ci, mission commencée un autre mois ; dans le mois de la mission, evH met le montant en gris italique, .n.hors, et « comptée en … » ; V24.76 : tuile estompée, .ev.fac.off)
 
@@ -138,7 +138,7 @@ Noms : agScroll, agStatPrev, agStatRaf, agStatAnim, agView, CLOCK_I, LIST_I, agV
 Fenêtre de recherche (loupe de l'Agenda) et contrats d'un employeur (Revenus › Par employeur) (V22.46) : openRech() ou openRech('Nom', '2025').
 Noms : RC_PAS, rcNom, rcTexte, rcListe, rcLigne, openRech
 
-### js/ecrans/fiche.js · 556 lignes, 60 Ko
+### js/ecrans/fiche.js · 609 lignes, 68 Ko
 Fenêtre Fiche d'activité (contrat) : champs, calendrier, horaires, primes, enregistrement.
 V23.6 liste des types (ficheH) : seulement ceux de l'onglet choisi ; pas de liste pour une facture neuve ; ALD = case dans la fiche maladie (arret.js) ; un ancien type « adoption » est gardé et s'affiche sous « Maternité ou adoption ».
 RÈGLE des heures : syncAuto(a, true) garde les heures déjà remplies (options, brut, employeur d'un contrat enregistré) ; seuls les horaires, les jours (heures automatiques) ou un champ vidé les recalculent. hRange et hRend : heures et cachets rendus quand on revient au mode de paie ou au type d'avant.
@@ -152,7 +152,7 @@ Noms : akv, alH, nJ, motDe, arretMiss, ficheArret, arretDatesH, arretDroitsH, ar
 Brouillon d'une fiche contrat, facture ou arrêt fermée sans enregistrer (V22.46) : gardé sur l'appareil seulement ('507-brouillons'), jamais envoyé vers Drive ni dans la sauvegarde. brNote (à chaque saisie), brClose (fermeture), brOpen (reprise), brHomeH (bandeau de l'accueil).
 Noms : BR_KEY, BR_MAX, BR_DUREE, BR, brSig, brBase, brPack, brDirty, brWrite, brAll, brDrop, brClear, brSave, brNote, brFlush, brClose, brGet, brOpen, brPut, brTxt, brFicheH, brHomeH, brAct
 
-### js/ecrans/revenus.js · 396 lignes, 54 Ko
+### js/ecrans/revenus.js · 433 lignes, 56 Ko
 Écran Revenus (onglet « Finances » du menu, page 'revenus') : colonnes, tableaux, carrousel, récapitulatif de l'année (recapExport : tableur, ou PDF par recap-pdf.js).
 Noms : REV_COLS, REV_GRP, REV_DEF, REV_ORDER, revColsSel, autreOn, FAC_K, colOn, EMP_COLS, EMP_ORDER, EMP_DEF, revRow, dataYears, sumRows, axisStep, revSlL, revCarH, revCarInit, recapData, recapExport (tableur), recapCt (option « détail des contrats »), recapContrats (détail des contrats du PDF), recapPdfExport (contenu du PDF), revSumHdr, revCur, revMonths, COLC, AP_K, colC, colTh, cellH, ST_L, colsPanel, revTable, empsData (données du tableau par employeur, écran et PDF), empFmt, empsH, revYearsH, colTip, revApres, impMot, openPaidTo
 
@@ -160,11 +160,11 @@ Noms : REV_COLS, REV_GRP, REV_DEF, REV_ORDER, revColsSel, autreOn, FAC_K, colOn,
 Récapitulatif de l'année en vrai fichier PDF (V24.54), sans bibliothèque ni fenêtre d'impression : pdfDoc écrit le fichier (Helvetica, Windows-1252), recapPdf fait la mise en page (tuiles, tableaux sur plusieurs pages).
 Noms : PDF_W, PDF_CP, pdfCodes, pdfLarg, pdfLignes, pdfDoc, recapPdf
 
-### js/ecrans/admin.js · 245 lignes, 33 Ko
+### js/ecrans/admin.js · 247 lignes, 34 Ko
 Écran Admin (page interne « droits ») : onglets France Travail, Congés Spectacles, simulation.
 Noms : DTABS, DTAB_OLD, impBtnH, notifCardH, droitsFisc, droitsCs, slideSeg, droitsGo, hoursBodyH, tauxDue, frRowH, plafondMonth, tropDet, tropPer, tropTxt, tropRows, tropBtnH, tropCardH, droitsStatut, droitsSimu, selPill, histH, projH, friseH, sansDroitH (V24.8 : « Et si je n'ai pas 507 h ? », U.ratOpen), ratOuvert, avisDernier, avisLigneH, avisEcartTxt, csEstH (V24.8 : estimation des congés), avisGros (V24.10 : alerte de l'avis de paiement à partir de 0,50 € par jour)
 
-### js/ecrans/impots.js · 210 lignes, 26 Ko
+### js/ecrans/impots.js · 218 lignes, 27 Ko
 Écran Finances › Impôts : détail par bulletin, solde, éléments manquants.
 Noms : declBlocH (V24.53 : bloc « Ma déclaration d'impôt », toute l'année), impData, impSolde (gardé par année, V24.7), impSolde0, impAlert, impMissList, openImpMiss, impMois, impTab, impTabMois, impDecal, impDetH, impPage, impMonthH, impIncH, tauxDouteH
 
@@ -172,11 +172,11 @@ Noms : declBlocH (V24.53 : bloc « Ma déclaration d'impôt », toute l'année),
 Versements libres (V24) : bloc de l'Accueil, page Impôts (vsHomeH(tm) : versement du mois affiché, taxCur dans accueil.js), carte d'Admin › Taux d'impôt (vsCardH), lignes de la carte Impôt (vsDetH), fenêtres. Toutes les actions `data-a="vs…"` passent par vsAct ; les champs du bloc (`data-vs`) par vsInput, sans redessin.
 Noms : vsLe, vsLong, vsE, vsNb, vsMontant, VS_FUTUR, vsDans, vsHomeH, vsChange, vsInput, vsCardH, vsDetH, vsTete, vsLibreH, vsChamp, vsGris, VS_MIN, openVsMod, openVsLigne, openVs, vsMiss, vsAjoute, vsDit, VS_T, vsAct
 
-### js/ecrans/reglages.js · 372 lignes, 48 Ko
+### js/ecrans/reglages.js · 377 lignes, 50 Ko
 Fenêtre Réglages : onglets, historique des paramètres, formulaires, notification FT, employeurs, conventions.
 Noms : openSettings, regGo, RTABS, regSeg, settingsH, settingsInput, settingsAct, shareApp, copyText, openTextDlg, FORM_NOTIF, openHist, histForm, moisH (V24.1 : champ « mois » d'openForm, t: 'mois', min, max ; calendrier des mois, l'année en haut), openForm, notifLire, editIn, RIGHT_FIELDS, tropV, tropDu, TROP_FIELDS, tropMiss, openTrop, empMods, empFen, openEmp (fenêtre salaire de base et convention), openEmpRegles (V23.19 : fenêtre des règles de la convention), CONV_LBL, CONV_GRP, isNo, convFieldsH, openConv, csgMiss, dateOk, rightMiss, tauxMiss, convOff, bkSave, openAsk, nbOk, baremesH (V24.8 : carte « Barèmes officiels », Réglages › Calculs)
 
-### js/ecrans/effacer.js · 39 lignes, 4 Ko
+### js/ecrans/effacer.js · 39 lignes, 5 Ko
 Fenêtre « Effacer mes données » (V24.39, bouton rouge dans son bloc V24.40 ; bouton `effacer`, tout en bas de Réglages › Compte, absent en mode test) : sauvegarde proposée, mot EFFACER à écrire, copie de 7 jours (prevKeep('efface'), « Revenir à avant l'effacement »), sinon rien n'est effacé. V24.69 : si le calendrier « 507 » part aussi (effCal), alerte dans la fenêtre et deuxième confirmation (effAgenda).
 Noms : EFF_MOT, effOk, effLigneH, effCal, openEffacer, effAgenda, effGo
 
@@ -184,7 +184,7 @@ Noms : EFF_MOT, effOk, effLigneH, effCal, openEffacer, effAgenda, effGo
 SIRET des employeurs (V24.58) : validé une seule fois à la lecture d'un bulletin (F.sir, .sirv par-dessus la fiche, visionneuse zoomée dessus par pvSiret), saisi ou corrigé depuis « Préparer ma déclaration ». Gardé dans S.emps[nom].siret (liste) et a.siret (contrat). Lu par siretDe (pdf/formats/bulletin.js). Classement : taxCle, taxNom, taxTri (declarer.js). V24.59 : SIRET d'une autre entreprise (SIREN différent) sous un nom connu = invitation à donner un autre nom (sirNom : siretRenomme, ce contrat et ceux du même bulletin seulement) ; siretEmp retrouve ensuite l'employeur par son SIRET (bulNew, bulNeuf, bulMatch). Nom saisi différent de celui du bulletin (nomDiff) : renommer proposé une fois (S.emps[nom].nomVu), siretRenTout, tous les contrats à l'enregistrement (siretGarde).
 Noms : CS_SIREN, siretNet, siretFmt, siretCle, siretOk, empSirets, siretDuContrat, siretErr, siretAjoute, siretLu, siretFicheH, siretApres, siretAct, siretGarde, siretEmp, siretNomErr, siretRenomme, siretRenTout, nomDiff, nomPris, memeBoite, openSiret (V24.62 : le document lu s'ouvre dans la visionneuse, L.sirVu ; V24.65 : nom différent signalé, renommer proposé), siretRenLigne, siretCoche, sirNumH, sirNomH, sirSwH, sirFtH, sirErr, sirVoir (V24.65 : morceaux communs des fenêtres du SIRET ; le numéro se corrige dans son champ, plus de fenêtre « Corriger »)
 
-### js/ecrans/declarer.js · 137 lignes, 13 Ko
+### js/ecrans/declarer.js · 223 lignes, 27 Ko
 Fenêtres « Préparer ma déclaration d'impôt » et Déclarer (actualisation).
 V24.70 RÈGLE de la page de déclaration (et de son PDF) : rien n'est calculé ni estimé, seulement des sommes de montants officiels saisis ; chômage et arrêts recopiés des attestations fiscales (S.p.taxOff). Les tableaux de Finances, eux, montrent le brut et le net estimés avec « ~ » (m.est, r.est, e.est).
 Noms : payYear, taxRows, HS_PLAF, taxHS, AE_CASE, AE_CASE_VL, taxAE, taxOff, taxAre, taxCours (V24.53 : année en cours, arrêtée à aujourd'hui ; V24.55 : ronds grisés, un message explique pourquoi), taxArePas, taxPdfR, taxPdf (V24.61 : PDF de la page par recapPdf, V24.66 : 1GH en colonne du tableau 1AJ ; rubriques 1AJ, 1GH, 1AP, 8HV), openTax, taxH, openDeclare
@@ -193,16 +193,16 @@ Noms : payYear, taxRows, HS_PLAF, taxHS, AE_CASE, AE_CASE_VL, taxAE, taxOff, tax
 V24.31 : écran de chargement (appli floutée, image qui devient nette, barre, Annuler) pendant la lecture d'une capture ou d'un PDF scanné. Ouvert et suivi par pdfLire (import-pdf.js) ; Annuler, Retour et Échap arrêtent le moteur (AbortSignal passé à lire(), pdf/lecteur.js).
 Noms : CHARGE, chargeBarre, chargeOuvre, chargeVa, chargeFin, chargeStop
 
-### js/ecrans/import-pdf.js · 281 lignes, 28 Ko
+### js/ecrans/import-pdf.js · 307 lignes, 31 Ko
 Import de documents PDF (appelle pdf/lecteur.js) et import de jours.
 Noms : PDF_ERR, estImg, empKey, empSame, empKnown, lastCatOf, impH, impSpan, impFlou, impMatch, impQty, impJours, impQtyTxt, PDF_IN, PDF_LAST, PDF_DROP, pdfChoisir, pdfFichiers, pdfTactile, PDF_PHOTO, pdfSource (téléphone : galerie ou PDF), pdfOuvrir (V24.61 : à utiliser pour tout choix de document), pdfPick, pdfNom, ficH, pdfLire, lotNom, pdfRead, bulPage (V22.27 ajouter une page à un bulletin lu sur des captures), pageAutre (V24.35 : page clairement mauvaise refusée, d'après doc.lien = lien() de pdf/formats/bulletin.js), openImport, openImpDays, impApply, importH, EMP_ALIAS, EMP_COURANT, empDans, empMots, impCorr, pdfDup, csDup, notifDup, PDF_ACC, pdfOk, dupV
 
-### js/ecrans/bulletins.js · 253 lignes, 26 Ko
+### js/ecrans/bulletins.js · 283 lignes, 30 Ko
 V24.72 : bulOpen demande le contrat quand bulMatch n'est pas certain (import-unique.js).
 Bulletins de salaire lus dans un PDF ; contenu de la fenêtre Déclarer (declareH). V24.5 : declPart = la part d'un contrat dans un mois (heures et cachets faits, brut au calendrier).
 Noms : bulSpan, bulFlou, bulMatch, bulParts, BUL_F, bulLire, bulOpen, bulFill, bulDates, bulNeuf (V23.49 : bulletin lu dans un contrat pas encore enregistré), pageTitre, bulVide, bulInvite (V24.33 : fenêtre « Il manque la deuxième page », d'après doc.autrePage = pageManque de pdf/formats/bulletin.js), bulNote, bulGroupe, bulPorteur, bulRepartir, bulCls, aeActsOf, declPart, declIn, declActs, toggleChk, declareH
 
-### js/ui/evenements.js · 210 lignes, 20 Ko
+### js/ui/evenements.js · 219 lignes, 21 Ko
 Interface : TOUS les clics (globalAct : data-a → action), saisies, tuile virement. Dates : tapée au clavier ou proposée au clic (date de règlement vide, data-reg : dernier jour de l'activité, V24.21), une date affichée est prise à la sortie du champ, avec Entrée ou Enregistrer (dataset.dwait, dateCommit).
 Noms : findTile, layerOf, pageInput, simSet, simLive, softT, softRender, globalAct, dateCommit, dateLike, dateOuverte
 
@@ -225,7 +225,7 @@ Noms : GCSCOPE, GCAPI, GCID, GCSIG, GCASK, GC_JOURS, GC, gcOn, gcScope, gcPret, 
 Bouton « + » (V24.72) : menu (nouveau contrat / importer un document, `pdfPick({uni: true})`), document non reconnu, et choix du contrat payé par un bulletin quand ce n'est pas certain.
 Noms : openPlus, impInconnu, bulDeja (même bulletin déjà lu sous un autre nom), bulEcart, bulProches (contrats sans bulletin possibles, classés), bulChoix
 
-### js/ecrans/visionneuse.js · 309 lignes, 28 Ko
+### js/ecrans/visionneuse.js · 396 lignes, 38 Ko
 Visionneuse du PDF importé (pdf/lecteur.js rendre), glisser-déposer. V24.27 téléphone : écran partagé (P.bas ; pvPose = hauteurs et vrai clavier par visualViewport, pvChamp, pvBarre, pvPlein, pvDebut (V24.29 : fiche ouverte sur les champs), V24.38 deux boutons ronds sans barre, .pvhb = en bas si la valeur est dessous ; V24.28 premier appui sur un champ repéré = P.sel, sans clavier, second = saisie ; classes .haut, .pvbas, .pvclav) ; à l'horizontale, côte à côte. V24.21 : date de règlement repérée au milieu d'une phrase (pvDans), seulement à côté d'un intitulé de paiement si elle est saisie à la main (F.bul.paye = date lue dans le PDF). V24.30 : même montant pour le mois et l'année = celui du mois (pvAn, pvTete) ; capture : montant sans sa virgule, date à l'année mal lue.
 Noms : PV, pvPart (V24.65 : partage à la taille de la fenêtre du SIRET), pvWide, PV_KEYS, pvLab, pvSync, pvStart, pvEnd, pvLayout, pvNorm, pvCands, pvMark, pvGoTo, pvZoomOut, pvOpen, pvClose, pvBind, pvHide, DROP_A, dropZone, hasFiles, DROP_ON, dropOff, pvScore, pvAn, pvTete, pvTaken, pvDans, pvFind, pvChips, sumH, pvRow, pvZoomFor, PV_LBL, pvTxt, PV_ZMAX
 
@@ -233,20 +233,20 @@ Noms : PV, pvPart (V24.65 : partage à la taille de la fenêtre du SIRET), pvWid
 Données d'exemple (démo).
 Noms : loadDemo
 
-### js/ui/demarrage.js · 367 lignes, 41 Ko
+### js/ui/demarrage.js · 388 lignes, 44 Ko
 Interface : boot(), suggestions de saisie, écran PC/paysage, sélecteur de mois, glissés, fichiers, installer l'appli, Congés Spectacles et avis FT (formulaires). V24.5 : MAJ, majInit, majOuvre = nouvelle version prête (sw.js) : affichée seule si rien n'a été touché, sinon bandeau « Mettre à jour » sur l'Accueil (V24.60 : majH, majBande, action majGo) ; recherche toutes les 15 min appli ouverte.
 V24.78 : fitZoom pose aussi --zp (zoom du body). Dans le body, 100vh / 100dvh est multiplié par ce zoom : écrire calc(100dvh / var(--zp,1)).
 Noms : sugNorm, sugClose, sugShow, PCL, PCR, pcArrows, rotSide, telLarge, telTrop, fitZoom, vpNormal, boot, fxSlide, mpYGo, monthGo, runAnim, pickCur, swipeOk, swipeMin, bindSwipe, SWIPED, setCar, flipRender, bkName, saveFile, pickFile, INSTP, instState, instBanner, SHARE_I, DOTS_I, ADD_I, INST_STEPS (V24.7 : étapes selon la version d'iOS, et Chrome, Edge, Safari sur ordinateur), safariBtn, instStepsH, installH, openInstall, openCs, openFtAvis, reFit, PC_MQ, RACC, raccLit, raccourci (V24.8 : raccourcis de l'icône, ?go=contrat, horaires ou virement ; manifest.webmanifest, dossier raccourcis/)
 
-### js/ui/avis-ft.js · 32 lignes, 5 Ko
+### js/ui/avis-ft.js · 32 lignes, 4 Ko
 Interface (V24.14) : un « ? » dans chaque champ de l'avis de paiement France Travail (openFtAvis, demarrage.js) ; la bulle (aide.js, data-av) montre l'image de la case à lire. Spécimen dessiné en SVG, montants inventés (jamais ceux d'un vrai avis). Styles : fin de app.css (.av…).
 Noms : AVQ, avisQ, AVX1, AVX2, AVY, AVH, AVV, AVD, avisDoc, avisZoom, avisBulle
 
-### js/ui/visites.js · 138 lignes, 17 Ko
+### js/ui/visites.js · 139 lignes, 17 Ko
 Interface : visites guidées (#172), visite de bienvenue.
 Noms : TOURS, TOUR, tourPlus (V24.7 : la première bulle ouvre l'aide écrite de la page, HELP), tourTarget, startTour, endTour, tourBlock, tourDraw, maybeWelcome
 
-### js/ui/aide.js · 144 lignes, 17 Ko
+### js/ui/aide.js · 146 lignes, 18 Ko
 Interface : aide par champ (#171), bulles du premier passage, lexique.
 Noms : FH, FHK, qf, qInject, FHB, fhClose, FIRST, firstSeen, firstH, firstInject, firstTile, LEX, lexRows, lexCardH, openLex
 
@@ -258,7 +258,7 @@ Noms : NOTICE, noticeLoad, openNotice
 Interface (V23.12) : bouton d'aide de l'Accueil (`aide` : menu Vidéos d'aide / Visite guidée) et page des vidéos (`videos`). VIDEOS : thèmes, numéro, `yt` (identifiant YouTube ; vide = vidéo cachée ; n° 0 = démarrage rapide, n° 11 = installation, affichée en premier depuis V23.46), durée, titre. Aucune vidéo : l'Accueil reprend son « ? » d'origine. Vignettes dans `videos/` (depuis V23.44 : la miniature YouTube en 16/9, 432 × 243), chargées à l'ouverture de la page.
 Noms : VIDEOS, vidN, vidSub, YT_I, aideBtn, AIM, aideM, aideClose, aideOpen, aideKeep, openVideos
 
-### js/ui/faq.js · 108 lignes, 18 Ko
+### js/ui/faq.js · 115 lignes, 22 Ko
 Interface (V24.39) : questions fréquentes (`faq` : menu « ? » de l'Accueil, Réglages › Compte). FAQ : thèmes et [question, réponse, autres mots pour la recherche] ; reprises de la notice, à corriger aux deux endroits.
 FAQ_VA : chemins cliquables (texte en gras → page, onglet, bloc) ; un bouton ou un titre renommé se corrige aussi là.
 Noms : FAQ, FAQ_VA, faqLiens, faqVa, faqMontre, faqN, openFaq, faqFiltre

@@ -5,7 +5,7 @@
   "ajmin": "AJ minimale des annexes 8 et 10 (€)",
   "pmss": "Plafond mensuel de la Sécurité sociale (€)",
   "seuil": "Seuil d'exonération de CSG sur l'allocation (€ par jour)",
-  "csgrr": "CSG des allocations chômage, maladie et accident du travail, taux plein (%), à la date du versement. La part déductible est ce taux moins 2,4 points. Ajouter [\"2027-01-01\", 9.2] seulement une fois la loi de financement 2027 promulguée",
+  "csgrr": "CSG des allocations chômage, maladie et accident du travail, taux plein (%), à la date du versement. La part déductible est ce taux moins 2,4 points. 9,2 % depuis le 01/01/2027 : loi n° 2026-1331 du 30/12/2026, art. 20 (chômage), et loi de finances n° 2026-1330, art. 2 (maladie, accident du travail) ; maternité, paternité et adoption restent à 6,2 %",
   "aeTv": "Cotisations URSSAF micro-entrepreneur, vente (%)",
   "aeTb": "Cotisations URSSAF micro-entrepreneur, services BIC (%)",
   "aeTn": "Cotisations URSSAF micro-entrepreneur, BNC (%)",
@@ -28,7 +28,7 @@
   "aeFa": "Formation professionnelle micro-entrepreneur, artisans (% du chiffre d'affaires)",
   "reval": "Hausse annuelle des allocations chômage, décidée par l'Unédic (%), au 1er juillet : appliquée au salaire de référence quand il a plus de 6 mois. 0 = pas de hausse cette année-là"
  },
- "maj": "2026-12-25d",
+ "maj": "2026-12-31",
  "params": {
   "smic": [
    [
@@ -106,6 +106,10 @@
    [
     "2018-01-01",
     6.2
+   ],
+   [
+    "2027-01-01",
+    9.2
    ]
   ],
   "aeTv": [
