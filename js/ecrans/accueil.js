@@ -118,13 +118,14 @@ function carouselH(info) {
   // diapo déclaration
   const open = declOpen(); const dm = open ? declMonth() : CURYM;
   const w = declWindow(dm), done = S.actu[dm];
-  const left = w.hi - TODAY, pillS = 'flex:none;white-space:nowrap;font:600 12px var(--txt);padding:4px 10px;border-radius:999px;';
-  let d1 = bandH('ft', 'France Travail', '<span style="' + pillS + (done ? 'background:var(--ok-l);color:var(--ok)">faite ✓' : open ? 'background:var(--amb-l);color:var(--amb-t)">' + (left <= 0 ? 'dernier jour' : 'encore ' + left + ' j') : 'background:var(--gray-c);color:var(--t2)">dans ' + (w.lo - TODAY) + ' j') + '</span>');
+  const left = w.hi - TODAY, urg = open && !done && left <= 3; // V25.5 : barre, pastille et bouton en rouge dès J-3
+  const pillS = 'flex:none;white-space:nowrap;font:600 12px var(--txt);padding:4px 10px;border-radius:999px;';
+  let d1 = bandH('ft', 'France Travail', '<span style="' + pillS + (done ? 'background:var(--ok-l);color:var(--ok)">faite ✓' : open ? (urg ? 'background:var(--red-l);color:var(--red)">' : 'background:var(--amb-l);color:var(--amb-t)">') + (left <= 0 ? 'dernier jour' : 'encore ' + left + ' j') : 'background:var(--gray-c);color:var(--t2)">dans ' + (w.lo - TODAY) + ' j') + '</span>');
   d1 += '<div class="bdc"><div class="bdt">Actualisation</div><div class="sub" style="margin:-6px 0 10px">' + monthCap(dm) + ' · ' + (done ? 'actualisé le ' + fDM(done) : open ? 'avant le ' + fDM(DS(w.hi)) : 's\'ouvre le ' + fDM(DS(w.lo))) + '</div>';
   const f = Math.max(0, Math.min(1, (TODAY - w.lo + 1) / (w.hi - w.lo + 1)));
-  d1 += '<div class="prog"><b style="width:' + (done ? 100 : f * 100) + '%;background:' + (done ? 'var(--ok)' : 'var(--amb)') + '"></b></div>';
+  d1 += '<div class="prog"><b style="width:' + (done ? 100 : f * 100) + '%;background:' + (done ? 'var(--ok)' : urg ? 'var(--redf)' : 'var(--amb)') + '"></b></div>';
   d1 += '<div class="row" style="margin:5px 0 14px;font-size:12px;color:var(--t3);white-space:nowrap"><span>' + fDM(DS(w.lo)) + '</span><span class="sp"></span><span>' + fDM(DS(w.hi)) + '</span></div>';
-  d1 += '<button class="btn ' + (open && !done ? 'p' : 'o') + ' w" data-a="declare" data-m="' + dm + '">' + (done ? 'Revoir ma déclaration' : (open ? 'Déclarer ' : 'Préparer ') + monthName(dm)) + '</button></div>'; // V22.46 (#6) avant le 28 : « Préparer », en retrait
+  d1 += '<button class="btn ' + (open && !done ? 'p' : 'o') + ' w"' + (urg ? ' style="background:var(--redf);border-color:var(--redf)"' : '') + ' data-a="declare" data-m="' + dm + '">' + (done ? 'Revoir ma déclaration' : (open ? 'Déclarer ' : 'Préparer ') + monthName(dm)) + '</button></div>'; // V22.46 (#6) avant le 28 : « Préparer », en retrait
   // diapo statut 507 h
   const N = info.next, ex = N ? N.ex : {done:0, plan:0, total:0, F: TODAY};
   // V21 : même graphique que la carte « Heures retenues » d'Admin › France Travail
