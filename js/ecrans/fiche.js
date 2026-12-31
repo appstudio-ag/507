@@ -103,9 +103,19 @@ function applySel(F) {
   const a = F.a, M = F.dm = F.dm || {}; for (const [i, d] of dayList(a).entries()) M[d] = a.days[i] || {};
   if (F.perA == null) F.perA = F.isNew || !has(a.per) || a.per === ymOf(F.origStart || '');
   const b = draftWithSel(a, F.sel, M);
+  if (F.mod) copieJours(F, b.days);
   Object.assign(a, {start: b.start, end: b.end, jours: b.jours, days: b.days});
   if (F.perA) a.per = a.start ? ymOf(a.start) : '';
   syncAuto(a);
+  const m = F.mod; if (m && !m.e && a.hAuto && m.h && m.n === F.sel.length && m.cle === copieCle(a)) { a.heures = m.h; syncAuto(a, true); } // autant de jours, mêmes horaires : mêmes heures que l'original
+}
+// contrat dupliqué : F.mod.j = horaires et pauses de chaque jour de l'original, repris dans l'ordre (1er jour choisi = 1er jour de l'original) ; les jours en plus restent sans horaires.
+// F.mod.e : horaires retouchés dans la copie ; seuls les jours ajoutés ensuite sont alors remplis
+const copieCle = a => (a.emp || '').trim() + '|' + hCle(a);
+function copieJours(F, days) {
+  const m = F.mod; if (m.s != null && JSON.stringify(F.a.days) !== m.s) m.e = true;
+  days.forEach((x, i) => { if (!m.e || !Object.keys(x).some(k => k !== 'date')) days[i] = {...m.j[i], date: x.date}; });
+  m.s = JSON.stringify(days);
 }
 function calTap(F, d) {
   let sel = F.sel.slice();
@@ -568,7 +578,7 @@ function saveFiche(L, F, quiet) {
     a.emp = (a.emp || '').trim(); if (a.cat !== 'rg') a.ens = false;
     const m = ficheMiss(F); // V22.36 (#33) enregistrement bloqué tant qu'il manque un champ obligatoire
     if (m.length) { F.tried = true; if (m.some(x => x.startsWith('salaire') || x.startsWith('montant'))) { F.open = F.open || {}; F.open.est = true; } drawLayer(L); toast('Impossible d\'enregistrer, il manque : ' + m.map(x => x.replace(/ \(.*\)/, '')).join(', '), 3500); const f = L.el && L.el.querySelector(m[0] === 'employeur' || m[0] === 'client' ? '#f-emp' : m[0].startsWith('date') ? '.cal.fin,[data-a="calEdit"]' : '#f-b,#f-bb'); if (f && m[0].startsWith('date')) f.scrollIntoView({block: 'center'}); else if (f) f.focus(); return false; }
-    if (F.isNew) syncAuto(a); // #179
+    if (F.isNew) syncAuto(a, !!F.mod); // #179
   } else if (isArret(a)) {
     const m = arretMiss(a); if (m.length) { F.tried = true; drawLayer(L); toast('Impossible d\'enregistrer, il manque : ' + m.join(', '), 3500); return false; }
     arretNet(a);
@@ -602,8 +612,9 @@ function duplicate(id) {
   for (const k of ['netai', 'brutb', 'heuresb', 'netimp', 'netpaye', 'hsex', 'depass', 'depassBul', 'reglement', 'note', 'nbul', 'coffre', 'siret']) d[k] = '';
   d.regAuto = false; d.docs = {bulletin:false, aem:false};
   d.coffre = s.coffre || ''; d.ijs = []; d.decl = d.reins = false;
-  // #8 contrat indépendant : sans dates (on choisit les jours), le reste est repris
-  const h0 = (s.days || []).find(x => x && x.hdeb) || {};
-  d.start = ''; d.end = ''; d.per = ''; d.jours = ''; d.days = []; if (!d.hdeb && h0.hdeb) { d.hdeb = h0.hdeb; d.hfin = h0.hfin; }
-  openFiche(d, {isNew: true});
+  // #8 contrat indépendant : sans dates (on choisit les jours), le reste est repris, horaires et pauses de chaque jour compris (copieJours)
+  const n = dayList(s).length, j = Array.from({length: n}, (_, i) => { const x = {...(s.days || [])[i]}; delete x.date; for (const k of ['hdeb', 'hfin']) if (!x[k] && s[k]) x[k] = s[k]; return x; });
+  d.start = ''; d.end = ''; d.per = ''; d.jours = ''; d.days = []; if (n) d.hdeb = d.hfin = ''; // horaires généraux passés dans chaque jour, pour ne pas remplir les jours en plus
+  const L = openFiche(d, {isNew: true});
+  if (d.type === 'emploi') L.F.mod = {j, n, h: s.heures, cle: copieCle(s), s: null, e: false};
 }

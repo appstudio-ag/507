@@ -7,15 +7,15 @@
 const payYear = a => String(isAE(a) ? aeDate(a) : has(a.reglement) ? a.reglement : (payPer(a) + '-01')).slice(0, 4);
 // V24.53 page ouverte toute l'année : pour l'année en cours, seulement ce qui est déjà commencé ou reçu, rien de l'avenir
 const taxCours = yr => String(yr) === CURYM.slice(0, 4);
-// V24.58 une ligne par SIRET (deux noms saisis pour le même SIRET se rejoignent, deux établissements d'un employeur se séparent), classées du plus petit au plus grand ;
-// en bas, les employeurs sans SIRET (du plus gros montant au plus petit), puis les organismes
+// V24.58 une ligne par SIRET (deux noms saisis pour le même SIRET se rejoignent, deux établissements d'un employeur se séparent) ;
+// dans chaque tableau, du plus gros montant au plus petit (Congés Spectacles compris), avec ou sans SIRET ; en bas, les organismes qui versent des indemnités
 const taxCle = a => { const s = siretDuContrat(a), n = (a.emp || '—').trim() || '—'; return {id: s ? 's:' + s : 'e:' + n, s}; };
 function taxNom(e) {
   const V = {}; for (const n of [...e.noms].sort((x, y) => x.localeCompare(y, 'fr'))) { const c = empKey(n) || n; if (!V[c]) V[c] = n; }
   const noms = [...e.noms].sort((x, y) => x.localeCompare(y, 'fr')), n0 = noms[0], s = e.g.s, p = empSirets(n0)[0];
   return {k: 'e:' + n0 + (s && p && p !== s ? ':' + s : ''), emp: Object.values(V).join(', '), noms, siret: s};
 }
-const taxTri = (x, y) => !x.siret !== !y.siret ? (x.siret ? -1 : 1) : x.siret ? (x.siret < y.siret ? -1 : x.siret > y.siret ? 1 : 0) : !x.fixe !== !y.fixe ? (x.fixe ? 1 : -1) : y.v - x.v;
+const taxTri = (x, y, k = 'v') => !x.att !== !y.att ? (x.att ? 1 : -1) : y[k] - x[k] || x.emp.localeCompare(y.emp, 'fr');
 const taxTete = '<span class="tx-e2"><span>SIRET</span><span><i class="tx-pt"> · </i>Employeur</span></span>';
 // SIRET puis employeur ; toucher le SIRET le corrige, ou le saisit s'il manque
 const taxEmpH = (r, plus = '', avant = '', sous = '') => '<span class="tx-e2">' + (r.fixe ? '<span class="tx-s">' + (r.siret ? siretFmt(r.siret) : '') + '</span>' : '<button class="tx-s' + (r.siret ? '' : ' no') + '" data-a="taxSir" data-e="' + esc(r.noms.join('\n')) + '" data-v="' + esc(r.siret) + '" aria-label="' + (r.siret ? 'Modifier le SIRET ' : 'Saisir le SIRET de ') + esc(r.siret ? siretFmt(r.siret) : r.emp) + '">' + (r.siret ? siretFmt(r.siret) : 'SIRET à saisir') + '</button>') + '<span class="tx-e">' + avant + esc(r.emp) + plus + '</span>' + sous + '</span>';
@@ -39,7 +39,7 @@ function taxRows(yr) {
   const EI = {}; for (const [ym, q] of Object.entries(calc().ij)) if (ym.slice(0, 4) === String(yr) && ym <= CURYM) for (const [n, x] of Object.entries(q.qui)) EI[n] = (EI[n] || 0) + x.ni;
   const EP = {}; for (const a of S.acts) if (isArret(a)) for (const v of ijVers(a)) if (v.ym.slice(0, 4) === String(yr) && v.ym <= CURYM) EP[ijQui(a)] = (EP[ijQui(a)] || 0) + (v.pas || 0);
   for (const [n, v] of Object.entries(EI)) if (r2(v)) { const k = 'ij:' + n; rows.push({k, emp: n, v: num(off[k]), pr: r2(EP[n] || 0), nb: 0, abs: [], att: true, inc: !has(off[k]), fixe: true}); }
-  return rows.sort(taxTri);
+  return rows.sort((x, y) => taxTri(x, y));
 }
 // #212 heures sup. défiscalisées (case 1GH, exonérées jusqu'à 7 500 € par an) et heures de dépassement (brut, pour information), par employeur, année de paiement
 const HS_PLAF = 7500;
@@ -50,8 +50,8 @@ function taxHS(yr) {
     const hs = num(a.hsex), dp = depassOf(a); if (!hs && !dp) continue;
     const g = taxCle(a), e = E[g.id] || (E[g.id] = {g, noms: new Set(), hs: 0, dp: 0}); e.noms.add((a.emp || '—').trim() || '—'); e.hs += hs; e.dp += dp;
   }
-  const rows = Object.values(E).map(e => { const n = taxNom(e); return {...n, k: n.k.slice(2), v: r2(e.hs), hs: r2(e.hs), dp: r2(e.dp)}; }).sort(taxTri);
-  return {hs: rows.filter(r => r.hs), dp: rows.filter(r => r.dp), tHs: r2(rows.reduce((s, r) => s + r.hs, 0)), tDp: r2(rows.reduce((s, r) => s + r.dp, 0))};
+  const rows = Object.values(E).map(e => { const n = taxNom(e); return {...n, k: n.k.slice(2), v: r2(e.hs), hs: r2(e.hs), dp: r2(e.dp)}; }).sort((x, y) => taxTri(x, y));
+  return {hs: rows.filter(r => r.hs), dp: rows.filter(r => r.dp).sort((x, y) => taxTri(x, y, 'dp')), tHs: r2(rows.reduce((s, r) => s + r.hs, 0)), tDp: r2(rows.reduce((s, r) => s + r.dp, 0))};
 }
 // #129 auto-entrepreneur (régime micro, sans versement libératoire) : chiffre d'affaires encaissé dans l'année, par nature (2042-C-PRO)
 const AE_CASE = {vente: ['5KO', 'Ventes de marchandises'], bic: ['5KP', 'Prestations de services (BIC)'], bnc: ['5HQ', 'Activités libérales (BNC)']};
@@ -114,7 +114,7 @@ function taxPdfR(yr) {
   if (AE.rows.length) tb.push({titre: 'Auto-entrepreneur · déclaration complémentaire', po: 1, court: 1, cols: [{t: 'Case', g: 1, min: 88}, {t: 'Activité', g: 1, libre: 1, min: lib, max: 260}, {t: 'Chiffre d\'affaires', min: 80}, {t: '', min: 80}], rows: AE.rows.map(r => [r.box, r.lbl, fE(r.ca), '']), note: 'Montant encaissé, avant abattement : les impôts l\'appliquent eux-mêmes.'});
   if (rows.length || ARE.on) {
     const p = r2(pr + ARE.pr), t = p1 || ARE.on && ARE.prI;
-    tb.push({titre: '8HV · Prélèvement à la source', po: 1, court: 1, cols: col(RS), rows: [...rows.map(r => [sir(r), nom(r), e(r.pr, r.prI), '']), ...(ARE.on ? [['—', 'France Travail', e(ARE.pr, ARE.prI), '']] : [])], total: [t ? 'Total provisoire' : 'Total 8HV', '', e(p, t), ''],
+    tb.push({titre: '8HV · Prélèvement à la source', po: 1, court: 1, cols: col(RS), rows: [...[...rows].sort((x, y) => taxTri(x, y, 'pr')).map(r => [sir(r), nom(r), e(r.pr, r.prI), '']), ...(ARE.on ? [['—', 'France Travail', e(ARE.pr, ARE.prI), '']] : [])], total: [t ? 'Total provisoire' : 'Total 8HV', '', e(p, t), ''],
       note: (t ? '« * » : incomplet, il manque des bulletins ou des avis de paiement. « — » : pas encore saisi. ' : '') + 'À comparer avec la retenue déjà inscrite dans ta déclaration. Déclarant 2 : case 8IV.'});
   }
   { const t = taxDetail(yr, rows, ARE); if (t) tb.push(t); }

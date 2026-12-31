@@ -7,6 +7,7 @@ const LSKEY = 'intermittence2';
 const TEST = (() => { try { return sessionStorage.getItem('507-test') === '1'; } catch (e) { return false; } })();
 // V21 « Quoi de neuf ? » (page de connexion, Réglages) : seulement ce qui change pour l'utilisateur, sans les corrections
 const NEWS = {v: '24.81', items: [
+  ['Copie d\'un contrat et déclaration d\'impôt', '« Dupliquer » garde maintenant les horaires et les pauses de chaque jour. Un jour ajouté en plus reste sans horaires. Dans « Préparer ma déclaration » et son PDF, les employeurs vont du plus gros montant au plus petit.'],
   ['CSG à 9,2 % en 2027', 'La loi est publiée : l\'allocation chômage et les arrêts maladie versés dès le 1er janvier 2027 passent de 6,2 % à 9,2 % de CSG. Tes montants estimés en tiennent compte. Rien ne change pour les congés maternité et paternité, ni si tu es exonéré ou au taux réduit.'],
   ['Tes heures ne bougent plus toutes seules', 'Dans un contrat déjà rempli, changer plateau, fiction, docu ou une autre option garde tes heures. Seuls tes horaires les recalculent. Les heures que tu as saisies ne sont plus remontées à 8 h par jour à l\'enregistrement.'],
   ['Alerte sans Google Drive', 'Vider le navigateur efface aussi 507 : un bandeau rouge te le rappelle sur l’Accueil, avec un bouton pour enregistrer un fichier de sauvegarde.'],
