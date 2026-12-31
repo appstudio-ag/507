@@ -62,6 +62,45 @@ const CLOCK_I = '<svg class="clk" viewBox="0 0 24 24" aria-hidden="true"><circle
 const LOUPE_I = '<svg viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/></svg>'; // V22.46 (#19)
 const LIST_I = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>';
 function agViewTogH() { const v = agView(); return '<span class="agvt" role="group" aria-label="Affichage"><button data-a="agView" data-v="list" class="' + (v === 'list' ? 'on' : '') + '" aria-label="Liste" aria-pressed="' + (v === 'list') + '">' + LIST_I + '</button><button data-a="agView" data-v="cal" class="' + (v === 'cal' ? 'on' : '') + '" aria-label="Calendrier" aria-pressed="' + (v === 'cal') + '">' + CAL_I + '</button></span>'; }
+// V25.2 bascule liste / calendrier : la page est d'abord redessinée dans son état final, puis l'ancienne vue (gardée par-dessus) part pendant que la nouvelle arrive :
+// le calendrier se déplie comme un volet, et se replie au retour. Seuls transform, opacity et clip-path bougent (left et width pour la pastille de l'interrupteur).
+let AGVFX = null; // termine tout de suite l'animation en cours
+function agViewGo(v) {
+  if (AGVFX) AGVFX();
+  if (v === agView()) { U.agSeen = null; renderPage(); return; }
+  const cal = v === 'cal', old = document.getElementById('agw'), g0 = document.querySelector('.agvt'), calme = calmMotion() || !Element.prototype.animate;
+  const r0 = old.getBoundingClientRect(), p0 = g0.querySelector('.on').getBoundingClientRect().left - g0.getBoundingClientRect().left;
+  try { localStorage.setItem('507-agv', v); } catch (x) {}
+  const ym = U.agYm || CURYM; U.agSeen = ym; renderPage();
+  const w = document.getElementById('agw'), top = document.querySelector('.agtop'), pg = document.getElementById('page');
+  // la liste s'ouvre tout de suite à la bonne place (prochain contrat du mois en cours), au lieu de défiler après coup
+  const ev = !cal && ym === CURYM && [...w.querySelectorAll('.ev[data-de]')].find(e => +e.dataset.de >= TODAY), nav = (document.querySelector('nav') || {offsetHeight: 0}).offsetHeight;
+  AGMV = Date.now(); window.scrollTo(0, 0);
+  if (ev) { const r = ev.getBoundingClientRect(), h = top.offsetHeight; window.scrollTo(0, Math.max(0, r.top + scrollY - h - Math.max(8, (innerHeight - h - nav - r.height) / 2))); }
+  if (calme) return;
+  const an = [], add = [], ease = 'cubic-bezier(.3,.1,.2,1)', go = (e, k, o) => { if (e) an.push(e.animate(k, {duration: 340, easing: ease, fill: 'both', ...o})); };
+  // interrupteur : la pastille glisse en s'étirant un peu, l'icône choisie rebondit
+  const g = document.querySelector('.agvt'), on = g.querySelector('.on'), gr = g.getBoundingClientRect(), br = on.getBoundingClientRect(), k = parseFloat(getComputedStyle(g).width) / gr.width || 1;
+  const pl = document.createElement('i'), L = on.offsetWidth, x1 = (br.left - gr.left) * k, x0 = p0 * k;
+  pl.style.cssText = 'position:absolute;z-index:0;pointer-events:none;border-radius:999px;background:var(--sel);box-shadow:0 1px 3px rgba(21,32,43,.12);height:' + on.offsetHeight + 'px;top:' + (br.top - gr.top) * k + 'px;left:' + x1 + 'px;width:' + L + 'px';
+  g.style.position = 'relative'; g.prepend(pl); add.push(pl); g.querySelectorAll('button').forEach(b => { b.style.zIndex = 1; b.style.transition = 'none'; }); on.style.background = 'none'; on.style.boxShadow = 'none';
+  go(pl, [{left: x0 + 'px', width: L + 'px'}, {left: Math.min(x0, x1) + 'px', width: L * 1.55 + 'px', offset: .45}, {left: x1 + 'px', width: L + 'px'}], {duration: 320});
+  if (x1 < x0) an[0].effect.setKeyframes([{left: x0 + 'px', width: L + 'px'}, {left: (x0 + L - L * 1.55) + 'px', width: L * 1.55 + 'px', offset: .45}, {left: x1 + 'px', width: L + 'px'}]);
+  go(on.querySelector('svg'), [{transform: 'scale(.7)'}, {transform: 'scale(1.18)', offset: .65}, {transform: 'none'}], {duration: 380});
+  // l'ancienne vue reste affichée exactement où elle était, coupée au ras de l'en-tête et du bas de l'écran
+  pg.style.position = 'relative';
+  const vue = document.createElement('div'); vue.setAttribute('aria-hidden', 'true'); vue.style.cssText = 'position:absolute;overflow:hidden;pointer-events:none;left:0;top:0;width:100%';
+  old.style.cssText = 'position:absolute;margin:0;width:' + r0.width * k + 'px'; pg.appendChild(vue); add.push(vue);
+  const v0 = vue.getBoundingClientRect(), hb = top.getBoundingClientRect().bottom; // tout part du ras de l'en-tête
+  vue.style.top = (hb - v0.top) * k + 'px'; vue.style.left = -v0.left * k + 'px'; vue.style.width = document.documentElement.clientWidth * k + 'px'; vue.style.height = Math.max(0, innerHeight - hb) * k + 'px';
+  old.style.top = (r0.top - hb) * k + 'px'; old.style.left = r0.left * k + 'px'; vue.appendChild(old);
+  const c = (cal ? w : old).querySelector('.agcal'), h = c.offsetHeight, o = {duration: 420}, pli = [{clipPath: 'inset(-20px -20px 100% -20px)', transform: 'translateY(-14px)'}, {clipPath: 'inset(-20px -20px -20px -20px)', transform: 'none'}];
+  const suite = [...(cal ? w : old).children].filter(e => e !== c), mv = 'translateY(' + h + 'px)';
+  if (cal) { go(c, pli, o); go(old, [{transform: 'none', opacity: 1}, {opacity: 0, offset: .35}, {transform: mv, opacity: 0}], o); suite.forEach(e => go(e, [{transform: 'translateY(' + -h * .5 + 'px)', opacity: 0}, {opacity: 0, offset: .5}, {transform: 'none', opacity: 1}], o)); }
+  else { go(c, [...pli].reverse(), o); suite.forEach(e => go(e, [{transform: 'none', opacity: 1}, {opacity: 0, offset: .4}, {transform: 'translateY(' + -h * .5 + 'px)', opacity: 0}], o)); go(w, [{transform: mv, opacity: 0}, {opacity: 0, offset: .25}, {transform: 'none', opacity: 1}], o); }
+  const fin = AGVFX = () => { if (AGVFX === fin) AGVFX = null; clearTimeout(t); add.forEach(e => e.remove()); an.forEach(a => a.cancel()); pg.style.position = g.style.position = on.style.background = on.style.boxShadow = ''; g.querySelectorAll('button').forEach(b => { b.style.zIndex = b.style.transition = ''; }); };
+  const t = setTimeout(fin, Math.max(...an.map(a => a.effect.getComputedTiming().endTime)) + 20);
+}
 // jours du mois : trait sous le numéro (passé, prévu, autre jour d'un contrat en pointillé, facture)
 function agDayMap(lo, hi) {
   const M = {};

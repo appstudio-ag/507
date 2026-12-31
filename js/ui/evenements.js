@@ -179,7 +179,7 @@ function globalAct(n, el, e) {
     case 'jourHor': { const a = S.acts.find(x => x.id === d.id); if (!a) return; const L = openFiche(a, {hor: true}), i = dayList(a).indexOf(+d.d), x = (L.F.a.days || [])[i] || {}, k = i < 0 ? '' : !(x.hdeb || a.hdeb) ? 'hdeb' : !(x.hfin || a.hfin) ? 'hfin' : ''; L.F.horOpen = true; if (k) L.F.tp = {i, k}; /* V22.46 (#13) la liste s'ouvre toute seule */ drawLayer(L); setTimeout(() => { const r = L.el && L.el.querySelectorAll('.horb .hrow')[i]; if (r) r.scrollIntoView({block: 'center', behavior: 'smooth'}); }, 350); return; } // V22.18 (#10)
     case 'histTog': U.histOpen = U.histOpen || {}; U.histOpen[d.k] = !U.histOpen[d.k]; return renderPage();
     case 'colTip': return colTip(el);
-    case 'agView': try { localStorage.setItem('507-agv', d.v); } catch (x) {} U.agSeen = null; renderPage(); return;
+    case 'agView': agViewGo(d.v); return;
     case 'agDay': U.agDay = +d.d; return renderPage();
     case 'agNew': { const a = blankAct('emploi'); a.cat = catDefaut(); a.start = a.end = DS(+d.d); a.per = ymOf(a.start); return openFiche(a, {isNew: true}); }
     case 'frTog': return fxToggle($('#page'), '.frd', !U.frOpen, () => { U.frOpen = !U.frOpen; renderPage(); }, () => document.querySelector('[data-a="frTog"] > svg'));

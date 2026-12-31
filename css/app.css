@@ -844,7 +844,7 @@ body{background:none}html{background:var(--bg)}body::before{content:"";position:
   .agtop .agh{gap:4px;margin:0 0 7px}
   .agtop .agh .sp{flex:1}.agtop .agh .qbtn.pg{margin:0 1px}.agtop .agvt button{width:30px}
   .agcal{padding:7px 10px 7px;margin-bottom:8px}.agcal .cal{gap:3px 4px}.agcal .cal .wh{line-height:14px}
-  .agcal .cal.fin button{height:33px;padding-bottom:6px}.agcal .cal.fin button .trs{bottom:4px}
+  .agcal .cal.fin button{height:32px;padding-bottom:6px}.agcal .cal.fin button .trs{bottom:4px}
   .agcal .calleg{gap:1px 10px;margin-top:5px}
   #agw .agdt{margin:0 4px 4px}
   #agw:has(.agcal) .ev{padding:9px 14px}#agw:has(.agcal) .ev .tt{line-height:1.25}#agw:has(.agcal) .ev .ds{margin:1px 0 4px}
@@ -855,3 +855,5 @@ body{background:none}html{background:var(--bg)}body::before{content:"";position:
 
 /* V25.1 copies de secours : une par jour, les autres repliées dessous (openSecours) */
 .li.hrow.secj{min-height:36px;margin:-4px 0 8px;padding:6px 14px}.secj[aria-expanded="true"] svg{transform:rotate(90deg)}.secr{margin:0 0 12px 14px}
+/* V25.2 petit espace entre l'en-tête fixe de l'Agenda et ce qui suit (repris sur la hauteur des cases du calendrier) */
+#agw{padding-top:6px}
