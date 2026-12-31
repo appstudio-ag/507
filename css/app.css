@@ -48,6 +48,11 @@ small{font-size:12px}.sub{color:var(--t2);font-size:12px}.mut{color:var(--t3)}.s
 .fld{display:flex;flex-direction:column;gap:5px;margin-bottom:10px}.fld>label,.lbl{font-size:12px;color:var(--t2)}
 .fld .hint{font-size:12px;color:var(--t3);margin-top:-3px}
 .inp,select.inp,textarea.inp{width:100%;min-width:0;height:48px;border:1px solid var(--in);border-radius:14px;padding:0 14px;background:var(--card);font-size:16px;outline:none}
+/* iPhone : Safari élargit les champs date de leurs marges (box-sizing forcé par son apparence native), la case dépassait de la tuile */
+@supports (-webkit-touch-callout:none){
+  .inp:is([type=date],[type=time],[type=month]){-webkit-appearance:none;appearance:none;box-sizing:border-box;min-width:0;max-width:100%;display:flex;align-items:center}
+  .inp::-webkit-date-and-time-value{margin:0;text-align:left}
+}
 .inp:focus{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-l)}
 textarea.inp{height:auto;min-height:76px;padding:10px 12px;border-radius:10px;resize:vertical;line-height:1.4}
 .inp.big{font-family:var(--num);font-weight:600}
