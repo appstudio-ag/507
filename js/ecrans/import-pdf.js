@@ -103,11 +103,12 @@ function pdfDup(o) {
     let b = '<div class="sub" style="margin:0 0 12px"><b>' + (same ? 'Déjà importé.' : 'Déjà importé, avec des montants différents.') + '</b> ' + o.quoi + (same ? ' Rien de nouveau dans ce PDF.' : ' Écarts :') + '</div>';
     if (!same) b += '<div class="card" style="margin-bottom:12px">' + ec.map(r => '<div class="row" style="font-size:14px;margin-top:4px"><span class="sp" style="color:var(--t2)">' + r[0] + '</span><span class="n">' + esc(r[1] || '—') + ' → <b>' + esc(r[2] || '—') + '</b></span></div>').join('') + '</div>';
     b += '<button class="btn p w s" data-a="dIgn">Ignorer ce PDF</button>';
+    if (o.copie) b += '<button class="btn w s" style="margin-top:8px" data-a="dCop">Garder juste une copie dans mon Drive</button>'; // V24.86
     b += '<button class="btn w s" style="margin-top:8px" data-a="dRepl">' + (same ? 'Ouvrir quand même' : 'Remplacer par le PDF') + '</button>';
     if (o.deux) b += '<button class="btn w s" style="margin-top:8px" data-a="dDeux">Garder les deux</button>';
     return '<div class="sheet dlg"><div class="box">' + sheet({title: o.titre, sub: esc(PDF_LAST ? PDF_LAST.name : ''), body: b}).replace('class="sheet ', 'style="display:flex;flex-direction:column;min-height:0;flex:1" class="') + '</div></div>';
   }, act: n => {
-    const f = {dIgn: o.ign, dRepl: o.repl, dDeux: o.deux}[n]; if (!f) return;
+    const f = {dIgn: o.ign, dRepl: o.repl, dDeux: o.deux, dCop: o.copie}[n]; if (!f) return;
     closeLayer(L); f();
   }};
   openLayer(L);
@@ -141,9 +142,10 @@ const lotNom = fs => fs.length > 1 ? fs.length + ' captures (' + fs.length + ' p
 async function pdfRead(f, ctx) {
   if (Array.isArray(f) && f.length === 1) f = f[0];
   const nom = Array.isArray(f) ? lotNom(f) : pdfNom(f);
-  PDF_LAST = {file: f, name: nom}; // V21 gardé en mémoire pour la visionneuse de la fiche remplie, jamais enregistré
+  PDF_LAST = {file: f, name: nom}; // V21 gardé en mémoire pour la visionneuse de la fiche remplie, jamais enregistré sur l'appareil
   const r = await pdfLire(f, ctx.fmt, nom, null, ctx.uni ? impInconnu : null); if (!r) return;
   r.doc.fichier = nom;
+  PDF_LAST.t = DOC_LU[r.doc.type]; PDF_LAST.h = docVeut(PDF_LAST.t) ? await docCle(f) : ''; // V24.86 à copier dans le Drive de l'utilisateur, s'il l'a choisi
   if (r.doc.type === 'ft-dsm') {
     if (ctx.F && !ctx.F.isNew) { toast('C\'est un justificatif France Travail : importe-le depuis « + »', 5000); return; }
     if (!r.doc.contrats.length) { toast('Aucune activité salariée dans ce justificatif', 5000); return; }
@@ -163,9 +165,10 @@ async function bulPage(ctx, fs) {
   if (fs.some(f => B.files.some(g => g.size === f.size && g.type === f.type))) return toast('Cette capture est déjà dans ce bulletin : choisis l\'autre page', 5000); // V24.35
   const avant = !!(B.partiel && B.partiel.page === 1), lot = avant ? fs.concat(B.files) : B.files.concat(fs); /* V24.33 la première page passe devant */ if (lot.length > 6) return toast('6 pages au plus pour un bulletin', 4000);
   const nom = lotNom(lot), r = await pdfLire(lot, 'bulletin', nom, fs); if (!r) return;
+  const h = docVeut('bul') ? await docCle(lot) : '';
   const met = () => {
     $('#toast').classList.remove('on');
-    PDF_LAST = {file: lot, name: nom};
+    PDF_LAST = {file: lot, name: nom, t: 'bul', h};
     if (PV && PV.L === L) pvEnd(); // la visionneuse repart avec toutes les pages
     bulFill(L, F, Object.assign(r.doc, {fichier: nom, n: 1, sur: 1, suite: null, ocr: true, lien: null}), B.autres, B.k);
   };
@@ -185,6 +188,7 @@ function pageAutre(L, F, v) {
   openLayer(D);
 }
 function openImport(doc) {
+  const D0 = PDF_LAST;
   const R = {doc, cat: 'mix', /* V22.20 (#15) plus de choix technicien / artiste : un cachet sur le document = artiste, sinon la catégorie déjà utilisée pour l'employeur */ actu: !!(doc.valideLe && doc.mois && S.actu[doc.mois] !== doc.valideLe),
     rows: doc.contrats.map((c, i) => { const m = impMatch(c); return {i, c, m, on: m.k === 'new', upd: false, cat: c.cachets > 0 ? 'artiste' : lastCatOf(c.emp) || 'technicien', emp: empKnown(c.emp) || c.emp}; })};
   const L = {html: () => importH(R), act: (n, el) => {
@@ -195,6 +199,7 @@ function openImport(doc) {
     if (n === 'impDays') return openImpDays(R, R.rows[+el.dataset.i]);
     if (n === 'impOk') {
       const {n: nn, u} = impApply(R), ym = doc.mois;
+      docGarde('dsm', D0, {d: ym});
       closeLayer(L);
       const parts = [nn ? plural(nn, 'contrat ajouté', 'contrats ajoutés') : '', u ? plural(u, 'contrat corrigé', 'contrats corrigés') : '', R.actu && doc.valideLe ? monthName(ym) + ' actualisé le ' + fD(doc.valideLe) : ''].filter(Boolean);
       toast(parts.length ? capF(parts.join(' · ')) : 'Rien à changer : tout est déjà dans l\'appli', 4000);
@@ -282,27 +287,31 @@ function importH(R) {
   if (nFl) b += '<div class="sub" style="margin:8px 4px 0;color:var(--amb-t)">Le justificatif ne donne pas les jours travaillés. ' + (nFl > 1 ? nFl + ' contrats ont' : '1 contrat a') + ' moins de 8 h par jour sur leur période : choisis leurs jours maintenant, ou plus tard depuis l\'agenda (« jours à préciser »).</div>';
   if (d.valideLe && d.mois) b += S.actu[d.mois] === d.valideLe && !R.actu ? '<div class="ban ok" style="margin-top:12px">✓ ' + monthCap(d.mois) + ' déjà noté actualisé le ' + fD(d.valideLe) + '</div>'
     : '<div class="card dl" style="margin-top:12px"><div class="dr' + (R.actu ? '' : ' done') + '"><button class="rd sm' + (R.actu ? ' on' : '') + '" data-a="impActu" aria-label="Noter la date d\'actualisation">' + (R.actu ? chk : '') + '</button><div class="sp"><div class="de" style="white-space:normal">Noter ' + monthName(d.mois) + ' actualisé le ' + fD(d.valideLe) + '</div></div></div></div>';
-  b += '<div class="sub" style="margin:14px 4px 0">Lu sur cet appareil : le PDF n\'a été envoyé nulle part et n\'est pas gardé. Seuls l\'employeur, les dates, les heures et le brut sont repris.</div>';
+  b += '<div class="sub" style="margin:14px 4px 0">' + (docVeut('dsm') ? 'Lu sur cet appareil. À la validation, une copie ira dans ton Google Drive.' : 'Lu sur cet appareil : le PDF n\'a été envoyé nulle part et n\'est pas gardé.') + ' Seuls l\'employeur, les dates, les heures et le brut sont repris.</div>';
   const nAdd = rows.filter(r => (r.m.k === 'new' || r.m.k === 'maybe') && r.on).length, nUp = rows.filter(r => r.upd && impCorr(r.m)).length;
   const lbl = nAdd && nUp ? 'Ajouter ' + nAdd + ' · corriger ' + nUp : nAdd ? 'Ajouter ' + plural(nAdd, 'contrat') : nUp ? 'Corriger ' + plural(nUp, 'contrat') : R.actu ? 'Noter la date' : 'Fermer';
   return sheet({title: 'Vérifier avant d\'ajouter', sub: esc(d.titre), back: true, body: b, foot: '<button class="btn p" data-a="impOk">' + lbl + '</button><button class="btn" data-a="close">Annuler</button>'});
 }
 // V22.6 attestation Congés Spectacles : un bulletin à la même date existe déjà → prévenir et demander
 function csDup(doc) {
+  const D0 = PDF_LAST;
   let sess = null, bul = null;
   if (doc.d) for (const c of S.cs || []) { const x = (c.bul || []).find(b => b.d === doc.d); if (x) { sess = c; bul = x; break; } }
   if (!bul) return openCs(null, doc);
   const lab = {brut: 'Brut', net: 'Net avant impôt', netap: 'Net après impôt'};
   pdfDup({titre: 'Congés Spectacles', quoi: 'Un bulletin Audiens du ' + fD(doc.d) + ' est déjà enregistré.',
     rows: Object.keys(lab).filter(k => doc[k] != null).map(k => [lab[k], dupV(bul[k]), dupV(doc[k])]),
+    copie: docVeut('cs') ? () => docGarde('cs', D0, {d: doc.d}) : null,
     ign: () => toast('PDF ignoré : rien n\'a changé'), repl: () => openCs(sess.id, doc, bul.id), deux: () => openCs(null, doc)});
 }
 // V22.6 notification France Travail : même début d'indemnisation déjà enregistré → prévenir et demander
 function notifDup(doc) {
+  const D0 = PDF_LAST;
   const cur = doc.debut ? S.rights.find(x => x.debut === doc.debut) : null;
   if (!cur) return notifLire(doc);
   const lab = {fct: 'Fin de contrat', ajn: 'Allocation nette', sr: 'Salaire de référence', nh: 'Nombre d\'heures'};
   pdfDup({titre: 'Notification France Travail', quoi: 'Une notification avec un début d\'indemnisation le ' + fD(doc.debut) + ' est déjà enregistrée.',
     rows: Object.keys(lab).filter(k => doc[k] != null).map(k => [lab[k], k === 'fct' ? (cur.fct ? fD(cur.fct) : '') : dupV(cur[k]), k === 'fct' ? fD(doc.fct) : dupV(doc[k])]),
+    copie: docVeut('are') ? () => docGarde('are', D0, {d: doc.debut}) : null,
     ign: () => toast('PDF ignoré : rien n\'a changé'), repl: () => notifLire(doc, cur), deux: () => notifLire(doc)});
 }

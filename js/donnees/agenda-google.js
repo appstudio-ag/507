@@ -197,7 +197,7 @@ function gcActive() {
   GC.status = ''; GC.auth = false;
   if (gcScope()) return gcLance();
   try { localStorage.setItem(GCASK, String(Date.now())); } catch (e) {}
-  cloudLogin(true);
+  cloudLogin(GCSCOPE);
 }
 // retour de Google après une demande d'autorisation ; ok = false : refusée ou fenêtre fermée
 function gcRetour(ok) {
@@ -229,13 +229,13 @@ async function gcRetire(id, muet) {
   if (!muet) toast('Calendrier « 507 » supprimé de ton Google Agenda');
 }
 // restauration d'une sauvegarde : le réglage de l'agenda reste celui d'aujourd'hui (sinon l'ancien calendrier serait oublié et créé en double)
-function gcGarde(f) { const g = S.p.gcal, i = S.p.gcalId; f(); S.p.gcal = g; S.p.gcalId = i; }
+function gcGarde(f) { const {gcal, gcalId, docs, docNo} = S.p; f(); Object.assign(S.p, {gcal, gcalId, docs, docNo}); } // V24.86 et celui des documents
 
 // ---------- réglage (Réglages › Compte) et aide ----------
 function gcH() {
   const on = gcOn(), pret = gcPret(), ok = on && pret && !GC.auth && !GC.gone && !GC.status, coupe = ok && !GC.busy && !gcFini() && GC.n > 0;
   const et = GC.busy ? ['', GC.n ? 'envoi : ' + plural(GC.n, 'reste', 'restent') : 'envoi…'] : gcFini() ? ['ok', 'à jour'] : GC.n ? ['amb', plural(GC.n, 'reste', 'restent') + ' à envoyer'] : ['', 'en attente'];
-  let o = '<div class="card"><div class="ct"><span>Google Agenda</span>' + (ok ? '<span class="pill ' + et[0] + '">' + et[1] + '</span>' : '') + '</div>';
+  let o = '<div class="card"><div class="ct">' + titR('agenda', 'Google Agenda') + (ok ? '<span class="pill ' + et[0] + '">' + et[1] + '</span>' : '') + '</div>';
   o += '<button class="swl" data-a="gcTog" role="switch" aria-checked="' + on + '"' + (pret || on ? '' : ' disabled') + ' style="text-align:left' + (pret || on ? '' : ';opacity:.5') + '"><span class="sw' + (on ? ' on' : '') + '"><i></i></span>Mes contrats dans mon agenda</button>';
   o += '<div class="sub" style="margin-top:6px">' + (pret || on ? 'Tes contrats vont tout seuls dans ton Google Agenda, dans un calendrier « 507 » à part. Quand tu modifies ou supprimes un contrat, le calendrier suit. Aucun montant n\'est envoyé.' : 'Connecte d\'abord Google Drive, juste au-dessus.') + '</div>';
   if (on && pret && GC.auth) o += '<div class="small" style="color:var(--amb-t);margin-top:8px">Google demande ton accord pour écrire dans ton agenda.</div><button class="btn s p w" data-a="gcAuth" style="margin-top:8px">Autoriser Google Agenda</button>';

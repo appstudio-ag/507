@@ -52,7 +52,7 @@ function oauthReturn() {
   try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
   let st = null; try { st = localStorage.getItem('507-oauth'); localStorage.removeItem('507-oauth'); } catch (e) {}
   if (p.get('error') && localStorage.getItem(GAUTO) && driveOn()) { CLOUD.fail = true; CLOUD.need = true; CLOUD.status = ''; return null; } // V22.14 reconnexion automatique refusée : fenêtre de choix
-  if (p.get('error') && driveOn() && gcRetour(false)) return null; // V22.48 Google Agenda refusé : la sauvegarde continue comme avant
+  if (p.get('error') && driveOn() && plusRetour(false)) return null; // V22.48 Google Agenda refusé : la sauvegarde continue comme avant
   if (p.get('error')) { CLOUD.status = p.get('error') === 'access_denied' ? 'Connexion refusée : 507 n\'a pas eu ton accord. Réessaie, puis accepte l\'accès à Google Drive.' : 'Connexion impossible' + (st && p.get('state') === st && /^[a-z_]{1,40}$/.test(p.get('error')) ? ' (' + p.get('error') + ')' : '') + '. Réessaie.'; return null; } // V24.47 un lien trafiqué ne choisit plus le texte affiché
   if (!st || p.get('state') !== st) { CLOUD.status = 'Connexion impossible (réponse Google inattendue). Réessaie.'; return null; }
   if (!(p.get('scope') || '').split(' ').includes(GSCOPE)) { CLOUD.status = 'Coche l\'accès à Google Drive pour que la sauvegarde fonctionne.'; return null; }
@@ -66,14 +66,14 @@ function gisClient() {
   if (CLOUD.tc) return CLOUD.tc;
   CLOUD.tc = google.accounts.oauth2.initTokenClient({client_id: GCLIENT, scope: GSCOPE, callback: r => {
     if ((!r || r.error || !r.access_token) && CLOUD.auto) { CLOUD.auto = false; CLOUD.fail = true; CLOUD.status = ''; fondRender(); return; } // V22.14
-    if ((!r || r.error || !r.access_token) && driveOn() && gcRetour(false)) return; // V22.48
+    if ((!r || r.error || !r.access_token) && driveOn() && plusRetour(false)) return; // V22.48
     if (!r || r.error || !r.access_token) { CLOUD.status = r && r.error === 'access_denied' ? 'Connexion refusée : 507 n\'a pas eu ton accord. Réessaie, puis accepte l\'accès à Google Drive.' : 'Connexion impossible' + (r && r.error ? ' (' + r.error + ')' : ''); renderAll(); return; }
     if (google.accounts.oauth2.hasGrantedAllScopes && !google.accounts.oauth2.hasGrantedAllScopes(r, GSCOPE)) { CLOUD.status = 'Coche l\'accès à Google Drive pour que la sauvegarde fonctionne.'; renderAll(); return; }
     CLOUD.tok = r.access_token; CLOUD.exp = Date.now() + (+r.expires_in || 3600) * 1000; CLOUD.sc = r.scope || ''; CLOUD.need = false; CLOUD.fail = false; CLOUD.auto = false; CLOUD.status = '';
     try { localStorage.setItem(DTOK, JSON.stringify({t: CLOUD.tok, e: CLOUD.exp, s: CLOUD.sc})); } catch (e) {}
     const first = !driveOn(); localStorage.setItem(DKEY, '1');
     cloudPull(first).finally(() => gcSuite());
-  }, error_callback: e => { if (!CLOUD.auto && driveOn() && gcRetour(false)) return; if (CLOUD.auto) { CLOUD.auto = false; CLOUD.fail = true; CLOUD.status = ''; fondRender(); return; } CLOUD.status = e && e.type === 'popup_closed' ? 'Fenêtre Google fermée avant la fin.' : e && e.type === 'popup_failed_to_open' ? 'La fenêtre Google n\'a pas pu s\'ouvrir (bloqueur de fenêtres ?).' : 'Connexion impossible'; renderAll(); }});
+  }, error_callback: e => { if (!CLOUD.auto && driveOn() && plusRetour(false)) return; if (CLOUD.auto) { CLOUD.auto = false; CLOUD.fail = true; CLOUD.status = ''; fondRender(); return; } CLOUD.status = e && e.type === 'popup_closed' ? 'Fenêtre Google fermée avant la fin.' : e && e.type === 'popup_failed_to_open' ? 'La fenêtre Google n\'a pas pu s\'ouvrir (bloqueur de fenêtres ?).' : 'Connexion impossible'; renderAll(); }});
   return CLOUD.tc;
 }
 async function cloudInit() {
@@ -111,8 +111,9 @@ function autoRenew(open) {
   const h = localStorage.getItem(GHINT);
   try { gisClient().requestAccessToken(h ? {prompt: '', login_hint: h} : {prompt: ''}); } catch (e) { CLOUD.auto = false; }
 }
-// V23.20 suite de l'activation de Google Agenda, une fois le compte vérifié
-function gcSuite() { compteVu().then(ok => { if (ok) gcRetour(true); }).catch(() => {}); }
+// V23.20 suite de l'activation de Google Agenda ou de la copie des documents (V24.86), une fois le compte vérifié
+const plusRetour = ok => gcRetour(ok) || docRetour(ok);
+function gcSuite() { compteVu().then(ok => { if (ok) { plusRetour(true); docGo(); } }).catch(() => {}); }
 // #209 Google déconnecté à l'ouverture : page de connexion (à chaque ouverture), avec un bouton pour continuer hors ligne
 const googleOff = () => CLOUD.mode === 'drive' && (!driveOn() || CLOUD.need || !tokOk());
 const offMode = () => googleOff() && CLOUD.offline;
@@ -136,9 +137,9 @@ document.addEventListener('click', e => {
   if (b.dataset.a === 'gateTest') { try { sessionStorage.setItem('507-test', '1'); } catch (x) {} location.reload(); return; }
   if (b.dataset.a === 'gateLogin') cloudLogin();
 }, true);
-// agenda = true : demande aussi l'accès à Google Agenda (déjà fait si l'envoi est activé)
-async function cloudLogin(agenda) {
-  const plus = agenda || (!driveOn() || CLOUD.need) && gcOn() ? GCSCOPE : '', ask = () => gisClient().requestAccessToken({prompt: driveOn() ? '' : 'consent', scope: GSCOPE + (plus ? ' ' + plus : '')});
+// dem : autorisation demandée en plus (GCSCOPE, DOCSCOPE) ; à la reconnexion, celles des options activées
+async function cloudLogin(dem) {
+  const plus = dem || (!driveOn() || CLOUD.need ? [gcOn() && GCSCOPE, docOn() && DOCSCOPE].filter(Boolean).join(' ') : ''), ask = () => gisClient().requestAccessToken({prompt: driveOn() ? '' : 'consent', scope: GSCOPE + (plus ? ' ' + plus : '')});
   if (CLOUD.mode !== 'drive') return;
   CLOUD.status = ''; CLOUD.auto = false;
   if (redirApp()) {
@@ -192,7 +193,7 @@ async function cloudSync() {
     if (!await compteVu()) { CLOUD.busy = false; return; } // V23.20 jamais de synchro avec les données d'un autre compte
     clearTimeout(saveT); saveLocal0();
     res = await driveSync();
-    CLOUD.busy = false; driveDone(); secRevenu(res.local); gcSync().catch(() => {}); // V22.48 puis le Google Agenda, avec les données de tous les appareils
+    CLOUD.busy = false; driveDone(); secRevenu(res.local); gcSync().catch(() => {}); docGo(); // V22.48 puis le Google Agenda, avec les données de tous les appareils
   } catch (e) { CLOUD.busy = false; driveErr(e); }
   if (res.local) fondRender();
   if (CLOUD.dirty) cloudPush();

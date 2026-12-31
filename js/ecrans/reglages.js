@@ -13,6 +13,24 @@ function regGo(L, d, v) {
   U.regFrom = i; U.regTab = RTABS[j][0]; U.anim = j > i ? 'R' : 'L'; U.animW = 'reg';
   drawLayer(L); const bd = L.el.querySelector('.bd'); if (bd) bd.scrollTop = 0;
 }
+// V24.86 titre de chaque bloc des Réglages avec son icône au trait (même grille que BD_ICO, accueil.js) : bleu, rouge pour l'effacement
+const REG_ICO = {
+  compte: svg('<circle cx="12" cy="8" r="4.2"/><path d="M4 20.500c.6-4.200 3.800-6.300 8-6.300s7.400 2.100 8 6.300"/>'),
+  docs: svg('<path d="M3 18.500v-13A1.500 1.500 0 0 1 4.500 4h4.700l2.300 2.800h8A1.500 1.500 0 0 1 21 8.300v10.200a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 18.500z"/><path d="M12 16.800v-5.300M9.700 13.600 12 11.300l2.300 2.300"/>'),
+  agenda: I.cal,
+  rappel: svg('<path d="M6 10a6 6 0 0 1 12 0c0 4.500 1.200 6 2.200 7H3.800c1-1 2.200-2.500 2.200-7zM10 20.300a2.200 2.200 0 0 0 4 0"/>'),
+  look: svg('<circle cx="12" cy="12" r="8.500"/><path d="M12 3.500v17M12 8l5.500-1.500M12 12h8.300M12 16l5.500 1.500"/>'),
+  sauve: svg('<path d="M12 3v11.500M7.700 10.300 12 14.600l4.300-4.300M4 15.500v3.500a1.500 1.500 0 0 0 1.500 1.500h13a1.500 1.500 0 0 0 1.500-1.500v-3.500"/>'),
+  aide: svg('<circle cx="12" cy="12" r="8.500"/><path d="M9.500 9.700a2.550 2.550 0 1 1 3.700 2.300c-.8.400-1.200.9-1.200 1.700M12 16.600v.1"/>'),
+  mots: svg('<path d="M12 6.500C10 5 7 4.500 3.500 4.700v13.600C7 18.100 10 18.600 12 20.100c2-1.500 5-2 8.500-1.800V4.700C17 4.500 14 5 12 6.500zM12 6.500v13.600"/>'),
+  efface: I.trash,
+  calc: svg('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.500 7h7M8.500 11.500v.1M12 11.500v.1M15.500 11.500v.1M8.500 14.500v.1M12 14.500v.1M15.500 14.500v3M8.500 17.500v.1M12 17.500v.1"/>'),
+  ae: svg('<path d="M4.500 11v9h15v-9M3 8.500 5 4h14l2 4.500a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0zM10 20v-5.500h4V20"/>'),
+  bareme: svg('<path d="M12 3.500v17M8 20.500h8M5 6.500h14M5 6.500l-2.500 7a2.700 2.700 0 0 0 5 0zM19 6.500l-2.500 7a2.700 2.700 0 0 0 5 0z"/>'),
+  conv: svg('<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M8.500 14.700l2.300 2.300 4.700-4.700"/>'),
+  emp: svg('<path d="M4.500 21V4.500A1.500 1.500 0 0 1 6 3h7a1.500 1.500 0 0 1 1.500 1.500V21M14.500 9.500H18a1.500 1.500 0 0 1 1.500 1.500v10M3 21h18M8 7.500h3M8 11.500h3M8 15.500h3"/>'),
+};
+const titR = (k, nom) => '<span class="bdh tit reg' + (k === 'efface' ? ' rg' : '') + '"><span class="bdi">' + REG_ICO[k] + '</span><b>' + nom + '</b></span>';
 const RTABS = [['compte', 'Compte'], ['calc', 'Calculs'], ['conv', 'Conventions']];
 function regSeg(from) {
   const seg = document.querySelector('#rseg'); if (!seg) return; const ind = seg.querySelector('.ind'), bs = seg.querySelectorAll('button');
@@ -26,20 +44,21 @@ function settingsH() {
   let b = '<div class="seg sego" id="rseg"><i class="ind"></i>' + RTABS.map(([v, l]) => '<button data-a="rtab" data-v="' + v + '" class="' + (v === rt ? 'on' : '') + '">' + l + '</button>').join('') + '</div><div style="height:12px"></div><div id="rw" data-anim>';
   if (rt === 'compte') {
   // Réglages › Compte : le compte d'abord, puis la sauvegarde, puis le reste
-  b += '<div class="card"><h3>Compte</h3>' + cloudH();
+  b += '<div class="card"><h3>' + titR('compte', 'Compte') + '</h3>' + cloudH();
   b += '<div class="fld" style="margin-top:10px"><label>Prénom (accueil)</label><input class="inp" data-p="prenom" aria-label="Prénom" value="' + esc(p.prenom) + '"></div>';
   b += '<button class="btn s w" style="margin-top:4px" data-a="orlaim">Importer CSV</button><div class="sub" style="text-align:center;margin:6px 0 0">Reprendre des contrats depuis un tableur (Excel, Numbers…)</div>';
   if (!S.acts.length) b += '<button class="btn s w o" style="margin-top:10px" data-a="demo">Charger des données d\'exemple</button>';
   b += '<button class="li" data-a="instHow" style="margin-top:8px"><div class="sp"><b>Installer l\'appli sur ' + (instState().mobile ? 'mon téléphone' : 'mon ordinateur') + '</b><span>' + (instState().standalone ? 'déjà installée ✓' : 'en 3 gestes, depuis ton navigateur') + '</span></div>' + I.right + '</button>';
   b += '<button class="li" data-a="shareApp"><div class="sp"><b>Partager l\'appli</b><span>envoyer le lien à un ou une collègue</span></div>' + I.right + '</button>';
   b += '</div>';
+  b += docH(); // V24.86 documents.js
   b += gcH(); // V22.48 Google Agenda
-  { const on = rappelHor(); b += '<div class="card"><h3>Rappel</h3><button class="swl" data-a="pset" data-k="rappelVeille" data-v="' + (on ? 'non' : 'oui') + '" role="switch" aria-checked="' + on + '"><span class="sw' + (on ? ' on' : '') + '"><i></i></span>Me rappeler de saisir mes horaires</button><div class="sub" style="margin-top:6px">Une carte dans le carrousel de l\'accueil, les jours où tu travailles, et le lendemain s\'il manque les horaires de la veille.</div></div>'; } // V22.18 (#21) rappel facultatif
-  { const v = themeLit(); b += '<div class="card"><h3>Apparence</h3><div class="seg" role="group" aria-label="Apparence">' + [['auto', 'Automatique'], ['clair', 'Clair'], ['sombre', 'Sombre']].map(([k, l]) => '<button data-a="theme" data-v="' + k + '" aria-pressed="' + (k === v) + '" class="' + (k === v ? 'on' : '') + '">' + l + '</button>').join('') + '</div><div class="sub" style="margin-top:8px">Automatique suit le réglage de ton appareil. Ce choix ne vaut que pour cet appareil.</div></div>'; } // V24.9 js/theme.js
+  { const on = rappelHor(); b += '<div class="card"><h3>' + titR('rappel', 'Rappel') + '</h3><button class="swl" data-a="pset" data-k="rappelVeille" data-v="' + (on ? 'non' : 'oui') + '" role="switch" aria-checked="' + on + '"><span class="sw' + (on ? ' on' : '') + '"><i></i></span>Me rappeler de saisir mes horaires</button><div class="sub" style="margin-top:6px">Une carte dans le carrousel de l\'accueil, les jours où tu travailles, et le lendemain s\'il manque les horaires de la veille.</div></div>'; } // V22.18 (#21) rappel facultatif
+  { const v = themeLit(); b += '<div class="card"><h3>' + titR('look', 'Apparence') + '</h3><div class="seg" role="group" aria-label="Apparence">' + [['auto', 'Automatique'], ['clair', 'Clair'], ['sombre', 'Sombre']].map(([k, l]) => '<button data-a="theme" data-v="' + k + '" aria-pressed="' + (k === v) + '" class="' + (k === v ? 'on' : '') + '">' + l + '</button>').join('') + '</div><div class="sub" style="margin-top:8px">Automatique suit le réglage de ton appareil. Ce choix ne vaut que pour cet appareil.</div></div>'; } // V24.9 js/theme.js
   // #145 sauvegarde en fichier
   const lf = p.lastFile, lfd = lf ? Math.round(TODAY - D(lf)) : null, dv = driveAJour(), quand = lf ? (lfd < 1 ? 'aujourd\'hui' : 'il y a ' + plural(lfd, 'jour', 'jours')) : '';
-  b += '<div class="card"><div class="ct"><span>Sauvegarde</span>' + (dv ? '<span class="pill ok">Google Drive : à jour</span>' : lf ? '<span class="pill ' + (lfd > 30 ? 'amb' : 'ok') + '">' + (lfd < 1 ? 'faite ' : '') + quand + '</span>' : '<span class="pill amb">jamais faite</span>') + '</div><div class="sub" style="margin:-6px 0 10px">Un fichier avec toutes tes données : contrats, virements, droits et réglages.' + (dv ? ' En plus de Google Drive, si tu veux.' + (lf ? ' Dernier fichier : ' + quand + '.' : '') : '') + '</div><button class="btn p w" data-a="bkFile">Télécharger la sauvegarde</button><div class="sub" style="text-align:center;margin:6px 0 8px;font-size:12px">' + bkName() + '</div><button class="btn o w" data-a="bkOpen">Restaurer depuis un fichier</button>' + secLigneH() + '</div>';
-  b += '<div class="card"><h3>Aide</h3><button class="li" data-a="faq"><div class="sp"><b>Questions fréquentes</b><span>' + faqN() + ' réponses rapides</span></div>' + I.right + '</button></div>'; // V24.39
+  b += '<div class="card"><div class="ct">' + titR('sauve', 'Sauvegarde') + '' + (dv ? '<span class="pill ok">Google Drive : à jour</span>' : lf ? '<span class="pill ' + (lfd > 30 ? 'amb' : 'ok') + '">' + (lfd < 1 ? 'faite ' : '') + quand + '</span>' : '<span class="pill amb">jamais faite</span>') + '</div><div class="sub" style="margin:-6px 0 10px">Un fichier avec toutes tes données : contrats, virements, droits et réglages.' + (dv ? ' En plus de Google Drive, si tu veux.' + (lf ? ' Dernier fichier : ' + quand + '.' : '') : '') + '</div><button class="btn p w" data-a="bkFile">Télécharger la sauvegarde</button><div class="sub" style="text-align:center;margin:6px 0 8px;font-size:12px">' + bkName() + '</div><button class="btn o w" data-a="bkOpen">Restaurer depuis un fichier</button>' + secLigneH() + '</div>';
+  b += '<div class="card"><h3>' + titR('aide', 'Aide') + '</h3><button class="li" data-a="faq"><div class="sp"><b>Questions fréquentes</b><span>' + faqN() + ' réponses rapides</span></div>' + I.right + '</button></div>'; // V24.39
   b += lexCardH() + effLigneH(); // #171 ; V24.39 effacer.js
   }
   if (rt === 'calc') {
@@ -48,11 +67,11 @@ function settingsH() {
   // valeurs figées : on ne les change que par « Ajouter un changement »
   const f = (k, l) => { const L = paramList(k), cur = [...L].reverse().find(e => e.d <= today) || L[0]; return '<div class="fld"><label>' + l + '</label><div class="inp ro">' + (cur ? fN(cur.v, PARAMS[k][2]) : '—') + '</div><span class="hint" style="margin-top:0">' + (cur ? (cur.d < '2001' ? 'valeur de départ' : 'depuis le ' + fD(cur.d)) + (cur.src === 'moi' ? ' · modifié' : ' · officiel') : '') + '</span></div>'; };
   b += '<button class="btn p w" data-a="histAdd" style="margin-bottom:12px">+ Ajouter un changement</button>';
-  b += '<div class="card"><h3>Paramètres de calcul</h3><div class="g2">' + f('ajmin', 'AJ minimale (€)') + f('pmss', 'Plafond mensuel Sécu (€)') + f('seuil', 'Seuil exonération CSG (€/j)') + f('smic', 'SMIC horaire brut') + f('abat', 'Abattement contrats courts (€)') + '</div>';
+  b += '<div class="card"><h3>' + titR('calc', 'Paramètres de calcul') + '</h3><div class="g2">' + f('ajmin', 'AJ minimale (€)') + f('pmss', 'Plafond mensuel Sécu (€)') + f('seuil', 'Seuil exonération CSG (€/j)') + f('smic', 'SMIC horaire brut') + f('abat', 'Abattement contrats courts (€)') + '</div>';
   b += '<div class="sub" style="margin:-2px 0 10px">Pour changer un montant, utilise « Ajouter un changement » en haut : le nouveau montant s\'applique à partir de la date choisie, les mois d\'avant gardent l\'ancien. Le SMIC horaire sert à convertir tes factures en heures.</div>';
   b += '<div class="lbl" style="margin-bottom:6px">CSG sur l\'allocation</div>' + segH('csg', [['plein', 'Taux plein'], ['reduit', 'Réduit'], ['exo', 'Exonéré']], p.csg, 'data-a="pset"') + '</div>';
   // #131 cotisations URSSAF du micro-entrepreneur
-  b += '<div class="card"><h3>Auto-entrepreneur</h3><div class="g2">' + f('aeTv', 'Vente (%)') + f('aeTb', 'Services BIC (%)') + f('aeTn', 'BNC (%)') + '</div><div class="sub">Pourcentage du montant facturé. Il est retiré de tes revenus pour afficher ce qu\'il te reste vraiment. S\'y ajoute la contribution à la formation professionnelle : ' + pcList(AE_FK) + '.</div>';
+  b += '<div class="card"><h3>' + titR('ae', 'Auto-entrepreneur') + '</h3><div class="g2">' + f('aeTv', 'Vente (%)') + f('aeTb', 'Services BIC (%)') + f('aeTn', 'BNC (%)') + '</div><div class="sub">Pourcentage du montant facturé. Il est retiré de tes revenus pour afficher ce qu\'il te reste vraiment. S\'y ajoute la contribution à la formation professionnelle : ' + pcList(AE_FK) + '.</div>';
   // V20 versement libératoire (par année) et ACRE
   b += '<div class="sub" style="margin-top:6px">Le versement libératoire se règle dans Admin › Taux d\'impôt.</div>';
   const ae1 = acreEnd(), acOn = p.aeAcre === '1';
@@ -64,11 +83,11 @@ function settingsH() {
   b += baremesH();
   }
   if (rt === 'conv') {
-  b += '<div class="card"><h3>Modèles de conventions</h3>';
+  b += '<div class="card"><h3>' + titR('conv', 'Modèles de conventions') + '</h3>';
   for (const k of Object.keys(CONV_DEF)) { const r = convRules(k, DS(TODAY)); b += '<button class="li" data-a="convEdit" data-k="' + k + '"><div class="sp"><b>' + CONV_DEF[k].name + '</b><span>IDCC ' + CONV_DEF[k].idcc + (has(r.baseS) ? ' · base ' + fE(num(r.baseS), 2) + ' / ' + fH(num(r.baseH) || 8) + ' h' : '') + ' · sup. dès la ' + esc((r.hsem ? r.w1h + 'e h de la semaine +' + r.w1p : r.t1h + 'e h +' + r.t1p) + ' % · nuit ' + r.nDeb + '–' + r.nFin + ' +' + r.nP + ' %') + ((S.convV[k] || []).length ? ' · ' + plural(S.convV[k].length, 'barème daté', 'barèmes datés') : '') + '</span></div>' + I.right + '</button>'; }
   b += '<div class="sub">Un modèle sert à tous les employeurs qui suivent cette convention. Pour un seul employeur, ouvre-le dans la liste Employeurs.</div></div>';
   const ek = Object.keys(knownEmps()).sort((x, y) => x.localeCompare(y, 'fr'));
-  if (ek.length) { const q = sugNorm(U.empQ || ''); b += '<div class="card"><h3>Employeurs</h3><div class="srch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input class="inp" data-q="emp" autocomplete="off" placeholder="Rechercher un employeur" aria-label="Rechercher un employeur" value="' + esc(U.empQ || '') + '"></div>'; for (const e of ek) { const x = S.emps[e] || {}; b += '<button class="li" data-a="empEdit" data-n="' + esc(sugNorm(e)) + '" data-e="' + esc(e) + '"' + (q && !sugNorm(e).includes(q) ? ' hidden' : '') + '><div class="sp"><b>' + esc(e) + '</b><span>' + (x.conv ? CONV_DEF[x.conv].name : 'aucune convention') + (num(x.baseC) ? ' · cachet ' + fE(num(x.baseC), 2) : '') + (num(x.baseC) && !num(x.baseS) ? '' : ' · base ' + fH(num(x.baseH) || (x.conv && num(convRules(x.conv, DS(TODAY)).baseH)) || 8) + ' h' + (num(x.baseS) ? ' · ' + fE(num(x.baseS), 2) + '/j' : num(x.rate) ? ' · ' + fE(num(x.rate), 2) + '/h' : '')) + '</span></div>' + I.right + '</button>'; } b += '<div class="sub" id="empNone"' + (q && !ek.some(e => sugNorm(e).includes(q)) ? '' : ' hidden') + '>Aucun employeur ne correspond.</div></div>'; }
+  if (ek.length) { const q = sugNorm(U.empQ || ''); b += '<div class="card"><h3>' + titR('emp', 'Employeurs') + '</h3><div class="srch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input class="inp" data-q="emp" autocomplete="off" placeholder="Rechercher un employeur" aria-label="Rechercher un employeur" value="' + esc(U.empQ || '') + '"></div>'; for (const e of ek) { const x = S.emps[e] || {}; b += '<button class="li" data-a="empEdit" data-n="' + esc(sugNorm(e)) + '" data-e="' + esc(e) + '"' + (q && !sugNorm(e).includes(q) ? ' hidden' : '') + '><div class="sp"><b>' + esc(e) + '</b><span>' + (x.conv ? CONV_DEF[x.conv].name : 'aucune convention') + (num(x.baseC) ? ' · cachet ' + fE(num(x.baseC), 2) : '') + (num(x.baseC) && !num(x.baseS) ? '' : ' · base ' + fH(num(x.baseH) || (x.conv && num(convRules(x.conv, DS(TODAY)).baseH)) || 8) + ' h' + (num(x.baseS) ? ' · ' + fE(num(x.baseS), 2) + '/j' : num(x.rate) ? ' · ' + fE(num(x.rate), 2) + '/h' : '')) + '</span></div>' + I.right + '</button>'; } b += '<div class="sub" id="empNone"' + (q && !ek.some(e => sugNorm(e).includes(q)) ? '' : ' hidden') + '>Aucun employeur ne correspond.</div></div>'; }
   }
   b += '</div>';
   b += newsH(U.newsOpen); // « Quoi de neuf » en bas des Réglages (V22.17), dernière nouveauté visible, historique au clic
@@ -84,7 +103,7 @@ function baremesH() {
     ['Allocation', [li('Allocation minimale', fE(offAt('ajmin', t), 2), off('ajmin')), li('Seuil sans CSG', fE(offAt('seuil', t), 2), off('seuil')), li('CSG', fN(offAt('csgrr', t), 1) + ' %', off('csgrr')), rv ? li('Hausse de juillet', rv[1] ? fN(rv[1], 1) + ' %' : 'aucune', rv[0]) : '']],
     ['Impôt', [li('Grille du taux neutre', '', der(NEUTRE.map(x => x.d))), li('Part saisissable (trop-perçu)', '', '2026-01-01')]],
     ['Conventions', Object.keys(CONV_DEF).filter(conv).map(k => li(CONV_DEF[k].name, '', conv(k)))]];
-  return '<div class="card"><div class="ct"><span>Barèmes officiels</span><span class="pill ok">à jour du ' + fD(MINIMA.maj || '') + '</span></div>' + T.map(([h, L], i) => '<div class="lbl" style="margin:' + (i ? 10 : -4) + 'px 0 2px">' + h + '</div>' + L.join('')).join('') + '<div class="sub" style="margin-top:8px">La date est celle où chaque montant a commencé à s\'appliquer. Les prochains sont ajoutés quand ils sont publiés.</div></div>';
+  return '<div class="card"><div class="ct">' + titR('bareme', 'Barèmes officiels') + '<span class="pill ok">à jour du ' + fD(MINIMA.maj || '') + '</span></div>' + T.map(([h, L], i) => '<div class="lbl" style="margin:' + (i ? 10 : -4) + 'px 0 2px">' + h + '</div>' + L.join('')).join('') + '<div class="sub" style="margin-top:8px">La date est celle où chaque montant a commencé à s\'appliquer. Les prochains sont ajoutés quand ils sont publiés.</div></div>';
 }
 function settingsInput(L, el, ev) {
   if (el.dataset.q === 'emp') { U.empQ = el.value; const q = sugNorm(el.value); let n = 0; L.el.querySelectorAll('[data-a=empEdit]').forEach(x => { const ok = !q || x.dataset.n.includes(q); x.hidden = !ok; if (ok) n++; }); const nn = L.el.querySelector('#empNone'); if (nn) nn.hidden = n > 0; return; }
@@ -112,6 +131,7 @@ function settingsAct(L, n, el) {
   if (n === 'empEdit') return openEmp(el.dataset.e, () => drawLayer(L));
   if (n === 'pset') { S.p[el.dataset.k] = el.dataset.v; changed(); return; }
   if (n.startsWith('gc')) return gcAct(n);
+  if (/^doc(Tog|Type|Auth)$/.test(n)) return docAct(n, el);
   if (n === 'login') return cloudLogin();
   if (n === 'logout') return cloudLogout();
   if (n === 'retirer') return openRetirer();
@@ -225,10 +245,10 @@ function notifLire(doc, cur) { // cur : notification déjà enregistrée à remp
   for (const k of ['ajn', 'sr', 'nh', 'fcp', 'fsal', 'fspe']) if (doc[k] != null) v[k] = sNum(doc[k]);
   const lab = {debut: 'début d\'indemnisation', fct: 'fin de contrat', cat: 'annexe', ajn: 'allocation nette', sr: 'salaire de référence', nh: 'nombre d\'heures'};
   const man = (doc.manque || []).map(k => lab[k]).filter(Boolean);
-  FORM_NOTIF = true;
+  FORM_NOTIF = true; const D0 = PDF_LAST;
   const L = openForm({title: 'Notification France Travail', fields: RIGHT_FIELDS, value: v,
     top: '<div class="pfic" style="margin:0 0 6px">' + I.doc + '<span>' + esc(doc.fichier || 'PDF') + '</span></div><div class="sub" style="margin:0 0 12px"><b>Rempli avec la notification.</b> Vérifie chaque valeur avec le PDF, puis enregistre.' + (man.length ? ' <span style="color:var(--amb-t)">Pas trouvé : ' + man.join(', ') + '. À saisir.</span>' : '') + '</div>',
-    onSave: x => { const m = rightMiss(x); if (m) { toast(m, 3500); return false; } if (cur && S.rights.includes(cur)) Object.assign(cur, x); else S.rights.push({...x}); }});
+    onSave: x => { const m = rightMiss(x); if (m) { toast(m, 3500); return false; } if (cur && S.rights.includes(cur)) Object.assign(cur, x); else S.rights.push({...x}); docGarde('are', D0, {d: x.debut}); }});
   if (PDF_LAST) { L.pdf = PDF_LAST; setTimeout(pvSync, 0); }
 }
 // V22.41 champs obligatoires : message affiché si le formulaire n'est pas complet, sinon ''

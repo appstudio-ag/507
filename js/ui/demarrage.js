@@ -315,6 +315,7 @@ function openCs(id, doc, bid) { // doc : attestation Audiens lue dans un PDF (V2
     note = '<div class="pfic" style="margin:0 0 6px">' + I.doc + '<span>' + esc(doc.fichier || 'PDF') + '</span></div><div class="sub" style="margin:0 0 12px"><b>Rempli avec l\'attestation.</b> Vérifie chaque montant avec le PDF, puis enregistre.' + (man.length ? ' <span style="color:var(--amb-t)">Pas trouvé : ' + man.join(', ') + '. À saisir.</span>' : '') + '</div>';
   }
   if (!v.bul || !v.bul.length) v.bul = [blankB()];
+  const D0 = doc && PDF_LAST, x0 = doc && v.bul[+deb.split('.')[1]]; // V24.86 document à copier, et son bulletin
   let arm = false;
   const recvTxt = b => { const r = csRecv(b); return r == null ? '' : r.toFixed(2).replace('.', ','); };
   const L = {html: () => {
@@ -345,6 +346,7 @@ function openCs(id, doc, bid) { // doc : attestation Audiens lue dans un PDF (V2
       v.bul = v.bul.filter(x => ['d', 'brut', 'net', 'nimp', 'netap'].some(f => has(x[f])) || x.recv);
       if (v.bul.some(x => !has(x.d))) return toast('Saisis la date de chaque bulletin');
       if (cur) Object.assign(cur, v); else S.cs.push(v);
+      if (D0 && v.bul.includes(x0)) docGarde('cs', D0, {d: x0.d});
       closeLayer(L); CACHE = CAPC = null; changed(); return;
     }
   }};

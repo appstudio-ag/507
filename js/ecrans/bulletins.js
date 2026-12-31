@@ -76,6 +76,7 @@ function bulOpen(c, ctx) {
     const nx = () => { if (c.suite) setTimeout(() => bulOpen(c.suite, {}), 450); };
     return pdfDup({titre: 'Bulletin de salaire', quoi: 'Le contrat ' + (m.car.emp ? 'chez ' + esc(m.car.emp) + ' ' : '') + (c.du ? (c.du === c.au ? 'du ' + fD(c.du) : 'du ' + fD(c.du) + ' au ' + fD(c.au)) : '') + ' a déjà son bulletin.',
       rows: BUL_F.filter(([f, x]) => f === 'reglement' ? !!c.paiement : c[x] != null).map(([f, x, l]) => [l[0].toUpperCase() + l.slice(1), f === 'reglement' ? (m.car.reglement ? fD(m.car.reglement) : '') : dupV(m.car[f]), f === 'reglement' ? fD(c.paiement) : dupV(c[x])]),
+      copie: docVeut('bul') && PDF_LAST && PDF_LAST.h && m.car.dbul !== PDF_LAST.h ? () => { m.car.dbul = docGarde('bul', PDF_LAST, {d: m.car.start, emp: m.car.emp}); changed(); nx(); } : null,
       ign: () => { toast('Bulletin ignoré : rien n\'a changé'); nx(); }, repl: () => bulOpen(Object.assign(c, {vu: true}), {}), deux: m.k === 'deja' ? () => bulOpen(Object.assign(c, {pasDeja: true}), {}) : null});
   }
   if (m.car) { const L = openFiche(m.car); return bulFill(L, L.F, c, m.M.filter(x => x !== m.car), m.k); }
@@ -114,7 +115,7 @@ function bulNeuf(c, L, F) {
   bulFill(L, F, c, M, 'ok');
 }
 function bulFill(L, F, c, autres, k) {
-  if (PDF_LAST) { L.pdf = PDF_LAST; setTimeout(pvSync, 0); } // V21 visionneuse du bulletin lu
+  if (PDF_LAST) { L.pdf = F.doc = PDF_LAST; setTimeout(pvSync, 0); } // V21 visionneuse du bulletin lu ; V24.86 copié à l'enregistrement (docFiche)
   const a = F.a, avant = {...a};
   const M = [a, ...autres].sort((x, y) => x.start < y.start ? -1 : x.start > y.start ? 1 : 0), P = bulParts(M, c);
   if (c.heures != null) a.heuresb = sNum(c.heures); // totaux du bulletin
@@ -178,6 +179,7 @@ function bulNote(F) {
   if (B.dec) l.push('<span class="am">Dates du bulletin : ' + (B.dec[0] === B.dec[1] ? 'le ' + fD(B.dec[0]) : 'du ' + fD(B.dec[0]) + ' au ' + fD(B.dec[1])) + '. Corrige celles du contrat si elles sont fausses.</span>'); // V24.72
   if (B.autres.length) l.push('Ce bulletin paie aussi ' + (B.autres.length > 1 ? 'les contrats ' : 'le contrat ') + B.autres.map(per).join(', ') + ' : les montants sont les totaux du bulletin. À l\'enregistrement, ' + (B.autres.length > 1 ? 'ils passeront' : 'il passera') + ' en « payé avec un autre contrat ».');
   if (B.repl) l.push('Les montants déjà saisis sont remplacés : touche Annuler pour les garder.');
+  if (F.doc && F.doc.h && docVeut('bul')) l.push('Une copie ira dans ton Google Drive.'); // V24.86
   if (B.lien) l.push('<span class="am">Ces captures ne vont pas ensemble : importe les pages d\'un seul bulletin.</span>'); // V24.35
   if (B.nodate) l.push('<span class="am">Dates non trouvées sur le bulletin : choisis les jours dans le calendrier.</span>');
   const mq = bulVide(F); // ce qui reste vide

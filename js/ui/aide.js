@@ -142,5 +142,5 @@ const LEX = [
   ['Cachet', 'L\'unité de paie des artistes. France Travail le compte comme 12 heures.'],
 ];
 const lexRows = L => L.map(([a, b]) => '<div class="lexr"><b>' + a + '</b><span>' + b + '</span></div>').join('');
-function lexCardH() { return '<div class="card lex"><h3>Les mots de l\'intermittence</h3>' + lexRows(LEX.slice(0, 4)) + '<a class="lnk" data-lex="1" style="margin:10px 0 0;display:inline-block">Voir les ' + LEX.length + ' mots ›</a><button class="btn s w" style="margin-top:10px" data-a="notice">Lire la notice d\'utilisation</button><button class="btn s w" style="margin-top:10px" data-a="tourAgain">Revoir la visite d\'accueil</button></div>'; }
+function lexCardH() { return '<div class="card lex"><h3>' + titR('mots', 'Les mots de l\'intermittence') + '</h3>' + lexRows(LEX.slice(0, 4)) + '<a class="lnk" data-lex="1" style="margin:10px 0 0;display:inline-block">Voir les ' + LEX.length + ' mots ›</a><button class="btn s w" style="margin-top:10px" data-a="notice">Lire la notice d\'utilisation</button><button class="btn s w" style="margin-top:10px" data-a="tourAgain">Revoir la visite d\'accueil</button></div>'; }
 function openLex() { const L = {html: () => sheet({title: 'Les mots de l\'intermittence', back: true, body: '<div class="card lex">' + lexRows(LEX) + '</div>'}), act: () => {}}; openLayer(L); }

@@ -284,12 +284,12 @@ function ficheEmploi(F) {
   const bulSum = nb === '0' ? 'payé avec un autre contrat' : has(a.netpaye) ? 'net payé ' + fE(num(a.netpaye), 2) : has(a.brutb) ? 'brut ' + fE(num(a.brutb), 2) : 'à saisir';
   o += colCard(F, 'bul', 'Fiche de paie', bulSum, () => {
     let c = '<div class="pcards"><button class="pc' + (nb === '1' ? ' on' : '') + '" data-a="nbul" data-v="1">' + I.doc + '<b>Sa propre fiche</b><span>net à suivre ici</span></button><button class="pc' + (nb === '0' ? ' on' : '') + '" data-a="nbul" data-v="0">' + I.link + '<b>Payé avec un autre contrat</b><span>aucun net ici</span></button></div>';
-    if (nb === '0') { const po = bulPorteur(a); c += '<div class="sub" style="margin-top:10px">La paie de cet emploi est gérée dans un autre bulletin' + (po ? ', saisi sur le contrat ' + datesPhrase(dayList(po), ymOf(po.start), false, true) + ' (part de ce contrat : ' + [has(a.heuresb) ? fH(num(a.heuresb)) + ' h' : '', has(a.brutb) ? fE(num(a.brutb), 2) + ' brut' : ''].filter(Boolean).join(' · ') + ')' : '') + '.</div>'; }
+    if (nb === '0') { const po = bulPorteur(a); c += '<div class="sub" style="margin-top:10px">La paie de cet emploi est gérée dans un autre bulletin' + (po ? ', saisi sur le contrat ' + datesPhrase(dayList(po), ymOf(po.start), false, true) + ' (part de ce contrat : ' + [has(a.heuresb) ? fH(num(a.heuresb)) + ' h' : '', has(a.brutb) ? fE(num(a.brutb), 2) + ' brut' : ''].filter(Boolean).join(' · ') + ')' : '') + '.</div>' + docBulH(F); }
     else {
       // #201 heures du bulletin ; #202 heures et brut estimés pré-remplis en ambre italique tant que la saisie reste à faire
       const pre = (k, est) => has(a[k]) ? '' : ' placeholder="' + esc(est) + '"';
       let cachN = ''; const anyTodo = !has(a.heuresb) || !has(a.brutb), todo = k => has(a[k]) ? (anyTodo ? '<span class="hint">&nbsp;</span>' : '') : '<span class="hint todo">estimé · à saisir</span>';
-      c += '<button class="pimp" style="margin:12px 0 0" data-a="bulImp">' + I.doc + '<span class="sp"><b>Importer un bulletin de paie</b><span>Remplit les champs ci-dessous</span></span>' + I.right + '</button>';
+      c += docBulH(F) + '<button class="pimp" style="margin:12px 0 0" data-a="bulImp">' + I.doc + '<span class="sp"><b>Importer un bulletin de paie</b><span>Remplit les champs ci-dessous</span></span>' + I.right + '</button>';
       c += bulNote(F);
       c += '<div class="g2" style="margin-top:12px"><div class="fld"><label for="f-hb">Heures du bulletin</label>' + todo('heuresb') + '<input id="f-hb" class="inp pre' + bulCls(F, 'heuresb') + '" inputmode="decimal" data-f="heuresb" value="' + esc(a.heuresb || '') + '"' + pre('heuresb', hE ? sNum(r2(hE)) : '') + '>' + douteH(a.heuresb) + '</div>';
       if (artCach(a) && has(a.heuresb)) cachN = '<div class="sub" style="grid-column:1/-1;margin:-4px 0 8px">ⓘ Tes cachets comptent déjà 12 h chacun : ce contrat vaut ' + fH(heuresOf(a) + 12 * num(a.cachets)) + '\u00a0h pour tes 507 h (' + qteTxt(a) + ').</div>'; // V24.15
@@ -326,7 +326,7 @@ function ficheEmploi(F) {
     c += '<hr class="sep"><div class="fld"><label for="f-cf" style="display:flex;align-items:center;gap:6px">' + I.safe.replace('class="ic"', 'class="ic" style="width:16px;height:16px;color:var(--acc);flex:none"') + 'Coffre-fort numérique</label><input id="f-cf" class="inp" data-f="coffre" data-sug="coffres" autocomplete="off" value="' + esc(a.coffre) + '" placeholder="Non spécifié"></div>';
     SUGS.coffres = [...new Set(S.acts.map(x => (x.coffre || '').trim()).filter(Boolean))].sort((x, y) => x.localeCompare(y, 'fr'));
     const chkI = on => '<span class="tck">' + (on ? '✓' : '') + '</span>';
-    c += '<div class="lbl" style="margin:12px 0 6px">Documents reçus</div><div class="g2"><button class="tog dt' + (a.docs.bulletin ? ' on' : '') + '" data-a="doc" data-k="bulletin">' + chkI(a.docs.bulletin) + 'Bulletin</button><button class="tog dt' + (a.docs.aem ? ' on' : '') + '" data-a="doc" data-k="aem">' + chkI(a.docs.aem) + 'AEM/GUSO</button></div>';
+    c += '<div class="lbl" style="margin:12px 0 6px">Documents reçus</div><div class="g2"><button class="tog dt' + (a.docs.bulletin ? ' on' : '') + '" data-a="doc" data-k="bulletin">' + chkI(a.docs.bulletin) + 'Bulletin</button><button class="tog dt' + (a.docs.aem ? ' on' : '') + '" data-a="doc" data-k="aem">' + chkI(a.docs.aem) + 'AEM/GUSO</button></div>' + docCttH(F);
     return c;
   });
   return o;
@@ -524,6 +524,7 @@ function ficheAct(L, F, n, el, ev) {
   if (n === 'taxSet') return globalAct(n, el, ev); // V22.46 « Changer dans Admin » (le lien ne faisait rien)
   if (n === 'pdfImp' || n === 'bulImp') return pdfPick({L, F, bul: n === 'bulImp', titre: 'Importer un bulletin de paie'}); // bulImp : le bulletin remplit cette fiche, même pas encore enregistrée (V23.49)
   if (n.startsWith('sir')) return siretAct(L, F, n); // V24.58
+  if (n === 'docVoir' || n === 'docCtt') return docFicheAct(L, F, n, el); // V24.86
   if (n === 'bulPage') return pdfPick({L, F, page: true}); // V22.27 page suivante d'un bulletin lu sur des captures
   if (n === 'gcOpen' || n === 'gcCoul') return gcFicheAct(L, F, n, el);
   if (n === 'calDay') { calTap(F, +el.dataset.d); F.flou = false; F.tp = null; applySel(F); return drawLayer(L); } // V22.46 (#12)
@@ -590,6 +591,7 @@ function saveFiche(L, F, quiet) {
   }
   if (!a.per) a.per = ymOf(a.start);
   if (F.grp) { bulRepartir(a, F.grp); F.grp = null; } // bulletin qui paie aussi d'autres contrats
+  docFiche(F, a); // V24.86 copie des documents dans le Drive
   const i = S.acts.findIndex(x => x.id === a.id);
   const saved = clone(a);
   if (i >= 0) S.acts[i] = saved; else S.acts.push(saved);
@@ -609,7 +611,7 @@ function duplicate(id) {
   const s = S.acts.find(x => x.id === id); if (!s) return;
   const d = clone(s);
   d.id = newId();
-  for (const k of ['netai', 'brutb', 'heuresb', 'netimp', 'netpaye', 'hsex', 'depass', 'depassBul', 'reglement', 'note', 'nbul', 'coffre', 'siret']) d[k] = '';
+  for (const k of ['netai', 'brutb', 'heuresb', 'netimp', 'netpaye', 'hsex', 'depass', 'depassBul', 'reglement', 'note', 'nbul', 'coffre', 'siret', 'dbul', 'dctt']) d[k] = '';
   d.regAuto = false; d.docs = {bulletin:false, aem:false};
   d.coffre = s.coffre || ''; d.ijs = []; d.decl = d.reins = false;
   // #8 contrat indépendant : sans dates (on choisit les jours), le reste est repris, horaires et pauses de chaque jour compris (copieJours)

@@ -6,7 +6,7 @@
 // et l'appli repart de zéro avec le Drive du nouveau compte. gfetch refuse tout échange tant que le compte n'est pas vérifié.
 // ===================================================================
 const CPT = '507-compte', CPT_GEN = '507-compte-gen', CPT_COTE = '507-compte-cote:'; // propriétaire des données ; compteur de changements ; données mises de côté
-const compteCles = () => [LSKEY, SYK, BR_KEY, '507-prev', GCID, GCSIG, SECK, SECIL]; // tout ce qui appartient à une personne sur l'appareil
+const compteCles = () => [LSKEY, SYK, BR_KEY, '507-prev', GCID, GCSIG, SECK, SECIL, DOCDOS]; // tout ce qui appartient à une personne sur l'appareil
 // après un changement de compte, une page ouverte avant (cet onglet ou un autre) ne doit plus rien écrire : elle se recharge
 const GEN0 = localStorage.getItem(CPT_GEN) || '';
 const comptePerime = () => !TEST && (localStorage.getItem(CPT_GEN) || '') !== GEN0;
@@ -51,7 +51,7 @@ function compteChange(id, avant) {
   localStorage.setItem(CPT_GEN, (+GEN0 || 0) + 1 + ''); // à partir d'ici, plus aucune écriture de cette page
   for (const k of K) localStorage.removeItem(k);
   for (const k of K) if (rendu[k] != null) localStorage.setItem(k, rendu[k]);
-  localStorage.removeItem(CPT_COTE + id); localStorage.removeItem(DKEY + '-last'); localStorage.removeItem(GCASK);
+  localStorage.removeItem(CPT_COTE + id); localStorage.removeItem(DKEY + '-last'); localStorage.removeItem(GCASK); localStorage.removeItem(DOCASK);
   localStorage.setItem(CPT, id); if (id.includes('@')) localStorage.setItem(GHINT, id); else localStorage.removeItem(GHINT);
   location.reload();
 }
@@ -83,10 +83,11 @@ async function retirerIci() {
   await new Promise(r => setTimeout(r, 400)); // retour en arrière de bkSync, qui annulerait le rechargement
   const vu = await driveComplet().catch(() => null);
   if (!vu) return ko(navigator.onLine === false ? 'tu es hors ligne.' : '507 n\'a pas pu vérifier que tout est dans ton Google Drive. Réessaie dans un moment.');
+  if (docReste().length) { DOC.wait = 0; await docGo(); if (docReste().length) return ko('un document importé n\'est pas encore dans ton Google Drive. Réessaie dans un moment.'); }
   try { await secOte(await secInfos()); } catch (e) { return ko('les copies de secours de cet appareil ne répondent pas. Réessaie.'); }
   if (saveT || localStorage.getItem(LSKEY) !== vu) return ko('une saisie vient d\'arriver d\'un autre onglet. Réessaie.');
   localStorage.setItem(CPT_GEN, (+GEN0 || 0) + 1 + ''); // plus aucune écriture de cette page ; les autres onglets se rechargent
-  for (const k of [...compteCles(), CPT, DKEY, DKEY + '-last', DTOK, GHINT, GAUTO, GCASK]) localStorage.removeItem(k);
+  for (const k of [...compteCles(), CPT, DKEY, DKEY + '-last', DTOK, GHINT, GAUTO, GCASK, DOCASK]) localStorage.removeItem(k);
   try { localStorage.setItem(SECK, JSON.stringify({o: newId('s')})); sessionStorage.setItem('507-parti', '1'); } catch (e) {} // marque neuve : les copies d'une autre personne ne sont pas proposées ici (secRetrouve)
   location.reload();
 }
