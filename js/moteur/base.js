@@ -7,7 +7,7 @@ const LSKEY = 'intermittence2';
 const TEST = (() => { try { return sessionStorage.getItem('507-test') === '1'; } catch (e) { return false; } })();
 // V21 « Quoi de neuf ? » (page de connexion, Réglages) : seulement ce qui change pour l'utilisateur, sans les corrections
 const NEWS = {v: '25.3', items: [
-  ['« Voir le bulletin de paie » : un œil', 'Dans la fiche d\'un contrat, le bouton pour rouvrir le bulletin a maintenant un œil et un contour plein. Il ne ressemble plus au bouton pour en importer un.'],
+  ['« Voir le bulletin de paie » : une loupe', 'Dans la fiche d\'un contrat, le bouton pour rouvrir le bulletin a maintenant une feuille avec une loupe et un contour plein. Il ne ressemble plus au bouton pour en importer un.'],
   ['Agenda : une transition entre liste et calendrier', 'Quand tu changes de vue, le calendrier se déplie ou se replie, et l\'interrupteur glisse. Un petit espace sépare aussi le contenu de l\'en-tête.'],
   ['Copies de secours : une seule ligne par jour', 'Dans Réglages › Compte, la liste montre la copie la plus récente de chaque jour. Les autres copies du même jour sont repliées juste dessous.'],
   ['Garder tes documents : 507 te le propose', 'Quand tu importes un document pour la première fois, 507 te demande si tu veux en garder une copie dans ton Google Drive. Tu réponds oui, plus tard, ou ne plus me demander.'],

@@ -157,8 +157,8 @@ async function docOuvre(L, h) {
 const docPvTxt = p => p.drive ? 'Ouvert depuis tes documents. Rien ne change dans la fiche.' : p.h && p.t && docVeut(p.t) ? 'À l\'enregistrement, une copie ira dans ton Google Drive.' : 'Ce document n\'est pas sauvegardé : il disparaîtra après l\'enregistrement de la fiche.';
 
 // ---------- fiche d'un contrat ----------
-const DOC_OEIL = svg('<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>'); // V25.3 œil et contour plein : voir, à ne pas confondre avec importer (contour pointillé)
-const docBt = (a, t, s) => '<button class="pimp" style="margin:12px 0 0;border-style:solid" data-a="' + a + '">' + DOC_OEIL + '<span class="sp"><b>' + t + '</b><span>' + s + '</span></span>' + I.right + '</button>';
+const DOC_VOIR = svg('<path d="M19 9.5V8l-5-5H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h5"/><path d="M14 3v5h5"/><circle cx="15.5" cy="15.5" r="3.5"/><path d="m18.2 18.2 2.8 2.8"/>'); // V25.3 feuille et loupe, contour plein : voir, à ne pas confondre avec importer (feuille, contour pointillé)
+const docBt = (a, t, s) => '<button class="pimp" style="margin:12px 0 0;border-style:solid" data-a="' + a + '">' + DOC_VOIR + '<span class="sp"><b>' + t + '</b><span>' + s + '</span></span>' + I.right + '</button>';
 const docOu = h => docCles(h).some(k => DOC.q.has(k)) ? 'Bientôt dans ton Google Drive' : 'Gardé dans ton Google Drive';
 // bulletin gardé : le sien, ou celui du contrat qui le porte
 const docBul = a => (isPaidElsewhere(a) ? bulPorteur(a) || {} : a).dbul || '';
