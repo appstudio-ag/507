@@ -35,7 +35,7 @@ Noms : THEME_K, THEME_NUIT, themeLit, sombre, themePose, themeChoisit, noirTxt
 ### js/garde.js
 En premier après theme.js : note si un fichier de code n'a pas pu être chargé ou contient une erreur (le message de secours reste alors affiché).
 
-### js/moteur/base.js · 356 lignes, 72 Ko
+### js/moteur/base.js · 357 lignes, 72 Ko
 Moteur : constantes, « Quoi de neuf », dates (jours UTC), nombres et formats, version (APP_V), données S, minima.json, paramètres datés, conventions.
 Noms : LSKEY, TEST, NEWS, newsH, DAY, MOIS, MOISC, JOURS, TYPES, D, DS (V24.7 : résultats gardés dans DM et DSM), wd, ymOf, ymAdd, ymFirst, ymLast, ymDays, ymCmp, addYear, monthName, monthCap, monthYear, TODAY, CURYM, refreshToday, setToday, num, has, r2, NF, nf, thin, fN, fE, fC (V24.48 : grands montants, centimes plus petits, rend du HTML), fH, fD, fDn, fDM, copyNum, copyMoney, APP_V, DEF_P, blankS, S, MINIMA_DEF, MINIMA, minimaOk, minimaApply, neutreFrom, minimaFetch, PARAMS, PLC, paramList, pAt, offAt, CONV_DEF, CONV_KEYS, convPose (V24.6 : « Jour férié » changé à la main vaut aussi pour ferN = 1er janvier et Noël, et pent = Pentecôte), convRules, convLabel, NEUTRE, sansMilliers
 
@@ -138,7 +138,7 @@ Noms : agScroll, agStatPrev, agStatRaf, agStatAnim, agView, CLOCK_I, LIST_I, agV
 Fenêtre de recherche (loupe de l'Agenda) et contrats d'un employeur (Revenus › Par employeur) (V22.46) : openRech() ou openRech('Nom', '2025').
 Noms : RC_PAS, rcNom, rcTexte, rcListe, rcLigne, openRech
 
-### js/ecrans/fiche.js · 609 lignes, 68 Ko
+### js/ecrans/fiche.js · 620 lignes, 68 Ko
 Fenêtre Fiche d'activité (contrat) : champs, calendrier, horaires, primes, enregistrement.
 V23.6 liste des types (ficheH) : seulement ceux de l'onglet choisi ; pas de liste pour une facture neuve ; ALD = case dans la fiche maladie (arret.js) ; un ancien type « adoption » est gardé et s'affiche sous « Maternité ou adoption ».
 RÈGLE des heures : syncAuto(a, true) garde les heures déjà remplies (options, brut, employeur d'un contrat enregistré) ; seuls les horaires, les jours (heures automatiques) ou un champ vidé les recalculent. hRange et hRend : heures et cachets rendus quand on revient au mode de paie ou au type d'avant.
