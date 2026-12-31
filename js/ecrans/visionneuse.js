@@ -103,7 +103,7 @@ function pvPlein() {
   const h = P.el.offsetHeight; P.full = true; P.scrollTo = true; pvLayout(); pvMark(); bkSync();
   if (!RM()) P.el.animate([{clipPath: 'inset(0 0 ' + (innerHeight - h) + 'px 0)'}, {clipPath: 'inset(0)'}], {duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)'});
 }
-// valeurs de la fiche retrouvées dans le PDF : surlignées en bleu, celle du champ choisi en orange (V22.4, plus de cadres)
+// valeurs de la fiche retrouvées dans le PDF : surlignées en jaune fluo (V24.89), celle du champ choisi en orange (V22.4, plus de cadres)
 function pvNorm(t) { return String(t || '').replace(/[\s\u00a0\u202f€]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(/^(-?\d+)\.(\d{1,2}-?)$/, '$1,$2').toLowerCase(); } // V22.27 « 1500.00 » (point décimal) = « 1500,00 »
 function pvCands(k, v) {
   v = String(v || '').trim(); if (!v) return [];

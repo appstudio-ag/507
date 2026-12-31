@@ -6,8 +6,9 @@ const LSKEY = 'intermittence2';
 // V21 mode test : appli vide, rien n'est lu ni écrit dans les données de l'appareil, ni sur le Drive ; tout s'efface en quittant
 const TEST = (() => { try { return sessionStorage.getItem('507-test') === '1'; } catch (e) { return false; } })();
 // V21 « Quoi de neuf ? » (page de connexion, Réglages) : seulement ce qui change pour l'utilisateur, sans les corrections
-const NEWS = {v: '24.88', items: [
-  ['Import des PDF : la même animation que les captures', 'Pendant la lecture d\'un PDF, sa première page apparaît floue puis devient nette, avec l\'avancement et un bouton « Annuler ».'],
+const NEWS = {v: '24.89', items: [
+  ['Valeurs lues en jaune fluo', 'Dans l\'aperçu d\'un bulletin, les valeurs lues sont surlignées en jaune fluo, bien plus visible. Celle du champ choisi reste en orange.'],
+  ['Import des PDF : la même animation que les captures', 'Pendant la lecture d\'un PDF, sa première page apparaît floue, puis un seul passage la rend nette, avec l\'avancement et un bouton « Annuler ».'],
   ['Garde tes documents dans ton Google Drive', 'À activer dans Réglages › Compte. Tu choisis lesquels : bulletins de paie, notifications ARE, déclarations mensuelles, congés spectacles. 507 les range par année dans un dossier « 507 » de ton Drive, et tu rouvres un bulletin depuis la fiche de son contrat.'],
   ['Réglages : une icône par bloc', 'Compte, documents, agenda, sauvegarde… Chaque bloc a son icône, dans le même style que l\'Accueil, pour le repérer d\'un coup d\'œil.'],
   ['Agenda : le contrat visible en entier', 'Sur téléphone, le calendrier et l\'en-tête prennent moins de place : le premier contrat du jour choisi s\'affiche en entier dessous. Le choix liste ou calendrier passe sur la ligne du mois.'],
@@ -293,7 +294,7 @@ const copyNum = n => { n = r2(n); return Number.isInteger(n) ? String(n) : Strin
 const copyMoney = n => r2(n).toFixed(2).replace('.', ',');
 
 // ---------- état ----------
-const APP_V = '24.88'; // version affichée dans Réglages : même numéro que VERSION dans sw.js et que les ?v= de index.html (outils/version.py)
+const APP_V = '24.89'; // version affichée dans Réglages : même numéro que VERSION dans sw.js et que les ?v= de index.html (outils/version.py)
 const DEF_P = {ajmin:'31,96', smic:'', smicD:'', aeTv:'12,3', aeTb:'21,2', aeTn:'25,6', pmss:'4005', seuil:'62', csg:'plein', midiDeb:'12:00', midiFin:'14:00', midiDur:'1', soirDeb:'19:00', soirFin:'21:00', soirDur:'1', revView:'m', revYears:'toutes', revImp:'apres', revYear:'', prenom:'', pas:'neutre', impCat:'technicien', paidTo:'', gcal:'', gcalId:'', docs:'', docNo:''};
 const blankS = () => ({acts:[], emps:{}, convs:{}, convV:{}, pay:{}, actu:{}, actuChk:{}, rights:[], cs:[], taux:[], csgs:[], aeNats:[], vers:[], versM:[], hist:{}, p:{...DEF_P}, updatedAt:0});
 let S = blankS();
