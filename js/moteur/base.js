@@ -6,7 +6,8 @@ const LSKEY = 'intermittence2';
 // V21 mode test : appli vide, rien n'est lu ni écrit dans les données de l'appareil, ni sur le Drive ; tout s'efface en quittant
 const TEST = (() => { try { return sessionStorage.getItem('507-test') === '1'; } catch (e) { return false; } })();
 // V21 « Quoi de neuf ? » (page de connexion, Réglages) : seulement ce qui change pour l'utilisateur, sans les corrections
-const NEWS = {v: '24.82', items: [
+const NEWS = {v: '24.83', items: [
+  ['PDF de ta déclaration d\'impôt', 'Les tableaux commencent dès la première page, sans page presque vide. En bas de « Préparer ma déclaration », tu choisis d\'ajouter ou non le détail des bulletins au PDF.'],
   ['Copie d\'un contrat et déclaration d\'impôt', '« Dupliquer » garde maintenant les horaires et les pauses de chaque jour. Un jour ajouté en plus reste sans horaires. Dans « Préparer ma déclaration » et son PDF, les employeurs vont du plus gros montant au plus petit.'],
   ['CSG à 9,2 % en 2027', 'La loi est publiée : l\'allocation chômage et les arrêts maladie versés dès le 1er janvier 2027 passent de 6,2 % à 9,2 % de CSG. Tes montants estimés en tiennent compte. Rien ne change pour les congés maternité et paternité, ni si tu es exonéré ou au taux réduit.'],
   ['Tes heures ne bougent plus toutes seules', 'Dans un contrat déjà rempli, changer plateau, fiction, docu ou une autre option garde tes heures. Seuls tes horaires les recalculent. Les heures que tu as saisies ne sont plus remontées à 8 h par jour à l\'enregistrement.'],
@@ -287,7 +288,7 @@ const copyNum = n => { n = r2(n); return Number.isInteger(n) ? String(n) : Strin
 const copyMoney = n => r2(n).toFixed(2).replace('.', ',');
 
 // ---------- état ----------
-const APP_V = '24.82'; // version affichée dans Réglages : même numéro que VERSION dans sw.js et que les ?v= de index.html (outils/version.py)
+const APP_V = '24.83'; // version affichée dans Réglages : même numéro que VERSION dans sw.js et que les ?v= de index.html (outils/version.py)
 const DEF_P = {ajmin:'31,96', smic:'', smicD:'', aeTv:'12,3', aeTb:'21,2', aeTn:'25,6', pmss:'4005', seuil:'62', csg:'plein', midiDeb:'12:00', midiFin:'14:00', midiDur:'1', soirDeb:'19:00', soirFin:'21:00', soirDur:'1', revView:'m', revYears:'toutes', revImp:'apres', revYear:'', prenom:'', pas:'neutre', impCat:'technicien', paidTo:'', gcal:'', gcalId:''};
 const blankS = () => ({acts:[], emps:{}, convs:{}, convV:{}, pay:{}, actu:{}, actuChk:{}, rights:[], cs:[], taux:[], csgs:[], aeNats:[], vers:[], versM:[], hist:{}, p:{...DEF_P}, updatedAt:0});
 let S = blankS();

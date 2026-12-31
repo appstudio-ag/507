@@ -68,8 +68,9 @@ function recapPdf(R) {
     if (li >= 0) { const a = L - som(W.filter((_, i) => i !== li)); if (ct && W[li] < a) { const r = (a - W[li]) / (W.length - 1); W.forEach((_, i) => { if (i !== li) W[i] += r; }); } else W[li] = a; } else { const r = (L - som(W)) / W.length; W.forEach((_, i) => { W[i] += r; }); }
     const bord = W.map((_, i) => X + som(W.slice(0, i)));
     const groupe = t => { const a = pdfLignes(t, L - 2 * G, 9, 1), h = 10 + a.length * 11 + 4; return {h, dessine() { a.forEach((v, k) => D.texte(v, X + G, y + 18 + k * 11, 9, {b: 1})); y += h; D.trait(X, y, L, .8, '#9AA5B4'); }}; };
+    let air = 1.5; // V24.83 déclaration : place au-dessus et au-dessous des lignes, resserrée si le tableau tient alors sur la page entamée
     const ligne = (r, o = {}) => { // o.t : titres, o.b : total, r.sous : ligne « dont »
-      const b = o.t || o.b, z = o.t ? ST : S, c = cs(r).map((v, i) => pdfLignes(v, W[i] - 2 * G + .01, z, b)), nl = Math.max(...c.map(a => a.length)), m = ct ? 1.5 : 0, h = nl * (z + 1.5) + 5 + 2 * m;
+      const b = o.t || o.b, z = o.t ? ST : S, c = cs(r).map((v, i) => pdfLignes(v, W[i] - 2 * G + .01, z, b)), nl = Math.max(...c.map(a => a.length)), m = ct ? air : 0, h = nl * (z + 1.5) + 5 + 2 * m;
       return {h, dessine() {
         if (ct && o.t) D.fond(X, y, L, h, '#EAF0F7', 0);
         C.forEach((k, i) => { if (k.ap) D.fond(bord[i], y, W[i], h, '#F3F4F7', 0); });
@@ -77,10 +78,13 @@ function recapPdf(R) {
         if (o.b) D.trait(X, y, L, r.st ? .8 : 1, r.st ? '#9AA5B4' : '#15202B'); y += h; if (!o.b) D.trait(X, y, L, .6, '#E6E9EF');
       }};
     };
-    const tete = ligne(C.map(c => c.t), {t: 1}), suite = () => { D.page(po); y = 44; };
+    const suite = () => { D.page(po); y = 44; };
     // un tableau qui tient sur une page n'est pas coupé ; sinon le total suit toujours au moins une ligne
-    const lg = all.map(r => r.gr ? groupe(r.gr) : ligne(r, {b: r === T.total || r.st})), nt = T.note ? pdfLignes(T.note, L, 8) : [], tout = 29 + tete.h + som(lg.map(l => l.h)) + nt.length * 11;
-    if (y > 44 && (y + tout > BAS && 44 + tout <= BAS || y + 30 + tete.h + 40 > BAS)) suite(); else y += 24;
+    const nt = T.note ? pdfLignes(T.note, L, 8) : []; let tete, lg, tout;
+    const mesure = a => { air = a; tete = ligne(C.map(c => c.t), {t: 1}); lg = all.map(r => r.gr ? groupe(r.gr) : ligne(r, {b: r === T.total || r.st})); tout = 29 + tete.h + som(lg.map(l => l.h)) + nt.length * 11; return y + tout <= BAS; };
+    if (!mesure(1.5) && ct && !T.saut && ![1, .5, 0].some(mesure)) mesure(1.5);
+    // déclaration : un long tableau commence sur la page entamée tant qu'elle est vide à moitié, au lieu de la laisser blanche
+    if (y > 44 && (y + tout > BAS && 44 + tout <= BAS && !(ct && y < BAS / 2) || y + 30 + tete.h + 40 > BAS)) { suite(); if (ct) mesure(1.5); } else if (!ct || y > 44) y += 24;
     D.texte(T.titre, X, y, 11, {b: 1}); y += 5; tete.dessine();
     let gr = ''; const colle = i => { // un nom de groupe garde ses premières lignes (tout le groupe s'il est court), un total la ligne d'avant
       if (all[i].gr) { let h = 0; for (let k = i + 1; k < all.length && !all[k].gr && h < 150; k++) h += lg[k].h; return h; }

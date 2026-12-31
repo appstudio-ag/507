@@ -117,10 +117,11 @@ function taxPdfR(yr) {
     tb.push({titre: '8HV · Prélèvement à la source', po: 1, court: 1, cols: col(RS), rows: [...[...rows].sort((x, y) => taxTri(x, y, 'pr')).map(r => [sir(r), nom(r), e(r.pr, r.prI), '']), ...(ARE.on ? [['—', 'France Travail', e(ARE.pr, ARE.prI), '']] : [])], total: [t ? 'Total provisoire' : 'Total 8HV', '', e(p, t), ''],
       note: (t ? '« * » : incomplet, il manque des bulletins ou des avis de paiement. « — » : pas encore saisi. ' : '') + 'À comparer avec la retenue déjà inscrite dans ta déclaration. Déclarant 2 : case 8IV.'});
   }
-  { const t = taxDetail(yr, rows, ARE); if (t) tb.push(t); }
+  if (taxDet()) { const t = taxDetail(yr, rows, ARE); if (t) tb.push(t); }
   return {titre: 'Ma déclaration · revenus de ' + yr, po: 1, large: 1, logo: 1, tuiles: tu, tables: tb, pied: 'Document personnel établi avec l\'appli 507, sans lien avec l\'administration fiscale.',
     sous: (has(S.p.prenom) ? S.p.prenom.trim() + ' · ' : '') + 'édité le ' + fD(DS(TODAY)) + ' · ' + (cours ? 'année en cours, revenus arrêtés à cette date' : 'à comparer avec la déclaration pré-remplie')};
 }
+const taxDet = () => S.p.taxDet !== 'non'; // V24.83 détail bulletin par bulletin dans le PDF : au choix, présent au départ
 const taxPdf = yr => saveFile('507-declaration-revenus-' + yr + '.pdf', recapPdf(taxPdfR(yr)), 'application/pdf', true).then(ok => { if (ok && !instState().ios) toast('PDF téléchargé, dans tes téléchargements'); });
 function openTax(yr) {
   let flash = null, showMiss = false, ouvert = '';
@@ -135,6 +136,7 @@ function openTax(yr) {
     if (n === 'offi') { const k = el.dataset.k; return saisir(k, k === 'are' ? 'Chômage · case 1AP' : k.slice(3), k === 'are' ? 'Recopie le montant imposable de l\'attestation fiscale de France Travail. Tes avis de paiement ne l\'indiquent pas.' : 'Recopie le montant imposable de l\'attestation fiscale' + (/Assurance/.test(k) ? ' de ton compte ameli.' : '.')); }
     if (n === 'openAct') { const a = S.acts.find(x => x.id === el.dataset.id); if (a) openFiche(a); return; }
     if (n === 'taxSir') return openSiret(el.dataset.e.split('\n'), el.dataset.v || '', () => { if (LAYERS.includes(L)) drawLayer(L); });
+    if (n === 'taxDet') { S.p.taxDet = taxDet() ? 'non' : 'oui'; changed(true); drawLayer(L); return; }
     if (n === 'taxPdf') return taxPdf(yr);
     if (n === 'help') return openHelp('taxp');
   }, input: () => {}};
@@ -203,7 +205,7 @@ function taxH(yr, flash, showMiss, ouvert) {
     const all = rows.length + (ARE.on ? 1 : 0) + AE.rows.length + HS.hs.length, nc = rows.filter(r => !r.inc && chk[r.k]).length + (ARE.on && !ARE.inc && chk.are ? 1 : 0) + AE.rows.filter(r => chk[r.k]).length + HS.hs.filter(r => chk['hs:' + r.k]).length;
     b += '<div class="sub" style="margin:0 4px 12px">' + (cours ? 'Touche un montant pour le copier. Les ronds se cochent à partir de janvier, une fois l\'année finie.' : nc + ' sur ' + all + ' vérifié' + (all > 1 ? 's' : '') + ' avec la déclaration pré-remplie · touche un montant pour le copier') + '</div>';
   }
-  return sheet({title: 'Impôts sur les revenus de ' + yr + ' <button class="qbtn" data-a="help" data-k="taxp" aria-label="Explications">?</button>', sub: 'salaires et allocations perçus en ' + yr, back: true, body: b, foot: rows.length || ARE.on || AE.rows.length ? '<button class="btn p" data-a="taxPdf">Télécharger le PDF</button>' : ''});
+  return sheet({title: 'Impôts sur les revenus de ' + yr + ' <button class="qbtn" data-a="help" data-k="taxp" aria-label="Explications">?</button>', sub: 'salaires et allocations perçus en ' + yr, back: true, body: b, foot: rows.length || ARE.on || AE.rows.length ? (rows.length || ARE.mois.length ? '<button class="swl txdet" data-a="taxDet" role="switch" aria-checked="' + taxDet() + '"><span class="sw' + (taxDet() ? ' on' : '') + '"><i></i></span>Ajouter le détail des bulletins au PDF</button>' : '') + '<button class="btn p" data-a="taxPdf">Télécharger le PDF</button>' : ''});
 }
 function openDeclare(ym) {
   let flash = null;

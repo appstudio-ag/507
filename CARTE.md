@@ -187,7 +187,7 @@ Noms : CS_SIREN, siretNet, siretFmt, siretCle, siretOk, empSirets, siretDuContra
 ### js/ecrans/declarer.js · 223 lignes, 27 Ko
 Fenêtres « Préparer ma déclaration d'impôt » et Déclarer (actualisation).
 V24.70 RÈGLE de la page de déclaration (et de son PDF) : rien n'est calculé ni estimé, seulement des sommes de montants officiels saisis ; chômage et arrêts recopiés des attestations fiscales (S.p.taxOff). Les tableaux de Finances, eux, montrent le brut et le net estimés avec « ~ » (m.est, r.est, e.est).
-Noms : payYear, taxRows, HS_PLAF, taxHS, AE_CASE, AE_CASE_VL, taxAE, taxOff, taxAre, taxCours (V24.53 : année en cours, arrêtée à aujourd'hui ; V24.55 : ronds grisés, un message explique pourquoi), taxArePas, taxPdfR, taxPdf (V24.61 : PDF de la page par recapPdf, V24.66 : 1GH en colonne du tableau 1AJ ; rubriques 1AJ, 1GH, 1AP, 8HV), openTax, taxH, openDeclare
+Noms : payYear, taxRows, HS_PLAF, taxHS, AE_CASE, AE_CASE_VL, taxAE, taxOff, taxAre, taxCours (V24.53 : année en cours, arrêtée à aujourd'hui ; V24.55 : ronds grisés, un message explique pourquoi), taxArePas, taxPdfR, taxPdf (V24.61 : PDF de la page par recapPdf, V24.66 : 1GH en colonne du tableau 1AJ ; rubriques 1AJ, 1GH, 1AP, 8HV), taxDet (V24.83 : option « détail des bulletins » du PDF), openTax, taxH, openDeclare
 
 ### js/ecrans/chargement.js
 V24.31 : écran de chargement (appli floutée, image qui devient nette, barre, Annuler) pendant la lecture d'une capture ou d'un PDF scanné. Ouvert et suivi par pdfLire (import-pdf.js) ; Annuler, Retour et Échap arrêtent le moteur (AbortSignal passé à lire(), pdf/lecteur.js).
