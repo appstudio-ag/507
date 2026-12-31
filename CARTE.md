@@ -299,3 +299,4 @@ En dernier : retire le message de secours « 507 n'a pas pu démarrer » (sauf s
 - 525 : #209 page de connexion Google, bandeau hors ligne
 - 580 : V22.45 arrêts et congés : versements de la fiche, ligne de rappel de l'Agenda (couleur --c-ij ; V24.11 : vert, --cs = congés spectacles, --cs-n et --ij-n sur la carte foncée du mois)
 - 704 : V24.9 mode sombre : variables de :root[data-theme=dark], puis les couleurs écrites en dur
+- fin du fichier : V24.85 Agenda resserré sur téléphone (en portrait), pour voir le premier contrat en entier sous le calendrier
