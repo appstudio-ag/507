@@ -3,16 +3,16 @@
 // MES DOCUMENTS DANS GOOGLE DRIVE (V24.86) : facultatif, éteint au départ, un interrupteur par type de document.
 // L'autorisation demandée (drive.file) ne donne accès qu'aux fichiers créés par 507, jamais au reste du Drive.
 // S.p.docs = 'oui' : copie activée ; S.p.docNo : types refusés (« cs dsm »), tous les types au départ.
-// Un contrat retient seulement l'empreinte de ses documents (a.dbul, a.dctt : une par page), écrite aussi sur le fichier du Drive (appProperties) :
+// Seuls les documents reconnus par le lecteur sont proposés (V24.87 : plus de contrats de travail, pas lus par 507).
+// Un contrat retient seulement l'empreinte de son bulletin (a.dbul : une par page), écrite aussi sur le fichier du Drive (appProperties) :
 // 507 le retrouve même renommé ou déplacé, depuis tous les appareils, et n'envoie jamais deux fois le même document.
 // Rien ne part avant l'enregistrement de la fiche. En attendant le réseau, le document reste sur l'appareil (IndexedDB « 507-docs »).
 // ===================================================================
 const DOCSCOPE = 'https://www.googleapis.com/auth/drive.file', DOCASK = '507-docs-ask', DOCDOS = '507-docs-dossier'; // activation en cours ; dossier « 507 » connu (lien des Réglages)
-const DOC_MIME = 'application/vnd.google-apps.folder', DOC_MAX = 20e6;
+const DOC_MIME = 'application/vnd.google-apps.folder';
 // [type, réglage, précision, dossier, fin du nom de fichier]
 const DOC_T = [
   ['bul', 'Bulletins de paie', '', 'Bulletins de paie', 'bulletin de paie'],
-  ['ctt', 'Contrats de travail', 'À ajouter depuis la fiche du contrat', 'Contrats de travail', 'contrat de travail'],
   ['are', 'Notifications ARE', 'Ouverture de droits France Travail', 'France Travail', 'notification ARE'],
   ['dsm', 'Déclarations mensuelles', 'Justificatifs France Travail', 'France Travail', 'déclaration mensuelle'],
   ['cs', 'Congés spectacles', '', 'Congés Spectacles', 'congés spectacles'],
@@ -22,7 +22,7 @@ const DOC = {q: new Map(), busy: false, again: false, auth: false, status: '', w
 const docOn = () => S.p.docs === 'oui';
 const docScope = () => (CLOUD.sc || '').split(' ').includes(DOCSCOPE);
 const docNon = () => new Set(String(S.p.docNo || '').split(' ').filter(Boolean));
-const docVeut = t => !TEST && docOn() && driveOn() && !docNon().has(t);
+const docVeut = t => DOC_T.some(x => x[0] === t) && !TEST && docOn() && driveOn() && !docNon().has(t);
 const docCles = s => String(s || '').split(' ').filter(h => /^[0-9a-f]{32}$/.test(h));
 const docMoi = () => localStorage.getItem(CPT) || '';
 const docReste = () => [...DOC.q.values()].filter(x => x.cpt === docMoi());
@@ -148,38 +148,13 @@ async function docOuvre(L, h) {
 const docPvTxt = p => p.drive ? 'Ouvert depuis tes documents. Rien ne change dans la fiche.' : p.h && p.t && docVeut(p.t) ? 'À l\'enregistrement, une copie ira dans ton Google Drive.' : 'Ce document n\'est pas sauvegardé : il disparaîtra après l\'enregistrement de la fiche.';
 
 // ---------- fiche d'un contrat ----------
-const docBt = (a, k, t, s) => '<button class="pimp" style="margin:12px 0 0" data-a="' + a + '" data-k="' + k + '">' + I.doc + '<span class="sp"><b>' + t + '</b><span>' + s + '</span></span>' + I.right + '</button>';
+const docBt = (a, t, s) => '<button class="pimp" style="margin:12px 0 0" data-a="' + a + '">' + I.doc + '<span class="sp"><b>' + t + '</b><span>' + s + '</span></span>' + I.right + '</button>';
 const docOu = h => docCles(h).some(k => DOC.q.has(k)) ? 'Bientôt dans ton Google Drive' : 'Gardé dans ton Google Drive';
 // bulletin gardé : le sien, ou celui du contrat qui le porte
 const docBul = a => (isPaidElsewhere(a) ? bulPorteur(a) || {} : a).dbul || '';
-const docBulH = F => F.bul || !docCles(docBul(F.a)).length ? '' : docBt('docVoir', 'dbul', 'Voir le bulletin de paie', docOu(docBul(F.a)));
-function docCttH(F) {
-  const a = F.a, on = docVeut('ctt'); if (a.type !== 'emploi' || isAE(a)) return '';
-  if (F.ctt) return '<div class="sub" style="margin-top:12px">' + ficH(pdfNom([].concat(F.ctt.file)[0])) + 'Ton contrat de travail ira dans ton Google Drive à l\'enregistrement.</div>';
-  if (docCles(a.dctt).length) return docBt('docVoir', 'dctt', 'Voir le contrat de travail', docOu(a.dctt)) + (on ? '<button class="lnk" data-a="docCtt" style="margin-top:6px">Remplacer le contrat de travail</button>' : '');
-  return on ? docBt('docCtt', '', 'Ajouter mon contrat de travail', 'Gardé dans ton Google Drive, il n\'est pas lu par 507') : '';
-}
-function docFicheAct(L, F, n, el) {
-  if (n === 'docVoir') return docOuvre(L, el.dataset.k === 'dctt' ? F.a.dctt : docBul(F.a));
-  if (n !== 'docCtt') return;
-  pdfChoisir(PDF_ACC, async fs => {
-    fs = fs.filter(pdfOk);
-    if (!fs.length) return toast('Choisis un PDF ou une image', 4000);
-    if (fs.length > 1 && !fs.every(estImg)) return toast('Un seul PDF à la fois (ou plusieurs images, une par page)', 4000);
-    if (fs.reduce((t, f) => t + f.size, 0) > DOC_MAX) return toast('Fichier trop lourd : 20 Mo au plus', 4000);
-    const doc = {file: fs, h: await docCle(fs)}; if (!LAYERS.includes(L)) return;
-    if (!doc.h) return toast('Ce fichier n\'a pas pu être lu', 4000);
-    F.ctt = doc;
-    const s = F.isNew ? null : S.acts.find(x => x.id === F.a.id);
-    if (s && s.start) { // contrat déjà enregistré : gardé tout de suite, sans toucher à la saisie en cours
-      const net = !brDirty(F); docCttPose(F, F.a); if (F.a.dctt) s.dctt = F.a.dctt; if (net) F.s0 = brSig(F); changed(true);
-    }
-    drawLayer(L);
-  });
-}
-function docCttPose(F, a) { if (F.ctt) { const h = docGarde('ctt', F.ctt, {d: a.start, emp: a.emp}); if (h) a.dctt = h; F.ctt = null; } }
+const docBulH = F => F.bul || !docCles(docBul(F.a)).length ? '' : docBt('docVoir', 'Voir le bulletin de paie', docOu(docBul(F.a)));
 // à l'enregistrement de la fiche ; un nouveau bulletin pas copié retire le lien vers l'ancien
-function docFiche(F, a) { if (F.doc) { a.dbul = docGarde('bul', F.doc, {d: a.start, emp: a.emp}); F.doc = null; } docCttPose(F, a); }
+function docFiche(F, a) { if (F.doc) { a.dbul = docGarde('bul', F.doc, {d: a.start, emp: a.emp}); F.doc = null; } }
 
 // ---------- activer, arrêter ----------
 function docActive() {

@@ -326,7 +326,7 @@ function ficheEmploi(F) {
     c += '<hr class="sep"><div class="fld"><label for="f-cf" style="display:flex;align-items:center;gap:6px">' + I.safe.replace('class="ic"', 'class="ic" style="width:16px;height:16px;color:var(--acc);flex:none"') + 'Coffre-fort numérique</label><input id="f-cf" class="inp" data-f="coffre" data-sug="coffres" autocomplete="off" value="' + esc(a.coffre) + '" placeholder="Non spécifié"></div>';
     SUGS.coffres = [...new Set(S.acts.map(x => (x.coffre || '').trim()).filter(Boolean))].sort((x, y) => x.localeCompare(y, 'fr'));
     const chkI = on => '<span class="tck">' + (on ? '✓' : '') + '</span>';
-    c += '<div class="lbl" style="margin:12px 0 6px">Documents reçus</div><div class="g2"><button class="tog dt' + (a.docs.bulletin ? ' on' : '') + '" data-a="doc" data-k="bulletin">' + chkI(a.docs.bulletin) + 'Bulletin</button><button class="tog dt' + (a.docs.aem ? ' on' : '') + '" data-a="doc" data-k="aem">' + chkI(a.docs.aem) + 'AEM/GUSO</button></div>' + docCttH(F);
+    c += '<div class="lbl" style="margin:12px 0 6px">Documents reçus</div><div class="g2"><button class="tog dt' + (a.docs.bulletin ? ' on' : '') + '" data-a="doc" data-k="bulletin">' + chkI(a.docs.bulletin) + 'Bulletin</button><button class="tog dt' + (a.docs.aem ? ' on' : '') + '" data-a="doc" data-k="aem">' + chkI(a.docs.aem) + 'AEM/GUSO</button></div>';
     return c;
   });
   return o;
@@ -524,7 +524,7 @@ function ficheAct(L, F, n, el, ev) {
   if (n === 'taxSet') return globalAct(n, el, ev); // V22.46 « Changer dans Admin » (le lien ne faisait rien)
   if (n === 'pdfImp' || n === 'bulImp') return pdfPick({L, F, bul: n === 'bulImp', titre: 'Importer un bulletin de paie'}); // bulImp : le bulletin remplit cette fiche, même pas encore enregistrée (V23.49)
   if (n.startsWith('sir')) return siretAct(L, F, n); // V24.58
-  if (n === 'docVoir' || n === 'docCtt') return docFicheAct(L, F, n, el); // V24.86
+  if (n === 'docVoir') return docOuvre(L, docBul(F.a)); // V24.86
   if (n === 'bulPage') return pdfPick({L, F, page: true}); // V22.27 page suivante d'un bulletin lu sur des captures
   if (n === 'gcOpen' || n === 'gcCoul') return gcFicheAct(L, F, n, el);
   if (n === 'calDay') { calTap(F, +el.dataset.d); F.flou = false; F.tp = null; applySel(F); return drawLayer(L); } // V22.46 (#12)
@@ -611,7 +611,7 @@ function duplicate(id) {
   const s = S.acts.find(x => x.id === id); if (!s) return;
   const d = clone(s);
   d.id = newId();
-  for (const k of ['netai', 'brutb', 'heuresb', 'netimp', 'netpaye', 'hsex', 'depass', 'depassBul', 'reglement', 'note', 'nbul', 'coffre', 'siret', 'dbul', 'dctt']) d[k] = '';
+  for (const k of ['netai', 'brutb', 'heuresb', 'netimp', 'netpaye', 'hsex', 'depass', 'depassBul', 'reglement', 'note', 'nbul', 'coffre', 'siret', 'dbul']) d[k] = '';
   d.regAuto = false; d.docs = {bulletin:false, aem:false};
   d.coffre = s.coffre || ''; d.ijs = []; d.decl = d.reins = false;
   // #8 contrat indépendant : sans dates (on choisit les jours), le reste est repris, horaires et pauses de chaque jour compris (copieJours)
