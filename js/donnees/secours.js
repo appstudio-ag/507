@@ -125,20 +125,24 @@ function secAlerteH() {
   return h('Tes données ne sont plus lisibles ici', driveOn() ? '507 les reprend dans ton Google Drive dès qu\'il répond. Tu peux aussi remettre une copie de secours.' : 'Remets une copie de secours. Si tu utilisais Google Drive, connecte-toi : tes données y sont.', '<button class="go" data-a="secours">Voir les copies</button>');
 }
 const secLigneH = () => TEST ? '' : '<button class="li" data-a="secours" style="margin:10px 0 0"><div class="sp"><b>Copies de secours</b><span>une par jour, pour revenir en arrière</span></div>' + I.right + '</button>';
-// liste : copies de l'appareil et du Drive, réunies quand elles gardent le même état
+// liste : copies de l'appareil et du Drive, réunies quand elles gardent le même état ; par jour, la plus récente, les autres repliées dessous
 function openSecours() {
   let loc = null, drv = secDrvOk() ? null : [], note = drv ? (driveOn() ? 'Google Drive n\'est pas connecté : ses copies ne sont pas affichées.' : '') : 'Recherche dans Google Drive…', C = [];
+  const ouv = new Set(); // jours dépliés
   const L = {html: () => {
     const M = new Map((loc || []).map(x => [x.etat, {...x}])); for (const x of drv || []) M.set(x.etat, {...x, ...M.get(x.etat), id: x.id});
     C = [...M.values()].sort((a, b) => b.etat - a.etat);
+    const ligne = i => { const x = C[i]; return '<button class="li" data-a="secVoir" data-i="' + i + '"><div class="sp"><b>' + secJour(x.etat) + ' à ' + secHeure(x.etat) + '</b><span>' + (L.lit === x.etat ? 'ouverture…' : secNb(x.n) + ' · ' + (x.k && x.id ? 'ici et dans Google Drive' : x.id ? 'dans Google Drive' : 'sur cet appareil')) + '</span></div>' + I.right + '</button>'; };
+    const J = new Map(); C.forEach((x, i) => { const d = secDate(x.etat); J.set(d, [...(J.get(d) || []), i]); });
     return sheet({title: 'Copies de secours', back: true, body: '<div class="sub" style="margin-bottom:12px">Chaque jour où tu te sers de 507, une copie de tes données est faite avant ta première saisie. Il manque quelque chose, ou un montant a changé tout seul ? Ouvre une copie d\'avant le problème. Les 7 derniers jours sont gardés, puis une copie par mois pendant 3 mois.</div>'
-      + C.map((x, i) => '<button class="li" data-a="secVoir" data-i="' + i + '"><div class="sp"><b>' + secJour(x.etat) + ' à ' + secHeure(x.etat) + '</b><span>' + (L.lit === x.etat ? 'ouverture…' : secNb(x.n) + ' · ' + (x.k && x.id ? 'ici et dans Google Drive' : x.id ? 'dans Google Drive' : 'sur cet appareil')) + '</span></div>' + I.right + '</button>').join('')
+      + [...J].map(([d, [i, ...R]]) => ligne(i) + (R.length ? '<button class="li hrow secj" data-a="secJours" data-d="' + d + '" aria-expanded="' + ouv.has(d) + '">' + plural(R.length, 'autre copie', 'autres copies') + ' de ce jour' + I.right + '</button>' + (ouv.has(d) ? '<div class="secr">' + R.map(ligne).join('') + '</div>' : '') : '')).join('')
       + (loc && drv && !C.length ? '<div class="card"><div class="sub">Pas encore de copie : la première est faite le lendemain de tes premières saisies.</div></div>' : '')
       + (note ? '<div class="sub" style="margin:8px 4px">' + note + '</div>' : '')
       + (secPd() ? '<button class="btn o w" data-a="secSans" style="margin-top:12px">Continuer sans ces données</button>' : '')
       + (localStorage.getItem(SECIL) ? '<button class="lnk" data-a="secIl" style="margin:6px 4px">Télécharger les données illisibles, pour l\'assistance</button>' : '')});
   }, act: (n, el) => {
     if (n === 'secVoir') secVoir(C[+el.dataset.i], L);
+    if (n === 'secJours') { const d = el.dataset.d; if (!ouv.delete(d)) ouv.add(d); drawLayer(L); }
     if (n === 'secIl') saveFile('507-illisible-' + DS(TODAY) + '.txt', localStorage.getItem(SECIL) || '', 'text/plain');
     if (n === 'secSans') { secMSet({pd: ''}); closeLayer(L); }
   }};

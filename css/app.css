@@ -852,3 +852,6 @@ body{background:none}html{background:var(--bg)}body::before{content:"";position:
 @media (orientation:landscape) and (max-height:520px) and (max-width:999px){.agtop .agvt{order:3}.agtop .abelt{min-height:0;margin:0}}
 /* V24.86 icônes des blocs des Réglages (titR, reglages.js) */
 .bdh.reg{--k:var(--acc);flex:1}.bdh.reg.rg{--k:var(--red)}.bdh.reg b{white-space:normal;color:var(--ink)}.bdh.reg.rg b{color:var(--red)}
+
+/* V25.1 copies de secours : une par jour, les autres repliées dessous (openSecours) */
+.li.hrow.secj{min-height:36px;margin:-4px 0 8px;padding:6px 14px}.secj[aria-expanded="true"] svg{transform:rotate(90deg)}.secr{margin:0 0 12px 14px}
