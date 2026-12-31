@@ -207,8 +207,8 @@ function globalAct(n, el, e) {
     case 'tropEdit': return openTrop(d.id);
     case 'rightEdit': FORM_NOTIF = true; return editIn(S.rights, d.id, RIGHT_FIELDS, 'Notification France Travail', {cat:'technicien', csg:'plein', wait:'oui'}, 'Saisis les valeurs de ta notification. Si le salaire de référence et les heures sont connus, l\'AJ est recalculée ; sinon l\'AJ nette saisie est utilisée.', rightMiss);
     case 'csEdit': return openCs(d.id);
-    case 'pdfNotif': return pdfPick({fmt: 'notification'}); // V21 notification d'admission France Travail
-    case 'pdfCs': return pdfPick({fmt: 'audiens'}); // V21 attestation de paiement Audiens
+    case 'pdfNotif': return pdfPick({fmt: 'notification', titre: 'Importer mon ARE'}); // V21 notification d'admission France Travail
+    case 'pdfCs': return pdfPick({fmt: 'audiens', titre: 'Importer mes congés spectacles'}); // V21 attestation de paiement Audiens
     case 'tauxEdit': return editIn(S.taux, d.id, [{k:'d', l:'Date d\'application', t:'date'}, {k:'t', l:'Taux (%)', t:'num'}, {k:'tr', l:'Transmis à mes employeurs et à France Travail', t:'select', o:[['oui', 'oui (taux transmis)'], ['non', 'non (taux neutre)']]}], 'Taux d\'imposition', {d: DS(TODAY), tr: 'oui'}, '', tauxMiss);
     case 'tauxNon': { const q = tauxDoute(); if (!q) return; for (const t of S.taux) if (q.ids.includes(t.id)) t.tr = 'non'; changed(); return toast('Taux noté « non transmis » : les prélèvements à venir sont estimés au taux neutre', 4500); } // V22.41
     case 'tauxOui': { const q = tauxDoute(); if (!q) return; S.p.trOk = [...new Set(String(S.p.trOk || '').split(',').filter(Boolean).concat(q.ids))].join(','); return changed(); }

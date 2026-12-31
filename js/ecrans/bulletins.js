@@ -275,7 +275,7 @@ function declareH(ym, flash) {
     b += '</div>';
   }
   const done = S.actu[ym], w = declWindow(ym), can = TODAY >= w.lo; // V22.46 (#6) avant le 28 : à préparer seulement, pas à noter comme fait
-  b += '<button class="pimp" style="margin-top:12px" data-a="pdfImp">' + I.doc + '<span class="sp"><b>Importer le justificatif France Travail</b><span>Déjà déclaré ? Le PDF ajoute les contrats manquants et note la date</span></span>' + I.right + '</button>';
+  b += '<button class="pimp" style="margin-top:12px" data-a="pdfImp">' + I.doc + '<span class="sp"><b>Importer le justificatif France Travail</b><span>Déjà déclaré ? Il ajoute les contrats manquants et note la date</span></span>' + I.right + '</button>';
   if (!can) b += '<div class="sub" style="margin:12px 4px 0">La déclaration de ' + monthName(ym) + ' ouvre le ' + fDM(DS(w.lo)) + ' sur francetravail.fr. D\'ici là, tu peux la préparer. Le bouton pour la noter comme faite apparaîtra à cette date.</div>';
   else b += '<div class="card row" style="margin-top:12px"><label for="dd" style="font-weight:600">Déclaré le</label><input id="dd" type="date" class="inp sp" data-f="dd" value="' + (done || DS(TODAY)) + '"></div>';
   if (done) b += '<div class="ban ok">✓ ' + monthCap(ym) + ' actualisé le ' + fD(done) + ' · <a data-a="undecl">Annuler</a></div>';

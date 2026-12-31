@@ -15,7 +15,7 @@ PAGES.droits = function () {
   return o;
 };
 // bouton d'import en pointillé (V21)
-const impBtnH = (a, sub) => '<button class="pimp" data-a="' + a + '">' + I.doc + '<span class="sp"><b>Importer un PDF ou une capture</b><span>' + sub + '</span></span>' + I.right + '</button>';
+const impBtnH = (a, t, sub) => '<button class="pimp" data-a="' + a + '">' + I.doc + '<span class="sp"><b>' + t + '</b><span>' + sub + '</span></span>' + I.right + '</button>';
 // V22.18 (#8) seule la dernière saisie s'affiche ; une ligne « Historique » déplie les précédentes
 function histH(k, rows) {
   if (rows.length < 2) return rows.join('');
@@ -23,7 +23,7 @@ function histH(k, rows) {
   return rows[0] + '<button class="li hrow" data-a="histTog" data-k="' + k + '" aria-expanded="' + op + '"><span class="sp">Historique · ' + plural(rows.length - 1, 'saisie précédente', 'saisies précédentes') + '</span>' + I.right.replace('<svg', '<svg style="transform:rotate(' + (op ? -90 : 90) + 'deg)"') + '</button>' + (op ? '<div class="hlist">' + rows.slice(1).join('') + '</div>' : '');
 }
 function notifCardH(info) {
-  let o = '<div class="card"><h3>' + titI('ft', 'France Travail') + '</h3>' + impBtnH('pdfNotif', 'Notification d\'admission ARE');
+  let o = '<div class="card"><h3>' + titI('ft', 'France Travail') + '</h3>' + impBtnH('pdfNotif', 'Importer mon ARE', 'Notification d\'admission France Travail');
   o += histH('notif', rightsSorted().reverse().map(R => { const aj = rightAJ(R); return '<button class="li" data-a="rightEdit" data-id="' + esc(R.id) + '"><div class="sp"><b>Indemnisation du ' + fD(R.debut) + '</b><span>' + esc(R.cat || 'annexe non précisée') + (R.fct ? ' · anniversaire ' + fD(addYear(R.fct)) : '') + '</span></div><span class="v">' + (aj ? fC(aj.net) + '<small>par jour<br>avant impôt</small>' : '—') + '</span></button>'; }));
   return o + '<button class="btn o w addb" data-a="rightEdit">+ Saisir une notification à la main</button>' + tropBtnH(info) + '</div>';
 }
@@ -43,7 +43,7 @@ function droitsFisc() {
   return o + aeAdminH();
 }
 function droitsCs() {
-  let o = '<div class="card"><h3>' + titI('cs', 'Audiens · Congés Spectacles') + '</h3>' + impBtnH('pdfCs', 'Attestation de paiement Audiens');
+  let o = '<div class="card"><h3>' + titI('cs', 'Audiens · Congés Spectacles') + '</h3>' + impBtnH('pdfCs', 'Importer mes congés spectacles', 'Attestation de paiement Audiens');
   o += histH('cs', csSorted().map(c => { const bs = c.bul || [], net = bs.reduce((x, y) => x + num(y.net), 0), nr = bs.filter(y => y.recv).length, pd = csPay(c); return '<button class="li" data-a="csEdit" data-id="' + esc(c.id) + '"><div class="sp"><b>' + (pd ? 'Session payée le ' + fD(pd) : 'Session sans date') + '</b><span>' + plural(bs.length, 'bulletin', 'bulletins') + ' · ' + (nr === bs.length ? 'virements reçus ✓' : plural(bs.length - nr, 'virement à saisir', 'virements à saisir')) + '</span></div><span class="v">' + fE(net) + '<small>avant impôt</small></span></button>'; })); /* #151 */
   return o + '<button class="btn o w addb" data-a="csEdit">+ Ajouter un relevé Audiens</button></div>' + csEstH();
 }

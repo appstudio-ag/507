@@ -127,7 +127,7 @@ function openSiret(noms, s0, cb) {
   // le bulletin lu porte un autre nom : est-ce le bon ? si oui, renommer est proposé
   const nomH = () => !R.nomB ? '' : '<div class="tx-w sird" role="status"><span class="ic-w">⚠</span><div class="sp"><b>Nom différent</b> : ce bulletin est au nom de « ' + esc(R.nomB) + ' ». Vérifie que c\'est le bon.</div></div>' +
     sirSwH(R.ren, 'C\'est le bon, renommer', 'Prendre le nom du bulletin') + (R.ren ? sirNomH('sirnom', R.nom, 'Nouveau nom, dans tous ses contrats') : '') + sirErr(R.errN);
-  const lire = () => '<button class="pimp" data-a="sirPdf">' + I.doc + '<span class="sp"><b>' + (R.lu || L.pdf ? 'Lire un autre bulletin' : 'Le lire sur un bulletin') + '</b><span>PDF ou capture de la galerie. Seul le SIRET est repris</span></span>' + I.right + '</button>';
+  const lire = () => '<button class="pimp" data-a="sirPdf">' + I.doc + '<span class="sp"><b>' + (R.lu || L.pdf ? 'Importer un autre bulletin' : 'Importer un bulletin de paie') + '</b><span>Seul le SIRET est repris</span></span>' + I.right + '</button>';
   const L = {html: () => { const vu = !!(R.lu || L.pdf), c = '<div class="card">' + sirNumH('siret', R.txt, !!R.lu && siretNet(R.txt) === R.lu, R.err ? sirErr(R.err) : R.nomB ? '' : R.lu ? '<span class="hint">Compare-le avec le document, puis enregistre.</span>' : '<span class="hint">14 chiffres, en haut du bulletin de salaire.</span>', R.lu ? undefined : 'Numéro SIRET') + nomH() + '</div>';
       return '<div class="sheet dlg"><div class="box">' + sheet({title: 'SIRET', sub: esc(nm), croix: false, cls: 'sirw', body: vu ? c + lire() : lire() + c, foot: sirFtH(['Enregistrer', 'ok'], ['Annuler', 'close'])}).replace('class="sheet ', 'style="display:flex;flex-direction:column;min-height:0;flex:1" class="') + '</div></div>'; },
     input: el => { if (el.dataset.f === 'sirnom') R.nom = el.value; else R.txt = el.value; },
@@ -143,7 +143,7 @@ function openSiret(noms, s0, cb) {
         else { R.txt = siretFmt(d.siret); R.lu = d.siret; }
         const e = (d || (r.docs || [r.doc]).find(x => x && x.emp) || {}).emp; if (e && nm !== '—' && noms.every(n => nomDiff(e, n))) R.nom = R.nomB = e;
         L.sirVu = !!d; L.pdf = {file: f, name: pdfNom(f)}; drawLayer(L); L.el.querySelector('.bd').scrollTop = 0; pvSync(); // V24.62 visionneuse, comme pour un bulletin : SIRET surligné et zoomé ; pas trouvé = page entière, pour le recopier
-      }, true);
+      }, true, false, null, 'Importer un bulletin de paie');
       if (n !== 'ok') return;
       const s = siretNet(R.txt); if (s || !s0 || (R.nomB && R.ren)) { R.err = siretErr(s); if (R.err) return drawLayer(L); }
       const nom = R.nomB && R.ren ? R.nom.trim() : '';

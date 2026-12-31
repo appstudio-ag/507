@@ -219,7 +219,7 @@ function openDeclare(ym) {
       return undoToast(monthCap(ym) + ' actualisé le ' + fD(d), () => { if (old) S.actu[ym] = old; else delete S.actu[ym]; U.car = null; changed(); });
     }
     if (n === 'undecl') { delete S.actu[ym]; changed(true); drawLayer(L); return; }
-    if (n === 'pdfImp') return pdfPick({ym});
+    if (n === 'pdfImp') return pdfPick({ym, titre: 'Importer le justificatif France Travail'});
   }, input: () => {}};
   openLayer(L);
 }

@@ -179,7 +179,7 @@ function ficheH(F) {
   hd += '</div>';
   let b = '';
   if (t === 'emploi') {
-    b = (F.isNew && !isAE(a) ? '<button class="pimp" data-a="pdfImp">' + I.doc + '<span class="sp"><b>Importer un PDF ou une capture</b><span>Bulletin de salaire, ou justificatif France Travail du mois</span></span>' + I.right + '</button>' : '') + ficheEmploi(F);
+    b = (F.isNew && !isAE(a) ? '<button class="pimp" data-a="pdfImp">' + I.doc + '<span class="sp"><b>Importer un bulletin de paie</b><span>Ou le justificatif France Travail</span></span>' + I.right + '</button>' : '') + ficheEmploi(F);
     // #144 contrat en double ou qui chevauche un autre contrat (jours en commun)
     const ov = overlaps(a, F.sel);
     if (ov.length) {
@@ -289,7 +289,7 @@ function ficheEmploi(F) {
       // #201 heures du bulletin ; #202 heures et brut estimés pré-remplis en ambre italique tant que la saisie reste à faire
       const pre = (k, est) => has(a[k]) ? '' : ' placeholder="' + esc(est) + '"';
       let cachN = ''; const anyTodo = !has(a.heuresb) || !has(a.brutb), todo = k => has(a[k]) ? (anyTodo ? '<span class="hint">&nbsp;</span>' : '') : '<span class="hint todo">estimé · à saisir</span>';
-      c += '<button class="pimp" style="margin:12px 0 0" data-a="bulImp">' + I.doc + '<span class="sp"><b>Lire le bulletin PDF</b><span>Remplit la fiche de paie à partir du bulletin de salaire</span></span>' + I.right + '</button>';
+      c += '<button class="pimp" style="margin:12px 0 0" data-a="bulImp">' + I.doc + '<span class="sp"><b>Importer un bulletin de paie</b><span>Remplit les champs ci-dessous</span></span>' + I.right + '</button>';
       c += bulNote(F);
       c += '<div class="g2" style="margin-top:12px"><div class="fld"><label for="f-hb">Heures du bulletin</label>' + todo('heuresb') + '<input id="f-hb" class="inp pre' + bulCls(F, 'heuresb') + '" inputmode="decimal" data-f="heuresb" value="' + esc(a.heuresb || '') + '"' + pre('heuresb', hE ? sNum(r2(hE)) : '') + '>' + douteH(a.heuresb) + '</div>';
       if (artCach(a) && has(a.heuresb)) cachN = '<div class="sub" style="grid-column:1/-1;margin:-4px 0 8px">ⓘ Tes cachets comptent déjà 12 h chacun : ce contrat vaut ' + fH(heuresOf(a) + 12 * num(a.cachets)) + '\u00a0h pour tes 507 h (' + qteTxt(a) + ').</div>'; // V24.15
@@ -522,7 +522,7 @@ function ficheAct(L, F, n, el, ev) {
   if (n === 'brGo' || n === 'brDel') return brAct(n, el.dataset.id, L);
   if (n === 'fkind') { const v = el.dataset.v; return v === ficheKind(a) ? undefined : ficheType(L, F, v === 'fac' ? 'emploi|ae' : v === 'arr' ? 'maladie' : 'emploi|' + (F.cat0 || catDefaut())); }
   if (n === 'taxSet') return globalAct(n, el, ev); // V22.46 « Changer dans Admin » (le lien ne faisait rien)
-  if (n === 'pdfImp' || n === 'bulImp') return pdfPick({L, F, bul: n === 'bulImp'}); // bulImp : le bulletin remplit cette fiche, même pas encore enregistrée (V23.49)
+  if (n === 'pdfImp' || n === 'bulImp') return pdfPick({L, F, bul: n === 'bulImp', titre: 'Importer un bulletin de paie'}); // bulImp : le bulletin remplit cette fiche, même pas encore enregistrée (V23.49)
   if (n.startsWith('sir')) return siretAct(L, F, n); // V24.58
   if (n === 'bulPage') return pdfPick({L, F, page: true}); // V22.27 page suivante d'un bulletin lu sur des captures
   if (n === 'gcOpen' || n === 'gcCoul') return gcFicheAct(L, F, n, el);
