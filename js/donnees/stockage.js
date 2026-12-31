@@ -25,7 +25,7 @@ function migrate(o) {
 }
 // V24.47 une sauvegarde peut avoir été piégée : identifiants, dates et codes ne gardent aucun signe qui sert à écrire une balise, et une liste à la place d'un texte est vidée.
 // Les textes libres (employeur, note, tournage…) ne changent pas : comme tout ce qui vient des données, ils passent par esc() à l'affichage.
-const CODES = new Set('id d date start end per debut fct reglement paidTo smicD lastFile aeCrea cat type nat aeNat csg tr f dbul dctt docs docNo'.split(' '));
+const CODES = new Set('id d date start end per debut fct reglement paidTo smicD lastFile aeCrea cat type nat aeNat csg tr f dbul dctt docs docNo docAsk'.split(' '));
 const codeNet = v => typeof v === 'string' ? v.replace(/[<>"'`&]/g, '') : v && typeof v === 'object' ? '' : v;
 function propre(s) {
   const fiche = o => { if (o && typeof o === 'object') for (const k of Object.keys(o)) if (CODES.has(k)) o[k] = codeNet(o[k]); else if (Array.isArray(o[k])) o[k].forEach(fiche); };

@@ -148,7 +148,7 @@ async function pdfRead(f, ctx) {
   PDF_LAST = {file: f, name: nom}; // V21 gardé en mémoire pour la visionneuse de la fiche remplie, jamais enregistré sur l'appareil
   const r = await pdfLire(f, ctx.fmt, nom, null, ctx.uni ? impInconnu : null); if (!r) return;
   r.doc.fichier = nom;
-  PDF_LAST.t = DOC_LU[r.doc.type]; PDF_LAST.h = docVeut(PDF_LAST.t) ? await docCle(f) : ''; // V24.86 à copier dans le Drive de l'utilisateur, s'il l'a choisi
+  PDF_LAST.t = DOC_LU[r.doc.type]; PDF_LAST.h = docLu(PDF_LAST.t) ? await docCle(f) : ''; // V24.86 à copier dans le Drive de l'utilisateur, s'il l'a choisi
   if (r.doc.type === 'ft-dsm') {
     if (ctx.F && !ctx.F.isNew) { toast('C\'est un justificatif France Travail : importe-le depuis « + »', 5000); return; }
     if (!r.doc.contrats.length) { toast('Aucune activité salariée dans ce justificatif', 5000); return; }
@@ -168,7 +168,7 @@ async function bulPage(ctx, fs) {
   if (fs.some(f => B.files.some(g => g.size === f.size && g.type === f.type))) return toast('Cette capture est déjà dans ce bulletin : choisis l\'autre page', 5000); // V24.35
   const avant = !!(B.partiel && B.partiel.page === 1), lot = avant ? fs.concat(B.files) : B.files.concat(fs); /* V24.33 la première page passe devant */ if (lot.length > 6) return toast('6 pages au plus pour un bulletin', 4000);
   const nom = lotNom(lot), r = await pdfLire(lot, 'bulletin', nom, fs); if (!r) return;
-  const h = docVeut('bul') ? await docCle(lot) : '';
+  const h = docLu('bul') ? await docCle(lot) : '';
   const met = () => {
     $('#toast').classList.remove('on');
     PDF_LAST = {file: lot, name: nom, t: 'bul', h};

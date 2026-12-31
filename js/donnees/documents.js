@@ -18,14 +18,17 @@ const DOC_T = [
   ['cs', 'Congés spectacles', '', 'Congés Spectacles', 'congés spectacles'],
 ];
 const DOC_LU = {bulletin: 'bul', 'ft-notif': 'are', 'ft-dsm': 'dsm', cs: 'cs'}; // document reconnu par le lecteur → type
-const DOC = {q: new Map(), busy: false, again: false, auth: false, status: '', wait: 0, ech: 0, tm: null, dos: {}};
+const DOC = {q: new Map(), busy: false, again: false, auth: false, status: '', prop: [], wait: 0, ech: 0, tm: null, dos: {}};
 const docOn = () => S.p.docs === 'oui';
 const docScope = () => (CLOUD.sc || '').split(' ').includes(DOCSCOPE);
 const docNon = () => new Set(String(S.p.docNo || '').split(' ').filter(Boolean));
 const docVeut = t => DOC_T.some(x => x[0] === t) && !TEST && docOn() && driveOn() && !docNon().has(t);
 const docCles = s => String(s || '').split(' ').filter(h => /^[0-9a-f]{32}$/.test(h));
 const docMoi = () => localStorage.getItem(CPT) || '';
-const docReste = () => [...DOC.q.values()].filter(x => x.cpt === docMoi());
+const docReste = () => [...DOC.q.values()].filter(x => x.cpt === docMoi() && (!x.att || docOn()));
+// V25.0 copie pas activée : proposée après l'enregistrement du premier document importé. S.p.docAsk : 'non' = ne plus demander, sinon date à partir de laquelle redemander
+const docPeut = () => !TEST && !docOn() && gcPret() && S.p.docAsk !== 'non' && !(S.p.docAsk > DS(TODAY));
+const docLu = t => docVeut(t) || (docPeut() && !docNon().has(t)); // document dont il faut l'empreinte dès la lecture
 const docDraw = () => { for (const L of LAYERS) if (L.kind === 'settings') drawLayer(L); };
 
 // empreinte de chaque fichier, dans l'ordre des pages ; '' si le navigateur ne sait pas la calculer (rien n'est alors copié)
@@ -40,26 +43,32 @@ const docDb = () => DOCDB = DOCDB || new Promise((ok, ko) => { const r = indexed
 const docTx = async (mode, f) => { const db = await docDb(); return new Promise((ok, ko) => { const t = db.transaction('file', mode), r = f(t.objectStore('file')); t.oncomplete = () => ok(r && r.result); t.onerror = t.onabort = () => ko(t.error); }); };
 async function docLit() { try { for (const x of await docTx('readonly', s => s.getAll())) if (!DOC.q.has(x.h)) DOC.q.set(x.h, x); } catch (e) {} } // sans IndexedDB : la file reste en mémoire
 async function docOte(h) { DOC.q.delete(h); try { await docTx('readwrite', s => s.delete(h)); } catch (e) {} }
-async function docOublie() { for (const x of docReste()) await docOte(x.h); } // effacement, ou données retirées de l'appareil
+const docSansSuite = async () => { for (const x of [...DOC.q.values()]) if (x.att && !docOn()) await docOte(x.h); }; // accord refusé : les documents en attente sont oubliés
+async function docOublie() { DOC.prop = []; for (const x of [...DOC.q.values()]) if (x.cpt === docMoi()) await docOte(x.h); } // effacement, ou données retirées de l'appareil
 
 // document à copier : doc = {file, h} ; o = {d : date ou mois, emp}. Rend son empreinte, à garder sur la fiche ('' : pas copié)
 function docGarde(t, doc, o) {
-  if (!doc || !doc.file || !doc.h || !docVeut(t)) return '';
-  const T = DOC_T.find(x => x[0] === t), fs = [].concat(doc.file), hs = docCles(doc.h), d = o.d || DS(TODAY); if (hs.length !== fs.length) return '';
+  if (!doc || !doc.file || !doc.h) return '';
+  if (docPeut() && !docNon().has(t)) { DOC.prop.push([t, doc, o]); docAttend(); return ''; }
+  if (!docVeut(t)) return '';
+  const r = docFile(t, doc, o); if (r) r.then(() => { DOC.wait = 0; DOC.ech = 0; docGo(); }).catch(() => toast('Le document n\'a pas pu être copié dans ton Google Drive', 4500));
+  return r ? doc.h : '';
+}
+// mise en file ; att : attend l'accord de Google (docOui), avec le contrat à relier ensuite. Rend la promesse du rangement sur l'appareil
+function docFile(t, doc, o, att) {
+  const T = DOC_T.find(x => x[0] === t), fs = [].concat(doc.file), hs = docCles(doc.h), d = o.d || DS(TODAY); if (hs.length !== fs.length) return null;
   const nom = [d, String(o.emp || '').replace(/[\\/\u0000-\u001f]+/g, ' ').trim(), T[4]].filter(Boolean).join(' '), cpt = docMoi();
   const X = fs.map((f, i) => {
     const type = f.type || (/\.pdf$/i.test(f.name) ? 'application/pdf' : 'image/' + ((/\.(png|webp)$/i.exec(f.name) || [0, 'jpeg'])[1]).toLowerCase());
-    const x = {h: hs[i], an: d.slice(0, 4), dos: T[3], cpt, type, nom: nom + (fs.length > 1 ? ' page ' + (i + 1) : '') + '.' + type.split('/')[1].replace('jpeg', 'jpg'), buf: f};
+    const x = {h: hs[i], an: d.slice(0, 4), dos: T[3], cpt, type, nom: nom + (fs.length > 1 ? ' page ' + (i + 1) : '') + '.' + type.split('/')[1].replace('jpeg', 'jpg'), buf: f, ...(att && {att: 1, id: o.id || '', hh: doc.h})};
     DOC.q.set(x.h, x); return x;
   });
-  (async () => {
+  return (async () => {
     for (const x of X) {
       x.buf = await x.buf.arrayBuffer(); if (!DOC.q.has(x.h)) continue; // déjà parti
       try { await docTx('readwrite', s => s.put(x)); } catch (e) {}
     }
-    DOC.wait = 0; DOC.ech = 0; docGo();
-  })().catch(() => toast('Le document n\'a pas pu être copié dans ton Google Drive', 4500));
-  return doc.h;
+  })();
 }
 
 // ---------- échanges avec Google Drive ----------
@@ -154,25 +163,57 @@ const docOu = h => docCles(h).some(k => DOC.q.has(k)) ? 'Bientôt dans ton Googl
 const docBul = a => (isPaidElsewhere(a) ? bulPorteur(a) || {} : a).dbul || '';
 const docBulH = F => F.bul || !docCles(docBul(F.a)).length ? '' : docBt('docVoir', 'Voir le bulletin de paie', docOu(docBul(F.a)));
 // à l'enregistrement de la fiche ; un nouveau bulletin pas copié retire le lien vers l'ancien
-function docFiche(F, a) { if (F.doc) { a.dbul = docGarde('bul', F.doc, {d: a.start, emp: a.emp}); F.doc = null; } }
+function docFiche(F, a) { if (F.doc) { a.dbul = docGarde('bul', F.doc, {d: a.start, emp: a.emp, id: a.id}); F.doc = null; } }
 
 // ---------- activer, arrêter ----------
-function docActive() {
+function docActive(q) { // q : vient de la question posée après un import, pas des Réglages
   if (!gcPret()) return;
   DOC.status = ''; DOC.auth = false;
-  if (docScope()) return docLance();
-  try { localStorage.setItem(DOCASK, String(Date.now())); } catch (e) {}
+  if (docScope()) return docLance(q);
+  try { localStorage.setItem(DOCASK, Date.now() + (q ? 'q' : '')); } catch (e) {}
   cloudLogin(DOCSCOPE);
 }
 // retour de Google après la demande d'autorisation (même principe que gcRetour)
 function docRetour(ok) {
-  const t = +localStorage.getItem(DOCASK) || 0; if (!t) return false;
+  const v = localStorage.getItem(DOCASK) || '', t = parseInt(v, 10) || 0, q = v.endsWith('q'); if (!t) return false;
   localStorage.removeItem(DOCASK); if (Date.now() - t > 6e5) return false;
-  if (ok && docScope()) docLance(); else { DOC.status = 'Google n\'a pas donné son accord. Touche de nouveau l\'interrupteur et accepte la demande de Google.'; toast(DOC.status, 5000); docDraw(); }
-  if (!LAYERS.length) { U.regTab = 'compte'; openSettings(); const c = $('#docs'); if (c) c.scrollIntoView({block: 'center'}); } // appli rechargée par Google : retour aux interrupteurs
+  if (ok && docScope()) docLance(q);
+  else if (q) { docLitP.then(docSansSuite); toast('Google n\'a pas donné son accord : rien n\'est copié. Tu peux l\'activer dans Réglages › Compte.', 6000); }
+  else { DOC.status = 'Google n\'a pas donné son accord. Touche de nouveau l\'interrupteur et accepte la demande de Google.'; toast(DOC.status, 5000); docDraw(); }
+  if (!q && !LAYERS.length) { U.regTab = 'compte'; openSettings(); const c = $('#docs'); if (c) c.scrollIntoView({block: 'center'}); } // appli rechargée par Google : retour aux interrupteurs
   return true;
 }
-function docLance() { S.p.docs = 'oui'; DOC.auth = false; DOC.status = ''; DOC.wait = 0; changed(); docDraw(); toast('C\'est activé : choisis les documents à garder', 4000); docGo(); }
+function docLance(q) {
+  S.p.docs = 'oui'; docLitP.then(() => { // documents importés juste avant la question : reliés à leur contrat, puis envoyés
+    let n = 0; for (const x of docReste()) if (x.att) { const a = x.id && S.acts.find(y => y.id === x.id); if (a && !docCles(a.dbul).length) { a.dbul = x.hh; n++; } delete x.att; }
+    if (n) changed(); docGo();
+  });
+   DOC.auth = false; DOC.status = ''; DOC.wait = 0; changed(); docDraw(); toast(q ? 'C\'est activé : tes documents importés iront dans ton Google Drive' : 'C\'est activé : choisis les documents à garder', 4000);
+}
+// ---------- question posée après l'enregistrement d'un document importé (V25.0) ----------
+// attend que tout soit refermé (fiche, bulletins suivants du même PDF, visite guidée) pour ne rien couper
+function docAttend() {
+  clearTimeout(DOC.tq);
+  DOC.tq = setTimeout(() => { if (!DOC.prop.length) return; if (!docPeut()) { DOC.prop = []; return; } if (LAYERS.length || CHARGE || TOUR || document.hidden) return docAttend(); docDemande(); }, 900);
+}
+function docDemande() {
+  S.p.docAsk = DS(TODAY + 7); changed(true); // « Plus tard », ou fenêtre refermée : au prochain import, dans une semaine au plus tôt
+  const bul = DOC.prop.some(p => p[0] === 'bul');
+  const L = {html: () => '<div class="sheet dlg"><div class="box">' + sheet({title: 'Garder tes documents dans Google Drive ?',
+      body: '<div style="margin:0 0 10px">507 peut ranger une copie ' + (bul ? 'de ce bulletin' : 'de ce document') + ', et des prochains que tu importes, dans un dossier « 507 » de ton Google Drive.' + (bul ? ' Tu pourras le rouvrir depuis la fiche du contrat.' : '') + '</div>' +
+        '<div class="sub" style="margin:0 0 14px">Toi seul y as accès. Tu peux changer d\'avis dans Réglages › Compte.</div>' +
+        '<button class="btn p w" data-a="dqOui">Oui, garder une copie</button><button class="btn w s" style="margin-top:8px" data-a="close">Plus tard</button><button class="btn w s" style="margin-top:8px" data-a="dqNon">Ne plus me demander</button>'}).replace('class="sheet ', 'style="display:flex;flex-direction:column;min-height:0;flex:1" class="') + '</div></div>',
+    act: n => {
+      if (n === 'dqNon') { S.p.docAsk = 'non'; DOC.prop = []; changed(); closeLayer(L); return toast('C\'est noté. Tu peux l\'activer dans Réglages › Compte.', 4000); }
+      if (n === 'dqOui') { closeLayer(L); docOui(); }
+    }};
+  $('#toast').classList.remove('on'); openLayer(L); // « Enregistré » a été lu et couvrirait les boutons
+}
+async function docOui() {
+  const w = Promise.all(DOC.prop.map(([t, doc, o]) => docFile(t, doc, o, true))); DOC.prop = [];
+  if (!docScope() && redirApp()) try { await w; } catch (e) {} // appli installée : Google recharge la page, les documents doivent être rangés avant
+  docActive(true);
+}
 
 // ---------- réglage (Réglages › Compte) ----------
 function docH() {
@@ -193,7 +234,7 @@ function docH() {
 }
 function docAct(n, el) {
   if (n === 'docAuth') return docActive();
-  if (n === 'docTog') { if (!docOn()) return docActive(); S.p.docs = ''; DOC.status = ''; DOC.auth = false; changed(); docDraw(); return toast('Copie arrêtée. Les documents déjà copiés restent dans ton Drive.', 4000); }
+  if (n === 'docTog') { if (!docOn()) return docActive(); S.p.docs = ''; S.p.docAsk = 'non'; DOC.status = ''; DOC.auth = false; changed(); docDraw(); return toast('Copie arrêtée. Les documents déjà copiés restent dans ton Drive.', 4000); }
   if (n === 'docType') { const s = docNon(), k = el.dataset.k; if (!s.delete(k)) s.add(k); S.p.docNo = [...s].join(' '); changed(); docDraw(); }
 }
-docLit().then(() => docGo());
+const docLitP = docLit(); docLitP.then(() => { if (!localStorage.getItem(DOCASK)) docSansSuite(); docGo(); });

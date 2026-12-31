@@ -229,7 +229,7 @@ async function gcRetire(id, muet) {
   if (!muet) toast('Calendrier « 507 » supprimé de ton Google Agenda');
 }
 // restauration d'une sauvegarde : le réglage de l'agenda reste celui d'aujourd'hui (sinon l'ancien calendrier serait oublié et créé en double)
-function gcGarde(f) { const {gcal, gcalId, docs, docNo} = S.p; f(); Object.assign(S.p, {gcal, gcalId, docs, docNo}); } // V24.86 et celui des documents
+function gcGarde(f) { const {gcal, gcalId, docs, docNo, docAsk} = S.p; f(); Object.assign(S.p, {gcal, gcalId, docs, docNo, docAsk}); } // V24.86 et celui des documents
 
 // ---------- réglage (Réglages › Compte) et aide ----------
 function gcH() {
