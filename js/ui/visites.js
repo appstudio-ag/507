@@ -32,7 +32,7 @@ const TOURS = {
     {sel: '.revh .seg', t: 'Revenus ou impôts', x: 'Choisis ce que tu veux voir : ce que tu as gagné, ou le détail de ton impôt prélevé à la source.'},
     {sel: '.revh', t: 'Période et affichage', x: 'Choisis l\'année, puis le détail mois par mois ou année par année. Ces choix valent pour les trois pages en dessous.', top: 12},
     {sel: '.rtabs', t: 'Trois pages', x: 'Le résumé, tes revenus par mois (ou par année) et tes revenus par employeur (pratique pour ta déclaration d\'impôts). Glisse vers la gauche ou la droite, ou touche un titre. Dans chaque tableau, « Colonnes » choisit les infos affichées. Tourne ton téléphone pour lire les tableaux en grand.'},
-    {sel: '#rcar .rsl:first-child > .card', t: 'Ton année en un coup d\'œil', x: 'Le total de tes revenus et le graphique mois par mois. Les congés spectacles sont inclus dans tes salaires. Les montants sont après impôt, comme sur l\'accueil ; touche « Avant impôt » pour les voir sans l\'impôt retiré. Touche une barre pour voir le détail du mois.'},
+    {sel: '#rcar .rsl:first-child > .card', t: 'Ton année en un coup d\'œil', x: 'Le total de tes revenus et le graphique mois par mois. Les congés spectacles sont inclus dans tes salaires. Les montants sont après impôt, calculé à ton taux ; touche « Avant impôt » pour les voir sans l\'impôt retiré. Touche une barre pour voir le détail du mois.'},
     {card: 'Récapitulatif', t: 'Récapitulatif', x: 'Télécharge toute ton année (contrats, heures, revenus, allocations) en PDF ou en tableur.'},
   ],
   impots: [
@@ -56,7 +56,7 @@ const TOURS = {
   ],
   fisc: [
     {card: 'Taux d\'imposition', t: 'Ton taux d\'impôt', x: 'Ajoute chaque nouveau taux avec sa date. L\'interrupteur « transmis » dit si ce taux est transmis à tes employeurs et à France Travail ; sinon, ils appliquent le taux neutre.'},
-    {card: 'Taux de CSG', t: 'Taux de CSG', x: 'Le taux de CSG retenu sur ton allocation, indiqué sur ta notification. Si tu ne sais pas, laisse le réglage par défaut.'},
+    {card: 'Taux de CSG', t: 'Taux de CSG', x: 'Le taux de CSG retenu sur ton allocation, indiqué sur ta notification. Si tu ne sais pas, n\'ajoute rien : l\'appli compte le taux plein.'},
     {card: 'Mes versements libres', t: 'Mes versements libres', x: 'L\'impôt que tu verses toi-même, en plus de ce qui est prélevé sur tes bulletins. Note chaque versement : il est retiré de ton reste à payer.'},
     {card: 'Auto-entreprise', t: 'Auto-entreprise', x: 'La nature de ton activité et le versement libératoire. Un changement de nature vaut à partir de sa date.'},
   ],

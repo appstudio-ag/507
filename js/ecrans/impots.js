@@ -27,11 +27,11 @@ function impData(y, sim) {
     const imp = r2(nn - num(b.netap)), t = persoRate(ym);
     add(ym, CSN, {lab, d: b.d, ni, pr: imp > .005 ? imp : 0, np: imp > .005 ? 0 : r2(ni * t), inc: !(imp > .005) && !avantPas(ym) && !tauxConnu(ym), k: 'cs|' + b.id, cs: true, sid: c.id});
   }
-  // V22.45 indemnités d'un arrêt ou d'un congé : un versement = une ligne, au mois où il est reçu (rien d'imposable pour une ALD, la moitié pour un accident du travail)
+  // V22.45 indemnités d'un arrêt ou d'un congé : un versement = une ligne, au mois où il est reçu (part imposable : ijPart)
   for (const a of S.acts) if (isArret(a)) for (const v of ijVers(a)) {
     if (v.ym.slice(0, 4) !== String(y)) continue;
-    const prel = v.pas > .005, part = ijPart(a);
-    add(v.ym, ijQui(a), {lab: v.d.slice(8, 10) + '/' + v.d.slice(5, 7) + '<br><small class="ils ijl">' + (part === 1 ? typeNom(a) : part ? 'Accident du travail, imposable pour moitié' : 'ALD, non imposable') + '&nbsp;›</small>', d: v.d, ni: v.ni, pr: v.pas, np: prel ? 0 : r2(v.ni * persoRate(v.ym)), inc: v.ni > 0 && !prel && !avantPas(v.ym) && !tauxConnu(v.ym), k: 'ij|' + v.id, id: a.id, ij: true});
+    const prel = v.pas > .005, part = ijPart(a, v.d);
+    add(v.ym, ijQui(a), {lab: v.d.slice(8, 10) + '/' + v.d.slice(5, 7) + '<br><small class="ils ijl">' + (part === 1 ? typeNom(a) : (isAld(a) ? 'ALD' : 'Accident du travail') + (part ? ', imposable pour moitié' : ', non imposable')) + '&nbsp;›</small>', d: v.d, ni: v.ni, pr: v.pas, np: prel ? 0 : r2(v.ni * persoRate(v.ym)), inc: v.ni > 0 && !prel && !avantPas(v.ym) && !tauxConnu(v.ym), k: 'ij|' + v.id, id: a.id, ij: true});
   }
   return M;
 }

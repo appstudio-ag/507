@@ -57,8 +57,9 @@ function arretEffet(a) {
 // ameli.fr (12/2026) : montant versé = brut − CSG − CRDS 0,5 % ; net imposable = brut − CSG déductible (toute, sauf 2,4 points)
 // V24.5 CSG à la date du versement : celle des allocations (csgrr) pour la maladie et l'accident du travail ; 6,2 % pour la maternité, la paternité, l'adoption et la naissance
 const ijCsg = (a, d) => a.type === 'maladie' || a.type === 'at' ? csgPlein(d) : 6.2, ijNet = (a, d) => 1 - (ijCsg(a, d) + .5) / 100, IJ_AUDIENS = 15.5; // Audiens, maternité sans indemnisation de la Sécurité sociale : brut par jour
-const ijPart = a => isAld(a) ? 0 : a.type === 'at' ? .5 : 1; // part imposable : rien pour une ALD, la moitié pour un accident du travail
-const ijNI = (a, net, d) => net / ijNet(a, d) * (1 - (ijCsg(a, d) - CSG_ND) / 100) * ijPart(a);
+// V25.6 part imposable, à la date du versement. Dès les revenus de 2026 (loi de finances pour 2027, art. 2) : tout pour un accident du travail, la moitié pour une ALD ; avant : la moitié et rien
+const ijPart = (a, d) => { const n = String(d || DS(TODAY)) >= '2026'; return isAld(a) ? (n ? .5 : 0) : a.type === 'at' && !n ? .5 : 1; };
+const ijNI = (a, net, d) => net / ijNet(a, d) * (1 - (ijCsg(a, d) - CSG_ND) / 100) * ijPart(a, d);
 const ijQui = a => indemDe(a) === 'audiens' ? 'Audiens (maternité)' : 'Assurance Maladie';
 const ijVers = a => !isArret(a) ? [] : (a.ijs || []).filter(v => v && has(v.d) && num(v.net) + num(v.pas) > 0).map(v => { const pas = r2(num(v.pas)), net = r2(num(v.net) + pas); return {id: v.id, d: v.d, ym: ymOf(v.d), pas, net, ap: r2(net - pas), ni: r2(ijNI(a, net, v.d))}; });
 // salaires et heures retenus par l'Assurance Maladie, activité discontinue (ameli.fr) : 12 mois civils avant l'arrêt ou, hors contrat, avant la fin du dernier contrat
@@ -90,7 +91,7 @@ function ijJour(a, k, B) {
 // estimation d'un arrêt : B (ijBase), ok (condition remplie), j jours payés, jour (net du 1er jour payé), net (total), mois {mois: net pas encore versé}, ni {mois: son net imposable}
 // les versements saisis remplacent l'estimation : les premiers jours sont tenus pour payés, à hauteur de ce qui est reçu ; un versement après la fin de l'arrêt solde le tout
 function ijEst(a) {
-  const o = {B: null, ok: false, j: 0, jour: 0, net: 0, mois: {}, ni: {}};
+  const o = {B: null, ok: false, j: 0, jour: 0, net: 0, mois: {}, ni: {}, jr: {}};
   if (!isArret(a) || !a.start || indemDe(a) === 'non') return o;
   const aud = indemDe(a) === 'audiens', B = o.B = ijBase(a); if (!B && !aud) return o;
   o.ok = aud || a.type === 'at' || B.ok; if (!o.ok) return o;
@@ -101,22 +102,24 @@ function ijEst(a) {
     o.j++; o.net += x; if (!o.jour) o.jour = r2(x);
     if (fini) continue;
     if (recu > x / 2) { recu -= x; continue; }
-    const ym = ymOf(DS(s + k)); o.mois[ym] = (o.mois[ym] || 0) + x; o.ni[ym] = (o.ni[ym] || 0) + ijNI(a, x, pd);
+    const ym = ymOf(DS(s + k)); o.mois[ym] = (o.mois[ym] || 0) + x; o.ni[ym] = (o.ni[ym] || 0) + ijNI(a, x, pd); o.jr[ym] = (o.jr[ym] || 0) + 1;
   }
   o.net = r2(o.net); return o;
 }
 // indemnités par mois, avant impôt (net), net imposable (ni), après impôt prélevé (ap), impôt (pas) ; est, estNI, estPas : la part estimée, comprise dedans. qui : le détail par organisme
 function ijTous() {
-  const M = {}, vide = () => ({net: 0, ni: 0, ap: 0, pas: 0, est: 0, estNI: 0, estPas: 0});
+  const M = {}, vide = () => ({net: 0, ni: 0, ap: 0, pas: 0, est: 0, estNI: 0, estPas: 0, estJ: 0});
   const g = (ym, q) => { const m = M[ym] || (M[ym] = {...vide(), qui: {}}); return [m, m.qui[q] || (m.qui[q] = vide())]; };
   for (const a of S.acts) if (isArret(a) && a.start) {
     const q = ijQui(a);
     for (const v of ijVers(a)) for (const m of g(v.ym, q)) for (const k of ['net', 'ni', 'ap', 'pas']) m[k] += v[k];
-    const E = ijEst(a); for (const [ym, x] of Object.entries(E.mois)) for (const m of g(ym, q)) { m.est += x; m.estNI += E.ni[ym]; }
+    const E = ijEst(a); for (const [ym, x] of Object.entries(E.mois)) for (const m of g(ym, q)) { m.est += x; m.estNI += E.ni[ym]; m.estJ += E.jr[ym]; }
   }
   for (const [ym, m] of Object.entries(M)) {
-    const t = avantPas(ym) || !(m.estNI > 0) ? 0 : areRate(ym, m.estNI); // impôt estimé comme pour l'ARE : ton taux s'il est transmis, sinon le taux neutre
-    for (const x of [m, ...Object.values(m.qui)]) { x.estPas = x.estNI * t; x.net += x.est; x.ni += x.estNI; x.pas += x.estPas; x.ap += x.est - x.estPas; for (const k of Object.keys(x)) if (k !== 'qui') x[k] = r2(x[k]); }
+    const L = Object.values(m.qui); // impôt estimé comme pour l'ARE : ton taux s'il est transmis, sinon le taux neutre d'un jour, organisme par organisme (V25.6)
+    for (const x of L) x.estPas = avantPas(ym) || !(x.estNI > 0) ? 0 : x.estNI * areRate(ym, x.estNI / x.estJ, DS(ymLast(ym)));
+    m.estPas = L.reduce((t, x) => t + x.estPas, 0);
+    for (const x of [m, ...L]) { x.net += x.est; x.ni += x.estNI; x.pas += x.estPas; x.ap += x.est - x.estPas; for (const k of Object.keys(x)) if (k !== 'qui') x[k] = r2(x[k]); }
   }
   return M;
 }

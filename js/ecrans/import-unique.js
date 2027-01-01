@@ -21,7 +21,7 @@ function impInconnu(nom) {
   const li = t => '<li style="margin:0 0 4px">' + t + '</li>';
   const L = {fen: '#nav .plus', html: () => '<div class="sheet dlg"><div class="box">' + sheet({title: 'Document non reconnu', sub: esc(nom),
       body: '<div style="margin:0 0 6px"><b>507 sait lire :</b></div><ul style="margin:0 0 14px;padding-left:20px">' + li('un bulletin de salaire') + li('le justificatif de déclaration mensuelle de France Travail') + li('la notification de droits France Travail') + li('l\'attestation de paiement Congés Spectacles') + '</ul>' +
-        '<div class="sub" style="margin:0 0 14px">Un <b>avis de paiement France Travail</b> se saisit à la main : sur l\'Accueil, dans Virements, touche la tuile France Travail.</div>' +
+        '<div class="sub" style="margin:0 0 14px">Un <b>avis de paiement France Travail</b> se saisit à la main : dans l\'Agenda, choisis le mois indemnisé, puis touche la carte France Travail.</div>' +
         '<button class="btn p w" data-a="iuAutre">Choisir un autre document</button><button class="btn w s" style="margin-top:8px" data-a="close">Fermer</button>'}).replace('class="sheet ', 'style="display:flex;flex-direction:column;min-height:0;flex:1" class="') + '</div></div>',
     act: n => { if (n !== 'iuAutre') return; closeLayer(L); pdfPick({uni: true}); }};
   openLayer(L);

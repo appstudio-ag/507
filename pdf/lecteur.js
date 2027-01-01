@@ -44,13 +44,13 @@ async function ocrLire(file, images, choisi, suivi, stop) { // stop : AbortSigna
   try {
     const r = await passe(undefined, f => suivi(f * .65)); let res = await formats(r.lignes, r.pos, choisi, true);
     const c = seul(res, 'cs'), d1 = seul(res, 'bulletin');
-    // V22.34 attestation Congés Spectacles lue par OCR : deuxième lecture si un montant manque
-    if (c && ['brut', 'net', 'netap'].some(k => c[k] == null)) try {
+    // V22.34 attestation Congés Spectacles lue par OCR : deuxième lecture si un montant manque (V25.6 : aussi un net imposable dont la ligne est là, mais mal lue)
+    if (c && (['brut', 'net', 'netap'].some(k => c[k] == null) || (c.manque.includes('nimp') && r.lignes.some(l => /imposable/i.test(l))))) try {
       const r2 = await passe({clair: 225}, f => suivi(.65 + f * .35)); r.items = joint(r.items, r2.items);
       const c2 = seul(await formats(r2.lignes, r2.pos, 'audiens', true), 'cs');
-      if (c2) { for (const k of ['d', 'brut', 'net', 'netap', 'nimp']) if (c[k] == null && c2[k] != null) c[k] = c2[k];
+      if (c2) { if (c.nimp == null && c2.src) c.src = c2.src; for (const k of ['d', 'brut', 'net', 'netap', 'nimp']) if (c[k] == null && c2[k] != null) c[k] = c2[k];
         if (c.brut != null && c.net != null && c.brut <= c.net) c.net = null; if (c.net != null && c.netap != null && c.netap > c.net + .01) c.netap = null;
-        c.manque = ['d', 'brut', 'net', 'netap'].filter(k => c[k] == null); }
+        (await charge('./formats/audiens.js')).partiel(c); c.manque = ['d', 'brut', 'net', 'nimp', 'netap'].filter(k => c[k] == null && (k !== 'nimp' || !c.d || c.d >= '2019')); }
     } catch (e) { pasStop(e); } // la première lecture reste
     if (d1) try {
       const f = await charge('./formats/bulletin.js');

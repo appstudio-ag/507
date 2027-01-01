@@ -11,7 +11,7 @@ Application web progressive (PWA), sans framework ni étape de build, construite
 | `js/` | Le code : `moteur/` (calculs), `donnees/` (stockage, synchro, Google Drive), `ui/` (mécanique de l'interface), `ecrans/` (un fichier par écran), `lancement.js` (en dernier) ; détail dans `CARTE.md` |
 | `CARTE.md` | Carte du code : contenu de chaque fichier, règles à respecter |
 | `sw.js` | Service worker (cache `intermittence-v22.3`, même numéro que la version affichée ; liste des fichiers pour le hors-ligne) |
-| `minima.json` | Minima officiels : SMIC, plafond Sécu, AJ minimale, seuil CSG, taux neutre, conventions, et pour l'auto-entreprise : cotisations, formation professionnelle, versement libératoire (taux et plafond de revenu fiscal), ACRE, seuils de franchise de TVA. **Seul fichier à modifier quand un montant officiel change** |
+| `minima.json` | Minima officiels : SMIC, plafond Sécu, AJ minimale, seuil CSG, taux neutre, part saisissable, conventions, et pour l'auto-entreprise : cotisations, formation professionnelle, versement libératoire (taux et plafond de revenu fiscal), ACRE, seuils de franchise de TVA. **Seul fichier à modifier quand un montant officiel change** |
 | `manifest.webmanifest` | « 507 · intermittents du spectacle », standalone, portrait et paysage, icônes 192/512 maskable |
 | `pdf/lecteur.js` | Lecteur de PDF : lit le texte sur l'appareil, reconnaît le document et rend seulement les champs utiles (voir « Import de PDF ») |
 | `pdf/rendu.js` | Dessin des pages du PDF pour la visionneuse, dans un processus isolé et sans réseau (V21) |
@@ -20,7 +20,7 @@ Application web progressive (PWA), sans framework ni étape de build, construite
 | `pdf/lib/ocr/` | Tesseract.js 7.0.0 et tesseract.js-core 7.0.0 (Apache 2.0, `LICENSE-*`), données de langue française `fra.traineddata.gz` (tessdata 4.0.0 best int, @tesseract.js-data/fra 1.0.0), non modifiés (lignes `sourceMappingURL` retirées) |
 | `pdf/lib/` | PDF.js de Mozilla, version 6.5.438 (build « legacy », pour les téléphones plus anciens), non modifié, licence Apache 2.0 (`LICENSE`) |
 | `outils/version.py` | Met le numéro de version partout (`APP_V`, `sw.js`, `?v=` de `index.html`) et recopie la liste des fichiers dans `sw.js` |
-| `confidentialite.html` | Page de confidentialité (données, sauvegarde Google Drive) |
+| `confidentialite.html` | Page de confidentialité (données, sauvegarde Google Drive) et mentions légales, ouverte depuis le bas des Réglages |
 | `videos/` | Vignettes des vidéos d'aide (liens YouTube dans `js/ui/videos.js`) |
 | `notice.html`, `notice/` | Notice d'utilisation et ses captures (noms fictifs), ouverte depuis Réglages et la page de connexion |
 | `raccourcis/` | Icônes des raccourcis de l'appli installée (appui long sur l'icône, Android) ; liste dans `manifest.webmanifest` |

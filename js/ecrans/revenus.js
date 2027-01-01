@@ -162,10 +162,10 @@ function recapContrats(y) {
   const T = {h: 0, b: 0, n: 0, ni: 0, pr: 0, so: null}; let eb = false, en = false, tard = false;
   const rows = L.map(({a, N, z, ici, ni, pr, so}) => {
     const eB = !N.ae && !brutReel(a) && N.brut > 0, eN = !N.ae && !has(a.netpaye) && N.netpaye > 0, h = isAE(a) ? null : heuresCumul(a);
-    if (ici) { T.h += h || 0; if (!z) { T.b += N.brut; T.n += N.netpaye; eb = eb || eB; en = en || eN; } if (fisc(a) > y && bulSaisi(a)) tard = true; }
+    if (ici) { T.h += h || 0; T.b += N.brut; eb = eb || eB; if (!z) { T.n += N.netpaye; en = en || eN; } if (fisc(a) > y && bulSaisi(a)) tard = true; }
     T.ni += ni || 0; T.pr += pr || 0; if (so != null) T.so = (T.so || 0) + so;
     const c = [datesPhrase(dayList(a), ymOf(a.start), false, true) + (ici ? '' : ' ' + an(a)), (a.emp || '—') + (has(a.prod) ? ' · ' + a.prod : '') + (a.cat === 'ae' ? ' (Auto-entrepreneur)' : a.cat === 'rg' ? ' (Régime général)' : ''),
-      ici ? h == null ? '—' : fN(h) : '', ici ? z ? '—' : (eB ? '~' : '') + fE(N.brut, 2) : '', m2(ni), m2(pr), m2(so), ici ? z ? '—' : (eN ? '~' : '') + fE(N.netpaye, 2) : ''];
+      ici ? h == null ? '—' : fN(h) : '', ici ? (eB ? '~' : '') + fE(N.brut, 2) : '', m2(ni), m2(pr), m2(so), ici ? z ? '—' : (eN ? '~' : '') + fE(N.netpaye, 2) : ''];
     return ici ? c : {sous: 1, c};
   });
   return {titre: 'Détail des contrats · année fiscale ' + y, po: 1, cols: [{t: 'Dates', g: 1, max: 95}, {t: 'Employeur', g: 1, libre: 1}, ...['Heures', 'Brut', 'Net imposable', 'Impôt prélevé', 'Impôt non prélevé', 'Net payé'].map(t => ({t}))], rows,
@@ -176,7 +176,7 @@ function recapContrats(y) {
 function recapPdfExport(y) {
   const {sim, ms} = calc(), months = Array.from({length: 12}, (_, k) => y + '-' + String(k + 1).padStart(2, '0')), rows = months.map(m => revRow(m, sim, ms, true)), M = empsData(months);
   const fac = autreOn() && S.acts.some(isAE), ok = k => colOn(k) && (fac || !FAC_K.includes(k)), T = k => k === 'solde' && !rows.some(r => r.solde != null) ? null : sumRows(rows, k);
-  const eT = estRows(rows), cel = (k, v, fmt, est) => { const t = v == null ? '—' : fmt(k, v); return v == null ? t : k !== 'solde' && /^-?0(,0+)?$/.test(t) ? '–' : (est && est[k] ? '~' : '') + t; }, fm = (k, v) => fN(v); // mêmes écritures que cellH
+  const eT = estRows(rows), cel = (k, v, fmt, est) => { const t = v == null ? '—' : fmt(k, v); return v == null ? t : /^-?0(,0+)?$/.test(t) ? '–' : (est && est[k] ? '~' : '') + t; }, fm = (k, v) => fN(v); // mêmes écritures que cellH
   const cols = (C, O, t) => [{t, g: 1}, ...O.map(k => { const c = C.find(x => x[0] === k); return {t: c[1] + (c[2] ? ' ' + c[2] : ''), ap: AP_K.has(k)}; })], rk = REV_ORDER.filter(ok), ek = EMP_ORDER.filter(ok), dc = impDecal(y);
   const dcR = n => Object.entries(dc[n] || {}).filter(([, x]) => ek.some(k => k in x && Math.abs(x[k]) >= .5)).map(([a, x]) => ({sous: 1, c: ['dont ' + a, ...ek.map(k => k in x ? Math.abs(x[k]) >= .5 ? fN(x[k]) : '–' : '')]}));
   const eR = M.list.flatMap(([n, e]) => [[n, ...ek.map(k => cel(k, e[k], empFmt, e.est))], ...dcR(n)]), ann = eR.some(r => r.sous);
@@ -196,7 +196,7 @@ function recapPdfExport(y) {
 function revSumHdr() {
   const ap = revApres(), t = persoRate(CURYM);
   let o = '<div class="row" style="margin-bottom:10px;gap:8px"><b class="sp" style="font-size:15px;line-height:1.2">Résumé et graphique</b><div class="seg segsm">' + [['avant', 'Avant impôt'], ['apres', 'Après impôt']].map(([v, l]) => '<button data-a="pset" data-k="revImp" data-v="' + v + '" class="' + (ap === (v === 'apres') ? 'on' : '') + '">' + l + '</button>').join('') + '</div></div>';
-  if (ap) o += '<div class="sub" style="margin:-4px 0 10px">' + (tauxConnu(CURYM) ? 'Impôt compté à ton taux de chaque mois (' + fN(t * 100, 1) + ' % ce mois-ci). L\'accueil compte l\'impôt vraiment prélevé.' : 'Aucun taux saisi (Admin › Taux d\'impôt) : l\'impôt compté est celui vraiment prélevé.') + '</div>';
+  if (ap) o += '<div class="sub" style="margin:-4px 0 10px">' + (tauxConnu(CURYM) ? 'Impôt compté à ton taux de chaque mois (' + fN(t * 100, 1) + ' % ce mois-ci).' + qfDe('Après impôt, Finances') : 'Aucun taux saisi (Admin › Taux d\'impôt) : l\'impôt compté est celui vraiment prélevé.') + '</div>';
   return o;
 }
 function revCur(years, info) { const c = S.p.revYear || CURYM.slice(0,4); if (c === 'droit' && info.R0) return 'droit'; return years.includes(+c) ? String(c) : String(years.includes(+CURYM.slice(0,4)) ? CURYM.slice(0,4) : years[years.length - 1]); }
@@ -272,10 +272,10 @@ const COLC = {h: 'act', hr: 'act', jours: 'act', hp: 'act', j: 'act', areJ: 'are
 const AP_K = new Set(['nap', 'aap', 'iap', 'fnap', 'rap', 'netap']);
 const colC = k => 'var(--c-' + (COLC[k] || 'act') + ')';
 const colTh = (k, l, sub) => '<th data-a="colTip" data-k="' + k + '"' + (AP_K.has(k) ? ' class="ap"' : '') + '><span class="cth" style="color:' + colC(k) + '">' + l + '</span>' + (sub ? '<small class="ths' + (AP_K.has(k) ? ' ap' : '') + '">' + sub + '</small>' : '') + '</th>';
-// une case : couleur de sa colonne ; impôt prélevé en vert (prélevé), solde en rouge s'il reste à payer, vert sinon ; zéro → « – »
+// une case : couleur de sa colonne ; impôt prélevé en vert (prélevé), solde en rouge s'il reste à payer, vert sinon ; zéro → « – » (V25.6 le solde aussi), inconnu → « — »
 function cellH(k, v, fmt, est) { // est : montant estimé, « ~ » devant
   const cl = [AP_K.has(k) ? 'ap' : '', k === 'rav' || k === 'rap' ? 'b' : ''].filter(Boolean), t = v == null ? '—' : fmt(k, v);
-  if (v == null || (k !== 'solde' && /^-?0(,0+)?$/.test(t))) return '<td class="' + cl.concat('z').join(' ') + '">' + (v == null ? '—' : '–') + '</td>';
+  if (v == null || /^-?0(,0+)?$/.test(t)) return '<td class="' + cl.concat('z').join(' ') + '">' + (v == null ? '—' : '–') + '</td>';
   const c = k === 'solde' ? (v > .5 ? 'var(--red)' : 'var(--ok)') : k === 'impot' ? 'var(--ok)' : colC(k);
   return '<td' + (cl.length ? ' class="' + cl.join(' ') + '"' : '') + ' style="color:' + c + '">' + (est ? '~' : '') + t + '</td>';
 }
@@ -301,7 +301,7 @@ function revTable(title, rows, extra, T, yearly, note) {
   o += note || '';
   o += '<div class="tbl"><table class="t"><thead><tr><th>' + (yearly ? 'Année' : 'Mois') + '</th>' + cols.map(k => { const c = REV_COLS.find(x => x[0] === k); return colTh(k, c[1], c[2]); }).join('') + '</tr></thead><tbody>';
   for (const r of rows) o += '<tr><td class="mo" data-a="' + r.act + '" data-k="' + r.key + '">' + (st.length ? '<i class="mdot ' + (r.cls || '') + '"></i>' : '') + r.label + (r.cap ? ' ▲' : '') + '</td>' + cols.map(k => cellH(k, r[k], fmt, r.est && r.est[k])).join('') + '</tr>';
-  for (const r of extra) o += '<tr class="avg"><td>' + r.label + '</td>' + cols.map(k => { const t = fmt(k, r[k]), z = k !== 'solde' && /^-?0(,0+)?$/.test(t), cl = [AP_K.has(k) ? 'ap' : '', z ? 'z' : ''].filter(Boolean).join(' '); return '<td' + (cl ? ' class="' + cl + '"' : '') + '>' + (z ? '–' : (r.est && r.est[k] ? '~' : '') + t) + '</td>'; }).join('') + '</tr>';
+  for (const r of extra) o += '<tr class="avg"><td>' + r.label + '</td>' + cols.map(k => { const t = fmt(k, r[k]), z = /^-?0(,0+)?$/.test(t), cl = [AP_K.has(k) ? 'ap' : '', z ? 'z' : ''].filter(Boolean).join(' '); return '<td' + (cl ? ' class="' + cl + '"' : '') + '>' + (z ? '–' : (r.est && r.est[k] ? '~' : '') + t) + '</td>'; }).join('') + '</tr>';
   o += '<tr class="tot"><td>Total</td>' + cols.map(k => cellH(k, T(k), fmt, eT[k])).join('') + '</tr></tbody></table></div>';
   o += '</div>'; // les explications sont dans la bulle « ? » (revCols, empCols)
   return o;
@@ -319,7 +319,7 @@ function empsData(months) {
       if (!N.vlOn) { const ym = aeYm(a), x = N.netimp * f; e.netimp += x; AE[name] = (AE[name] || 0) + x; if (tauxConnu(ym)) e.solde = (e.solde || 0) + x * persoRate(ym); } // V24.6 leur impôt aussi, comme le tableau par mois (versement libératoire : déjà payé à l'URSSAF)
       continue; }
     // V24.70 sans bulletin saisi : brut et net estimés, marqués « ~ » (e.est) ; net imposable et impôt : bulletins seulement, l'impôt estimé a sa colonne
-    const es = e.est || (e.est = {}); e.h += H; jours(e, a); if (!N.zero) { e.brut += N.brut * f; if (!brutReel(a) && N.brut > 0) es.brut = es.bh = 1; } e.hs += H; // bulletin commun à plusieurs contrats : son brut couvre aussi leurs heures
+    const es = e.est || (e.est = {}); e.h += H; jours(e, a); e.brut += N.brut * f; if (!brutReel(a) && N.brut > 0) es.brut = es.bh = 1; e.hs += H; // V25.6 bulletin commun à plusieurs contrats : chacun compte sa part du brut, comme dans le résumé
     if (!N.zero) { e.hsex += num(a.hsex) * f; e.depass += depassOf(a) * f; }
     if (N.zero) continue;
     const vu = bulSaisi(a), imp = vu ? N.impot : N.prelev; if (!vu && N.netai > 0) es.netai = es.netap = 1;
@@ -351,11 +351,12 @@ function empsData(months) {
     e.netimp += x.ni; e.impot += x.pr; if (x.impE) e.impE = (e.impE || 0) + x.impE; if (x.solde != null) e.solde = (e.solde || 0) + x.solde;
   }
   const list = Object.entries(E).filter(([n]) => n !== CSN).sort((x, y) => y[1].brut - x[1].brut); if (E[CSN]) list.push([CSN, E[CSN]]); if (eFT) list.push([FT, eFT]); list.push(...Object.entries(EI)); // congés spectacles, France Travail et indemnités en dernier, avant le total
+  const txOk = months.every(tauxConnu); if (txOk) for (const [, e] of list) if (e.solde == null) e.solde = 0; // V25.6 taux connu, aucun impôt calculé : zéro, comme dans le tableau par mois (« — » = taux inconnu)
   const tb = list.reduce((s, [, e]) => s + e.brut, 0), th = list.reduce((s, [, e]) => s + e.h, 0), tj = list.reduce((s, [, e]) => s + e.j, 0);
   const T = k => list.reduce((s, [, e]) => s + (e[k] || 0), 0);
   const hb = T('hs'), bb = list.reduce((s, [, e]) => s + (e.hs ? e.brut : 0), 0); // V22.41 brut par heure : seulement les salaires qui ont des heures (sans Congés Spectacles ni factures)
   for (const [, e] of list) { e.hp = e.h == null ? null : th ? e.h / th * 100 : 0; e.bp = tb ? e.brut / tb * 100 : 0; e.bh = e.hs ? e.brut / e.hs : null; }
-  const tot = {fht: T('fht'), fnet: T('fnet'), h: th, hp: 100, bh: hb ? bb / hb : null, brut: tb, bp: 100, netai: T('netai'), netap: T('netap'), netimp: T('netimp'), solde: list.some(([, e]) => e.solde != null) ? T('solde') : null, impot: T('impot'), impE: T('impE'), hsex: T('hsex'), depass: T('depass'), j: tj};
+  const tot = {fht: T('fht'), fnet: T('fnet'), h: th, hp: 100, bh: hb ? bb / hb : null, brut: tb, bp: 100, netai: T('netai'), netap: T('netap'), netimp: T('netimp'), solde: txOk || list.some(([, e]) => e.solde != null) ? T('solde') : null, impot: T('impot'), impE: T('impE'), hsex: T('hsex'), depass: T('depass'), j: tj};
   tot.est = estRows(list.map(([, e]) => e)); if (tot.est.brut) { tot.est.bh = 1; for (const [, e] of list) if (e.brut) e.est = {...e.est, bp: 1}; }
   return {list, tot, nEmp, th, tj, EI, eFT};
 }

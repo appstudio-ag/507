@@ -204,7 +204,9 @@ function nets(a) {
 }
 // V23.30 montants des tableaux de Revenus : seulement ceux des bulletins saisis (net avant impôt et net payé, comme la fiche Impôts) ; le brut suffit pour le brut
 const bulSaisi = a => a.type !== 'emploi' || isAE(a) || (!isPaidElsewhere(a) && has(a.netai) && has(a.netpaye));
-const brutReel = a => bulSaisi(a) || (a.type === 'emploi' && has(a.brutb));
+// V25.6 contrat « payé avec un autre contrat » : son brut compte partout (résumé, tableaux, PDF), c'est sa part du bulletin commun (brutb) ; son net reste sur le contrat qui porte le bulletin.
+// Ancien import (identifiant « o… ») : le brut de chaque contrat vient du fichier importé, comme pour les autres contrats de ce fichier (#180), ce n'est pas une estimation
+const brutReel = a => bulSaisi(a) || (a.type === 'emploi' && (has(a.brutb) || (isPaidElsewhere(a) && String(a.id).startsWith('o'))));
 // impôt estimé d'un contrat sans bulletin : ton taux du mois × net imposable estimé (taux inconnu : prélèvement estimé)
 const impEstime = (a, N, ym) => bulSaisi(a) || N.zero ? 0 : tauxConnu(ym) ? N.netimp * persoRate(ym) : N.prelev;
 // #153/#155 impôt d'un contrat dont le bulletin est rempli : prélevé (montant réel, taux = impôt / net imposable) ou non prélevé (montant qui aurait dû l'être, au taux utilisé par l'appli)
@@ -250,7 +252,12 @@ function tauxDoute() {
 const ftPeu = (sp, h, c) => sp >= 2 && (c != null ? c < sp : h < 8 * sp);
 const joursFlous = a => { if (a.type !== 'emploi' || isAE(a) || !a.start || !a.end) return false; const sp = actDur(a), n = num(a.jours) || sp; return (n < sp || (String(a.id).startsWith('f') && ftPeu(sp, num(a.heures), has(a.cachets) ? num(a.cachets) : null))) && (a.days || []).filter(x => x && x.date).length < n; };
 // ---------- alertes (5.5) ----------
-const reglLoin = a => has(a.reglement) && D(a.reglement) > TODAY + 45; // V23.36 date de règlement à plus de 45 jours dans le futur : sans doute une faute de frappe, et le contrat change d'année d'impôt
+// V23.36 date de règlement à plus de 45 jours dans le futur : sans doute une faute de frappe, et le contrat change d'année d'impôt
+// V25.6 pareil plus d'un mois avant le contrat, ou un an après (12 à 15 mois) : l'année est sans doute fausse. reglMsg : la fiche prévient aussi dès 4 mois après (des employeurs paient à 2 mois), sauf pour la date automatique d'un virement coché tard, la même année
+const reglEcart = a => D(a.reglement) - D(a.end || a.start);
+const reglLoin = a => has(a.reglement) && (D(a.reglement) > TODAY + 45 || (!isAE(a) && !!a.start && (D(a.reglement) < D(a.start) - 31 || (reglEcart(a) >= 360 && reglEcart(a) <= 457))));
+const reglMsg = a => !has(a.reglement) || !a.start ? '' : D(a.reglement) > TODAY + 45 ? 'Cette date est dans le futur : vérifie l\'année.' : isAE(a) ? '' : D(a.reglement) < D(a.start) - 31 ? 'Cette date est avant le contrat : vérifie l\'année.' : reglEcart(a) >= 122 && !(a.regAuto && a.reglement.slice(0, 4) === a.start.slice(0, 4)) ? 'Cette date est ' + Math.floor(reglEcart(a) / 30.4) + ' mois après le contrat : vérifie-la.' : '';
+const payeNote = a => has(a.reglement) || a.regAuto; // V25.6 payé : date connue, ou virement noté (regAuto) dont la date attend le bulletin
 const bulDu = a => ymOf(a.end || a.start) < CURYM; // V22.46 (#16) le bulletin arrive après la fin du mois : rien à réclamer avant le mois suivant
 function alerts(a) {
   const out = [];
@@ -263,11 +270,11 @@ function alerts(a) {
   if (!z && !has(a.netimp) && bulDu(a)) out.push('impôt inconnu');
   // impayé seulement après la fin du mois qui suit le contrat (paie habituelle le mois suivant)
   const due = ymLast(ymAdd(a.per || ymOf(a.start), 1)) < TODAY;
-  if (!has(a.reglement) && due && !solde) {
+  if (!payeNote(a) && due && !solde) {
     if (!z) out.push('salaire impayé');
     else {
-      const carrier = S.acts.find(b => b !== a && b.type === 'emploi' && (b.emp||'').trim() === (a.emp||'').trim() && b.per === a.per && !isPaidElsewhere(b));
-      if (carrier && !has(carrier.reglement)) out.push('salaire impayé');
+      const carrier = a.bulde && S.acts.find(b => b.id === a.bulde) || S.acts.find(b => b !== a && b.type === 'emploi' && (b.emp||'').trim() === (a.emp||'').trim() && b.per === a.per && !isPaidElsewhere(b));
+      if (carrier && !payeNote(carrier)) out.push('salaire impayé');
     }
   }
   if (!z && !a.docs.bulletin && bulDu(a)) out.push('bulletin manquant');

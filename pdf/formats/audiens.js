@@ -34,6 +34,9 @@ function prel(l) {
 // première ligne qui porte l'intitulé et un montant après lui, sur la même ligne
 const ligne = (L, re) => { for (const l of L) { const m = l.match(re); if (m) { const v = dernier(l.slice(m.index + m[0].length)); if (v != null) return v; } } return null; };
 
+// V25.6 le net imposable dépasse toujours le net avant impôt (une part de la CSG et la CRDS s'y ajoutent) : s'il est plus petit, une attestation n'a pas été lue. Rien plutôt qu'une somme partielle
+export function partiel(d) { if (d.nimp != null && d.net != null && d.nimp < d.net - .01) { d.nimp = null; delete d.src; } }
+
 export function extrait(lignes) {
   const L = lignes.map(sansAcc), d = {type: 'cs'};
   for (const l of L) { const m = l.match(/regle le\s*:?\s*/); if (m) { const x = dateDe(l.slice(m.index)); if (x) { d.d = x; break; } } }
@@ -69,6 +72,7 @@ export function extrait(lignes) {
   const ni = L.map(l => /^\s*net imposable\b(?! cumul)/.test(l) ? dernier(l) : null).filter(x => x != null);
   if (ni.length) d.nimp = r2(ni.reduce((a, b) => a + b, 0));
   if (ni.length > 1) d.src = {nimp: ni}; // champ rempli par une somme : la visionneuse montre chaque montant additionné
+  partiel(d);
   if (d.netap == null && d.net != null) { // net payé = net avant impôt − impôt
     let pas = recap ? ligne(L, /^\s*impots?\b(?! sur)/) : null;
     if (pas == null && d.impR !== undefined && d.impR != null) pas = d.impR;
@@ -81,6 +85,6 @@ export function extrait(lignes) {
   }
   if (d.netap != null && d.net != null && d.netap > d.net + .01) d.netap = null; // V22.34 net payé plus grand que le net avant impôt : lu de travers
   delete d.impR;
-  d.manque = ['d', 'brut', 'net', 'netap'].filter(k => d[k] == null);
+  d.manque = ['d', 'brut', 'net', 'nimp', 'netap'].filter(k => d[k] == null && (k !== 'nimp' || !d.d || d.d >= '2019')); // avant 2019 : un seul net, pas de net imposable à chercher
   return d.brut == null && d.net == null && d.netap == null ? null : d;
 }

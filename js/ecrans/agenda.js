@@ -45,7 +45,7 @@ PAGES.agenda = function () {
     });
   }
   items.sort((x, y) => x.d - y.d || (x.main ? -1 : 1) || String(x.a.start).localeCompare(y.a.start));
-  let o = '<div class="agtop">' + '\u0001' + '<div class="agh" style="position:relative"><span data-a="mpick" data-w="ag" role="button" aria-label="Choisir le mois" style="display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:999px;cursor:pointer;font:600 16px var(--txt);background:var(--acc-l);color:var(--acc-h)">' + CAL_I + '<span class="mpt">' + monthYear(ym) + '</span></span><span class="sp"></span>' + agViewTogH() + '<button class="qbtn pg" data-a="rech" aria-label="Rechercher un contrat">' + LOUPE_I + '</button>' + pageInfo('agenda') + (U.mpick === 'ag' ? pickerH(ym) : '') + '</div>';
+  let o = '<div class="agtop">' + '\u0001' + '<div class="agh" style="position:relative"><span class="mpc" data-a="mpick" data-w="ag" role="button" aria-label="Choisir le mois" style="display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:999px;cursor:pointer;font:600 16px var(--txt);background:var(--acc-l);color:var(--acc-h)">' + CAL_I + '<span class="mpt">' + monthYear(ym) + '</span></span><span class="sp"></span>' + agViewTogH() + '<button class="qbtn pg" data-a="rech" aria-label="Rechercher un contrat">' + LOUPE_I + '</button>' + pageInfo('agenda') + (U.mpick === 'ag' ? pickerH(ym) : '') + '</div>';
   U.agStat = {ym, v: [H, WD.size, B]}; // #213 valeurs de l'en-tête, pour l'animation au changement de mois
   const statH = '<div class="card stat3"><div><b data-sv="0">' + fN(H) + ' h</b><span>heures</span></div><div><b data-sv="1">' + WD.size + '</b><span>' + (WD.size > 1 ? 'jours<i class="lg"> travaillés</i>' : 'jour<i class="lg"> travaillé</i>') + '</span></div><div><b data-sv="2">' + fE(B) + '</b><span>brut</span></div></div>'; o = o.replace('\u0001', statH); o += '<div class="abelt">' + beltH('ag') + '</div></div>'; // V24.85 bascule liste / calendrier remontée sur la ligne du mois ; V22.20 (#5) pastille du mois sous la carte heures, jours, brut
   o += '<div id="agw" data-anim>';
@@ -158,7 +158,7 @@ function evH(a) {
   const hors = isAE(a) && num(a.brut) > 0 && aeYm(a) !== ymOf(a.start); // facture comptée un autre mois : montant en gris italique
   const chips = ar ? arretChips(a) : [];
   if (a.type === 'emploi') {
-    const N = nets(a), paye = has(a.reglement) || payeJusqua(payPer(a)); // V22.46 (#18)
+    const N = nets(a), paye = payeNote(a) || payeJusqua(payPer(a)); // V22.46 (#18)
     if (a.cat === 'rg') chips.push('<span class="pill">régime général</span>');
     if (N.ae) ; else if (N.zero) chips.push('<span class="pill">net sur un autre bulletin</span>');
     else if (N.brut) chips.push(!plan && paye ? '<span class="pill ok">net payé ' + (N.estPaye && (N.est || !bulAvantPas(a)) ? '~' : '') + fE(N.netpaye) + ' ✓</span>' : '<span class="pill">net ' + (bulAvantPas(a) ? '' : 'avant impôt ') + (N.est ? '~' : '') + fE(N.netai) + '</span>'); // #166 payé : une seule pastille verte ; V22.43 avec le net vraiment payé (après impôt)

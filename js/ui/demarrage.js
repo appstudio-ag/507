@@ -311,7 +311,7 @@ function openCs(id, doc, bid) { // doc : attestation Audiens lue dans un PDF (V2
     for (const [k, l] of Object.entries(doc.src || {})) src['b.' + j + '.' + k] = l; // V22.2 montants additionnés, pour la visionneuse (jamais enregistrés)
     const x = v.bul[j]; if (doc.d) x.d = doc.d;
     for (const k of ['brut', 'net', 'nimp', 'netap']) if (doc[k] != null) x[k] = sNum(doc[k]);
-    const lab = {d: 'date', brut: 'brut', net: 'net avant impôt', netap: 'net après impôt'}, man = (doc.manque || []).map(k => lab[k]).filter(Boolean);
+    const lab = {d: 'date', brut: 'brut', net: 'net avant impôt', nimp: 'net imposable (additionne celui de chaque attestation)', netap: 'net après impôt'}, man = (doc.manque || []).map(k => lab[k]).filter(Boolean);
     note = '<div class="pfic" style="margin:0 0 6px">' + I.doc + '<span>' + esc(doc.fichier || 'PDF') + '</span></div><div class="sub" style="margin:0 0 12px"><b>Rempli avec l\'attestation.</b> Vérifie chaque montant avec le PDF, puis enregistre.' + (man.length ? ' <span style="color:var(--amb-t)">Pas trouvé : ' + man.join(', ') + '. À saisir.</span>' : '') + '</div>';
   }
   if (!v.bul || !v.bul.length) v.bul = [blankB()];

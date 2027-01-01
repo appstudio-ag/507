@@ -128,18 +128,20 @@ function payToggle() {
 }
 
 // barre d'heures 507 h commune à l'accueil et à Droits (#80)
-function hPill(ex) { const tot = ex.done + ex.plan; return ex.done >= 507 ? '<span class="pill ok">atteint ✓</span>' : tot >= 507 ? '<span class="pill pale">atteint si prévu</span>' : '<span class="pill amb">il manque ' + fN(507 - tot) + ' h</span>'; }
+// V25.6 heures comparées à un seuil : tant qu'il n'est pas atteint, jamais « 507 h » ni « il manque 0 h » (506,5 h s'arrondissait à 507)
+const h507 = (v, but = 507) => fN(v < but ? Math.min(but - 1, Math.round(v)) : v), hMq = (v, but = 507) => fN(v < but ? Math.max(1, Math.round(but - v)) : 0);
+function hPill(ex) { const tot = ex.done + ex.plan; return ex.done >= 507 ? '<span class="pill ok">atteint ✓</span>' : tot >= 507 ? '<span class="pill pale">atteint si prévu</span>' : '<span class="pill amb">il manque ' + hMq(tot) + ' h</span>'; }
 function hBarH(ex) {
   const tot = ex.done + ex.plan, sc = Math.max(507, tot) || 507, p = v => (v / sc * 100) + '%';
   let o = '<div class="hbar"><div class="hb"><b style="width:' + p(ex.done) + ';background:var(--ink)"></b><b style="width:' + p(ex.plan) + ';background:var(--pale)"></b></div><i class="hm" style="left:' + p(507) + '"></i></div>';
   o += '<div class="hsc"><span>0</span>' + (sc > 507 ? '<span class="h5" style="left:' + p(507) + '">507</span>' : '') + '<span class="sp"></span><span' + (sc > 507 ? '' : ' class="h5x"') + '>' + fN(sc) + '</span></div>';
-  o += '<div class="hlg"><span><i style="background:var(--ink)"></i>' + fN(ex.done) + ' h effectuées</span>' + (ex.plan ? '<span><i style="background:var(--pale)"></i>' + fN(ex.plan) + ' h prévues</span>' : '') + '</div>';
+  o += '<div class="hlg"><span><i style="background:var(--ink)"></i>' + h507(ex.done) + ' h effectuées</span>' + (ex.plan ? '<span><i style="background:var(--pale)"></i>' + fN(ex.plan) + ' h prévues</span>' : '') + '</div>';
   return o;
 }
 
 // ---------- utilitaires d'affichage ----------
 const capF = s => s ? s[0].toUpperCase() + s.slice(1) : s;
-const longDate = n => { const d = new Date(n * DAY); return capF(['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'][d.getUTCDay()]) + ' ' + d.getUTCDate() + ' ' + MOIS[d.getUTCMonth()]; };
+const longDate = n => { const d = new Date(n * DAY); return capF(['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'][d.getUTCDay()]) + ' ' + jour1(d.getUTCDate()) + ' ' + MOIS[d.getUTCMonth()]; };
 const shortDay = n => JOURS[wd(n)] + ' ' + (+DS(n).slice(8,10));
 const plural = (n, s, p) => n + ' ' + (Math.abs(n) >= 2 ? (p || s + 's') : s);
 const mShort = ym => MOISC[+ym.slice(5,7)-1];

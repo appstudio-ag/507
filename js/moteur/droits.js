@@ -41,7 +41,8 @@ function ajCalc(sr, nh, cat, csg, at, alsace, verse) {
 function franchises(jours, sr, sjm, wait=true, at, mois=8) {
   const smic = at != null ? smicAt(at) : P().smic;
   const fcp = Math.min(30, Math.floor(jours * 2.5 / 24));
-  const fsal = sjm ? Math.max(0, Math.floor(sr / (151.67 * smic) * sjm / (3 * 7 * smic) - 27)) : 0;
+  // V25.6 SMIC journalier = SMIC horaire × 35 h / 7 jours du calendrier, donc 5 h par jour et pas 7 (réponse ministérielle 13721, Assemblée nationale, 2019)
+  const fsal = sjm ? Math.max(0, Math.floor(sr / (151.67 * smic) * sjm / (3 * 5 * smic) - 27)) : 0;
   const fw = wait ? 7 : 0, nm = Math.max(1, Math.min(8, mois || 8));
   return {fcp, fsal, wait: fw, total: fcp + fsal + fw, cpRate: cpRateOf(fcp), salRate: Math.ceil(fsal / nm), mois: nm};
 }
@@ -268,12 +269,13 @@ function tropCalc(A, db, b, paid, ms = monthStats()) {
 function tropOf(B, ms) {
   const A = rightBefore(B); if (!A) return {days: 0, re: 0, amount: 0};
   const sw = ymOf(B.debut), c = {A, ...tropCalc(A, D(B.debut), rightSet(B), sw < CURYM ? ymLast(sw) : 0, ms)}; if (!c.re) return c;
-  const q = areRecu(sw), k = areKde(A, rightAJ(A), sw), apres = q && !q.avis && !q.pas ? 1 - k * areRate(sw, c.full * k) : 1; // virement seul : montant après impôt
+  const q = areRecu(sw), k = areKde(A, rightAJ(A), sw), apres = q && !q.avis && !q.pas ? 1 - k * areRate(sw, ajMois(rightAJ(A), sw).net * k) : 1; // virement seul : montant après impôt
   return q && q.net + q.pas >= (c.full - c.re / 2) * apres ? c : {...c, re: 0, dej: q ? 0 : c.re, amount: r2(c.amount - c.re)};
 }
-// part d'une allocation du mois que France Travail peut retenir au plus (code du travail, art. R3252-2, barème 2026 sans personne à charge : tranches par an et fractions)
-const SAISIE = [[4480, 1 / 20], [8730, 1 / 10], [13000, 1 / 5], [17230, 1 / 4], [21470, 1 / 3], [25810, 2 / 3], [Infinity, 1]];
-const saisie = mois => { let lo = 0, s = 0; for (const [hi, f] of SAISIE) { s += Math.max(0, Math.min(mois * 12, hi) - lo) * f; lo = hi; } return r2(s / 12); };
+// part d'une allocation du mois que France Travail peut retenir au plus (code du travail, art. R3252-2, sans personne à charge) : V25.6 limites par an datées (minima.json, saisie), au barème du jour du versement
+const SAISIE_F = [1 / 20, 1 / 10, 1 / 5, 1 / 4, 1 / 3, 2 / 3, 1];
+const saisieL = () => { const ok = l => (Array.isArray(l) ? l : []).filter(x => x && x.d && Array.isArray(x.g) && x.g.length === 6), l = ok(MINIMA.saisie); return l.length ? l : MINIMA_DEF.saisie; };
+const saisie = (mois, ds) => { const L = saisieL(), g = (L.filter(x => x.d <= ds).pop() || L[0]).g; let lo = 0, s = 0; SAISIE_F.forEach((f, i) => { const hi = i < 6 ? +g[i] : Infinity; s += Math.max(0, Math.min(mois * 12, hi) - lo) * f; lo = hi; }); return r2(s / 12); };
 // ARE vraiment reçue pour un mois : avis de paiement (#162, Agenda) ou virement de la tuile (#110). #160 / #161 l'impôt prélevé n'est connu qu'avec l'avis, jamais reconstitué
 function areRecu(ym) {
   const p = S.pay[ym + '|' + FT]; if (!p) return null;
@@ -290,8 +292,9 @@ function avisJour(ym, v = S.pay[ym + '|' + FT] || {}) {
 // #118 rapport ARE nette imposable / ARE nette (non déductibles : CSG 2,4 % et CRDS 0,5 % au taux plein, CRDS 0,5 % au taux réduit)
 // V22.41 q : part de la CSG vraiment retenue (0 sous le seuil d'exonération, moins de 1 juste au-dessus)
 function areImpK(csg, alsace, q = 1, pl = csgPlein()) { const c = csg || curCSG(), x = alsace === 'oui' ? ALSACE : 0; return c === 'exo' ? 1 : (1 - q * ((c === 'reduit' ? 3.8 : pl - CSG_ND) / 100 * .9825 + x)) / (1 - q * (csgTaux(c, pl) + x)); } // V22.35 cotisation Alsace-Moselle déductible
-// #118/#123 taux transmis → ton taux personnel ; non transmis → grille du taux neutre sur le montant imposable du mois (France Travail paie au mois)
-const areRate = (ym, baseM) => transmisAt(ym) ? persoRate(ym) : neutreRate(baseM, DS(ymLast(ym)));
+// #118/#123 taux transmis → ton taux personnel ; non transmis → grille du taux neutre. V25.6 une allocation se calcule par jour : la tranche est celle du net imposable d'UN jour × 26 (jour),
+// pas celle du total du mois (BOFiP, BOI-IR-PAS-20-20-30-10, § 180 ; vérifié sur un avis de paiement). Grille en vigueur le jour du versement (d)
+const areRate = (ym, jour, d = payeLe(ym)) => transmisAt(ym) ? persoRate(ym) : neutreRate(jour * 26, d);
 // V22.43 ce rapport pour un mois : celui du droit qui couvre ce mois
 function areK(ym, runs = rightsRun()) { const x = runs.filter(q => ymOf(q.R.debut) <= ym).pop() || runs[0]; return areKde(x && x.R, x && x.aj, ym); }
 const areKde = (R, aj, ym) => { const m = aj ? ajMois(aj, ym) : {csgK: 1, pl: csgPlein(payeLe(ym))}; return areImpK(R && R.csg, R && R.alsace, m.csgK, m.pl); };
@@ -309,7 +312,7 @@ function simulate() {
   const kOf = ym => areK(ym, runs);
   // #163 taux réellement appliqué par France Travail = celui du dernier avis saisi (impôt / net imposable) ; sinon taux supposé
   const avisRates = Object.keys(S.pay).filter(key => key.endsWith('|France Travail')).map(key => [key.slice(0, 7), S.pay[key]]).filter(([, q]) => has(q.avisN) && has(q.avisP) && (num(q.avisN) + num(q.avisP)) > 0).map(([m, q]) => [m, num(q.avisP) / ((num(q.avisN) + num(q.avisP)) * kOf(m))]).sort((a, b) => a[0] < b[0] ? -1 : 1);
-  const ftRate = (ym, base) => { if (!avisRates.length) return areRate(ym, base); const prev = avisRates.filter(r => r[0] <= ym); return (prev.length ? prev[prev.length - 1] : avisRates[0])[1]; };
+  const ftRate = (ym, jour) => { if (!avisRates.length) return areRate(ym, jour); const prev = avisRates.filter(r => r[0] <= ym); return (prev.length ? prev[prev.length - 1] : avisRates[0])[1]; };
   // V22.43 trop-perçu de chaque réadmission : montant demandé (tp) s'il est saisi, sinon l'estimation ; L : les mois où il est rendu
   info.trop = [];
   for (const {R: B, lo, hi} of runs) {
@@ -324,17 +327,17 @@ function simulate() {
     }
     // retenu par France Travail sur les allocations du nouveau droit : tpm par mois, sinon la part saisissable. Une ARE reçue saisie est déjà nette de la retenue
     for (let m = c.A && lo <= rightEnd(c.A) ? ymAdd(sw, 1) : sw; rest > 0 && ymFirst(m) <= hi; m = ymAdd(m, 1)) {
-      const x = acc.out[m], are = x ? r2(x.are) : 0, q = Math.min(rest, are, num(B.tpm) || saisie(are)); if (!(q > 0)) continue;
+      const x = acc.out[m], are = x ? r2(x.are) : 0, q = Math.min(rest, are, num(B.tpm) || saisie(are, payeLe(m))); if (!(q > 0)) continue;
       t.L.push({ym: m, p: q}); rest = r2(rest - q);
       if (areRecu(m)) x.tpEst = r2((x.tpEst || 0) + q); else { x.are = r2(are - q); x.tp = r2((x.tp || 0) + q); }
     }
   }
   for (const [ym, x] of Object.entries(acc.out)) {
-    const p = S.pay[ym + '|' + FT], q = areRecu(ym), k = kOf(ym);
+    const p = S.pay[ym + '|' + FT], q = areRecu(ym), k = kOf(ym), jour = (x.aj || (x.jours ? x.are / x.jours : 0)) * k; // net imposable d'un jour
     x.joursEst = x.jours; if (p && has(p.avisJ)) x.jours = num(p.avisJ); // #162 jours de l'avis (Agenda)
     if (q) { x.are = r2(q.net + q.pas); x.areReal = true; x.areRecv = q.net; if (q.avis) x.areAvis = true; } // #162 l'avis ou le virement saisi remplace l'estimation
-    x.areNetImp = r2(x.are * k); x.arePas = q ? q.pas : r2(x.areNetImp * ftRate(ym, x.areNetImp));
-    const e = x.areEst = x.areReal ? r2(x.areEst0 - (x.tpEst || 0)) : x.are; x.areEstNet = r2(e - r2(e * k) * ftRate(ym, e * k));
+    x.areNetImp = r2(x.are * k); x.arePas = q ? q.pas : r2(x.areNetImp * ftRate(ym, jour));
+    const e = x.areEst = x.areReal ? r2(x.areEst0 - (x.tpEst || 0)) : x.are; x.areEstNet = r2(e - r2(e * k) * ftRate(ym, jour));
   }
   // #86 : le prochain droit (pas encore commencé) n'entre pas dans les revenus
   return {sim: acc.out, ms: acc.ms, info, ij: ijTous()}; // ij : indemnités journalières par mois (V22.45, arrets.js)

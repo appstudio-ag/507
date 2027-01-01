@@ -129,7 +129,7 @@ function bulFill(L, F, c, autres, k) {
   // V22.31 heures sup. défiscalisées ET dépassement sur le bulletin : ce sont les mêmes heures, le champ Dépassement reste vide (montant gardé pour le message ;
   // V24.22 seulement s'il est écrit « dépassement » : un bulletin qui dit « heures supplémentaires » n'a rien à expliquer)
   if (c.depass != null) { const hs = num(a.hsex) > 0; a.depass = c.depass > 0 && !hs ? sNum(c.depass) : ''; a.depassBul = c.depMot > 0 && hs ? sNum(c.depMot) : ''; }
-  a.nbul = '1'; a.docs = {...a.docs, bulletin: true};
+  a.nbul = '1'; a.bulde = ''; a.docs = {...a.docs, bulletin: true};
   // jours datés sur le bulletin : ils remplacent des jours à préciser
   if (!autres.length && c.days && !F.isNew && joursFlous(a)) { const ds = c.days.slice().sort(); Object.assign(a, {start: ds[0], end: ds[ds.length - 1], jours: String(ds.length), days: ds.map(d => ({date: d}))}); F.flou = false; F.sel = dayList(a); F.calOpen = false; }
   const ok = new Set(BUL_F.filter(([f, x]) => f === 'reglement' ? !!c.paiement : c[x] != null).map(([f]) => f));
@@ -142,6 +142,7 @@ function bulFill(L, F, c, autres, k) {
   if (c.suite) L.onClose = () => setTimeout(() => bulOpen(c.suite, {}), 450); // bulletin suivant du même PDF
   // les autres contrats du bulletin ne changent qu'à l'enregistrement de cette fiche (bulRepartir)
   if (autres.length) F.grp = {ids: autres.map(x => x.id), w: Object.fromEntries(M.map((x, i) => [x.id, {h: P[i].h || 0, b: P[i].b || 0}]))};
+  else if (k === 'ok' && c.du) F.grp = null; // V25.6 ses jours disent qu'il ne paie que ce contrat
   F.open = {...F.open, bul: true}; cachBul(F);
   siretLu(F, c.siret, c.emp); // V24.58
   drawLayer(L);
@@ -184,17 +185,68 @@ function bulNote(F) {
   if (B.nodate) l.push('<span class="am">Dates non trouvées sur le bulletin : choisis les jours dans le calendrier.</span>');
   const mq = bulVide(F); // ce qui reste vide
   if (mq.length) l.push('<span class="am">Pas trouvé sur le bulletin : ' + mq.join(', ') + '. À saisir ' + (mq[0] === 'employeur' ? 'dans la fiche' : 'ci-dessous') + ', ou plus tard.</span>');
-  if (B.sansDate && !has(F.a.reglement)) l.push('<span class="am">La case « Date de paiement » est vide sur ce bulletin : saisis la date toi-même ci-dessous.</span>'); // V24.30
+  if (B.sansDate && (!has(F.a.reglement) || F.a.regAuto)) l.push('<span class="am">La case « Date de paiement » est vide sur ce bulletin : saisis la date toi-même ci-dessous.</span>'); // V24.30
   const dt = (B.doute || []).filter(l => !mq.includes(l)); // V22.41 montants lus différemment à deux endroits du bulletin, ou retrouvés par calcul
   if (dt.length) l.push('<span class="am">Lecture incertaine : compare avec le bulletin ' + dt.join(', ') + '.</span>');
   // V22.27 bulletin sur plusieurs pages, lu sur des captures : ajouter la page suivante (même bulletin)
   if (B.files) { if (B.partiel) l.push('<span class="am">' + pageTitre(B.partiel) + (mq.length ? ' : ajoute-la pour tout lire.' : ', mais les montants sont déjà tous lus.') + '</span>'); l.push('<button class="btn s" style="margin-top:4px" data-a="bulPage">' + I.plus + 'Ajouter une page à ce bulletin</button>'); }
   return '<div class="bulnote">' + ficH(B.fic && B.fic + (B.sur > 1 ? ' · bulletin ' + B.n + ' sur ' + B.sur : '')) + l.map(x => '<div>' + x + '</div>').join('') + '</div>';
 }
-// contrats « payé avec un autre contrat » dont ce contrat porte le bulletin : même employeur, même mois, avec leur part
-const bulGroupe = a => a.type !== 'emploi' || isAE(a) || isPaidElsewhere(a) || !a.per ? [] :
-  S.acts.filter(b => b.id !== a.id && b.type === 'emploi' && !isAE(b) && isPaidElsewhere(b) && b.per === a.per && empSame(b.emp, a.emp) && (has(b.heuresb) || has(b.brutb)));
-const bulPorteur = a => isPaidElsewhere(a) && (has(a.heuresb) || has(a.brutb)) ? S.acts.find(b => b.id !== a.id && bulGroupe(b).some(x => x.id === a.id)) || null : null;
+// un bulletin pour plusieurs contrats : un seul contrat le porte (ses nets), les autres sont « payés avec un autre contrat » et gardent leur part des heures et du brut.
+// V25.6 bulde dit quel contrat porte le bulletin : deux bulletins du même employeur le même mois ne se mélangent plus. Sans bulde (avant la V25.6) : même employeur, même mois
+const bulPart = a => has(a.heuresb) || has(a.brutb), parStart = (x, y) => x.start < y.start ? -1 : x.start > y.start ? 1 : 0;
+const bulCand = a => S.acts.filter(b => b.per === a.per && b.id !== a.id && b.type === 'emploi' && !isAE(b) && b.start && !isPaidElsewhere(b) && empSame(b.emp, a.emp)).sort(parStart);
+function bulPorteur(a) {
+  if (!isPaidElsewhere(a)) return null;
+  if (a.bulde) { const l = S.acts.find(b => b.id === a.bulde); if (!l) return null; if (!isPaidElsewhere(l)) return l; }
+  const C = bulCand(a); if (C.length < 2) return C[0] || null;
+  if (bulPart(a)) { const B = C.filter(bulPart); return B.find(b => b.start >= a.start) || B[B.length - 1] || null; } // part donnée par un import d'avant la V25.6 : le bulletin est sur le dernier des contrats qu'il paie
+  const E = C.filter(b => { const t = bulTotal(b); return bulEntier(t.L, [a], t); }); return E.length === 1 ? E[0] : null; // plusieurs bulletins ce mois-là : la fiche demande lequel (bulde)
+}
+const bulAvecLui = (a, f) => S.acts.filter(b => isPaidElsewhere(b) && b.id !== a.id && b.type === 'emploi' && !isAE(b) && f(b) && (b.bulde === a.id || (b.per === a.per && empSame(b.emp, a.emp))) && (bulPorteur(b) || {}).id === a.id);
+const bulServis = a => bulAvecLui(a, bulPart), bulAttente = a => bulAvecLui(a, b => !bulPart(b)); // payés sur ce bulletin : ont leur part, ou pas encore
+// contrats dont cette fiche montre et répartit les totaux ; une part manque encore alors que le bulletin est saisi : voir bulEntier
+const bulGroupe = a => a.type !== 'emploi' || isAE(a) || isPaidElsewhere(a) || !a.per ? [] : bulPart(a) ? bulServis(a) : [...bulServis(a), ...bulAttente(a)].sort(parStart);
+const bulEst = (L, k) => L.reduce((t, x) => t + (k === 'heuresb' ? heuresEst(x) + 12 * num(x.cachets) : num(x.brut)), 0);
+// totaux du bulletin porté par p, d'après les parts enregistrées
+function bulTotal(p) { const L = [p, ...bulServis(p)], s = k => L.some(x => has(x[k])) ? sNum(r2(L.reduce((t, x) => t + num(x[k]), 0))) : ''; return {L, heuresb: s('heuresb'), brutb: s('brutb')}; }
+// les montants V saisis pour les contrats L comptent-ils aussi les contrats N ? Oui s'ils sont plus près des estimations avec N que sans N (un ancien import n'a que le brut de chaque contrat)
+function bulEntier(L, N, V) { for (const k of ['heuresb', 'brutb']) { const n = bulEst(N, k); if (has(V[k]) && n > 0) return num(V[k]) > bulEst(L, k) + n / 2; } return false; }
+// fiche d'un contrat qui porte un bulletin : M, les contrats payés avec lui ; tot : les montants de la fiche sont les totaux du bulletin, à répartir
+function bulAvec(F) {
+  const G = F.grp ? F.grp.ids.map(id => S.acts.find(x => x.id === id)).filter(Boolean) : [], N = F.isNew || F.a.type !== 'emploi' || isAE(F.a) || isPaidElsewhere(F.a) ? [] : bulAttente(F.a).filter(x => !G.includes(x));
+  const ent = N.length > 0 && bulEntier([F.a, ...G], N, F.a); return {M: [...G, ...N].sort(parStart), N, ent, tot: ent || (G.length > 0 && !N.length)};
+}
+// « le contrat du 5 oct. », « les contrats du 7 oct., du 12 au 14 oct. »
+const bulJours = a => datesPhrase(dayList(a), ymOf(a.start), false, true).replace(/^les /, 'des ').replace(/^le /, 'du ').replace(' et le ', ' et du ');
+const bulQui = M => (M.length > 1 ? 'les contrats ' : 'le contrat ') + M.map(bulJours).join(', ');
+// bloc « Fiche de paie » d'un contrat payé avec un autre : quel contrat porte le bulletin, et ce que 507 compte ici
+function bulAutreH(a) {
+  const C = bulCand(a), p = bulPorteur(a), part = [has(a.heuresb) ? fH(num(a.heuresb)) + ' h' : '', has(a.brutb) ? fE(num(a.brutb), 2) + ' brut' : ''].filter(Boolean).join(' · '); let t;
+  if (!p) t = C.length > 1 ? 'Plusieurs contrats de cet employeur ont leur bulletin ce mois-là : choisis celui dont le bulletin paie aussi ce contrat.' : 'La paie de cet emploi est gérée dans un autre bulletin.';
+  else if (part) t = 'La paie de cet emploi est gérée dans un autre bulletin, saisi sur le contrat ' + bulJours(p) + ' (part de ce contrat : ' + part + ').';
+  else { const v = bulTotal(p);
+    t = 'La paie de cet emploi est gérée dans le bulletin du contrat ' + bulJours(p).replace(/\.$/, '') + (!bulPart(p) ? (bulSaisi(p) ? '. Saisis-y aussi les heures et le brut' : ', pas encore saisi. Remplis-le avec les totaux') + ' du bulletin : 507 donnera à chaque contrat sa part.'
+      : bulEntier(v.L, [a], v) ? '. Quand tu enregistres, 507 partage ses heures et son brut entre les contrats.' : '. Les montants saisis sur ce bulletin sont ceux de cet autre contrat seul : celui-ci garde ses heures et son brut.'); }
+  return (C.length > 1 ? '<div class="fld" style="margin-top:12px"><label for="f-bd">Contrat qui porte le bulletin</label><select id="f-bd" class="inp" data-f="bulde"><option value="">À choisir</option>' + C.map(x => '<option value="' + esc(x.id) + '"' + (p && p.id === x.id ? ' selected' : '') + '>Contrat ' + esc(bulJours(x)) + '</option>').join('') + '</select></div>' : '')
+    + '<div class="sub" style="margin-top:' + (C.length > 1 ? '4' : '10') + 'px">' + t + '</div>';
+}
+// enregistrement de ce contrat : les contrats mis à la main en « payé avec un autre contrat » entrent dans le partage
+function bulAjoute(F) { const v = bulAvec(F); if (v.ent) F.grp = {ids: v.M.map(x => x.id), w: {}}; }
+// contrat z enregistré en « payé avec un autre contrat » : il prend sa part du bulletin déjà saisi sur l'autre ; av : ce qui était enregistré avant (il a pu changer de bulletin)
+function bulRejoint(z, av) {
+  const p = bulPorteur(z), q = av && av.bulde && av.bulde !== (p || {}).id && bulPart(z) ? S.acts.find(x => x.id === av.bulde) : null;
+  if (q && p) for (const k of ['heuresb', 'brutb']) { if (has(z[k])) q[k] = sNum(r2(num(q[k]) + num(z[k]))); z[k] = ''; } // l'ancien bulletin ne le paie pas : sa part y retourne
+  z.bulde = p ? p.id : ''; if (!p || bulPart(z)) return;
+  bulDonne(p, [z]);
+}
+// donne leur part aux contrats N, payés sur le bulletin de p, si ses montants les comptent
+function bulDonne(p, N) { const t = bulTotal(p); if (!bulEntier(t.L, N, t)) return; p.heuresb = t.heuresb; p.brutb = t.brutb; bulRepartir(p, {ids: [...t.L.slice(1), ...N].map(x => x.id), w: {}}); }
+// données d'avant la V25.6 (une seule fois, adopt)
+function bulPartage() {
+  const P = new Map(); for (const z of S.acts) if (z.type === 'emploi' && !isAE(z) && isPaidElsewhere(z) && !bulPart(z)) { const p = bulPorteur(z); if (p && bulPart(p)) P.set(p, [...(P.get(p) || []), z]); }
+  for (const [p, N] of P) bulDonne(p, N);
+}
 // fiche du contrat qui porte le bulletin : heures et brut du bulletin (totaux) répartis entre les contrats qu'il paie
 function bulRepartir(a, G) {
   const M = G.ids.map(id => S.acts.find(x => x.id === id)).filter(Boolean);
@@ -203,11 +255,11 @@ function bulRepartir(a, G) {
   for (const [f, k] of [['heuresb', 'h'], ['brutb', 'b']]) {
     if (!has(a[f])) { for (const x of M) x[f] = ''; continue; }
     const T = num(a[f]); let W = all.map(x => (G.w[x.id] || {})[k] || 0), S0 = W.reduce((t, x) => t + x, 0);
-    if (!(S0 > 0)) { W = all.map(x => heuresEst(x) + 12 * num(x.cachets) || 1); S0 = W.reduce((t, x) => t + x, 0); }
+    if (!(S0 > 0)) { W = f === 'brutb' && all.every(x => num(x.brut) > 0) ? all.map(x => num(x.brut)) : all.map(x => bulEst([x], 'heuresb') || 1); S0 = W.reduce((t, x) => t + x, 0); } // pas encore de part : d'après les estimations
     let deja = 0;
     all.forEach((x, i) => { const v = i === all.length - 1 ? r2(T - deja) : r2(T * W[i] / S0); deja += v; x[f] = sNum(v); });
   }
-  for (const x of M) { x.nbul = '0'; x.docs = {...x.docs, bulletin: true}; for (const f of ['netai', 'netimp', 'netpaye', 'hsex', 'depass', 'depassBul']) x[f] = ''; }
+  a.bulde = ''; for (const x of M) { x.nbul = '0'; x.bulde = a.id; x.docs = {...x.docs, bulletin: true}; for (const f of ['netai', 'netimp', 'netpaye', 'hsex', 'depass', 'depassBul']) x[f] = ''; }
 }
 const bulCls = (F, f) => !F.bul ? '' : F.bul.ok.has(f) ? ' bul1' : !has(F.a[f]) && F.bul.mq.some(x => x[0] === f) ? ' bul0' : '';
 const aeActsOf = ym => S.acts.filter(a => isAE(a) && a.start && num(a.brut) > 0 && aeYm(a) === ym);
@@ -240,7 +292,9 @@ function declareH(ym, flash) {
   const others = S.acts.filter(a => a.type !== 'emploi' && a.start && (isArret(a) || a.type === 'suspension' ? D(a.start) <= ymLast(ym) && D(a.end || a.start) >= ymFirst(ym) : (a.per || ymOf(a.start)) === ym)); // V22.45 un arrêt apparaît chaque mois où il a au moins un jour
   const nDone = acts.filter(a => set.has('a:' + a.id)).length;
   // valeur à copier : affichage court, copie complète
-  const cv = (id, v, txt) => '<button class="cv' + (flash === id ? ' fl' : '') + '" data-a="cp" data-id="' + esc(id) + '" data-v="' + esc(v) + '">' + esc(txt || v) + '</button>';
+  const cv = (id, v, txt) => '<button class="cv' + (flash === id ? ' fl' : '') + '" data-a="cp" data-id="' + esc(id) + '" data-v="' + esc(v) + '">' + esc(txt || v) + '</button>', pt = '<span class="dot">·</span>';
+  // V25.6 « 1 cachet (12 h) » pour le contrat et pour l'employeur, avec les heures s'il y en a en plus : chaque nombre se copie ; x : heures des cachets
+  const qte = (id, h, c, x) => (h || !c ? cv(id + 'h', copyNum(h), copyNum(h) + ' h') : '') + (c ? (h ? pt : '') + cv(id + 'c', copyNum(c), copyNum(c) + ' cachet' + (c >= 2 ? 's' : '')) + (x ? cv(id + 'x', copyNum(x), '(' + copyNum(x) + ' h)') : '') : '');
   const rnd = (on, k, lbl) => '<button class="rd' + (on ? ' on' : '') + '" data-a="chk" data-k="' + esc(k) + '" aria-label="' + lbl + '">' + (on ? '<svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>' : '') + '</button>';
   let b = '<div class="row" style="margin:0 2px 6px;flex-wrap:wrap;gap:2px 10px"><b class="sp" style="font-size:14px;white-space:nowrap">' + plural(nDone, 'contrat saisi', 'contrats saisis') + ' sur ' + acts.length + '</b><span class="sub">touche une valeur pour la copier</span></div><div class="prog" style="height:6px;margin-bottom:14px"><b style="width:' + (acts.length ? nDone / acts.length * 100 : 0) + '%;background:var(--ok)"></b></div>';
   if (!acts.length) b += '<div class="card sub">Aucun emploi rattaché à ' + monthName(ym) + '.</div>';
@@ -248,15 +302,15 @@ function declareH(ym, flash) {
   if (acts.length) {
     b += '<div class="card dl">';
     for (const a of acts) {
-      const {h, c, b: br, s, e: en, part} = declPart(a, ym), on = set.has('a:' + a.id), emp = (a.emp||'').trim(), hc = h + (CAT_ZERO.includes(a.cat) ? 0 : 12 * c);
-      TH += hc; TB += br;
-      const e = E[emp] || (E[emp] = {n:0, h:0, b:0}); e.n++; e.h += hc; e.b += br;
-      b += '<div class="dr' + (on ? ' done' : '') + '"><div class="sp" style="min-width:0"><div class="de">' + (emp ? cv(a.id + 'e', emp) : '—') + '</div><div class="dv">' + cv(a.id + 's', fD(s), fDM(s)) + (en !== s ? '<span class="mut">→</span>' + cv(a.id + 'f', fD(en), fDM(en)) : '') + '<span class="dot">·</span>' + cv(a.id + 'h', copyNum(h), copyNum(h) + ' h') + (c ? '<span class="dot">·</span>' + cv(a.id + 'c', copyNum(c), copyNum(c) + ' cach.') : '') + '<span class="dot">·</span>' + cv(a.id + 'b', copyMoney(br), fN(br, 2) + ' €') + '</div>' + (part ? '<div class="sub" style="margin-top:2px">Part ' + (/^[ao]/.test(monthName(ym)) ? 'd\'' : 'de ') + monthName(ym) + ', contrat du ' + fDM(a.start) + ' au ' + fDM(a.end) + '</div>' : '') + '</div>' + rnd(on, 'a:' + a.id, 'Saisi dans France Travail') + '</div>';
+      const {h, c, b: br, s, e: en, part} = declPart(a, ym), on = set.has('a:' + a.id), emp = (a.emp||'').trim(), hx = CAT_ZERO.includes(a.cat) ? 0 : 12 * c;
+      TH += h + hx; TB += br;
+      const e = E[emp] || (E[emp] = {n:0, h:0, c:0, x:0, b:0}); e.n++; e.h += h; e.c += c; e.x += hx; e.b += br;
+      b += '<div class="dr' + (on ? ' done' : '') + '"><div class="sp" style="min-width:0"><div class="de">' + (emp ? cv(a.id + 'e', emp) : '—') + '</div><div class="dv">' + cv(a.id + 's', fD(s), fDM(s)) + (en !== s ? '<span class="mut">→</span>' + cv(a.id + 'f', fD(en), fDM(en)) : '') + pt + qte(a.id, h, c, hx) + pt + cv(a.id + 'b', copyMoney(br), fN(br, 2) + ' €') + '</div>' + (part ? '<div class="sub" style="margin-top:2px">Part ' + (/^[ao]/.test(monthName(ym)) ? 'd\'' : 'de ') + monthName(ym) + ', contrat du ' + fDM(a.start) + ' au ' + fDM(a.end) + '</div>' : '') + '</div>' + rnd(on, 'a:' + a.id, 'Saisi dans France Travail') + '</div>';
     }
     b += '<div class="dr tot"><div class="sp"><div class="de">Total ' + monthName(ym) + '</div><div class="dv">' + cv('Th', copyNum(TH), copyNum(TH) + ' h') + '<span class="dot">·</span>' + cv('Tb', copyMoney(TB), fN(TB, 2) + ' €') + '</div></div></div></div>';
     if (Object.keys(E).length > 1) {
       b += '<div class="lbl" style="margin:14px 4px 6px">Par employeur</div><div class="card dl">';
-      for (const [emp, e] of Object.entries(E)) { const on = set.has('e:' + emp); b += '<div class="dr' + (on ? ' done' : '') + '"><div class="sp" style="min-width:0"><div class="de">' + (emp ? cv('E' + emp, emp) : '—') + ' <span class="sub" style="font-weight:400">· ' + plural(e.n, 'contrat') + '</span></div><div class="dv">' + cv('E' + emp + 'h', copyNum(e.h), copyNum(e.h) + ' h') + '<span class="dot">·</span>' + cv('E' + emp + 'b', copyMoney(e.b), fN(e.b, 2) + ' €') + '</div></div>' + rnd(on, 'e:' + emp, 'Employeur saisi') + '</div>'; }
+      for (const [emp, e] of Object.entries(E)) { const on = set.has('e:' + emp); b += '<div class="dr' + (on ? ' done' : '') + '"><div class="sp" style="min-width:0"><div class="de">' + (emp ? cv('E' + emp, emp) : '—') + ' <span class="sub" style="font-weight:400">· ' + plural(e.n, 'contrat') + '</span></div><div class="dv">' + qte('E' + emp, r2(e.h), r2(e.c), r2(e.x)) + pt + cv('E' + emp + 'b', copyMoney(e.b), fN(e.b, 2) + ' €') + '</div></div>' + rnd(on, 'e:' + emp, 'Employeur saisi') + '</div>'; }
       b += '</div>';
     }
   }

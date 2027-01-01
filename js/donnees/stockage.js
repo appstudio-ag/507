@@ -25,7 +25,7 @@ function migrate(o) {
 }
 // V24.47 une sauvegarde peut avoir été piégée : identifiants, dates et codes ne gardent aucun signe qui sert à écrire une balise, et une liste à la place d'un texte est vidée.
 // Les textes libres (employeur, note, tournage…) ne changent pas : comme tout ce qui vient des données, ils passent par esc() à l'affichage.
-const CODES = new Set('id d date start end per debut fct reglement paidTo smicD lastFile aeCrea cat type nat aeNat csg tr f dbul dctt docs docNo docAsk'.split(' '));
+const CODES = new Set('id d date start end per debut fct reglement paidTo smicD lastFile aeCrea cat type nat aeNat csg tr f dbul dctt docs docNo docAsk bulde'.split(' '));
 const codeNet = v => typeof v === 'string' ? v.replace(/[<>"'`&]/g, '') : v && typeof v === 'object' ? '' : v;
 function propre(s) {
   const fiche = o => { if (o && typeof o === 'object') for (const k of Object.keys(o)) if (CODES.has(k)) o[k] = codeNet(o[k]); else if (Array.isArray(o[k])) o[k].forEach(fiche); };
@@ -80,6 +80,8 @@ function adopt(raw) {
     }
     s.p.aeNatV1 = '1';
   }
+  // V25.6 la CSG ne se règle plus dans Réglages › Calculs : un taux réduit ou une exonération choisis là deviennent le taux « au départ » d'Admin › Taux d'impôt (même id sur tous les appareils)
+  if (s.p.csg === 'reduit' || s.p.csg === 'exo') { s.csgs = s.csgs || []; if (!s.csgs.some(x => x.id === 'csg-2000')) s.csgs.push({id: 'csg-2000', d: '2000-01-01', t: s.p.csg}); s.p.csg = 'plein'; }
   // V24.6 anciens employeurs importés : leurs règles étaient une copie entière de la convention. Ce qui est égal à la convention est retiré, sinon une règle corrigée depuis (jours fériés des prestataires) ne les atteindrait jamais
   if (!s.p.empRegV1) {
     for (const e of Object.values(s.emps || {})) { const c = e && e.custom; if (!c || !('ferr' in c || 'nuitDeb' in c)) continue; const B = CONV_DEF[e.conv];
@@ -109,5 +111,7 @@ function adopt(raw) {
     for (const a of s.acts) if (a.type === 'emploi' && a.hAuto !== false && artCach(a) && dayList(a).length) a.heures = '0';
     s.p.artCachV1 = '1';
   }
+  // V25.6 bulletin commun saisi à la main : ses totaux restaient sur un seul contrat, et les heures et le brut des autres s'y ajoutaient → partagés comme à l'import
+  if (!s.p.bulPartV1) { bulPartage(); s.p.bulPartV1 = '1'; }
   return s;
 }

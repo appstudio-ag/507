@@ -16,7 +16,7 @@ const FH = {
   'Brut du bulletin': 'Le salaire brut écrit sur ton bulletin, avant toutes les retenues. Dès qu\'il est saisi, il remplace le brut estimé partout dans l\'appli.',
   'Type de production': 'En fiction et en documentaire, la nuit commence plus tôt que sur un plateau. Ton choix est gardé pour les prochains contrats de cet employeur.',
   'Prime de voyage': 'Les primes en plus du salaire, si ton bulletin en affiche. Sinon, laisse « aucune ».',
-  'Fiche de paie': 'Choisis « Payé avec un autre contrat » si ce contrat est sur le même bulletin qu\'un autre. Ses montants seront alors saisis sur l\'autre contrat.',
+  'Fiche de paie': 'Choisis « Payé avec un autre contrat » si ce contrat est sur le même bulletin qu\'un autre. Le bulletin se saisit sur l\'autre contrat, avec ses totaux : 507 donne à chaque contrat sa part des heures et du brut.',
   'Net avant impôt': 'Ce que tu touches avant le prélèvement de l\'impôt. Sur ton bulletin : « Net à payer avant impôt sur le revenu ».',
   'Net imposable': 'Le montant sur lequel ton impôt est calculé. Sur ton bulletin : « Net imposable » ou « Montant net imposable ».',
   'Net payé': 'Ce qui arrive vraiment sur ton compte, en bas de ton bulletin. La différence avec le net avant impôt, c\'est ton impôt prélevé.',
@@ -67,13 +67,16 @@ const FH = {
   'Plafond mensuel Sécu (€)': 'Le plafond de la Sécurité sociale. Il sert à savoir combien de jours France Travail ne te paie pas quand tu travailles beaucoup dans le mois.',
   'Seuil exonération CSG (€/j)': 'En dessous de ce montant par jour, ton allocation n\'a pas de CSG. Valeur officielle déjà remplie.',
   'SMIC horaire brut': 'Sert à convertir tes factures d\'auto-entrepreneur en heures. Les montants officiels sont déjà connus.',
-  'CSG sur l\'allocation': 'Le taux de CSG retenu sur ton allocation. Il dépend de ton revenu fiscal ; il est indiqué sur ton avis de paiement France Travail.',
   'Modèles de conventions': 'Un modèle contient les règles d\'une convention : salaire de base, heures sup., nuit, dimanche… Le changer change tous les employeurs qui suivent ce modèle, mais pas leurs contrats déjà enregistrés.',
   'Employeurs': 'Les réglages propres à un employeur. Ils ne changent que lui, et seulement pour ses nouveaux contrats.',
   'Transmis à mes employeurs et à France Travail': 'Ce que tu as choisi sur impots.gouv.fr. Tu le vois aussi sur ton bulletin, à la ligne « Impôt sur le revenu prélevé à la source ».',
 };
+// V25.6 « après impôt » : deux bulles posées à la main (qfDe), sous le revenu net de l'Accueil et dans le résumé de Finances
+FH['Après impôt, Accueil'] = 'C\'est l\'argent qui arrive sur ton compte. Si ton employeur n\'a pas prélevé d\'impôt, il n\'est pas déduit ici : tu le paieras plus tard.';
+FH['Après impôt, Finances'] = 'Ici, l\'impôt est toujours déduit de tes salaires, même si ton employeur ne l\'a pas prélevé. L\'Accueil, lui, montre l\'argent qui arrive sur ton compte.';
 const FHK = Object.keys(FH);
 const qf = i => '<button type="button" class="qbtn qf" data-fh="' + i + '" aria-label="Aide">?</button>';
+const qfDe = l => qf(FHK.indexOf(l));
 function qInject(h) {
   if (!h || h.indexOf('qf"') >= 0) return h;
   FHK.forEach((l, i) => {
@@ -94,7 +97,7 @@ document.addEventListener('click', e => { // phase de capture : le « ? » passe
   if (!q) { if (FHB && !e.target.closest('.fhb')) fhClose(); const lx = e.target.closest && e.target.closest('[data-lex]'); if (lx) { e.preventDefault(); e.stopPropagation(); fhClose(); openLex(); } return; }
   e.preventDefault(); e.stopPropagation();
   const same = FHB && FHB.btn === q; fhClose(); if (same) return;
-  const av = q.dataset.av, b = document.createElement('div'); b.className = av ? 'fhb avb' : 'fhb'; b.setAttribute('role', 'tooltip');
+  const av = q.dataset.av, b = document.createElement('div'); b.className = av ? 'fhb avb' : q.closest('.dark') ? 'fhb fhd' : 'fhb'; b.setAttribute('role', 'tooltip');
   b.innerHTML = '<span class="ar"></span>' + (av ? avisBulle(av) : FH[FHK[+q.dataset.fh]] + '<a data-lex="1">Les mots de l\'intermittence ›</a>');
   document.documentElement.appendChild(b); q.classList.add('on');
   const z = horsCorps(b), LE = innerWidth / z, r = rectK(q, z), W = Math.min(av ? 400 : 270, LE - 24), left = Math.max(12, Math.min(LE - W - 12, r.left - 18));

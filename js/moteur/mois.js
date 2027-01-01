@@ -25,7 +25,7 @@ function monthStats() {
       if (N.ae) { m.autre = (m.autre || 0) + N.netai * sh.f; m.autreCA = (m.autreCA || 0) + N.brut * sh.f; if (N.vlOn) m.autreVL = (m.autreVL || 0) + N.vl * sh.f; else m.autreNI = (m.autreNI || 0) + N.netimp * sh.f; }
       else { m.brut += N.brut * sh.f; m.net += N.netai * sh.f; m.paye += N.netpaye * sh.f; /* V22.41 net après impôt prélevé : ce qui est versé */ }
       if (!N.vlOn) m.netimp += N.netimp * sh.f; /* versement libératoire : impôt déjà payé avec l'URSSAF, hors du reste à payer */ m.impot += imp * sh.f; if (imp && !real) m.impEst = true;
-      { const R = m.reel; if (!N.ae && brutReel(a)) R.brut += N.brut * sh.f; if (bulSaisi(a)) { if (!N.ae) R.net += N.netai * sh.f; if (!N.vlOn) R.netimp += N.netimp * sh.f; R.impot += imp * sh.f; } else m.impE += impEstime(a, N, sh.ym) * sh.f; if (a.type === 'emploi' && !N.ae && !N.zero) { const X = m.est; if (!brutReel(a)) X.brut += N.brut * sh.f; if (!bulSaisi(a)) { X.net += N.netai * sh.f; X.netimp += N.netimp * sh.f; X.impot += imp * sh.f; } } }
+      { const R = m.reel; if (!N.ae && brutReel(a)) R.brut += N.brut * sh.f; if (bulSaisi(a)) { if (!N.ae) R.net += N.netai * sh.f; if (!N.vlOn) R.netimp += N.netimp * sh.f; R.impot += imp * sh.f; } else m.impE += impEstime(a, N, sh.ym) * sh.f; if (a.type === 'emploi' && !N.ae) { const X = m.est; if (!brutReel(a)) X.brut += N.brut * sh.f; if (!N.zero && !bulSaisi(a)) { X.net += N.netai * sh.f; X.netimp += N.netimp * sh.f; X.impot += imp * sh.f; } } }
       m.heures += h * sh.h; m.hret += hr * sh.h; m.bcum = (m.bcum || 0) + bc * sh.f;
       if (N.est) m.approx = true;
       if (N.ae) continue;

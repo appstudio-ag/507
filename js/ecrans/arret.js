@@ -43,7 +43,7 @@ function arretDroitsH(a) {
 // estimation (avec la condition d'accès) et versements reçus
 function arretIjH(a) {
   if (indemDe(a) === 'non') return '';
-  const E = ijEst(a), V = ijVers(a), B = E.B, n = arretFin(a) - D(a.start) + 1, h = v => fN(Math.floor(v)), part = ijPart(a), att = Object.values(E.mois).reduce((t, v) => t + v, 0), som = k => r2(V.reduce((t, v) => t + v[k], 0));
+  const E = ijEst(a), V = ijVers(a), B = E.B, n = arretFin(a) - D(a.start) + 1, h = v => fN(Math.floor(v)), parts = new Set(V.map(v => ijPart(a, v.d))), att = Object.values(E.mois).reduce((t, v) => t + v, 0), som = k => r2(V.reduce((t, v) => t + v[k], 0));
   let o = '<div class="card"><h3>Indemnités</h3>';
   if (E.ok && E.j) o += akv('Par jour, avant impôt' + ((a.type === 'at' && n > 28) || (a.type === 'naissance' && n > ymDays(ymOf(a.start))) ? ', au début' : ''), '~' + fE(E.jour, 2)) + akv('Pour ' + plural(E.j, 'jour payé', 'jours payés'), '~' + fE(E.net));
   if (indemDe(a) === 'audiens') o += '<div class="sub">Allocation maternité d\'Audiens, si la Sécurité sociale ne t\'indemnise pas : ' + fE(IJ_AUDIENS, 2) + ' brut par jour.</div>';
@@ -55,10 +55,10 @@ function arretIjH(a) {
   const mt = (i, k, l, v) => '<div class="fld"><label for="f-ij' + k + i + '">' + l + '</label><input id="f-ij' + k + i + '" class="inp" inputmode="decimal" data-f="ij.' + i + '.' + k + '" value="' + esc(v || '') + '">' + douteH(v) + '</div>';
   (a.ijs || []).forEach((v, i) => {
     o += '<div class="ijv"><div class="row" style="align-items:flex-end"><div class="fld sp"><label for="f-ijd' + i + '">Date du versement</label><input id="f-ijd' + i + '" type="date" class="inp" data-f="ij.' + i + '.d" value="' + esc(v.d || '') + '"></div><button class="ib" style="margin-bottom:12px" data-a="ijDel" data-i="' + i + '" aria-label="Supprimer ce versement">' + I.trash + '</button></div>';
-    o += part || has(v.pas) ? '<div class="g2">' + mt(i, 'net', 'Montant reçu (€)', v.net) + mt(i, 'pas', 'Impôt déjà retenu (€)', v.pas) + '</div></div>' : mt(i, 'net', 'Montant reçu (€)', v.net) + '</div>'; // ALD : pas d'impôt
+    o += ijPart(a, v.d) || has(v.pas) ? '<div class="g2">' + mt(i, 'net', 'Montant reçu (€)', v.net) + mt(i, 'pas', 'Impôt déjà retenu (€)', v.pas) + '</div></div>' : mt(i, 'net', 'Montant reçu (€)', v.net) + '</div>'; // versement non imposable (ALD avant 2026) : pas d'impôt
   });
   o += '<button class="btn o w" data-a="ijAdd">+ Ajouter un versement</button>';
-  if (V.length) o += '<div style="margin-top:10px">' + akv('Total reçu', fE(som('ap'), 2)) + (som('pas') ? akv('Impôt déjà retenu', fE(som('pas'), 2)) : '') + akv('Net imposable' + (part === .5 ? ' (la moitié)' : ''), part ? '~' + fE(som('ni')) : 'non imposable') + (att > 1 ? akv('Encore attendu', '~' + fE(att)) : '') + '</div>';
+  if (V.length) o += '<div style="margin-top:10px">' + akv('Total reçu', fE(som('ap'), 2)) + (som('pas') ? akv('Impôt déjà retenu', fE(som('pas'), 2)) : '') + akv('Net imposable' + (parts.size === 1 && parts.has(.5) ? ' (la moitié)' : ''), som('ni') ? '~' + fE(som('ni')) : 'non imposable') + (att > 1 ? akv('Encore attendu', '~' + fE(att)) : '') + '</div>';
   else if (E.ok && E.j) o += '<div class="sub" style="margin-top:8px">Tant qu\'aucun versement n\'est saisi, l\'estimation est comptée dans Revenus et Impôts, avec « ~ ».</div>';
   return o + '</div>';
 }
@@ -83,7 +83,7 @@ function arretNet(a) {
 
 // ---------- Agenda ----------
 // « du 3 au 20/12 », « du 24/11 au 18/12 »
-function arretPh(a) { const f = DS(arretFin(a)); return f === a.start ? 'le ' + fDM(f) : 'du ' + (ymOf(f) === ymOf(a.start) ? +a.start.slice(8, 10) : fDM(a.start)) + ' au ' + fDM(f); }
+function arretPh(a) { const f = DS(arretFin(a)); return f === a.start ? 'le ' + fDM(f) : 'du ' + (ymOf(f) === ymOf(a.start) ? jour1(+a.start.slice(8, 10)) : fDM(a.start)) + ' au ' + fDM(f); }
 function arretChips(a) {
   const x = arretEffet(a), E = ijEst(a), recu = r2(ijVers(a).reduce((t, v) => t + v.ap, 0)), att = Object.values(E.mois).reduce((t, v) => t + v, 0), p = (c, t) => '<span class="pill ' + c + '">' + t + '</span>', L = [];
   L.push(x.h ? p('ok', '+' + fN(x.heures) + ' h pour les 507 h') : x.n ? p('', 'période allongée de ' + nJ(x.n)) : p('', '0 h pour les 507 h'));

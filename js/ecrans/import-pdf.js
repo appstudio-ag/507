@@ -301,7 +301,7 @@ function csDup(doc) {
   let sess = null, bul = null;
   if (doc.d) for (const c of S.cs || []) { const x = (c.bul || []).find(b => b.d === doc.d); if (x) { sess = c; bul = x; break; } }
   if (!bul) return openCs(null, doc);
-  const lab = {brut: 'Brut', net: 'Net avant impôt', netap: 'Net après impôt'};
+  const lab = {brut: 'Brut', net: 'Net avant impôt', nimp: 'Net imposable', netap: 'Net après impôt'};
   pdfDup({titre: 'Congés Spectacles', quoi: 'Un bulletin Audiens du ' + fD(doc.d) + ' est déjà enregistré.',
     rows: Object.keys(lab).filter(k => doc[k] != null).map(k => [lab[k], dupV(bul[k]), dupV(doc[k])]),
     copie: docVeut('cs') ? () => docGarde('cs', D0, {d: doc.d}) : null,

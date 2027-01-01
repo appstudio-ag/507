@@ -105,6 +105,8 @@ function evalTile(ym, emp, acts, resteFrom, rk) {
   else { t.status = 'ecart'; t.color = 'rouge'; t.label = 'écart ' + (recv - exp > 0 ? '+' : '−') + fE(Math.abs(recv - exp), 2); }
   return tileSolde(t);
 }
+// V25.6 virement noté une autre année que celle du contrat (décembre noté en janvier) : la date du jour donnerait peut-être la mauvaise année d'impôt. La date reste vide (regAuto : payé), celle du bulletin la remplira ;
+// en attendant, l'impôt reste dans l'année du contrat. Une facture n'a pas de bulletin : date du jour, comme avant
 function setTileRecv(t, on) {
   const p = {...payOf(t.key)}; p.recv = on; p.amts = p.amts || [];
   if (t.reste) p.m = on ? t.ym : undefined;
@@ -115,7 +117,7 @@ function setTileRecv(t, on) {
   const t2 = evalTile(t.ym, t.emp, t.acts, null);
   if (t2.resteActs) for (const a of t2.resteActs) resteIds.add(a.id);
   for (const a of t.acts) {
-    if (on) { if (!has(a.reglement) && !resteIds.has(a.id)) { a.reglement = DS(TODAY); a.regAuto = true; } }
+    if (on) { if (!has(a.reglement) && !resteIds.has(a.id)) { a.reglement = isAE(a) || t.ym.slice(0, 4) === CURYM.slice(0, 4) ? DS(TODAY) : ''; a.regAuto = true; } }
     else if (a.regAuto) { a.reglement = ''; a.regAuto = false; }
   }
 }

@@ -68,8 +68,7 @@ function settingsH() {
   const f = (k, l) => { const L = paramList(k), cur = [...L].reverse().find(e => e.d <= today) || L[0]; return '<div class="fld"><label>' + l + '</label><div class="inp ro">' + (cur ? fN(cur.v, PARAMS[k][2]) : '—') + '</div><span class="hint" style="margin-top:0">' + (cur ? (cur.d < '2001' ? 'valeur de départ' : 'depuis le ' + fD(cur.d)) + (cur.src === 'moi' ? ' · modifié' : ' · officiel') : '') + '</span></div>'; };
   b += '<button class="btn p w" data-a="histAdd" style="margin-bottom:12px">+ Ajouter un changement</button>';
   b += '<div class="card"><h3>' + titR('calc', 'Paramètres de calcul') + '</h3><div class="g2">' + f('ajmin', 'AJ minimale (€)') + f('pmss', 'Plafond mensuel Sécu (€)') + f('seuil', 'Seuil exonération CSG (€/j)') + f('smic', 'SMIC horaire brut') + f('abat', 'Abattement contrats courts (€)') + '</div>';
-  b += '<div class="sub" style="margin:-2px 0 10px">Pour changer un montant, utilise « Ajouter un changement » en haut : le nouveau montant s\'applique à partir de la date choisie, les mois d\'avant gardent l\'ancien. Le SMIC horaire sert à convertir tes factures en heures.</div>';
-  b += '<div class="lbl" style="margin-bottom:6px">CSG sur l\'allocation</div>' + segH('csg', [['plein', 'Taux plein'], ['reduit', 'Réduit'], ['exo', 'Exonéré']], p.csg, 'data-a="pset"') + '</div>';
+  b += '<div class="sub" style="margin-top:-2px">Pour changer un montant, utilise « Ajouter un changement » en haut : le nouveau montant s\'applique à partir de la date choisie, les mois d\'avant gardent l\'ancien. Le SMIC horaire sert à convertir tes factures en heures. Ton taux de CSG se règle dans Admin › Taux d\'impôt.</div></div>'; // V25.6 CSG : Admin et la notification seulement
   // #131 cotisations URSSAF du micro-entrepreneur
   b += '<div class="card"><h3>' + titR('ae', 'Auto-entrepreneur') + '</h3><div class="g2">' + f('aeTv', 'Vente (%)') + f('aeTb', 'Services BIC (%)') + f('aeTn', 'BNC (%)') + '</div><div class="sub">Pourcentage du montant facturé. Il est retiré de tes revenus pour afficher ce qu\'il te reste vraiment. S\'y ajoute la contribution à la formation professionnelle : ' + pcList(AE_FK) + '.</div>';
   // V20 versement libératoire (par année) et ACRE
@@ -91,7 +90,7 @@ function settingsH() {
   }
   b += '</div>';
   b += newsH(U.newsOpen); // « Quoi de neuf » en bas des Réglages (V22.17), dernière nouveauté visible, historique au clic
-  b += '<div class="foot" style="margin:4px">⚠ ' + AVERT + '<br>507 · version V' + APP_V + '</div>';
+  b += '<div class="foot" style="margin:4px">⚠ ' + AVERT + '<br>507 · version V' + APP_V + '<br><a href="./confidentialite.html" target="_blank" rel="noopener" style="display:inline-block;padding:10px 0;color:var(--acc);font-weight:500">Confidentialité et mentions légales</a></div>';
   return sheet({title: 'Réglages', body: b, back: true});
 }
 // V24.8 date de chaque barème officiel utilisé par l'appli
@@ -101,7 +100,7 @@ function baremesH() {
   const li = (l, v, d) => '<div class="kv"><span>' + l + (v ? ' · ' + v : '') + '</span><b>' + (d > '2001' ? an(d) : 'en vigueur') + '</b></div>', T = [
     ['Travail', [li('SMIC horaire', fE(offAt('smic', t), 2), off('smic')), li('Plafond de la Sécu', fE(offAt('pmss', t)), off('pmss'))]],
     ['Allocation', [li('Allocation minimale', fE(offAt('ajmin', t), 2), off('ajmin')), li('Seuil sans CSG', fE(offAt('seuil', t), 2), off('seuil')), li('CSG', fN(offAt('csgrr', t), 1) + ' %', off('csgrr')), rv ? li('Hausse de juillet', rv[1] ? fN(rv[1], 1) + ' %' : 'aucune', rv[0]) : '']],
-    ['Impôt', [li('Grille du taux neutre', '', der(NEUTRE.map(x => x.d))), li('Part saisissable (trop-perçu)', '', '2026-01-01')]],
+    ['Impôt', [li('Grille du taux neutre', '', der(NEUTRE.map(x => x.d))), li('Part saisissable (trop-perçu)', '', der(saisieL().map(x => x.d)))]],
     ['Conventions', Object.keys(CONV_DEF).filter(conv).map(k => li(CONV_DEF[k].name, '', conv(k)))]];
   return '<div class="card"><div class="ct">' + titR('bareme', 'Barèmes officiels') + '<span class="pill ok">à jour du ' + fD(MINIMA.maj || '') + '</span></div>' + T.map(([h, L], i) => '<div class="lbl" style="margin:' + (i ? 10 : -4) + 'px 0 2px">' + h + '</div>' + L.join('')).join('') + '<div class="sub" style="margin-top:8px">La date est celle où chaque montant a commencé à s\'appliquer. Les prochains sont ajoutés quand ils sont publiés.</div></div>';
 }

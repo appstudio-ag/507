@@ -26,6 +26,8 @@ function loadDemo() {
   acts.push(mk('Canal Vestria', cm + '-18', cm + '-18'));
   for (const a of acts) { a.id = newId(); syncAuto(a); }
   S.acts = acts;
+  { const z = acts.find(isPaidElsewhere), p = acts.find(a => a.emp === z.emp && a.per === z.per && a !== z), t = r2(num(p.brut) + num(z.brut)); // V25.6 un bulletin pour deux contrats : ses totaux, puis la part de chacun
+    Object.assign(p, {heuresb: sNum(r2(num(p.heures) + num(z.heures))), brutb: sNum(t), netai: sNum(r2(t * .78)), netimp: sNum(r2(t * .8)), netpaye: sNum(r2(t * .74))}); bulDonne(p, [z]); }
   const deb = ymAdd(cm, -5) + '-01';
   S.rights = [{id: newId('r'), debut: deb, fct: '', cat: 'technicien', ajn: '58,40', sr: '', nh: '', csg: 'plein', wait: 'oui', fcp: '24', fsal: '31', fspe: '', alsace: ''}];
   S.rights[0].fct = DS(D(ymAdd(cm, 1) + '-01') - 1 - 365);
